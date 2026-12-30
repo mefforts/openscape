@@ -20,6 +20,7 @@ func setup(w: World) -> void:
 			var body := AnimatableBody3D.new(); body.sync_to_physics = false; var cs := CollisionShape3D.new(); var cp := CapsuleShape3D.new(); cp.radius = {"warden": .7, "seeker": .55, "slag": .8}[m[0]] * m[3]; cp.height = {"warden": 2.8, "seeker": 1.3, "slag": 3.}[m[0]] * m[3]; cs.shape = cp; cs.position.y = cp.height * .5; cs.disabled = true; body.add_child(cs); add_child(body)
 			for mi in r.meshes: (mi as MeshInstance3D).visibility_range_end = 230.
 			all.append({rig = r, kind = m[0], pts = pts, at = at, L = L, s = s, dir = 1., side = m[1], pace = b[2], a = 0., yaw = 0., body = body, col = cs, v = b[2]}); _place(all[-1], 0., Vector3(1e9, 0, 0))
+	var off := Vector3(1e6, 0, 0); _fly(0., off); _cinder(0., off, off); _lord(0., off, off) # the great ones are read from disk now, not when somebody comes near: 28 ms
 
 const RINGS := [[0, Vector3(-4956, 58, 690), 125., 95., 1., 0.], [0, Vector3(-4970, 88, 640), 210., 170., -1., 2.], [0, Vector3(-5250, 90, 900), 240., 170., 1., 4.], [1, Vector3(-3796, 135, 150), 120., 110., -1., 1.], [1, Vector3(-3300, 120, -520), 260., 180., 1., 3.]] # which drake, centre, half-widths, way round, start
 var drakes: Array = []

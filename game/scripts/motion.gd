@@ -11,6 +11,8 @@ var env
 var rubble := [] # [multimesh, node, data, middle, reach]
 var next := 2.
 var clock := 0.
+var bolts: Array[MeshInstance3D] = [] # drawn once, 1100 m tall, then stretched and turned: making one takes longer than a frame should
+var bolt_i := 0
 var hold := false # for pictures: the bolt stays
 var crack := Vector4.ZERO
 
@@ -18,7 +20,7 @@ func at_ring(t: float) -> Vector3: return MID - DIR * cos(t) * RAD + Vector3.UP 
 
 func setup(world: World, e) -> void:
 	w = world; env = e; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/current.gdshader")
-	var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_bolts(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5: # each stream winds round the ring from one foot to the other
 		var pts := PackedVector3Array(); var r0: float = [47., 58., 52., 72., 64.][k]; var turns: float = [5., -4., 7., 3., -6.][k]
 		for i in 321:
@@ -37,6 +39,12 @@ func setup(world: World, e) -> void:
 	d = []
 	for i in 120: var q := pow(r.randf(), .7); d.append([r.randf() * TAU, 9.5 / (60. + q * 420.) * r.randf_range(.8, 1.2), lerpf(60., 480., q), r.randf_range(110., 330.) + q * 260., r.randf() * TAU, .10 + .55 * pow(r.randf(), 2.6), Vector3(r.randfn(), r.randfn(), r.randfn()).normalized(), r.randf_range(-.5, .5)])
 	_heap("vl_float_0", d, EYE + Vector3.UP * 300., 3000., AABB(EYE - Vector3(560, -60, 560), Vector3(1120, 760, 1120)))
+
+func _bolts() -> void:
+	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color(2.6, 8., 1.6); mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.disable_fog = true
+	for i in 9:
+		var im := ImmediateMesh.new(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, mt); env._bolt(im, Vector3.ZERO, Vector3.UP * 1100., 1.5, 3); im.surface_end()
+		var mi := MeshInstance3D.new(); mi.mesh = im; mi.visible = false; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); bolts.append(mi)
 
 func _strip(st: SurfaceTool, p: PackedVector3Array, wd: float, ph: float, c: Color, way: float) -> void:
 	var L := PackedFloat32Array([0.]); for i in range(1, p.size()): L.append(L[-1] + p[i].distance_to(p[i - 1]))
@@ -77,9 +85,8 @@ func strike(eye: Vector3, down: bool) -> void: ## a flash inside the cloud, and 
 	if down:
 		var top := EYE + Vector3(crack.x * .45, 1150., crack.y * .45); var foot := EYE + Vector3(randf_range(-26, 26), 112., randf_range(-26, 26))
 		if randf() < .6: var b := randf() * TAU; var e := randf_range(190., 760.); foot = EYE + Vector3(cos(b) * e, 0, sin(b) * e); foot.y = maxf(w.height(foot.x, foot.z), 0.)
-		var im := ImmediateMesh.new(); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color(2.6, 8., 1.6); mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.disable_fog = true
-		im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, mt); env._bolt(im, foot, top, clampf(eye.distance_to(foot) * .0016, .5, 3.2), 3); im.surface_end()
-		var mi := MeshInstance3D.new(); mi.mesh = im; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
-		var tw := create_tween(); tw.tween_interval(.10); tw.tween_property(mi, "visible", false, 0); tw.tween_interval(.05); tw.tween_property(mi, "visible", true, 0); tw.tween_interval(.12); tw.tween_callback(func(): if hold: get_tree().create_timer(4.).timeout.connect(mi.queue_free) else: mi.queue_free())
+		var mi: MeshInstance3D = bolts[bolt_i]; bolt_i = (bolt_i + 1) % bolts.size(); var up := top - foot; var L := up.length(); var x := up.cross(Vector3.FORWARD).rotated(up / L, randf() * TAU).normalized(); var k := L / 1100.
+		mi.transform = Transform3D(Basis(x * k, up / 1100., x.cross(up / L) * k), foot); mi.visible = true
+		var tw := create_tween(); tw.tween_interval(.10); tw.tween_property(mi, "visible", false, 0); tw.tween_interval(.05); tw.tween_property(mi, "visible", true, 0); tw.tween_interval(.12 if not hold else 9.); tw.tween_property(mi, "visible", false, 0)
 		Fx.flash(self, foot + Vector3.UP * 12., Color(.45, 1., .2), 30., 130., .35)
 	if far_ < 2600.: get_tree().create_timer(clampf(far_ / 340., .1, 6.)).timeout.connect(func(): Fx.sound(self, "thunder", lerpf(-7., -24., clampf(far_ / 2600., 0., 1.)) - (0. if down else 5.), randf_range(.55, .8)))
