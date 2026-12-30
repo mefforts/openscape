@@ -596,4 +596,103 @@ def castle_village():
             b.cyl((-83.4,5.3,z),(-73.2,5.3,z),.015,.015,'thatch','ffffff',3)
             for k in range(6): x=-82.2+k*1.5;b.box((x,4.75,z),(1.0,1.05,.02),'fabric',['f4ead4','8aa8c8','d8a0a0','f4ead4','a8c0a0','e8d08a'][k])
     b.save('castle_village',2.5,14,split=5.)
-if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,castle_spires,castle_garden,castle_terrace,castle_village,bridge])
+def temple():
+    """overgrown stepped temple: climb it, or walk in at the side to the sunken chamber"""
+    b=B(40);r=b.r;W='c4ccac';T='a8b490';GL='50f0c0';HV=[24.,19.6,15.2,10.8,7.2];TH=4.2
+    def slab(x0,x1,z0,z1,y0,y1): b.box(((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),(x1-x0,y1-y0,z1-z0),ST,W,.10)
+    with b.collide():
+        slab(-24,-7.5,-24,24,-3,4.2);slab(-7.5,7.5,7.5,24,-3,4.2);slab(-7.5,7.5,-24,-7.5,-3,4.2);slab(7.5,24,2.2,24,-3,4.2);slab(7.5,24,-24,-2.2,-3,4.2)
+        h=HV[1];slab(-h,-7.5,-h,h,4.2,8.4);slab(-7.5,7.5,7.5,h,4.2,8.4);slab(-7.5,7.5,-h,-7.5,4.2,8.4);slab(7.5,h,-h,h,4.2,8.4)
+        for i in(2,3,4): h=HV[i];slab(-h,h,-h,h,TH*i,TH*(i+1))
+        for i,h in enumerate(HV): # cornices and plinths
+            y=TH*(i+1)
+            for s in(-1,1):
+                if i or s<0: b.box((s*h,y-.35,0),(.9,.5,2*h+.9),'mossrock',T,.06)
+                else: [b.box((h,y-.35,q*(h/2+1.4)),(.9,.5,h-2),'mossrock',T,.06) for q in(-1,1)]
+                [b.box((q*(h/2+2.2),y-.35,s*h),(h-4.2,.5,.9),'mossrock',T,.06) for q in(-1,1)] if s>0 else b.box((0,y-.35,-h),(2*h+.9,.5,.9),'mossrock',T,.06)
+        # processional stair with flanking walls
+        n=60;rn=26.;H=21.;
+        stairs(b,(0,0,33.),0,8.2,H,rn,n,ST,'d0d4bc')
+        for k in range(0): y=H*(k+1)/n;z=7.0+rn*(1-(k+.5)/n);b.box((0,y/2-1.5,z),(8.2,y+3,rn/n+.02),ST,hexc('d0d4bc')*(.9+.12*(k%2)))
+        for s in(-1,1):
+            for k in range(10): y0=H*(k+1)/10;z=7.0+rn*(1-(k+.5)/10);b.box((s*4.75,(y0+.9)/2-1.5,z),(1.3,y0+3.9,rn/10+.02),ST,W,.05)
+            # guardian heads
+            with b.at((s*8.2,0,31.5),(0,s*-8,0)):
+                b.box((0,.6,0),(4.2,1.8,4.0),'mossrock',T,.12);b.box((0,3.0,0),(3.2,3.4,3.0),ST,W,.35,taper=.86);b.box((0,3.75,1.35),(2.9,.45,.7),ST,W,.1);b.box((0,2.85,1.55),(.75,1.3,.7),ST,W,.12,taper=.7);b.box((0,1.85,1.45),(1.9,.34,.4),ST,'98a484',.06);[b.box((q*.78,3.2,1.48),(.62,.42,.12),'paint',GL,.04,emit=1.5) for q in(-1,1)];[b.box((q*1.72,2.9,0),(.4,1.9,1.1),ST,W,.1) for q in(-1,1)];b.box((0,5.05,0),(3.5,.9,3.2),ST,W,.14);[b.box((-1.3+.65*j,5.95,.2),(.42,1.2-.22*abs(j-2),1.6),ST,W,.08) for j in range(5)]
+        # summit shrine
+        y=21.
+        for x in(-5.2,5.2):
+            for z in(-5.2,5.2): b.box((x,y+.4,z),(1.7,.8,1.7),'mossrock',T,.08);b.lathe([(.62,.8),(.55,1.3),(.52,4.6),(.72,5.0),(.72,5.3)],ST,W,9,(x,y,z))
+        for s in(-1,1): b.box((s*5.2,y+5.7,0),(1.6,.9,12.4),ST,W,.1);b.box((0,y+5.7,s*5.2),(9.0,.9,1.6),ST,W,.1)
+        b.box((0,y+6.5,0),(13.4,.8,13.4),'mossrock',T,.15);b.box((0,y+7.5,0),(9.5,1.3,9.5),ST,W,.15);b.box((0,y+8.7,0),(5.6,1.2,5.6),ST,W,.15)
+        b.lathe([(2.4,0),(2.4,.35),(1.7,.4),(1.5,1.0),(1.9,1.2),(1.9,1.35)],'mossrock',T,12,(0,y,0),smooth=False)
+        # chamber: walls, coffers, altar, pool of light, offerings
+        with b.indoor():
+            b.box((8,-.02,0),(33,.1,16),FL,'c8d0b8')
+            for s in(-1,1):
+                for i in range(5):
+                    x=-6+i*3;b.box((x,3.6,s*7.3),(.9,7.2,.7),'mossrock',T,.06);i<4 and (b.box((x+1.5,4.2,s*7.42),(1.5,3.4,.16),ST,'e0e4cc',.05),[b.box((x+1.5+gx*.36,3.1+gy*.55,s*7.3),(.24,.34 if (gx+gy+i)%2 else .12,.08),'paint',GL,emit=1.5) for gx in(-1,0,1) for gy in range(5) if (gx*3+gy*5+i*7+s)%4])
+                b.box((15.5,4.05,s*0),(17,.3,4.4),ST,W) if s>0 else None
+                for k in range(3): torch(b,(9.8+k*5,2.3,s*2.12),0 if s<0 else 180)
+            b.box((0,8.25,0),(15,.3,15),ST,'b0b898');[b.box((0,7.9,-6+3*i),(15,.45,.6),'mossrock',T) for i in range(5)]
+            b.lathe([(3.2,0),(3.2,.45),(2.7,.5),(2.6,.2)],'mossrock',T,14,(0,0,0),smooth=False,cap=False);b.lathe([(2.65,.3),(0,.31)],'paint','38d0b0',16,(0,0,0),emit=.55)
+            b.loft([((np.cos(a)*1.25,2.6+np.sin(a)*1.25,0),.20,.26) for a in np.linspace(-.9,3.9,17)],'ring','f0e4d0',7);b.rock((0,2.6,0),(.36,.62,.36),'paint',GL,1,0,3,5,emit=2.6)
+            b.box((-6.1,.55,0),(1.6,1.1,5),'mossrock',T,.1);b.box((-6.1,1.15,0),(1.9,.16,5.4),ST,W,.04);[b.lathe([(.10,0),(.17,.16),(.09,.34),(.13,.42)],['gold','paint','ring'][j%3],['ffd890','3a8a9a','f0e4d0'][j%3],9,(-6.1+.25*(j%2),1.23,-2.1+j*.7)) for j in range(7)]
+            for i in range(26): a=r.random()*6.28;b.rock((-6.2+1.6*np.cos(a)*r.random(),.10,4.6+1.4*np.sin(a)*r.random()),(.09,.03,.09),'gold','ffe0a0',1,0,2,0)
+            for s in(-1,1): b.box((5.9,.5,s*5.8),(1.2,1.0,.8),WD,'8a6a44',.05);b.box((5.9,1.02,s*5.8),(1.24,.1,.84),'gold','e0b060',.02)
+        # side portal
+        for s in(-1,1): b.box((24.6,2.2,s*3.0),(2.4,4.8,1.5),'mossrock',T,.12);b.lathe([(.5,0),(.42,.5),(.75,1.0),(.8,1.2)],ST,W,9,(28.4,0,s*3.4));[b.loft([((28.4,1.15,s*3.4+q*.15),.22,.22),((28.4,1.7,s*3.4+q*.1),.20,.20),((28.4,2.3,s*3.4),.01,.01)],'paint','ff8a30',6,emit=2.6) for q in(-1,1)]
+        b.box((24.7,4.95,0),(2.8,1.1,8.4),ST,W,.14);b.box((25.9,5.0,0),(.12,.5,1.8),'paint',GL,.03,emit=1.4)
+        # forecourt and fallen stones
+        b.box((0,-.1,34),(30,.3,14),FL,'c0c8b0',.05)
+        for i in range(8):
+            s=-1 if i%2 else 1;z=30.5+(i//2)*3.2;hh=[4.6,1.6,4.6,4.6,2.4,4.6,.9,3.4][i];b.box((s*13.4,.3,z),(1.3,.8,1.3),'mossrock',T,.06);b.lathe([(.48,.6),(.44,hh),(.44,hh+.02)],ST,W,9,(s*13.4,0,z));hh>4 and b.box((s*13.4,hh+.25,z),(1.3,.5,1.3),ST,W,.06)
+        for i in range(22):
+            a=r.random()*6.28;q=27+r.random()*9;x,z=np.cos(a)*q,np.sin(a)*q
+            if abs(x)<6 and z>0 or x>20 and abs(z)<5: continue
+            with b.at((x,.2,z),(r.random()*40,r.random()*360,r.random()*30)): b.box((0,0,0),(1.0+r.random()*1.4,.8+r.random()*.7,.9+r.random()),ST,W,.12)
+    # glyph bands, and the jungle taking it back
+    for i,h in enumerate(HV[:4]):
+        for f in range(4):
+            yw=f*90;n=int(2*h/2.4)
+            for k in range(n):
+                x=-h+1.3+k*(2*h-2.6)/(n-1)
+                if f==0 and abs(x)<6 or f==1 and i==0 and abs(x)<5: continue
+                with b.at((0,TH*i,0),(0,yw,0)):
+                    b.box((x,1.75,h+.05),(1.5,1.6,.22),'mossrock',T,.05);kk=(k*7+f*3+i*5)%6;c=(GL,1.3) if (k*5+f+i*3)%7==0 else ('98a484',0.)
+                    for g in [[(0,.35,.8,.14),(0,-.35,.8,.14),(-.33,0,.14,.6)],[(0,0,.7,.14),(0,0,.14,.9)],[(0,.4,.3,.2),(-.2,0,.14,.5),(.2,0,.14,.5)],[(0,.3,.9,.12),(0,0,.6,.12),(0,-.3,.9,.12)],[(-.3,.2,.2,.5),(.3,-.2,.2,.5),(0,0,.5,.12)],[(0,0,.36,.36),(0,.45,.9,.12)]][kk]: b.box((x+g[0],1.75+g[1],h+.2),(g[2],g[3],.12),'paint' if c[1] else ST,c[0],.0,emit=c[1])
+        for k in range(int(9*(5-i))):
+            f=r.integers(4);x=(r.random()*2-1)*h
+            if f==0 and abs(x)<6.5: continue
+            a=np.radians(f*90);p=np.array([x*np.cos(a)+h*np.sin(a),TH*(i+1),-x*np.sin(a)+h*np.cos(a)]);o=np.array([np.sin(a),0,np.cos(a)]);sd=np.array([np.cos(a),0,-np.sin(a)])
+            if k%3: b.card(p+o*.55,-np.array([0,1,0])+o*.05,sd,.9+.8*r.random(),1.6+2.6*r.random(),'vine',hexc('5a8a3a')*(.8+.5*r.random()),o+[0,.4,0],.9,.35,0,3)
+            else:
+                q=p-o*(.6+1.8*r.random())
+                for m in range(6): t=m*2.4;b.card(q,(np.cos(t),1.1,np.sin(t)),(-np.sin(t),0,np.cos(t)),.55,1.1+.6*r.random(),'fern' if k%2 else 'bigleaf',hexc('4e8e44')*(.8+.5*r.random()),(np.cos(t)*.5,1,np.sin(t)*.5),.9,.35,.8,3)
+    b.mark('cool',(0,3.4,0));b.mark('fire',(28.4,2.4,3.4));b.mark('fire',(28.4,2.4,-3.4));b.mark('cool',(0,24.4,0));b.rock((0,24.2,0),(.8,1.4,.8),'paint',GL,1,0,3,6,emit=2.4);[b.loft([((np.cos(a+o)*2.2,24.2+np.sin(a)*.8*q,np.sin(a+o)*2.2),.07,.07) for a in np.linspace(0,5.2,18)],'gold','ffffff',5) for o,q in((0,1),(1.6,-1))]
+    b.save('temple',3.,14,split=4.)
+def ice():
+    """frozen shrine and wind-cut ice for the high snowfields"""
+    IC=['a8dcf4','c4ecff','8cc8ec']
+    def spike(b,p,d,L_,w,c,e=.10): p=np.array(p,float);d=norm(np.array(d,float));b.loft([(p-d*L_*.15,w*.9,w*.8),(p+d*L_*.35,w,w*.9),(p+d*L_*.72,w*.66,w*.6),(p+d*L_,.01,.01)],'glassdark',np.r_[hexc(c)[:2]*.8,1.],6,smooth=False,emit=e,phase=b.r.random())
+    for nm,sd,n,H in(('ice_a',50,7,5.2),('ice_b',51,5,2.8)):
+        b=B(sd)
+        with b.collide():
+            for i in range(n): a=i*2.4;q=.5*i**.7;spike(b,(np.cos(a)*q,0,np.sin(a)*q),(np.cos(a)*.35*(i>0)+.1,1,np.sin(a)*.35*(i>0)),H*(1-.10*i)*(.75+.4*b.r.random()),.26*H**.6*(1-.07*i),IC[i%3])
+        b.save(nm,2)
+    b=B(52);r=b.r
+    with b.collide():
+        b.lathe([(11.5,-14),(10.6,-.8),(10.6,0),(9.4,.02),(9.4,.42),(6.2,.44),(6.2,.86),(.01,.88)],FL,'dce4f0',16,smooth=False)
+        for i in range(8):
+            a=i*np.pi/4+.39;c=np.array([np.cos(a)*8.3,.4,np.sin(a)*8.3]);H=[8.5,8.5,4.,8.5,8.5,2.6,8.5,6.][i];b.box(c+[0,.4,0],(1.9,.9,1.9),ST,'d8e0f0',.1);b.lathe([(.74,.8),(.60,1.3),(.55,H),(.78,H+.3),(.78,H+.5)],ST,'dce4f4',9,c)
+            for j in range(3): t=j*2.1+i;spike(b,c+[np.cos(t)*.7,.3,np.sin(t)*.7],(np.cos(t)*.4,1,np.sin(t)*.4),1.4+1.5*r.random(),.26,IC[j])
+        for i,(p,q) in enumerate(((0,1),(3,4))):
+            a0,a1=[k*np.pi/4+.39 for k in(p,q)];b.loft([((np.cos(a)*8.3,9.6,np.sin(a)*8.3),.62,.5) for a in np.linspace(a0,a1,5)],ST,'dce4f4',4,smooth=False,phase=.785)
+            for t in np.linspace(a0+.08,a1-.08,9): L_=.7+1.5*r.random();b.loft([((np.cos(t)*8.3,9.2,np.sin(t)*8.3),.10,.10),((np.cos(t)*8.3,9.2-L_,np.sin(t)*8.3),.005,.005)],'glassdark',np.r_[hexc(IC[1])[:2]*.8,1.],5,emit=.12)
+        # a colossus frozen mid-reach: ring shard in a block of ice
+        for i in range(9): a=i*2.4;q=.9*i**.5;spike(b,(np.cos(a)*q,.6,np.sin(a)*q),(np.cos(a)*.22,1,np.sin(a)*.22),6.4-.45*i,.95-.05*i,IC[i%3],.16)
+        with b.at((0,5.4,0),(18,30,24)): b.loft([((np.cos(a)*3.1,np.sin(a)*3.1,0),.42,.62) for a in np.linspace(-.5,3.6,15)],'ring','f0e4d0',7);[b.box((np.cos(a)*3.1,np.sin(a)*3.1,.62),(.5,.5,.1),'paint','70e8ff',.02,emit=2.2) for a in np.linspace(0,3.2,6)]
+        for i in range(4): a=i*np.pi/2;p=(np.cos(a)*5.1,.86,np.sin(a)*5.1);b.lathe([(.34,0),(.26,.5),(.5,.95),(.52,1.1)],ST,'d8e0f0',9,p);[b.loft([((p[0]+q*.12,p[1]+1.0,p[2]),.18,.18),((p[0]+q*.09,p[1]+1.5,p[2]),.16,.16),((p[0],p[1]+2.0,p[2]),.01,.01)],'paint','60c8ff',6,emit=2.4) for q in(-1,1)]
+        for i in range(3): b.box((0,-.12-.42*i,10.7+.8*i),(4.6,.42,1.0),ST,'dce4f4',.04)
+    b.mark('cool',(0,5,0));b.mark('cool',(4,3,4));b.save('ice_shrine',3.,14,split=4.)
+if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,castle_spires,castle_garden,castle_terrace,castle_village,temple,ice,bridge])

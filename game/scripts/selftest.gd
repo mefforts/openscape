@@ -42,6 +42,9 @@ func run(main) -> void:
 	P.warp(C + Vector3(0, .6, 42), 0.); await secs(.4); P.auto_in = Vector2(0, 1); await secs(9.); P.auto_in = Vector2.ZERO; check("walk through the front door", P.global_position.z < -803., "z %.1f" % (P.global_position.z + 800))
 	P.warp(Vector3(-480, 104. + 12.4 + 67.5, -800 - 58 + 6.)); await secs(1.); check("stand on the observatory", P.global_position.y > 104 + 12.4 + 65., "y %.1f" % (P.global_position.y - 116.4))
 	P.warp(C + Vector3(62, 1.5, 44)); await secs(.6); check("stand in the chapel", absf(P.global_position.y - 104.1) < .4, "y %.2f" % P.global_position.y)
+	var TB := Basis(Vector3.UP, .35); var TP := Vector3(-1140, W.height(-1140, 380), 380)
+	P.warp(TP + TB * Vector3(0, .6, 37), .35); await secs(.6); P.auto_in = Vector2(0, 1); await secs(8.); P.auto_in = Vector2.ZERO; check("climb the jungle temple", P.global_position.y > TP.y + 20.5, "%.1f m up" % (P.global_position.y - TP.y))
+	P.warp(TP + TB * Vector3(31, .6, 0), .35 + PI / 2); await secs(.6); P.auto_in = Vector2(0, 1); await secs(4.6); P.auto_in = Vector2.ZERO; var tl := TB.inverse() * (P.global_position - TP); check("walk into the temple chamber", tl.x < 7. and tl.y < 1.5 and tl.y > -.5, "%.1v" % tl)
 	# mouse: right turns camera and character, left turns camera only
 	P.warp(Vector3(700, W.height(700, 370) + .1, 370), 0.); await secs(.3); var mb := func(b: int, on: bool): var e := InputEventMouseButton.new(); e.button_index = b; e.pressed = on; e.position = Vector2(600, 300); m.get_viewport().push_input(e)
 	var mv := func(x: float, y: float): var e := InputEventMouseMotion.new(); e.relative = Vector2(x, y); e.position = Vector2(600, 300); m.get_viewport().push_input(e)

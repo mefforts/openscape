@@ -11,6 +11,7 @@ def asset(n,cell,view,far=0,imp=0,r=0,col='',g='',shadow=1): A[n]=dict(cell=cell
 for n,r in dict(oak_a=.42,oak_b=.55,maple=.42,birch=.25,blossom=.34,pine_a=.42,pine_b=.55,pine_c=.3).items(): asset(n,96,2600,75,240,r,'r','wood')
 asset('arch_red',1,2400,col='mesh');asset('hoodoo_a',256,1300,col='mesh');asset('hoodoo_b',256,900,col='mesh')
 for n,v in dict(kelp=95,coral_a=60,coral_b=80,coral_c=60).items(): asset(n,48,v,shadow=int(n=='kelp'))
+asset('temple',4096,2600,col='mesh');asset('ice_shrine',4096,2600,col='mesh');asset('ice_a',256,1100,col='mesh');asset('ice_b',256,600,col='mesh')
 asset('kapok',128,2600,110,320,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
 for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
 for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,col='mesh')
@@ -158,6 +159,15 @@ for idx in range(6,len(pts)-6,2):
         if np.hypot(pts[:,0]-c[0],pts[:,1]-c[1]).min()<13.5 or any(np.hypot(*(c-u))<18.5 for u in used) or smp(D['city'],*c)>.93: continue
         used.append(c);f=-nn*s;yw=np.arctan2(f[0],f[1]);y=float(H(*c));L=lambda a,b_:c+t*a+f*b_;put('house_'+'abc'[hi%3],*c,yw,1.,y=y+.02);hi+=1;ty=np.arctan2(-t[1],t[0])
         q=L(7.6,9.2);put('mailbox',*q,yw);q=L(6.9,3.0);put('car_'+'abcd'[hi%4],*q,yw+np.pi,.95) if hi%3 else put('blossom',*q,0,.6);q=L(-6.6,7.);put('yardlamp',*q,0);[put('hedge',*L(a,8.6),ty,1.) for a in(-5.6,)];[put('fence',*L(a,-9.5),ty,1.) for a in(-6,-2,2,6)];[put('fence',*L(s2*8.1,b_),ty+hp,1.) for s2 in(-1,1) for b_ in(-7.5,-3.5)];hi%2 and put('swing',*L(-3.5,-7),ty);put(['oak_a','maple','birch'][hi%3],*L(5,-7.4),hi,.62);[put('flowers_'+'abc'[(hi+k)%3],*L(-3+k*1.2,6.4),k,.8) for k in range(3)]
+# landmarks away from the beaten track: the drowned-green temple, the frozen shrine and its icefields
+TEMPLE=(-1140.,380.);SHRINE=(-728.,-1202.);put('temple',*TEMPLE,.35,1.,y=float(H(*TEMPLE)));put('ice_shrine',*SHRINE,.6,1.,y=float(H(*SHRINE))+1.6)
+for i,(a,q,s_) in enumerate(((2.2,33,.8),(4.0,36,.95),(5.4,38,.85),(1.2,42,.9))): put('kapok',TEMPLE[0]+np.cos(a)*q,TEMPLE[1]+np.sin(a)*q,a,s_)
+_r4=np.random.default_rng(41);x=_r4.uniform(-1050,420,9000);z=_r4.uniform(-1700,-960,9000);h=H(x,z);sl=smp(D['slope'],x,z);m=(h>205)&(sl<.75)&(vn(x,z,60,91)>.56)&(np.hypot(x-SHRINE[0],z-SHRINE[1])>14);x,z=x[m],z[m];ia=_r4.random(x.size)<.4
+put('ice_a',x[ia],z[ia],_r4.random(ia.sum())*6.28,.6+1.1*_r4.random(ia.sum()),sink=.5);put('ice_b',x[~ia],z[~ia],_r4.random((~ia).sum())*6.28,.5+1.1*_r4.random((~ia).sum()),sink=.4)
+NAT=[n for n in A if A[n]['r']>0 or n in('fern','bigleaf','bush','berry','flowers_a','flowers_b','flowers_c','mushrooms','log','stump','rock_a','rock_b','rock_c','crag_a','crag_b','deadtree','ore_gold','ore_azure','ore_ember')]
+for n in NAT: # built after planting, so clear what already grew there
+    if I[n]: a=np.vstack(I[n]);kp='kapok'==n;q=np.hypot(a[:,0]-TEMPLE[0],a[:,2]-TEMPLE[1]);k=(q>(32 if kp else 30+6*(A[n]['r']>0)))&(np.hypot(a[:,0]-SHRINE[0],a[:,2]-SHRINE[1])>(27 if A[n]['r']>0 else 13))&~((abs(a[:,0]-SHRINE[0]-.62*(a[:,2]-SHRINE[1]))<9)&(a[:,2]>SHRINE[1])&(a[:,2]<SHRINE[1]+75));cs,sn=np.cos(.35),np.sin(.35);lx=(a[:,0]-TEMPLE[0])*cs-(a[:,2]-TEMPLE[1])*sn;lz=(a[:,0]-TEMPLE[0])*sn+(a[:,2]-TEMPLE[1])*cs;k&=~((abs(lx)<16+4*kp)&(lz>0)&(lz<72));I[n]=[a[k]]
+for n in('flowers_a','flowers_b','flowers_c','fern','berry'): I[n]=[a[smp(D['B'][...,3],a[:,0],a[:,2])<.35] for a in I[n]]
 # write
 out=[];groups=[];names=list(A);st=0
 for ai,n in enumerate(names):
@@ -166,5 +176,5 @@ for ai,n in enumerate(names):
     for s,e in zip(b_[:-1],b_[1:]): groups.append([ai,int(st+s),int(e-s)])
     out.append(a);st+=len(a)
 raw=np.vstack(out);open(GAME+'/world/instances.bin','wb').write(zlib.compress(raw.tobytes(),9))
-json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[*SPAWN],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240])),open(GAME+'/world/world.json','w'))
+json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[*SPAWN],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240])|{'Sunken Stair':[*TEMPLE],'Frozen Vigil':[*SHRINE]}),open(GAME+'/world/world.json','w'))
 print('instances',len(raw),'groups',len(groups),{n:sum(map(len,I[n])) for n in names if I[n]})

@@ -86,6 +86,8 @@ sand=np.maximum(smooth(3.6,1.4,h+(n2-.5)*2.4),0); redr=me
 path=np.maximum(road,smooth(.66,.74,n2)*.55*smooth(.25,.7,slope))
 A=np.stack([np.ones_like(h),forest,jm,redr],-1); B=np.stack([sand*(1-citym),path,np.maximum(citym>0.985,castm>.9).astype('f4'),snow],-1)
 A[...,0]=np.clip(1-forest-jm-redr,0,1)
+_c,_s=np.cos(.35),np.sin(.35);_x,_z=X+1140.,Z-380.;_lx,_lz=_x*_c-_z*_s,_x*_s+_z*_c # temple floor and forecourt
+B[...,2]=np.maximum(B[...,2],np.clip((25.5-np.maximum(abs(_lx),abs(_lz)))/2,0,1));B[...,1]=np.maximum(B[...,1],.85*np.clip((7-abs(_lx))/3,0,1)*np.clip((_lz-24)/3,0,1)*np.clip((74-_lz)/8,0,1))
 os.makedirs(GAME+'/world',exist_ok=True)
 def save(name,a): open(f'{GAME}/world/{name}.bin','wb').write(zlib.compress(a.tobytes(),9))
 save('height',h); q=lambda a:(np.clip(a,0,1)*255+.5).astype('u1'); save('cover_a',q(A)); save('cover_b',q(B))
