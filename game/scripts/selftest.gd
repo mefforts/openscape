@@ -1,0 +1,42 @@
+class_name SelfTest extends Node
+## Drives the real player through the real world and measures behaviour. Run: godot --path game -- --selftest
+var m; var ok := 0; var bad := 0
+func check(n: String, c: bool, info := "") -> void:
+	if c: ok += 1
+	else: bad += 1
+	print("%s  %s  %s" % ["PASS" if c else "FAIL", n, info])
+func frames(n: int) -> void: for i in n: await m.get_tree().process_frame
+func secs(t: float) -> void: var a := 0.; while a < t: await m.get_tree().process_frame; a += minf(m.get_process_delta_time(), .05)
+func speed_of(t: float) -> float:
+	var p: Vector3 = m.pl.global_position; var a := 0.
+	while a < t: await m.get_tree().process_frame; a += minf(m.get_process_delta_time(), .05)
+	var q: Vector3 = m.pl.global_position; return p.distance_to(q) / a
+func run(main) -> void:
+	m = main; main.add_child(self); m.ui.open(""); m.env.auto_weather = false; var P: Player = m.pl; var W: World = m.world; await frames(5)
+	P.warp(Vector3(700, 30, 370)); P.global_position.y = W.height(700, 370) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
+	P.auto_in = Vector2.ZERO; P.warp(Vector3(700, W.height(700, 370) + .1, 370), -PI / 2); P.set_mount("horse"); await secs(.4); P.auto_in = Vector2(0, 1); await secs(1.2); var h: float = await speed_of(1.); check("horse is 1.8x", absf(h / 6. - 1.8) < .1, "%.2fx" % (h / 6.))
+	P.auto_in = Vector2.ZERO; P.set_mount("griffin"); P.warp(Vector3(0, 220, 300), 0.); P.auto_in = Vector2(0, 1); await secs(2.); var g: float = await speed_of(1.); check("griffin is 2.8x", absf(g / 6. - 2.8) < .1, "%.2fx" % (g / 6.))
+	P.rmb = true; P.cpitch = .6; await secs(1.5); check("griffin climbs where you look", P.velocity.y > 7., "vy %.1f" % P.velocity.y); var g2: float = await speed_of(.6); check("speed holds while climbing", absf(g2 / 6. - 2.8) < .15, "%.2fx" % (g2 / 6.)); P.cpitch = -.6; await secs(1.6); check("griffin dives where you look", P.velocity.y < -7., "vy %.1f" % P.velocity.y); P.rmb = false; P.auto_in = Vector2.ZERO; P.set_mount("")
+	P.warp(Vector3(700, W.height(700, 370) + .1, 370)); await secs(.6); var y0 := P.global_position.y; P.jump(); await secs(.3); var had := P.jumps; P.jump(); check("double jump on", had == 1 and P.jumps == 2); await secs(.35); var pk := P.global_position.y - y0; check("double jump height", pk > 2.2, "%.1f m" % pk); await secs(1.2); check("featherfall slows the fall", P.velocity.y > -2.6, "vy %.1f" % P.velocity.y)
+	P.toggle("Skyhop Boots"); P.toggle("Featherfall Mantle"); P.warp(Vector3(700, W.height(700, 370) + .1, 370)); await secs(.8); P.jump(); await secs(.3); P.jump(); check("double jump off", P.jumps == 1); P.warp(Vector3(700, 60, 370)); await secs(.8); check("featherfall off falls fast", P.velocity.y < -9., "vy %.1f" % P.velocity.y); await secs(2.2)
+	var b0 := P.global_position; P.blink(); check("blink forward", b0.distance_to(P.global_position) > 9., "%.1f m" % b0.distance_to(P.global_position)); P.toggle("Blink Stone"); P.blink_cd = 0; b0 = P.global_position; P.blink(); check("blink off", b0.distance_to(P.global_position) < .1); for k in P.charms: P.charms[k] = true
+	# solid trunks
+	var id := -1; for i in W.inst_asset.size(): if W.assets[W.inst_asset[i]].name == "oak_b" and Vector2(W.inst[i * 8] + 330, W.inst[i * 8 + 2] + 120).length() < 260 and W.normal(W.inst[i * 8], W.inst[i * 8 + 2]).y > .97: id = i; break
+	var o := Vector3(W.inst[id * 8], W.inst[id * 8 + 1], W.inst[id * 8 + 2]); P.warp(o + Vector3(0, .5, 4), 0.); await secs(.6); m.ga.find(); check("tree prompt reaches 4 m", m.ga.target >= 0); P.auto_in = Vector2(0, 1); var mn := 99.; for i in 40: await secs(.05); mn = minf(mn, Vector2(P.global_position.x - o.x, P.global_position.z - o.z).length())
+	P.auto_in = Vector2.ZERO; check("tree trunk is solid", mn > .55, "closest %.2f m" % mn)
+	for v in [["axe", 0], ["axe", 1], ["pick", 0], ["pick", 1]]:
+		var want: String = "wood" if v[0] == "axe" else "ore"; var gid := -1; for i in W.inst_asset.size(): if W.assets[W.inst_asset[i]].g == want and not W.hidden.has(i) and W.normal(W.inst[i * 8], W.inst[i * 8 + 2]).y > .93 and W.inst[i * 8 + 1] > 3: gid = i; if randf() < .02: break
+		o = Vector3(W.inst[gid * 8], W.inst[gid * 8 + 1], W.inst[gid * 8 + 2]); P.warp(Vector3(o.x, W.height(o.x, o.z + 2.6) + .2, o.z + 2.6), 0.); await secs(.5); m.ga.kind = v[0]; m.ga.variant[v[0]] = v[1]; m.ga._show_tool(); m.ga.use(); var n0: int = m.ga.bag.values().reduce(func(a, b): return a + b, 0); var tm := 0.; while m.ga.state != "" and tm < 12.: await m.get_tree().process_frame; tm += minf(m.get_process_delta_time(), .05)
+		check("%s variant %d gathers" % v, m.ga.bag.values().reduce(func(a, b): return a + b, 0) == n0 + 1, "%.1f s" % tm)
+	for v in 2:
+		var s: Dictionary = m.ga.spots[v]; var c := Vector2(s.pos.x + 90, s.pos.z + 390).normalized(); var pp := Vector3.ZERO; for k in range(3, 14): pp = s.pos + Vector3(c.x, 0, c.y) * k; if W.height(pp.x, pp.z) > .5: break
+		pp.y = W.height(pp.x, pp.z) + .1; P.warp(pp); await secs(.5); m.ga.holster(); m.ga.kind = "rod"; m.ga.variant.rod = v; m.ga._show_tool(); m.ga.use(); if m.ga.state == "": m.ga.target = -1; m.ga.spot = v; m.ga.state = "cast"; P.busy = true; m.ga.t = 0.; m.ga.struck = false
+		var tm := 0.; while m.ga.state != "wait" and tm < 4.: await m.get_tree().process_frame; tm += minf(m.get_process_delta_time(), .05)
+		while m.ga.wait > 0 and tm < 12.: await m.get_tree().process_frame; tm += minf(m.get_process_delta_time(), .05)
+		var n0: int = m.ga.bag.values().reduce(func(a, b): return a + b, 0); m.ga.use(); await secs(2.6); check("rod variant %d lands a fish" % v, m.ga.bag.values().reduce(func(a, b): return a + b, 0) == n0 + 1)
+	# interiors: floors hold, stairs climb
+	var C := Vector3(-480, 104, -800)
+	for q in [["great hall", C + Vector3(0, 2.6, -20), 106.], ["library", C + Vector3(28, 2.6, -20), 106.], ["library gallery", C + Vector3(39, 7.8, -20), 111.2], ["bedchamber", C + Vector3(-33, 8.6, -12), 112.], ["grocery", Vector3(828, 7, 350), 6.36]]: P.warp(q[1]); await secs(.7); check("stand in " + q[0], absf(P.global_position.y - q[2]) < .5, "y %.2f want %.2f" % [P.global_position.y, q[2]])
+	P.warp(C + Vector3(16.6, 2.4, -31.0), 0.); await secs(.4); P.auto_in = Vector2(0, 1); await secs(2.2); P.auto_in = Vector2.ZERO; check("library stairs climb", P.global_position.y > 110., "y %.1f" % P.global_position.y)
+	P.warp(C + Vector3(0, .6, 20), 0.); await secs(.4); P.auto_in = Vector2(0, 1); await secs(5.); P.auto_in = Vector2.ZERO; check("walk through the front door", P.global_position.z < -803., "z %.1f" % (P.global_position.z + 800))
+	print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1)

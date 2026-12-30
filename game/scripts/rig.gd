@@ -1,0 +1,107 @@
+class_name Rig extends Node3D
+## Procedural animation: every pose is a continuous function of time and motion, evaluated each rendered frame,
+## so movement stays smooth at any frame rate (no baked keyframes to step through).
+var sk: Skeleton3D
+var b := {}
+var q := {}
+var seat := Vector3.ZERO
+var phase := 0.0
+var flap := 0.0
+var air := 0.0
+var spd := 0.0
+var lag := Vector3.ZERO
+var act := {}
+var meshes: Array = []
+
+static func make(n: String, w: World) -> Rig:
+	var r := Rig.new(); var s: Node = (load("res://models/%s.glb" % n) as PackedScene).instantiate(); r.add_child(s); r.sk = s.find_children("*", "Skeleton3D", true, false)[0]
+	for m in s.find_children("*", "MeshInstance3D", true, false): m.extra_cull_margin = 4.; r.meshes.append(m)
+	for i in r.sk.get_bone_count(): r.b[r.sk.get_bone_name(i)] = i; r.q[i] = Quaternion.IDENTITY
+	var a := s.find_child("at_seat", true, false); if a: r.seat = a.position
+	return r
+
+func p(n: String, x := 0., y := 0., z := 0.) -> void: tgt[b[n]] = Quaternion.from_euler(Vector3(x, y, z))
+var tgt := {}
+func flush(d: float, rate := 16.) -> void:
+	var k := 1. - exp(-d * rate)
+	for i in tgt: q[i] = (q[i] as Quaternion).slerp(tgt[i], k); sk.set_bone_pose_rotation(i, q[i])
+
+func root_y(y: float) -> void: sk.set_bone_pose_position(0, sk.get_bone_rest(0).origin + Vector3(0, y, 0))
+
+## s: speed, vy, ground, mount ("", horse, griffin), glide, swim, turn, tool ("" chop mine cast hold drill), tp (0..1 phase)
+func hero(d: float, s: Dictionary) -> void:
+	var t := Time.get_ticks_msec() * .001; spd = lerpf(spd, s.speed, 1. - exp(-d * 9.)); var r := clampf(spd / 6., 0., 1.4); phase += d * spd * 1.42; var a := sin(phase); var c := cos(phase); var br := sin(t * 1.7)
+	air = move_toward(air, 0. if s.ground else 1., d * 6.); var rate := 16.; var by := 0.
+	var g := 1. - air
+	if s.mount != "":
+		var bob: float = s.get("bob", 0.); p("root"); p("spine", -.10 - bob * .06 - .25 * s.get("lean", 0.)); p("chest", -.05 + bob * .05); p("head", .12 + .2 * s.get("lean", 0.))
+		for x in [["l", -1.], ["r", 1.]]: p("leg_" + x[0], 1.02, -.25 * x[1], .62 * x[1]); p("shin_" + x[0], -1.15); p("foot_" + x[0], .25); p("arm_" + x[0], .72 + bob * .06, 0, .10 * x[1]); p("fore_" + x[0], .62, 0, -.12 * x[1]); p("hand_" + x[0])
+	elif s.swim:
+		p("root", -.95 if r > .2 else -.25); p("spine", .1); p("chest", .1 + .05 * br); p("head", .75 if r > .2 else .2)
+		for x in [["l", -1., 0.], ["r", 1., PI]]: var ph: float = t * (6. if r > .2 else 3.) + x[2]; p("leg_" + x[0], .35 * sin(ph)); p("shin_" + x[0], -.35 - .3 * cos(ph)); p("foot_" + x[0], -.6); p("arm_" + x[0], 1.5 + 1.2 * sin(ph * .5 + x[2]), 0, (.5 + .5 * cos(ph * .5)) * x[1]); p("fore_" + x[0], .4)
+	elif air > .55:
+		var gl: bool = s.glide; p("root", -.12 if gl else -.05); p("spine", -.1); p("chest"); p("head", .15)
+		for x in [["l", -1.], ["r", 1.]]: p("leg_" + x[0], (.75 if x[1] < 0 else -.10) if not gl else .18 * sin(t * 2. + x[1]), 0, .06 * x[1]); p("shin_" + x[0], -1.05 if x[1] < 0 and not gl else -.45); p("foot_" + x[0], -.45); p("arm_" + x[0], .3, 0, (1.45 if gl else .75) * x[1]); p("fore_" + x[0], .35)
+		rate = 11.
+	else:
+		var run := smoothstep(.55, 1.1, r); by = (absf(c) * .055 - .03) * r; p("root", -.10 * r - .05 * run, a * .12 * r, c * .03 * r); p("spine", -.06 * r + br * .012, -a * .12 * r); p("chest", -.03 * r + br * .018, -a * .16 * r); p("neck", .04 * r); p("head", .10 * r - br * .01, a * .14 * r + s.turn * .25)
+		for x in [["l", -1., 1.], ["r", 1., -1.]]:
+			var sw: float = a * x[2]; var cw: float = c * x[2]; p("leg_" + x[0], sw * (.62 + .22 * run) * minf(r * 1.3, 1.) + .08 * r, 0, .025 * x[1]); p("shin_" + x[0], -(.12 + maxf(cw, 0.) * (1.05 + .55 * run) + .22 * maxf(sw, 0.)) * minf(r * 1.4, 1.) - .02); p("foot_" + x[0], (maxf(-cw, 0.) * -.30 + maxf(sw, 0.) * .32) * minf(r * 1.3, 1.))
+			p("arm_" + x[0], -sw * (.55 + .30 * run) * minf(r * 1.3, 1.) + br * .02, 0, (.13 + .05 * run) * x[1]); p("fore_" + x[0], .22 + (.42 + .65 * run) * minf(r, 1.) + maxf(-sw, 0.) * .3 * r, 0, -.10 * x[1]); p("hand_" + x[0])
+	var tp: float = s.get("tp", 0.)
+	match s.tool:
+		"chop": # horizontal timber swing: coil, whip, follow-through
+			var w := _swing(tp); rate = 26.; p("root", -.10, .55 * w); p("spine", -.12, .30 * w); p("chest", -.10 - .12 * (1. - w), .55 * w); p("arm_r", 1.45, .55 * w - .2, .55 + .25 * w); p("fore_r", .45 + .45 * maxf(w, 0.)); p("arm_l", 1.40, .55 * w + .4, .30); p("fore_l", .65); p("hand_r", -.2, 0, -1.25); p("leg_l", .28, .2, -.12); p("shin_l", -.35); p("leg_r", -.22, 0, .12); p("shin_r", -.15)
+		"mine": # overhead arc
+			var w := _swing(tp); rate = 26.; p("root", -.12 + .10 * w); p("spine", -.20 + .28 * w); p("chest", -.22 + .34 * w); p("arm_r", 1.55 + 1.15 * w, 0, -.10); p("fore_r", .45 + .55 * maxf(w, 0.)); p("arm_l", 1.50 + 1.05 * w, 0, .12); p("fore_l", .60 + .4 * maxf(w, 0.)); p("hand_r", -.35 + .5 * w); p("leg_l", .34, .1, -.12); p("shin_l", -.42); p("leg_r", -.18, 0, .12); p("shin_r", -.2); p("head", -.12 * w)
+		"drill":
+			var j := sin(t * 70.) * .025; rate = 30.; p("root", -.16); p("spine", -.14 + j); p("chest", -.10, .15); p("arm_r", 1.05 + j, 0, .05); p("fore_r", .62 - j); p("arm_l", 1.15 - j, .35, .28); p("fore_l", .55); p("hand_r", -.12); p("leg_l", .42, 0, -.12); p("shin_l", -.5); p("leg_r", -.28, 0, .12); p("shin_r", -.15)
+		"cast":
+			var w := _swing(tp); rate = 22.; p("spine", .10 * w, .15 * w); p("chest", .14 * w, .2 * w); p("arm_r", 1.0 + 1.35 * w, 0, .10); p("fore_r", .55 + .6 * maxf(w, 0.)); p("hand_r", .25 + .3 * w); p("arm_l", .4, 0, -.25)
+		"fish":
+			p("arm_r", .82 + .02 * br, 0, -.06); p("fore_r", .72); p("hand_r", .30); p("arm_l", .75, .35, .18); p("fore_l", .85); p("spine", -.03 + br * .015)
+		"reel":
+			var j := sin(t * 13.); rate = 24.; p("arm_r", 1.25 + .06 * j, 0, -.06); p("fore_r", .95); p("hand_r", .55); p("arm_l", .85 + .12 * j, .4, .22); p("fore_l", 1.0 + .2 * cos(t * 13.)); p("spine", .16); p("chest", .10); p("leg_l", .25); p("shin_l", -.3); p("leg_r", -.15)
+		"hold": if s.mount == "" and not s.swim and g > .6: p("fore_r", .62 + .25 * r); p("arm_r", .12 - a * .25 * r, 0, .14)
+	# cape and scarf: lagged springs driven by real velocity
+	var v: Vector3 = s.vel; var want := Vector3(clampf(-v.z * .105 - maxf(-v.y, 0) * .06, -.05, 1.35), 0, clampf(v.x * .05, -.4, .4)); lag = lag.lerp(want, 1. - exp(-d * 5.)); var fl := .05 + .075 * lag.x
+	if s.mount == "" and tgt.has(b["spine"]):
+		for i in 4: p("cape%d" % i, -(lag.x * [.42, .30, .20, .12][i] + sin(t * (4.6 + lag.x * 5.) - i * 1.05) * fl * (.5 + .4 * i)), sin(t * 2.3 - i) * .03, lag.z * .4 + sin(t * 3.1 - i * .8) * fl * .4)
+	else:
+		for i in 4: p("cape%d" % i, -([.75, .35, .1, .0][i] + lag.x * .25 + sin(t * 6.5 - i * 1.05) * fl * (.5 + .4 * i)), 0, sin(t * 3.1 - i * .8) * .05)
+	for i in 3: p("scarf%d" % i, 1.0 * maxf(0., 1. - lag.x * 1.1) * (.9 if i == 0 else .25) * -1. * -1. - sin(t * (5. + lag.x * 6.) - i * 1.2) * (.08 + .13 * lag.x), sin(t * 4.1 - i) * .18 * (.3 + lag.x), 0)
+	root_y(by if s.mount == "" else 0.); flush(d, rate)
+
+func _swing(t: float) -> float: # +1 wound up, -1 struck
+	if t < .42: return lerpf(-.15, 1., ease(t / .42, -1.8))
+	if t < .56: return lerpf(1., -1., pow((t - .42) / .14, 1.6))
+	return lerpf(-1., -.15, ease((t - .56) / .44, -1.6))
+
+func horse(d: float, s: Dictionary) -> void:
+	var t := Time.get_ticks_msec() * .001; spd = lerpf(spd, s.speed, 1. - exp(-d * 7.)); var r := clampf(spd / 10.8, 0., 1.2); phase += d * (spd * .92 + (0.8 if spd > .3 else 0.)); var gal := smoothstep(.5, .85, r); var m := minf(r * 2.2, 1.)
+	var off := {"f1l": 0.0, "f1r": lerpf(PI, .7, gal), "h1l": lerpf(PI, 2.7, gal), "h1r": lerpf(0., 3.3, gal)}
+	for f in ["l", "r"]:
+		for e in ["f", "h"]:
+			var ph: float = phase + off[e + "1" + f]; var A := lerpf(.42, .82, gal) * m; var fo := 1. if e == "f" else -1.; var lift := maxf(cos(ph), 0.); p(e + "1" + f, sin(ph) * A + (.06 if e == "f" else -.05) * m); p(e + "2" + f, (-lift * (1.25 if e == "f" else 1.0) * m) if e == "f" else (-lift * .95 * m + sin(ph) * .12 * m)); p(e + "3" + f, -lift * .9 * m if e == "f" else lift * .55 * m)
+	var g := sin(phase + .6); p("hips", g * .075 * gal * m, sin(phase * .5) * .012, sin(phase) * .02 * (1. - gal) * m); p("chest", -g * .10 * gal * m); p("neck1", -g * .12 * gal * m - .18 * gal + sin(t * .9) * .02 - s.vy * .012, -s.turn * .18); p("neck2", -g * .06 * m - .10 * gal, -s.turn * .22); p("head", g * .08 * m + .10 * gal + sin(t * .7) * .03, -s.turn * .1); p("jaw", maxf(sin(t * .37) - .97, 0.) * 5.)
+	for i in 3: p("tail%d" % i, -(.45 * r) * (1. if i == 0 else .35) + sin(t * 2.2 - i * .9 + phase * .5) * (.05 + .06 * r), 0, sin(t * 1.4 - i * .8) * .16)
+	root_y((g * .10 * gal + absf(sin(phase)) * .035 * (1. - gal)) * m); flush(d, 20.)
+
+func griffin(d: float, s: Dictionary) -> void:
+	var t := Time.get_ticks_msec() * .001; spd = lerpf(spd, s.speed, 1. - exp(-d * 5.)); var r := clampf(spd / 16.8, 0., 1.2); air = move_toward(air, 0. if s.ground else 1., d * 2.2); var e := smoothstep(0., 1., air)
+	# flap effort follows climb rate; it eases into a soar when gliding level or diving
+	var eff := clampf(.42 + s.vy * .085 + (1. - r) * .55 + .28 * smoothstep(-.3, .6, sin(t * .43)), .05, 1.25); act.eff = lerpf(act.get("eff", .5), eff, 1. - exp(-d * 1.8)); var E: float = act.eff; flap += d * lerpf(3.4, 7.2, clampf(E, 0, 1)); phase += d * spd * 1.02
+	var u := sin(flap); var gl := 1. - clampf(E * 1.3, 0, 1)
+	for x in [["l", -1.], ["r", 1.]]:
+		var k: float = x[1]; var f := [0., 0., 0., 0.]; for i in 4: f[i] = sin(flap - i * .62) * [.52, .34, .30, .26][i] * E + [.10, .06, -.05, .10][i] * gl + sin(t * 1.9 + i * .7 + k) * .015
+		var up := maxf(cos(flap), 0.) * E; var bank: float = s.turn * .16 * k
+		p("w0" + x[0], lerpf(0., -.10 + .12 * u * E, e), lerpf(-1.02, -.06 - .10 * up, e) * k, lerpf(.62, f[0] + bank, e) * k)
+		p("w1" + x[0], 0, lerpf(1.05, .10 + .22 * up, e) * k, lerpf(-.25, f[1] - .16 * up, e) * k); p("w2" + x[0], 0, lerpf(-1.75, -.10 - .42 * up, e) * k, lerpf(.05, f[2] - .20 * up, e) * k); p("w3" + x[0], 0, lerpf(-.35, -.04 - .20 * up, e) * k, lerpf(0., f[3] + .12 * gl, e) * k)
+	var ph := phase; var m := minf(spd / 4., 1.) * (1. - e)
+	for q_ in [["f", "l", 0.], ["f", "r", PI], ["h", "l", PI], ["h", "r", 0.]]:
+		var a: float = ph + q_[2]; var li := maxf(cos(a), 0.); var n: String = q_[1]
+		if q_[0] == "f": p("f1" + n, lerpf(sin(a) * .5 * m, -.55 + .05 * u, e)); p("f2" + n, lerpf(-li * .9 * m, -.85, e)); p("f3" + n, lerpf(-li * .4 * m, -.5, e))
+		else: p("h1" + n, lerpf(sin(a) * .5 * m, -.95 + .05 * u, e)); p("h2" + n, lerpf(-li * .7 * m, .25, e)); p("h3" + n, lerpf(li * .3 * m, -.55, e))
+	p("hips", lerpf(0, .04 * u * E, e)); p("chest", lerpf(sin(ph) * .02 * m, -.05 * u * E, e)); p("neck1", lerpf(.05, -.55 + .06 * u * E, e), -s.turn * .16); p("neck2", lerpf(.0, -.35, e), -s.turn * .2); p("head", lerpf(sin(t * .8) * .06, .72, e), lerpf(sin(t * .5) * .3, -s.turn * .15, e)); p("jaw", maxf(sin(t * .31) - .96, 0.) * -7.)
+	for i in 3: p("tail%d" % i, lerpf(-.35 if i == 0 else .25, -.05 + s.vy * .012, e) + sin(t * 2. - i * .9) * .05, sin(t * 1.3 - i * .9) * .12 + s.turn * .10 * e, 0)
+	root_y(lerpf(0., -u * .20 * E, e)); flush(d, 22.)

@@ -1,0 +1,101 @@
+"""Bakes the island: height, ground-cover weights and a map image."""
+from common import *
+import ctypes,subprocess,zlib
+from PIL import Image
+so=CACHE+'/erode.so'; subprocess.check_call(['gcc','-O3','-ffast-math','-shared','-fPIC','-o',so,ROOT+'/tools/erode.c','-lm']); lib=ctypes.CDLL(so)
+rng=np.random.default_rng(7)
+ax=(np.arange(N)+.5)*CELL-SIZE/2; X,Z=np.meshgrid(ax,ax); X=X.astype('f4');Z=Z.astype('f4')
+def vnoise(x,z,seed):
+    g=np.random.default_rng(seed).random((256,256),dtype='f4'); xi=np.floor(x).astype(int); zi=np.floor(z).astype(int); fx=x-xi; fz=z-zi
+    fx=fx*fx*fx*(fx*(fx*6-15)+10); fz=fz*fz*fz*(fz*(fz*6-15)+10); a=lambda i,j:g[(zi+j)&255,(xi+i)&255]
+    return (a(0,0)*(1-fx)+a(1,0)*fx)*(1-fz)+(a(0,1)*(1-fx)+a(1,1)*fx)*fz
+def fbm(scale,oct=6,seed=0,ridge=False,x=X,z=Z):
+    s=0;amp=1;t=0;f=1/scale;w=1
+    for o in range(oct):
+        c,si=np.cos(o*.6),np.sin(o*.6); n=vnoise((x*c-z*si)*f+17*o,(x*si+z*c)*f+31*o,seed+o)
+        if ridge: n=(1-np.abs(2*n-1))**2; n=n*np.clip(w,0,1); w=n*2
+        s=s+n*amp;t+=amp;amp*=.5;f*=2.03
+    return s/t
+def dist(p): return np.hypot(X-p[0],Z-p[1])
+def polydist(pts):
+    c=catmull(pts,4); from_=np.full(X.shape,1e9,'f4'); idx=np.zeros(X.shape,'i4')
+    for i,(px,pz) in enumerate(c):
+        x0=int((px+SIZE/2-190)/CELL);z0=int((pz+SIZE/2-190)/CELL);sl=np.s_[max(z0,0):max(z0+190,0),max(x0,0):max(x0+190,0)]
+        d=np.hypot(X[sl]-px,Z[sl]-pz);m=d<from_[sl];from_[sl][m]=d[m];idx[sl][m]=i
+    return from_,idx,c
+wx=(fbm(420,4,50)-.5)*260; wz=(fbm(420,4,60)-.5)*260; Xw,Zw=X+wx,Z+wz
+r=np.hypot(Xw/1.02,Zw*.98); r=r+(fbm(760,5,77)-.5)*820*smooth(900,1700,r)*smooth(1500,900,X)*1.0+(fbm(170,4,78)-.5)*150; coast=smooth(1900,1560,r)
+land=5+coast*18+(fbm(620,5,1)-.45)*46*coast+(fbm(130,4,9)-.5)*9*coast
+# mountains: a northern wall that throws spurs toward the lake
+mm=smooth(-620,-1250,Zw+.12*np.abs(X+300))*smooth(2000,1500,r)*smooth(1000,300,X-.0)
+ridge=fbm(900,8,20,True,Xw,Zw); mount=mm*(90+ridge*760+fbm(260,5,28,True)*120)
+h=land+mount
+# western jungle: steep karst hills
+jm=smooth(860,420,np.hypot(X-JUNGLE[0],(Z-JUNGLE[1])*.9)+wx*.5)
+karst=smooth(.52,.70,fbm(230,4,33))*(48+fbm(90,4,37)*62); h+=jm*karst*smooth(2000,1650,r)
+# mesas
+me=smooth(720,380,np.hypot(X-MESA[0],Z-MESA[1])+wz*.6); mn=fbm(330,5,44); steps=smooth(.50,.545,mn)*62+smooth(.585,.62,mn)*52+smooth(.66,.69,mn)*38
+h+=me*(steps+16)
+h=np.where(coast<.999,h*coast-34*(1-coast),h).astype('f4')
+mask=np.clip(mm+jm*.6+me*.45+.12,0,1).astype('f4'); flow=np.zeros_like(h)
+fp=ctypes.POINTER(ctypes.c_float); P=lambda a:a.ctypes.data_as(fp)
+h=np.ascontiguousarray(h)
+lib.erode(P(h),P(mask),P(flow),N,900000,ctypes.c_float(CELL)); lib.thermal(P(h),P(mask),N,10,ctypes.c_float(CELL),ctypes.c_float(1.5))
+def flat(cx,cz,y,inner,outer,sq=False,nz=0):
+    global h
+    d=(np.maximum(np.abs(X-cx),np.abs(Z-cz)) if sq else dist((cx,cz)))+nz; m=smooth(outer,inner,d); h=h*(1-m)+y*m; return m
+citym=flat(*CITY,CITY_Y,CITY_R+15,CITY_R+170,nz=(fbm(180,3,70)-.5)*60)
+subm=flat(*SUBURB,SUBURB_Y,165,260); 
+# castle crag: sheer sides, flat crown
+cd=np.maximum(np.abs(X-CASTLE[0]),np.abs(Z-CASTLE[1]-0)) ; cd=cd*.6+dist(CASTLE)*.4+(fbm(60,4,80)-.5)*26
+h=np.where(cd<260,np.maximum(h,(CASTLE_Y-14)*smooth(250,142,cd)),h); m=smooth(142,128,cd); h=h*(1-m)+CASTLE_Y*m; castm=m
+# water bodies
+rd,ri,rc=polydist(RIVER); w=17+np.clip(ri/len(rc),0,1)*26+(fbm(70,3,90)-.5)*10
+bank=smooth(w+85,w+4,rd); h=h*(1-bank)+np.minimum(h,3.2+rd*.03)*bank; bed=smooth(w+5,w*.35,rd); h=np.minimum(h,h*(1-bed)-6.5*bed)
+def basin(c,R,depth,seed):
+    global h
+    d=dist(c)+(fbm(110,4,seed)-.5)*R*.7; b=smooth(R+120,R,d); h=h*(1-b)+np.minimum(h,3+np.maximum(d-R,0)*.09)*b; k=smooth(R+6,R*.35,d); h=h*(1-k)-depth*k
+basin(LAKE,150,15,95); basin(LAGOON,92,9,97)
+jr,_,_=polydist([LAGOON,(-1260,820),(-1240,1000),(-1330,1200),(-1400,1500)]); b=smooth(60,13,jr); h=h*(1-b)+np.minimum(h,2.5)*b; k=smooth(15,5,jr); h=np.minimum(h,h*(1-k)-4*k)
+# waterfall cliff on the lagoon's north shore
+wf=smooth(75,40,np.hypot((X+1180)*.8,(Z-478)*1.35)+(fbm(40,3,99)-.5)*18); h=h*(1-wf)+np.maximum(h,57)*wf
+notch=smooth(8,3,np.abs(X+1180))*smooth(440,455,Z)*smooth(560,520,Z)*wf; h-=notch*2.5
+# city canal to the bay
+ca=smooth(17,13,np.abs(X-CITY[0]-50))*smooth(CITY[1]-160,CITY[1]-150,Z)*smooth(CITY[0]-60,CITY[0]-40,X); h=np.minimum(h,h*(1-ca)-7*ca)
+bay=smooth(1010,1120,Z+(fbm(200,3,71)-.5)*70)*smooth(700,960,X+(fbm(240,3,72)-.5)*300); h=h*(1-bay)+np.minimum(h,-9)*bay
+# roads: grade along the spline, blend into the land
+road=np.zeros_like(h)
+for name,pts in ROADS.items():
+    d,i,c=polydist(pts); gi=np.clip(((c+SIZE/2)/CELL).astype(int),0,N-1); prof=np.maximum(h[gi[:,1],gi[:,0]],3.4)
+    if name=='castle': prof[-22:]=CASTLE_Y; prof[-150:-22]=np.linspace(prof[-150],CASTLE_Y,128)
+    if name=='east':
+        b=np.hypot(c[:,0]-BRIDGE[0],c[:,1]-BRIDGE[1])<62; prof[b]=8.0
+    k=41; prof=np.convolve(np.pad(prof,k//2,'edge'),np.ones(k)/k,'valid')
+    if name=='castle': prof[-12:]=CASTLE_Y
+    y=prof[i]; mk=smooth(26,5,d)
+    if name=='east': mk=mk*smooth(24,44,np.abs(X-BRIDGE[0])+ (np.abs(Z-BRIDGE[1])>60)*99) if True else mk
+    mk*=1-citym; h=h*(1-mk)+y*mk; road=np.maximum(road,smooth(5.5,2.6,d+(fbm(9,3,120)-.5)*2.5)*(1-citym))
+h=h+(fbm(16,3,130)-.5)*.7*(1-np.maximum.reduce([citym,castm,subm,road]))
+h=np.round(h*128)/128; h=h.astype('f4')
+gz,gx=np.gradient(h,CELL); slope=np.hypot(gx,gz)
+# ground cover: A = grass, forest, jungle, redrock ; B = sand, dirt path, paving, snow
+n1=fbm(150,4,140); n2=fbm(24,4,150)
+forest=smooth(.47,.56,n1+.10*smooth(900,300,dist((-330,-120))))*(1-jm)
+snow=smooth(105,200,h+(n1-.5)*130+(n2-.5)*50+np.clip(-900-Z,0,400)*.12)*smooth(1.7,1.0,slope)*(1-castm)*(1-me*.9)*(1-jm)
+sand=np.maximum(smooth(3.6,1.4,h+(n2-.5)*2.4),0); redr=me
+path=np.maximum(road,smooth(.66,.74,n2)*.55*smooth(.25,.7,slope))
+A=np.stack([np.ones_like(h),forest,jm,redr],-1); B=np.stack([sand*(1-citym),path,np.maximum(citym>0.985,castm>.9).astype('f4'),snow],-1)
+A[...,0]=np.clip(1-forest-jm-redr,0,1)
+os.makedirs(GAME+'/world',exist_ok=True)
+def save(name,a): open(f'{GAME}/world/{name}.bin','wb').write(zlib.compress(a.tobytes(),9))
+save('height',h); q=lambda a:(np.clip(a,0,1)*255+.5).astype('u1'); save('cover_a',q(A)); save('cover_b',q(B))
+np.savez(CACHE+'/terrain.npz',h=h,slope=slope,A=A.astype('f4'),B=B.astype('f4'),flow=flow,road=road,city=citym,sub=subm,cast=castm,jungle=jm,mesa=me,river=rd)
+# map
+lx=np.clip(.55+(-gx*.6-gz*.6)*.45,.15,1.15)[...,None]; C=lambda *c:np.array(c,'f4')
+col=A[...,:1]*C(118,142,72)+A[...,1:2]*C(66,98,56)+A[...,2:3]*C(38,104,62)+A[...,3:4]*C(178,98,62)
+rk=smooth(.75,1.2,slope)[...,None]; col=col*(1-rk)+rk*(C(116,110,108)*(1-A[...,3:4])+C(150,74,46)*A[...,3:4])
+for i,c in enumerate([(214,194,142),(158,128,90),(96,98,112),(238,243,250)]): col=col*(1-B[...,i:i+1])+B[...,i:i+1]*C(*c)
+col*=lx; dw=smooth(0,-14,h)[...,None]; wat=C(70,150,160)*(1-dw)+C(20,54,92)*dw; col=np.where(h[...,None]<0,wat,col)
+Image.fromarray(np.clip(col,0,255).astype('u1')).resize((1024,1024),Image.LANCZOS).save(GAME+'/world/map.png')
+print('height',h.min(),h.max(),'land km2',(h>0).mean()*SIZE**2/1e6)
+for k,p in dict(spawn=SPAWN,castle=CASTLE,city=CITY,suburb=SUBURB,ringA=RING_A,ringB=RING_B).items(): print(k,h[int((p[1]+SIZE/2)/CELL),int((p[0]+SIZE/2)/CELL)])

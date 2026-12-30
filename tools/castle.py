@@ -1,0 +1,372 @@
+"""Hollowcrown Keep. Local units: ground y=0, gate toward +z. Every room is enterable; shelf contents are real meshes."""
+from kit import *
+ST='castle';FL='flagstone';WD='planks';TR='d8d0c4'
+BK=['7a2830','2c4a6a','3c5c3a','8a6a34','4a3058','24424a','903c28','c0a878','2e2e38','6a4426']
+def torch(b,p,yaw=0,warm=True):
+    with b.at(p,(0,yaw,0)): b.box((0,-.1,.06),(.12,.3,.12),'brushed','2c2a2e',.02);b.cyl((0,-.12,.16),(0,.22,.26),.03,.045,WD,'6a4428',6);b.cyl((0,.18,.25),(0,.27,.27),.075,.085,'brushed','3a363a',7);b.loft([((0,.25,.27),.06,.06),((0,.36,.27),.075,.075),((0,.50,.26),.035,.035),((.01,.62,.25),.003,.003)],'paint','ff9438',6,emit=3.);b.mark('fire',(0,.45,.35))
+def candle(b,p,h=.16): b.cyl(p,(p[0],p[1]+h,p[2]),.02,.018,'plaster','f8ecd0',5);b.loft([((p[0],p[1]+h,p[2]),.008,.008),((p[0],p[1]+h+.03,p[2]),.014,.014),((p[0],p[1]+h+.075,p[2]),.002,.002)],'paint','ffb04a',5,emit=3.)
+def chandelier(b,p,R=1.5,drop=4):
+    with b.at(p):
+        b.cyl((0,0,0),(0,drop,0),.025,.025,'brushed','3a363a',4);n=12
+        for i in range(n):
+            a,c=i/n*6.283,(i+1)/n*6.283;b.cyl((np.cos(a)*R,0,np.sin(a)*R),(np.cos(c)*R,0,np.sin(c)*R),.06,.06,'brushed','4a443c',5)
+            if i%2==0: candle(b,(np.cos(a)*R,.05,np.sin(a)*R),.2)
+            if i%3==0: b.cyl((np.cos(a)*R,0,np.sin(a)*R),(0,1.4,0),.02,.02,'brushed','3a363a',4)
+        b.mark('warm',(0,-.5,0))
+def banner(b,p,yaw,w,h,c1,c2):
+    with b.at(p,(0,yaw,0)):
+        b.cyl((-w/2-.15,0,.12),(w/2+.15,0,.12),.04,.04,'gold','ffffff',6);n=5;V=[]
+        for i in range(n+1): y=-h*i/n;z=.12+.05*np.sin(i*1.7);V+=[(-w/2,y,z),(w/2,y,z)]
+        F=[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n)];b.poly(V,F,'fabric',c1,orient=False);b.poly(V,[f[::-1] for f in F],'fabric',c1,orient=False)
+        z=.12+.05*np.sin(n*1.7);b.poly([(-w/2,-h,z),(0,-h-w*.5,z),(w/2,-h,z)],[(0,1,2),(2,1,0)],'fabric',c1,orient=False)
+        # the broken ring, heraldry of the keep
+        for i in range(9):
+            a=np.radians(-60+i*30);b.box((np.cos(a)*w*.27,-h*.42+np.sin(a)*w*.27,.20),(w*.10,w*.10,.02),'gold',c2,.01)
+def book(b,p,h,d,t,c,lean=0,layer='leather'):
+    """spine, boards and page block: only the faces a reader can see"""
+    with b.at(p,(0,0,lean)):
+        z=d/2;V=[(0,0,z),(t,0,z),(t,h,z),(0,h,z),(0,0,-z),(t,0,-z),(t,h,-z),(0,h,-z)];b.poly(V,[(0,1,2,3),(1,5,6,2),(4,0,3,7)],layer,c)
+        V=[(t*.14,h-.008,z-.008),(t*.86,h-.008,z-.008),(t*.86,h-.008,-z),(t*.14,h-.008,-z)];b.poly(V,[(3,2,1,0)],'plaster','f0e4c4',orient=False)
+        if b.r.random()<.45: y=h*.72;b.poly([(-.001,y,z+.002),(t+.001,y,z+.002),(t+.001,y+h*.05,z+.002),(-.001,y+h*.05,z+.002)],[(0,1,2,3)],'gold','ffffff',orient=False)
+def shelf(b,p,yaw,w=2.4,h=3.2,seed=0):
+    r=np.random.default_rng(seed)
+    with b.at(p,(0,yaw,0)):
+        b.colbox((0,h/2,0),(w,h,.42));o=b.solid;b.solid=False
+        for x in(-w/2,w/2): b.box((x,h/2,0),(.07,h,.42),WD,'8a5c3c')
+        b.box((0,h/2,-.19),(w,h,.03),WD,'5c3c28');b.box((0,h+.05,.02),(w+.2,.12,.5),WD,'9a6a44',.03);b.box((0,.06,.01),(w,.12,.44),WD,'7a5034',.01);n=int(h/.42)
+        for i in range(n):
+            y=.14+i*(h-.2)/n;b.box((0,y,0),(w-.06,.035,.38),WD,'9a6a44');x=-w/2+.06;top=(h-.2)/n-.07
+            while x<w/2-.12:
+                if r.random()<.05: # curios between the books
+                    k=r.integers(3);c=(x+.1,y+.02,.03)
+                    if k==0: b.lathe([(.05,0),(.07,.05),(.03,.12),(.035,.16)],'paint','4a8a9a',7,c)
+                    elif k==1: b.rock((c[0],c[1]+.06,c[2]),(.06,.07,.06),'gold','90e0ff',1,0,3,3,emit=.5)
+                    else: b.box((c[0],c[1]+.05,c[2]),(.13,.1,.12),WD,'c08850',.01)
+                    x+=.24;continue
+                t=.03+.045*r.random();hh=top*(.62+.36*r.random());book(b,(x,y+.018,.02+.03*r.random()),hh,.25+.05*r.random(),t,BK[r.integers(len(BK))],-9 if r.random()<.05 else 0);x+=t+.004
+        b.solid=o;b.mark('read',(0,1.4,.6))
+def table(b,p,yaw,L_,w=1.1,h=.82,feast=False,bench=True):
+    with b.at(p,(0,yaw,0)):
+        b.colbox((0,h/2,0),(w,h,L_));o=b.solid;b.solid=False
+        for i in range(4): b.box((-w/2+w*(i+.5)/4,h,0),(w/4-.012,.08,L_),WD,hexc('b08050')*(.85+.3*b.r.random()),.012)
+        for z in np.linspace(-L_/2+.4,L_/2-.4,max(2,int(L_/2.4))): b.box((0,h/2,z),(w*.7,.1,.12),WD,'7a5236',.02);[b.box((x*w*.32,h/2,z),(.12,h,.14),WD,'7a5236',.02) for x in(-1,1)]
+        if bench:
+            for x in(-1,1): b.box((x*(w/2+.42),.46,0),(.36,.07,L_-.3),WD,'9a6c44',.015);[b.box((x*(w/2+.42),.22,z),(.28,.44,.09),WD,'7a5236') for z in(-L_/2+.6,0,L_/2-.6)]
+        if feast:
+            for i,z in enumerate(np.arange(-L_/2+.5,L_/2-.3,.72)):
+                for x in(-1,1): c=(x*w*.3,h+.04,z);b.lathe([(.05,0),(.13,.02),(.12,.022)],'brushed','d8d4cc',9,c);b.lathe([(.035,0),(.012,.03),(.012,.09),(.04,.12),(.042,.19),(.034,.19)],'gold','ffffff',7,(x*w*.17,h+.04,z+.2));b.r.random()<.6 and b.rock((c[0],h+.09,z),(.07,.045,.05),'leather',['c88a4c','8a3a2c','d0a868'][b.r.integers(3)],1,.2,2,2)
+                k=i%4;c=(0,h+.04,z+.1)
+                if k==0: b.lathe([(.06,0),(.17,.07),(.19,.10)],WD,'8a5a38',9,c);[b.rock((np.cos(a)*.07,h+.13,z+.1+np.sin(a)*.07),(.045,.045,.045),'paint',['c83a30','d8a030','6a9a3a'][j%3],1,0,3,0) for j,a in enumerate(np.linspace(0,5.3,6))]
+                elif k==1: b.lathe([(.05,0),(.07,.012),(.015,.03),(.015,.2),(.04,.22)],'gold','ffffff',7,c);candle(b,(0,h+.25,z+.1))
+                elif k==2: b.rock((0,h+.12,z+.1),(.15,.10,.24),'leather','d0924c',2,.15,3,4)
+                else: b.lathe([(.07,0),(.10,.08),(.09,.2),(.05,.26),(.06,.3)],'leather','a87858',8,c)
+        b.solid=o
+def chair(b,p,yaw,c='8a5c3c',k=1.):
+    with b.at(p,(0,yaw,0),k): b.box((0,.46,0),(.48,.06,.48),WD,c,.01);[b.box((x*.2,.23,z*.2),(.055,.46,.055),WD,c) for x in(-1,1) for z in(-1,1)];b.box((0,.85,-.21),(.44,.5,.05),WD,c,.015);[b.box((x*.21,.8,-.21),(.055,.75,.055),WD,c,.01) for x in(-1,1)];b.box((0,.505,.0),(.42,.05,.42),'fabric','8a2c34',.02)
+def crenel(b,p0,p1,y,th=.6,side=0,tint='ffffff'):
+    p0=np.array(p0,float);p1=np.array(p1,float);d=p1-p0;L_=np.hypot(*d);n=max(2,int(L_/2.1))
+    with b.at((p0[0],y,p0[1]),(0,np.degrees(np.arctan2(-d[1],d[0])),0)):
+        b.box((L_/2,.4,side),(L_,.8,th),ST,tint);
+        for i in range(n): x=L_*(i+.5)/n;b.box((x,1.25,side),(L_/n*.56,.95,th),ST,tint);b.box((x,1.77,side),(L_/n*.62,.12,th+.14),ST,'d8d4d0')
+        for i in range(int(L_/2.1)): b.box(((i+.5)*L_/int(L_/2.1),-.3,side+np.sign(side)*.32),(.34,.55,.5),ST,'c8c0b4')
+def cone(b,c,y,R,H,n=12,tint='ffffff'):
+    b.loft([((c[0],y,c[1]),R*1.18,R*1.18),((c[0],y+H*.12,c[1]),R*.94,R*.94),((c[0],y+H*.5,c[1]),R*.50,R*.50),((c[0],y+H,c[1]),.05,.05)],'slate',tint,n,smooth=False);b.lathe([(.10,0),(.22,.3),(.06,.6),(.02,1.9)],'gold','ffffff',7,(c[0],y+H-.2,c[1]))
+def flag(b,p,c,h=3.4):
+    b.cyl(p,(p[0],p[1]+h,p[2]),.05,.035,WD,'8a6844',5);V=[];n=6
+    for i in range(n+1): x=.05+i*.42;V+=[(p[0]+x,p[1]+h-.1-.03*i,p[2]+.16*np.sin(i*1.1)),(p[0]+x,p[1]+h-1.2+.08*i,p[2]+.16*np.sin(i*1.1+.3))]
+    F=[(2*i,2*i+1,2*i+3,2*i+2) for i in range(n)];b.poly(V,F+[f[::-1] for f in F],'fabric',c,orient=False)
+def rtower(b,c,R,H,door=None,roof=True,n=14,floor_at=None,win=True):
+    """round hollow tower; door=(angle deg, y, w, h) list"""
+    cx,cz=c;th=.9;doors=door or []
+    for i in range(n):
+        a0,a1=i/n*2*np.pi,(i+1)/n*2*np.pi;am=(a0+a1)/2;p0=(cx+np.cos(a0)*R,cz+np.sin(a0)*R);p1=(cx+np.cos(a1)*R,cz+np.sin(a1)*R);W=np.hypot(p1[0]-p0[0],p1[1]-p0[1]);ops=[]
+        for (da,y,w,h) in doors:
+            if abs((np.degrees(am)-da+180)%360-180)<180/n: ops.append((W/2,min(w,W*.9),y,h,'a'))
+        if not ops and win and i%3==1: ops=[(W/2,.5,H*.55,1.9,'a')]
+        wall(b,p0,p1,-3 if not doors else -.0,H,th,ops=[(u,w,y+(0 if doors else 3),h,t) for u,w,y,h,t in ops])
+    if doors: b.lathe([(R+.5,-4),(R+.45,0.0)],ST,'d0c8bc',n,(cx,0,cz),smooth=False)
+    for y in(H*.33,H*.8): b.lathe([(R+.46,0),(R+.62,.12),(R+.62,.35),(R+.46,.5)],ST,'e8e0d4',n,(cx,y,cz),smooth=False,cap=False)
+    b.lathe([(R+.45,0),(R+1.05,.9),(R+1.05,1.3)],ST,'e0d8cc',n,(cx,H-1.2,cz),smooth=False,cap=False)
+    for i in range(n):
+        a0,a1=i/n*2*np.pi,(i+1)/n*2*np.pi;q=lambda a:(cx+np.cos(a)*(R+.75),cz+np.sin(a)*(R+.75));w=.62
+        if not roof: wall(b,q(a0),q(a1),H,H+.8,.5);m=(a0+a1)/2;b.box((cx+np.cos(m)*(R+.75),H+1.2,cz+np.sin(m)*(R+.75)),(.95,.95,.95),ST,'ffffff',.05)
+    if roof: cone(b,c,H+.05,R+1.0,R*2.5,n)
+def disc(b,c,y,R,layer,tint='ffffff',n=14,th=.35,hole=None):
+    """floor disc, optionally with a pie-slice stairwell between angles hole=(a0,a1,r_inner)"""
+    for i in range(n*2):
+        a0,a1=i/(n*2)*2*np.pi,(i+1)/(n*2)*2*np.pi;am=np.degrees((a0+a1)/2);r=R
+        if hole and (am-hole[0])%360<(hole[1]-hole[0]): r=hole[2]
+        b.prism([(c[0],c[1]),(c[0]+np.cos(a0)*r,c[1]+np.sin(a0)*r),(c[0]+np.cos(a1)*r,c[1]+np.sin(a1)*r)],y-th,y,layer,tint)
+def castle_walls():
+    b=B(1);X,Z=106,104;H=11
+    with b.collide():
+        for (p0,p1,ins) in(((-X,-Z),(X,-Z),(0,1)),((X,-Z),(X,Z),(-1,0)),((-X,Z),(-X,-Z),(1,0)),((-X,Z),(-11,Z),(0,-1)),((11,Z),(X,Z),(0,-1))):
+            wall(b,p0,p1,-6,H,3.6);d=norm(np.array(p1,float)-p0);n=np.array(ins,float);o=[(p[0]-n[0]*1.55,p[1]-n[1]*1.55) for p in(p0,p1)];crenel(b,o[0],o[1],H,.55,0);q=[(p[0]+n[0]*1.65,p[1]+n[1]*1.65) for p in(p0,p1)];wall(b,q[0],q[1],H,H+.45,.3);L_=np.hypot(p1[0]-p0[0],p1[1]-p0[1]);k=int(L_/14)
+            for i in range(k): u=(i+.5)/k;c=np.array(p0)*(1-u)+np.array(p1)*u-n*2.3;b.box((c[0],1.5,c[1]),(1.9 if n[1] else 1.7,15,1.7 if n[1] else 1.9),ST,'e8e0d8',.12,taper=.72)
+        for sx in(-1,1):
+            for z in(-55,30): stairs(b,(sx*(X-3.1),0,z+15),0,2.4,H,15,34);b.box((sx*(X-3.1),H/2-.2,z-1.4),(2.4,H+.4,2.6),ST)
+        for c,R,Hh in(((-X,-Z),7,25),((X,-Z),7,25),((-X,Z),7,22),((X,Z),7,22),((-X,-10),5.5,20),((X,-10),5.5,20),((0,-Z),6,24)):
+            ds=[]
+            sgx,sgz=-np.sign(c[0]),-np.sign(c[1]) if abs(c[1])>20 else 0
+            if sgx: ds.append((0 if sgx>0 else 180,H+.0,1.7,2.9))
+            if sgz: ds.append((90 if sgz>0 else 270,H+.0,1.7,2.9))
+            if not sgx: ds=[(0,H,1.7,2.9),(180,H,1.7,2.9)]
+            if abs(c[1])==10: ds=[(90,H,1.7,2.9),(270,H,1.7,2.9)]
+            rtower(b,c,R,Hh,ds)
+            with b.indoor(): disc(b,c,H+.02,R-.3,WD,'c0a080');[torch(b,(c[0]+np.cos(a)*(R-.6),H+2.2,c[1]+np.sin(a)*(R-.6)),np.degrees(-a)-90) for a in(.8,)];b.box((c[0]+1.2,H+.4,c[1]+1.2),(.9,.8,.7),WD,'a07048',.04);b.lathe([(.3,0),(.38,.4),(.3,.85)],WD,'8a5c3c',9,(c[0]-1.5,H,c[1]+1.4))
+            b.mark('warm',(c[0],H+3,c[1]));flag(b,(c[0],Hh+R*2.5+.9,c[1]),'a83c2c')
+        # gatehouse
+        for sx in(-1,1): rtower(b,(sx*11,Z),6.2,24,[((180 if sx>0 else 0)+(45*sx),12.,1.6,2.8),(90 if 0 else (0 if sx>0 else 180),11.,1.6,2.8)]);torch(b,(sx*4.6,4.2,Z+4.7));banner(b,(sx*11,18,Z+6.8),0,3.0,8,'8a2c34','ffffff')
+        wall(b,(-6,Z+3.6),(6,Z+3.6),0,17,1.6,ops=[(6,6.4,0,8.6,'a')]);wall(b,(-6,Z-3.6),(6,Z-3.6),0,17,1.6,ops=[(6,6.4,0,8.6,'a')]);b.box((0,10.6,Z),(12.5,.9,8),ST);crenel(b,(-6,Z+4.2),(6,Z+4.2),17,.6,0);b.box((0,16.8,Z),(12.5,.5,8.4),FL)
+        for sx in(-1,1): b.box((sx*4.0,5,Z),(1.2,10,6.4),ST)
+        for i in range(7): b.box((-2.7+i*.9,8.3,Z+2.2),(.14,3.2,.14),'brushed','4a464c');i<3 and b.box((0,7.1+i*.9,Z+2.2),(6.2,.12,.12),'brushed','4a464c')
+        for sx in(-1,1):
+            with b.at((sx*3.1,0,Z-4.6),(0,sx*78,0)): b.box((-sx*1.5,3.4,0),(3,6.8,.24),WD,'8a5c3c',.03);[b.box((-sx*1.5,y,.0),(3.05,.28,.32),'brushed','4a4448',.03) for y in(1,3.4,5.8)]
+        # causeway to the road
+        b.box((0,-1.05,Z+17),(9,2,29),FL,'e8e4dc',.05);[wall(b,(s_*4.4,Z+4),(s_*4.4,Z+31),-.1,1.0,.5) for s_ in(-1,1)];[b.box((s_*4.4,1,Z+z),(.95,2.4,.95),ST,'ffffff',.08) or torch(b,(s_*4.4,2.6,Z+z)) for s_ in(-1,1) for z in(8,19,30)]
+    b.mark('warm',(0,6,Z));b.save('castle_walls',4,12,split=9.)
+HX,HZ=13,-46
+def castle_hall():
+    b=B(2);F=2.
+    with b.collide():
+        b.box((0,-1.1,-23),(84,6.2,50),FL,'d8d4cc');b.box((0,F-.05,-23),(26.5,.12,47),FL,'ffffff')
+        for i in range(8): b.box((0,F*(8-i)/8/2-.0,3+i*.62),(15,F*(8-i)/8,.64),FL,'f0ece4',.03)
+        stairs(b,(0,0,7.6),0,15,F,4.96,1)if 0 else None
+        for sx in(-1,1): b.box((sx*8.6,1.1,5),(1.6,2.6,7),ST,'e8e4dc',.12);b.lathe([(.6,0),(.35,.3),(.3,1.1),(.75,1.6),(.8,1.9),(.5,1.95)],'plaster','d8d0c0',9,(sx*8.6,2.4,7));b.loft([((sx*8.6,4.2,7),.45,.45),((sx*8.6,4.9,7),.5,.5),((sx*8.6,5.8,7),.02,.02)],'paint','ff9438',7,emit=3.);b.mark('fire',(sx*8.6,5,7))
+        # hall shell
+        win=[(z,2.2,5.5,8.5,'a') for z in(5,13,21,29,37)];lw=[(8,2.4,0,3.6,'a'),(30,2.4,0,3.6,'a')]
+        wall(b,(-HX,1),(HX,1),F,21,1.5,ops=[(13,4.4,0,7,'a')]);wall(b,(-HX,HZ),(HX,HZ),F,21,1.5,ops=[(13,2.2,1.2,3.4,'a')])
+        for sx in(-1,1): wall(b,(sx*HX,1),(sx*HX,HZ),F,19.5,1.5,ops=[(9,2.4,0,3.6,'a'),(31,2.4,0,3.6,'a')]+[(z,2.4,9.3,6.6,'a') for z in(4.5,14.,20.5,27.,37.)])
+        for z0,w in((1,1),(HZ,1)): b.poly([(-HX-.7,21,z0-.75),(HX+.7,21,z0-.75),(0,34,z0-.75),(-HX-.7,21,z0+.75),(HX+.7,21,z0+.75),(0,34,z0+.75)],[(0,1,2),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)],ST)
+        ang=np.degrees(np.arctan2(13.6,HX+1.4));sl=np.hypot(13.6,HX+1.4)+.6
+        for sx in(-1,1):
+            with b.at((sx*(HX+1.4)/2,27.6,(1+HZ)/2),(0,0,-sx*ang)): b.box((0,0,0),(sl,.35,49.5),'slate','ffffff')
+        for i in range(24): b.box((0,34.7,1.5-i*2.05),(.5,.9,.9),'gold','c8a060',.08)
+        # rose window over the door
+        for i in range(12):
+            a=i*np.pi/6
+            for r,k in((1.0,.45),(2.1,.55)): b.box((np.cos(a)*r,17.0+np.sin(a)*r,1.82),(k,k,.10),'paint',['ff5a3a','ffc04a','4a9aff','a05aff'][i%4],.02,emit=.9)
+        b.lathe([(2.6,0),(2.9,.12),(3.1,.12),(3.1,-.1)],ST,'f0e8d8',16,(0,0,0),cap=False) if 0 else None
+        for i in range(16): a=i*np.pi/8;b.box((np.cos(a)*2.95,17+np.sin(a)*2.95,1.8),(1.0,1.0,.4),ST,'f8f0e4',.1)
+        for sx in(-1,1):
+            for z in(-2,-11,-20,-29,-38,-46):
+                b.box((sx*(HX+1.6),9,z),(2.0,18,1.8),ST,'e8e0d8',.12,taper=.6);b.loft([((sx*(HX+1.5),18,z),.8,.8),((sx*(HX+1.5),21.5,z),.03,.03)],'slate','ffffff',4,smooth=False)
+        with b.indoor():
+            for z in(-5,-14,-23,-32): # pillars and hammerbeam trusses
+                for sx in(-1,1):
+                    c=(sx*8.6,F,z);b.colbox((c[0],F+5,z),(1.5,10,1.5));o=b.solid;b.solid=False;b.lathe([(1.0,0),(1.0,.4),(.75,.7),(.62,1.0),(.58,8.6),(.8,9.1),(1.05,9.6),(1.05,10.1)],ST,'f0e8dc',10,c)
+                    for k in range(4): a=k*np.pi/2+.78;b.cyl((c[0]+np.cos(a)*.62,F+.9,z+np.sin(a)*.62),(c[0]+np.cos(a)*.62,F+8.8,z+np.sin(a)*.62),.13,.13,ST,'e8e0d4',6)
+                    b.box((sx*10.8,F+10.4,z),(5.4,.55,.55),WD,'7a5034',.05);b.box((sx*8.6,F+14.6,z),(.5,8.5,.5),WD,'7a5034',.05)
+                    for k in range(5): t0,t1=k/5*1.57,(k+1)/5*1.57;b.cyl((sx*(8.5-7.8*np.sin(t0)*.98),F+12+7*(1-np.cos(t0)) ,z),(sx*(8.5-7.8*np.sin(t1)*.98),F+12+7*(1-np.cos(t1)),z),.24,.24,WD,'8a5c3c',5)
+                    b.solid=o;torch(b,(sx*8.6-sx*.62,F+3.2,z),-90*sx);banner(b,(sx*7.95,F+9.3,z),-90*sx,1.5,4.6,'8a2c34' if z%2 else '2c4a6a','ffffff')
+                b.box((0,F+19.6,z),(11,.45,.45),WD,'7a5034',.05)
+            for z in(-9.5,-18.5,-27.5): chandelier(b,(0,F+8.5,z),2.1,11)
+            for sx in(-1,1): table(b,(sx*4.6,F,-17),0,20,1.25,feast=True)
+            b.box((0,F+.02,-17),(3,.03,34),'fabric','8a2430')
+            for x in(-1.38,1.38): b.box((x,F+.035,-17),(.12,.03,34),'gold','ffffff')
+            for i in range(4): b.box((0,F+.15+.3*i,-40.5-i*.5),(16-i*1.2,.3,10-i),FL,'f4f0e8',.03)
+            # throne: a shard of the ring, claimed as a seat
+            with b.at((0,F+1.2,-42.5)):
+                b.colbox((0,.8,0),(2,1.6,1.4));b.box((0,.35,0),(2.1,.7,1.5),'ring','ffffff',.08);b.box((0,.75,.1),(1.5,.14,1.2),'fabric','8a2430',.05)
+                for i in range(9): x=-1.2+i*.3;h=3.0+2.6*np.cos((i-4)*.33)+.3*(-1)**i;b.box((x,h/2+.2,-.72+.03*abs(i-4)),(.27,h,.22),'ring','f4ecdc',.05,taper=.55);i%2==0 and b.box((x,h*.6,-.60),(.05,h*.6,.04),'paint','70e8ff',emit=1.8)
+                for x in(-1,1): b.box((x*.95,1.05,.1),(.26,.24,1.35),'ring','f4ecdc',.05);b.rock((x*.95,1.25,.7),(.17,.17,.17),'gold','ffffff',1,0,3,3)
+            b.mark('cool',(0,F+4,-41));banner(b,(-6.5,F+13,HZ+.9),0,3,8,'2c4a6a','ffffff');banner(b,(6.5,F+13,HZ+.9),0,3,8,'2c4a6a','ffffff')
+            for sx in(-1,1): # hearths
+                for z in(-20.5,):
+                    with b.at((sx*(HX-1.1),F,z),(0,-90*sx,0)): b.box((-1.7,1.4,0),(.7,2.8,1.1),ST,'d8d0c4',.06);b.box((1.7,1.4,0),(.7,2.8,1.1),ST,'d8d0c4',.06);b.box((0,3.1,0),(4.4,.7,1.3),ST,'e8e0d4',.08);b.box((0,1.4,-.4),(2.8,2.8,.1),ST,'3a3432');[b.cyl((-.8+.3*i,.18+.1*(i%2),-.1),(.6-.2*i,.3,.25),.1,.09,'bark','ffffff',6) for i in range(4)];[b.loft([((x,.3,.1),.2,.16),((x,.6+.2*h_,.1),.22,.15),((x+.05,1.1+.5*h_,.05),.01,.01)],'paint','ff8a30',6,emit=2.8) for x,h_ in((-.5,.4),(0,1),(.45,.6))];b.mark('fire',(0,1.2,1.0));[candle(b,(-1.6+.4*i,3.46,.2),.12+.05*(i%3)) for i in range(9)]
+    b.save('castle_hall',4,16,split=5.)
+def castle_library():
+    b=B(3);F=2.;x0,x1,z0,z1=14,41,-42,-3;M=F+5.2;H=F+13
+    with b.collide():
+        wall(b,(x0,z1),(x1,z1),F,H,1.3,ops=[(7,2,6.5,4.4,'a'),(14,2,1.4,9.5,'a'),(21,2,6.5,4.4,'a')]);wall(b,(x0,z0),(x1,z0),F,H,1.3,ops=[(14,2.4,1.4,9.5,'a')]);wall(b,(x1,z1),(x1,z0),F,H,1.3,ops=[(z,1.9,6.4,4.6,'a') for z in(7,15.5,24,32)]);b.box(((x0+x1)/2,H+.3,(z0+z1)/2),(x1-x0+1.6,.7,z1-z0+1.6),FL)
+        for p,q in(((x0+1,z1+.4),(x1+.4,z1+.4)),((x1+.4,z1+.4),(x1+.4,z0-.4)),((x1+.4,z0-.4),(x0+1,z0-.4))): crenel(b,p,q,H+.6,.5)
+        with b.indoor():
+            W,D=x1-x0-1.4,z1-z0-1.4;cx,cz=(x0+x1)/2+.2,(z0+z1)/2;b.box((cx,F+.03,cz),(W,.1,D),WD,'c89868')
+            g=3.4 # gallery ring
+            for c,s in(((cx,M-.15,z1-.7-g/2),(W,.3,g)),((x1-.7-g/2,M-.15,cz),(g,.3,D-2*g)),((x0+1+g/2,M-.15,cz),(g,.3,D-2*g))): b.box(c,s,WD,'a87850',.02)
+            b.box((cx+3.2,M-.15,z0+.7+g/2),(W-6.4,.3,g),WD,'a87850',.02);stairs(b,(x0+2.6,F,z0+1.0+8.6),0,2.3,M-F-.02,6.3,17,WD,'b88858');b.box((x0+2.6,M-.15,z0+1.7),(3.4,.3,2.1),WD,'a87850',.02)
+            def rail(p,q):
+                p=np.array(p,float);q=np.array(q,float);L_=np.linalg.norm(q-p);n=int(L_/.45);b.cyl(p+[0,1.0,0],q+[0,1.0,0],.05,.05,WD,'8a5a3a',6);[b.cyl(p*(1-i/n)+q*i/n,p*(1-i/n)+q*i/n+[0,1,0],.022,.022,WD,'9a6a44',4) for i in range(n+1)];m=(p+q)/2;d=np.abs(q-p);b.colbox((m[0],m[1]+.5,m[2]),(max(d[0],.1),1,max(d[2],.1)))
+            a0,a1,c0,c1=x0+1+g,x1-.7-g,z0+.7+g,z1-.7-g;o=b.solid;b.solid=False;rail((a0,M,c1),(a1,M,c1));rail((a1,M,c1),(a1,M,c0));rail((a0+1.5,M,c0),(a1,M,c0));rail((a0,M,c0+7),(a0,M,c1));b.solid=o
+            for x in(a0,a1):
+                for z in np.linspace(c0,c1,5): 
+                    if x==a0 and z<c0+6: continue
+                    b.box((x,F+(M-F)/2,z),(.32,M-F,.32),WD,'8a5a3a',.04)
+            sd=0
+            for lv,y in((0,F+.05),(1,M)):
+                for z in np.arange(z1-3.4,z0+3,-2.62):
+                    sd+=1;zz=z-z1+0
+                    if not(lv==1 and any(abs(z-(z1-u))<1.9 for u in(7,15.5,24,32))): shelf(b,(x1-.95,y,z),-90,2.4,3.6 if lv==0 else 3.1,sd)
+                    if not any(abs((1-z)-u)<2.4 for u in(9,31)) and not(z<z0+10.5): shelf(b,(x0+1.05,y,z),90,2.4,3.6 if lv==0 else 3.1,sd+50)
+                    elif lv==1 and z>z0+10.5: shelf(b,(x0+1.05,y,z),90,2.4,3.1,sd+50)
+                for x in np.arange(x0+3.5,x1-2.6,2.62):
+                    sd+=1
+                    if abs(x-28)<2.3 or (lv==1 and min(abs(x-21),abs(x-35))<1.9): continue
+                    shelf(b,(x,y,z1-.95),180,2.4,3.6 if lv==0 else 3.1,sd+100)
+                    if x>x0+6: shelf(b,(x,y,z0+.95),0,2.4,3.6 if lv==0 else 3.1,sd+150)
+            for i,z in enumerate((-13,-19.5,-26)): # freestanding stacks
+                for x in(cx-3.2,cx+3.2): shelf(b,(x,F+.05,z),0,3.,2.4,200+i);shelf(b,(x,F+.05,z-.45),180,3.,2.4,210+i)
+            for z in(-9.2,-31.5,-16.3):
+                table(b,(cx,F+.05,z),90,4.2,1.3,bench=False)
+                for x in(-1.4,0,1.4): chair(b,(cx+x,F+.05,z+1.05),180);chair(b,(cx+x,F+.05,z-1.05),0)
+                for x in(-1.2,.3,1.4): b.box((cx+x,F+.95,z+.2),(.42,.03,.30),'plaster','f4ead0',.004);b.box((cx+x,F+.935,z+.2),(.46,.02,.34),'leather',BK[int(x*3)%9]);b.lathe([(.05,0),(.09,.02),(.015,.05),(.015,.2)],'gold','ffffff',7,(cx+x-.45,F+.92,z));candle(b,(cx+x-.45,F+1.12,z));[b.box((cx+x+.5,F+.95+.05*k,z-.2),(.3-.02*k,.05,.22),'leather',BK[(k*3+int(z))%10],.005) for k in range(3)]
+            # globe
+            c=(cx-7.0,F+.05,-36);b.lathe([(.5,0),(.45,.1),(.08,.2),(.08,.7)],WD,'7a4e30',9,c);b.rock((c[0],F+1.35,c[2]),(.62,.62,.62),'paint','4a8ab0',2,0,3,0);[b.rock((c[0]+d[0]*.60,F+1.35+d[1]*.60,c[2]+d[2]*.60),(.16,.12,.16),'grass','c8d898',1,.4,3,2) for d in norm(np.random.default_rng(3).normal(size=(9,3)))];b.loft([((c[0]+np.cos(a)*.74,F+1.35+np.sin(a)*.74,c[2]),.03,.03) for a in np.linspace(-1.6,1.6,10)],'gold','ffffff',5)
+            for z in(-12,-30): chandelier(b,(cx,F+9.2,z),1.7,3.6)
+            b.box((cx,F+.10,(z0+z1)/2),(6,.02,26),'fabric','2c4a5a')
+            with b.at((x1-1.9,F,-14),(0,0,9)): [b.box((0,1.9,s*.24),(.06,3.8,.06),WD,'b88858') for s in(-1,1)];[b.box((0,.4+.4*i,0),(.05,.05,.46),WD,'b88858') for i in range(9)]
+    b.save('castle_library',2.5,10,split=5.)
+def bed(b,p,yaw,c):
+    with b.at(p,(0,yaw,0)):
+        b.colbox((0,.4,0),(2,.8,2.5));[b.box((x,1.3,z),(.14,2.6,.14),WD,'6a4228',.03) for x in(-1,1) for z in(-1.2,1.2)];b.box((0,.35,0),(2,.3,2.5),WD,'7a5034',.03);b.box((0,.62,0),(1.85,.28,2.35),'fabric','f4ecdc',.10);b.box((0,.72,.3),(1.95,.22,1.8),'fabric',c,.10);[b.box((x*.45,.84,-.9),(.7,.2,.42),'fabric','fff8ec',.09) for x in(-1,1)];b.box((0,1.3,-1.25),(2,1.5,.08),WD,'8a5c3c',.04);b.box((0,2.62,0),(2.2,.1,2.7),'fabric',c,.03)
+        for x in(-1,1): b.box((x*1.03,2.4,0),(.03,.4,2.6),'fabric',c)
+def castle_west():
+    b=B(4);F=2.;x0,x1,z0,z1=-41,-14,-42,-3;M=F+6.;H=F+12
+    with b.collide():
+        wn=[(z,1.7,1.4,2.9,'a') for z in(6,14,27,34)];wall(b,(x0,z1),(x0,z0),F,M,1.3,ops=wn);wall(b,(x0,z1),(x0,z0),M,H,1.3,ops=[(z,1.7,1.4,2.9,'a') for z in(6,14,27,34)])
+        for z in(z1,z0): wall(b,(x0,z),(x1,z),F,M,1.3,ops=[(8,1.7,1.4,2.9,'a'),(18,1.7,1.4,2.9,'a')]);wall(b,(x0,z),(x1,z),M,H,1.3,ops=[(8,1.7,1.4,2.9,'a'),(18,1.7,1.4,2.9,'a')])
+        b.box(((x0+x1)/2,H+.3,(z0+z1)/2),(x1-x0+1.6,.7,z1-z0+1.6),FL)
+        for p,q in(((x1-1,z1+.4),(x0-.4,z1+.4)),((x0-.4,z1+.4),(x0-.4,z0-.4)),((x0-.4,z0-.4),(x1-1,z0-.4))): crenel(b,p,q,H+.6,.5)
+        with b.indoor():
+            b.box((-27.5,F+.02,-22.5),(26,.1,38),FL,'f0ece4');wall(b,(x0,-20),(x1,-20),F,M,.7,ops=[(16,1.8,0,3.1,'a')])
+            # upper floor with a stairwell along the hall side
+            b.box((-30.4,M-.17,-22.5),(20.2,.35,38.2),WD,'c09468');b.box((-17.4,M-.17,-10.2),(5.8,.35,13.5),WD,'c09468');b.box((-17.4,M-.17,-37),(5.8,.35,9.2),WD,'c09468');stairs(b,(-16.4,F,-20.8),0,2.6,M-F,10.6,20,WD,'b88858')
+            [b.box((-20.2,M+.5,z),(.09,1,.09),WD,'8a5a3a') for z in np.arange(-32.2,-17,.9)];b.box((-20.2,M+1,-24.6),(.12,.09,15.4),WD,'8a5a3a');b.colbox((-20.2,M+.5,-24.6),(.12,1,15.4))
+            for z in(-16,-29): wall(b,(x0,z),(-21,z),M,H,.5,'plaster','f4ead8',ops=[(17,1.5,0,2.9,'a')])
+            wall(b,(-22.4,z1),(-22.4,z0),M,H,.5,'plaster','f4ead8',ops=[(7,1.5,0,2.9,'a'),(19.5,1.5,0,2.9,'a'),(32,1.5,0,2.9,'a')])
+            for i,(z,c) in enumerate(((-9.5,'8a2c34'),(-22.5,'2c4a6a'),(-35.5,'3c5c3a'))):
+                bed(b,(-38.4,M,z),90,c);b.box((-31,M+.03,z),(5.5,.03,4.5),'fabric',c);table(b,(-25,M,z+3.6),90,1.7,.8,bench=False);chair(b,(-25,M,z+2.8),0);candle(b,(-25.4,M+.88,z+3.6));shelf(b,(-30,M,z+(5.0 if i!=1 else 5.4)),180,2.0,2.4,300+i);b.box((-34,M+.4,z-4.4),(1.4,.8,.75),WD,'9a6a44',.06);b.box((-34,M+.55,z-4.4),(1.44,.08,.79),'brushed','8a7a5a',.02);b.lathe([(.18,0),(.24,.2),(.12,.45),(.16,.5)],'paint','4a7a8a',9,(-26.6,M,z-4.5));b.mark('warm',(-31,M+3.6,z));torch(b,(-22.8,M+2.3,z+2.2),-90)
+            # kitchen
+            with b.at((-28,F+.05,-4.8)): b.box((-2.2,1.6,0),(.9,3.2,1.7),ST,'d8c8b8',.06);b.box((2.2,1.6,0),(.9,3.2,1.7),ST,'d8c8b8',.06);b.box((0,3.4,0),(5.6,.7,2.0),ST,'e8dccc',.08);b.lathe([(.25,.55),(.55,.7),(.62,1.05),(.5,1.3),(.54,1.36)],'brushed','4a464c',10,(0,.1,-.1));[b.loft([((x,.05,0),.2,.2),((x,.4,0),.2,.2),((x,.8,0),.01,.01)],'paint','ff8a30',6,emit=2.8) for x in(-.35,.05,.4)];b.mark('fire',(0,1.4,-1.6))
+            table(b,(-28,F+.05,-11.5),90,7,1.6,bench=False);r=b.r
+            for i in range(26): p=(-31.2+r.random()*6.4,F+.98,-12.1+r.random()*1.2);k=i%5;[lambda:b.rock(p,(.07,.07,.07),'paint',['c8402c','e8a030','78a040'][i%3],1,.1,3,0),lambda:b.rock(p,(.16,.09,.1),'leather','d8a058',1,.1,3,2),lambda:b.lathe([(.05,0),(.09,.08),(.05,.18),(.06,.2)],'paint',['4a7a8a','c8a060'][i%2],7,(p[0],F+.92,p[2])),lambda:b.box((p[0],F+.95,p[2]),(.38,.03,.24),WD,'e0b880',.01),lambda:b.cyl((p[0]-.09,p[1],p[2]),(p[0]+.12,p[1],p[2]),.035,.012,'paint','f08030',6)][k]()
+            for i in range(7): z=-7+(-i*1.7);b.lathe([(.36,0),(.46,.5),(.36,1.0)],WD,'9a6a44',10,(-39.4,F+.05,z));[b.lathe([(.375+.05*(j==1),0),(.375+.05*(j==1),.06)],'brushed','4a464c',10,(-39.4,F+.1+.42*j,z)) for j in range(3)];b.colbox((-39.4,F+.5,z),(.9,1,.9))
+            for i in range(3): b.box((-34+i*6,F+2.4,-19.3),(4.6,.08,.45),WD,'9a6a44',.01);[b.lathe([(.08,0),(.11,.12),(.07,.25),(.085,.28)],'paint',['b8583a','4a7a8a','d8b060','7a9a5a'][(i+j)%4],7,(-35.9+i*6+j*.44,F+2.44,-19.3)) for j in range(9)]
+            for i in range(9): x=-32+i;b.cyl((x,F+5.3,-11.5),(x,F+4.2,-11.5),.015,.015,'brushed','4a464c',3);k=i%3;(b.lathe([(.2,0),(.2,.1),(.03,.12),(.03,.4)],'brushed',['c87848','8a8a90'][i%2],9,(x,F+3.75,-11.5)) if k else b.rock((x,F+3.95,-11.5),(.13,.3,.13),'leather','a8503c',1,.1,3,1))
+            # armoury
+            for i in range(9):
+                z=-23+(-i*1.95);b.box((-40.1,F+1.6,z),(.12,.12,1.6),WD,'7a5034')
+                for j in range(4): zz=z-.6+.4*j;b.cyl((-39.9,F+.05,zz),(-39.9,F+2.5,zz),.025,.025,WD,'a87850',5);b.loft([((-39.9,F+2.45,zz),.03,.02),((-39.9,F+2.6,zz),.06,.02),((-39.9,F+3.0,zz),.003,.003)],'brushed','d8dce4',4,smooth=False)
+            for i in range(5):
+                x=-36.5+i*4.2;b.box((x,F+.2,-31),(.9,.4,.9),WD,'7a5034',.04)
+                b.loft([((x,F+1.25,-31),.24,.17),((x,F+1.55,-31),.22,.17),((x,F+1.95,-31),.33,.22),((x,F+2.15,-31),.18,.13)],'brushed',['b8bcc4','d8b070','8890a0','b8bcc4','6a7484'][i],10);b.cyl((x,F+.4,-31),(x,F+1.3,-31),.05,.05,WD,'8a5c3c',5);b.lathe([(.13,0),(.17,.14),(.15,.3),(.03,.42)],'brushed','c8ccd4',9,(x,F+2.2,-31));b.box((x,F+2.38,-30.83),(.2,.035,.04),'glassdark','101010');[b.rock((x+s*.36,F+2.0,-31),(.17,.13,.2),'brushed','c0c4cc',1,0,3,2) for s in(-1,1)];b.loft([((x,F+2.58,-30.98),.02,.05),((x,F+2.8,-31.05),.03,.13),((x,F+2.65,-31.3),.02,.05)],'feather',['a83c2c','2c4a6a'][i%2],6);b.colbox((x,F+1.2,-31),(.9,2.4,.9))
+                with b.at((x,F+2.6,z0+.8)): b.loft([((0,-.75,.05),.04,.03),((0,-.3,.06),.34,.05),((0,.35,.06),.46,.06),((0,.5,.05),.42,.04)],'paint',['a83c2c','2c5a7a','3c6a3a','c8a040','5a3a6a'][i],8,smooth=False);b.rock((0,.05,.13),(.12,.12,.08),'gold','ffffff',1,0,3,1)
+            for p in((-27,F+4.6,-12),(-27,F+4.6,-31)): chandelier(b,p,1.2,1.2)
+            for z in(-8,-26,-38): torch(b,(-14.9,F+2.4,z),-90)
+    b.save('castle_west',2.5,14,split=5.)
+def castle_tower():
+    b=B(5);C=(0,-58);R=9.5;H=66;F=2.;n=16;turn=13.
+    with b.collide():
+        b.lathe([(R+2.4,-6),(R+1.6,.5),(R+.9,2.02)],ST,'d8d0c4',n,(C[0],0,C[1]),smooth=False);rtower(b,C,R,H,[(90,3.2,2.4,3.6),(90+45,H*.45,1.6,3),(270,H*.3,1.6,3),(0,H*.6,1.6,3),(200,H*.72,1.6,3)],roof=False,n=n)
+        b.box((0,2.3,HZ-1.6),(5,2.1,3.6),FL,'ffffff',.03)
+        with b.indoor():
+            disc(b,C,3.35,R-.3,FL,n=n)
+            tot=H-3.35;steps=int(tot/.24);revs=tot/turn;ri,ro=R-3.0,R-.55;ang=lambda y:np.pi/2+.75+(y-3.35)/turn*2*np.pi;o=b.solid
+            for i in range(steps):
+                y0=3.35+tot*i/steps;y1=y0+tot/steps;a0,a1=ang(y0),ang(y1)+.012;P=[(C[0]+np.cos(a)*r,C[1]+np.sin(a)*r) for a,r in((a0,ri),(a0,ro),(a1,ro),(a1,ri))];b.solid=False;b.prism(P,y1-.42,y1,FL,'ece6dc')
+                if i%2==0 and i+2<=steps:
+                    yb=y0;yc=3.35+tot*(i+2)/steps;c0,c1=ang(yb),ang(yc);V=[(C[0]+np.cos(a)*r,y,C[1]+np.sin(a)*r) for a,y in((c0,yb),(c1,yc)) for r in(ri,ro)];V+=[(x,y-.4,z) for x,y,z in V];k=b.cur;b.cur={};b.solid=True;b.poly(V,[(0,1,3,2),(4,5,7,6),(0,2,6,4),(1,3,7,5),(0,1,5,4),(2,3,7,6)],0);V=[(C[0]+np.cos(a)*(ri+dr),y+h,C[1]+np.sin(a)*(ri+dr)) for a,y in((c0,yb),(c1,yc)) for h in(0,1.) for dr in(0,.08)];b.poly(V,[(0,1,3,2),(4,5,7,6),(0,2,6,4),(1,3,7,5),(2,3,7,6)],0);b.cur=k;b.solid=False
+                if i%4==0: a=ang(y1);p=np.array([C[0]+np.cos(a)*(ri+.06),y1,C[1]+np.sin(a)*(ri+.06)]);a2=ang(y1+tot/steps*4);q=np.array([C[0]+np.cos(a2)*(ri+.06),y1+tot/steps*4,C[1]+np.sin(a2)*(ri+.06)]);b.cyl(p,p+[0,1,0],.03,.03,'brushed','4a464c',4);b.cyl(p+[0,1,0],q+[0,1,0],.045,.045,WD,'8a5a3a',5,cap=False)
+                if i%18==9: a=ang(y1);torch(b,(C[0]+np.cos(a)*(ro-.02),y1+2.1,C[1]+np.sin(a)*(ro-.02)),np.degrees(-a)-90)
+            b.solid=o
+            for lv in(1,2,3): # landings reached from the stair, floor spans the core
+                y=3.35+turn*lv+3.0;disc(b,C,y,ri+.05,WD,'c09468',n);aa=ang(y);bz=np.degrees(-aa);r=ri-1.
+                b.mark('warm',(C[0],y+3,C[1]))
+                for k in range(5):
+                    a=aa+np.pi*.55+k*.55
+                    if lv==1: shelf(b,(C[0]+np.cos(a)*(ri-.5),y,C[1]+np.sin(a)*(ri-.5)),np.degrees(-a)-90,1.9,2.6,400+k)
+                    if lv==2: # alchemist
+                        q=(C[0]+np.cos(a)*(ri-.9),y,C[1]+np.sin(a)*(ri-.9));table(b,q,np.degrees(-a),1.8,.8,bench=False);[b.lathe([(.05,0),(.10,.06),(.09,.12),(.03,.18),(.035,.28)],'paint',['50f0a0','ff60a0','60b0ff','ffd040'][(j+k)%4],8,(q[0]+(j-1)*.35*np.sin(a),y+.88,q[2]-(j-1)*.35*np.cos(a)),emit=.9) for j in range(3)]
+                    if lv==3: b.box((C[0]+np.cos(a)*(ri-.6),y+.35,C[1]+np.sin(a)*(ri-.6)),(1,.7,.7),WD,'a07048',.05);b.lathe([(.3,0),(.38,.4),(.3,.85)],WD,'8a5c3c',9,(C[0]+np.cos(a+.27)*(ri-.6),y,C[1]+np.sin(a+.27)*(ri-.6)))
+            # open observatory on the summit
+            disc(b,C,H,R+.4,FL,'ffffff',n,hole=(np.degrees(ang(H)-2.0)%360,np.degrees(ang(H)-2.0)%360+114,ri))
+        b.lathe([(1.4,0),(1.2,.3),(.4,.6),(.3,1.6)],ST,'e8e0d4',10,(C[0],H,C[1]));c=np.array([C[0],H+3.6,C[1]])
+        b.solid=False
+        for k,(rr,tilt) in enumerate(((2.2,20),(2.7,65),(3.2,-35))):
+            with b.at(c,(tilt,k*50,0)): b.loft([((np.cos(a)*rr,0,np.sin(a)*rr),.07,.07) for a in np.linspace(0,6.283,25)],'gold','ffffff',5,cap=False);b.rock((rr,0,0),(.26,.26,.26),'paint',['60c8ff','ff8a50','b080ff'][k],2,0,3,0,emit=.8)
+        b.rock(c,(.75,.75,.75),'paint','ffd890',2,0,4,2,emit=2.);b.mark('warm',tuple(c+[0,.5,0]));[flag(b,(C[0]+np.cos(a)*(R+.7),H+.8,C[1]+np.sin(a)*(R+.7)),'2c4a6a',5) for a in(.8,2.35,3.9,5.5)]
+    b.save('castle_tower',4,14,split=5.)
+def castle_court():
+    b=B(6)
+    with b.collide():
+        # chapel
+        cx,cz=62,44
+        with b.at((cx,0,cz)):
+            wall(b,(-7,14),(7,14),0,11,1.,ops=[(7,2.8,0,5,'a')]);wall(b,(-7,-14),(7,-14),0,11,1.,ops=[(7,3.4,3.,7,'a')]);[wall(b,(s*7,14),(s*7,-14),0,11,1.,ops=[(z,1.6,2.8,6,'a') for z in(4,10,18,24)]) for s in(-1,1)]
+            for z in(14,-14): b.poly([(-7.5,11,z-.5),(7.5,11,z-.5),(0,19,z-.5),(-7.5,11,z+.5),(7.5,11,z+.5),(0,19,z+.5)],[(0,1,2),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)],ST)
+            for s in(-1,1):
+                with b.at((s*4,15,0),(0,0,-s*46)): b.box((0,0,0),(12,.3,30),'slate','c8d0e0')
+                for i,z in enumerate((10,4,-4,-10)):
+                    for y in range(6):
+                        for k in(-1,1): b.box((s*7,3.3+y*.92,z+k*.38),(.08,.84,.68),'paint',['ff5a3a','ffc04a','4a9aff','a05aff','50d090'][(i*2+y*3+k)%5],emit=1.0)
+            for y in range(7):
+                for k in range(4): b.box((-1.2+k*.8,3.4+y*.92,-14),(.7,.84,.08),'paint',['ffc04a','4a9aff','ff5a3a','a05aff'][(y*3+k)%4],emit=1.2)
+            with b.indoor():
+                b.box((0,.05,0),(13.4,.12,27.4),FL,'f4f0e8');[[b.box((s*3.4,.45,z),(4.2,.08,.5),WD,'8a5c3c',.02),b.box((s*3.4,.85,z+.26),(4.2,.7,.07),WD,'8a5c3c',.02),b.box((s*3.4,.25,z),(4.0,.4,.35),WD,'6a4228')] for s in(-1,1) for z in range(-6,11,2)];b.box((0,.6,-11),(3.2,1.1,1.3),'ring','ffffff',.08);[candle(b,(-1.3+.32*i,1.15,-11),.15+.1*(i%3)) for i in range(9)];b.mark('warm',(0,3,-10));b.mark('cool',(0,6,3));[chandelier(b,(0,6.5,z),1.1,6) for z in(6,-3)]
+            b.lathe([(1.6,0),(1.5,4)],ST,'ffffff',8,(0,17,13));cone(b,(0,13),21,1.7,7,8)
+        # fountain
+        b.lathe([(5.2,0),(5.2,.8),(4.8,.9),(4.6,.85),(4.6,.3)],ST,'f0e8dc',14,(0,0,48),smooth=False,cap=False);b.lathe([(.9,.2),(.6,1),(.5,2.4),(2.0,3.0),(2.1,3.25),(1.8,3.2),(.4,3.1),(.3,4.6),(1.0,5),(.3,5.1),(.02,6.4)],'ring','ffffff',12,(0,0,48));b.mark('fountain',(0,5.2,48));b.colbox((0,.4,48),(8,.9,8))
+        # smithy
+        with b.at((-64,0,46),(0,90,0)):
+            wall(b,(-7,-4),(7,-4),0,4.6,.6);wall(b,(-7,-4),(-7,4),0,4.6,.6);[b.box((x,2.3,4),(.35,4.6,.35),WD,'7a5034',.04) for x in(-6.8,0,6.8)]
+            with b.at((0,5.7,0),(-19,0,0)): b.box((0,0,0),(15.6,.25,10),'rooftile','ffffff')
+            b.box((-4,.8,-2.6),(3,1.6,2),ST,'c8c0b8',.08);b.box((-4,1.65,-2.5),(2.2,.12,1.3),'paint','ff6a20',.03,emit=2.6);b.box((-4,4.2,-3),(1.8,6,1.3),ST,'c8c0b8',.08,taper=.6);b.mark('fire',(-4,2.4,-1.4))
+            b.box((0,.35,-.5),(.7,.7,.6),'bark','ffffff',.05);b.box((0,.85,-.5),(.45,.28,1.0),'brushed','5a5c66',.05,taper=1.2);b.loft([((0,.92,.0),.18,.10),((0,.95,.45),.01,.01)],'brushed','5a5c66',6)
+            table(b,(4,0,-2.6),90,4,1,bench=False);[b.box((3+i*.5,.95,-2.6),(.07,.03,.8),'brushed','c8ccd4') for i in range(5)];[b.lathe([(.36,0),(.45,.5),(.36,1)],WD,'8a5c3c',10,(5.8,0,z)) for z in(.4,1.5)]
+        # stable
+        with b.at((-66,0,8),(0,90,0)):
+            wall(b,(-10,-3.5),(10,-3.5),0,4,.4,WD,'a07048');[wall(b,(x,-3.5),(x,3.5),0,2 if abs(x)<9 else 4,.25,WD,'9a6a44') for x in(-10,-5,0,5,10)];[b.box((x,2,3.5),(.3,4,.3),WD,'7a5034',.04) for x in(-10,-5,0,5,10)]
+            for s in(-1,1):
+                with b.at((0,5.0,s*2.3),(s*26,0,0)): b.box((0,0,0),(21.5,.3,5.6),'thatch','ffffff',.05)
+            for i in range(7): b.cyl((-9+i*2.9,.45,-2.4),(-7.9+i*2.9,.45,-2.4),.5,.5,'thatch','ffffff',10)
+        # market stalls
+        for i,(x,z,c) in enumerate(((-24,62,'c8502e'),(-24,74,'3c6e8c'),(24,62,'d9a03a'),(24,74,'5a7a3a'),(-24,86,'8a4a7a'),(24,86,'c8502e'))):
+            with b.at((x,0,z),(0,90 if x<0 else -90,0)):
+                [b.box((sx*2,1.4,sz),(.12,2.8+(sz<0)*.5,.12),WD,'8a5c3c') for sx in(-1,1) for sz in(-1.2,1.2)];b.box((0,.5,.6),(3.9,1.0,1.0),WD,'a87850',.03);n=8
+                for k in range(n):
+                    with b.at((-2.2+4.4*(k+.5)/n,3.05,.1),(9,0,0)): b.box((0,0,0),(4.4/n,.05,3.2),'fabric',c if k%2 else 'f4ead8')
+                for k in range(5):
+                    cc=['c8402c','e8a030','78a040','f0d060','8a4a9a'][(k+i)%5];b.box((-1.5+k*.75,1.1,.6),(.66,.16,.8),WD,'c89860',.01);[b.rock((-1.5+k*.75+(j%3-1)*.18,1.24+.05*(j%2),.6+(j//3-1)*.2),(.09,.085,.09),'paint',cc,1,0,3,0) for j in range(9)]
+                b.mark('warm',(0,2.4,0)) if i%2 else None
+        for i in range(10): a=i*2.4;b.box((40+np.cos(a)*3,.5,16+np.sin(a)*3),(1,1,1),WD,hexc('b88858')*(.8+.4*b.r.random()),.05)
+        for x in(-9,9):
+            for z in(22,34,60,72,84): b.box((x,1.7,z),(.22,3.4,.22),'brushed','3a383e',.03);b.box((x,.2,z),(.6,.4,.6),ST,'ffffff',.05);b.box((x,3.6,z),(.36,.5,.36),'paint','ffc060',.05,emit=2.4);b.lathe([(.32,0),(.04,.3)],'brushed','3a383e',6,(x,3.85,z));b.mark('warm',(x,3.4,z))
+    b.save('castle_court',3,14,split=5.)
+def bridge():
+    b=B(7);L_=100
+    with b.collide():
+        n=20;pr=lambda x:8.0+1.8*(1-(x/(L_/2))**2)
+        for i in range(n):
+            x0,x1=-L_/2+i*L_/n,-L_/2+(i+1)*L_/n;b.poly([(x0,pr(x0)-1.0,-4),(x1,pr(x1)-1.0,-4),(x1,pr(x1)-1.,4),(x0,pr(x0)-1.,4),(x0,pr(x0),-4),(x1,pr(x1),-4),(x1,pr(x1),4),(x0,pr(x0),4)],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(3,2,6,7),(0,3,7,4),(1,2,6,5)],FL)
+            for s in(-1,1): b.poly([(x0,pr(x0)-.2,s*3.7),(x1,pr(x1)-.2,s*3.7),(x1,pr(x1)-.2,s*4.3),(x0,pr(x0)-.2,s*4.3),(x0,pr(x0)+.95,s*3.7),(x1,pr(x1)+.95,s*3.7),(x1,pr(x1)+.95,s*4.3),(x0,pr(x0)+.95,s*4.3)],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(3,2,6,7),(0,3,7,4),(1,2,6,5)],ST)
+        for x in(-34,-12,12,34): b.box((x,-1,0),(4.4,18,8.4),ST,'e8e4dc',.2);[b.loft([((x,-9,s*4.2),2.2,2.0),((x,3.5,s*4.4),2.0,1.8),((x,6.2,s*4.2),.3,.3)],ST,'e0dcd4',4,smooth=False,phase=.785) for s in(-1,1)];[torch(b,(x,pr(x)+2.4,s*4.0),0 if s<0 else 180) or b.box((x,pr(x)+1.3,s*4),(.8,2.3,.8),ST,'ffffff',.06) for s in(-1,1)]
+        for x0,x1 in((-32,-14),(-10,10),(14,32),(-50,-36),(36,50)):
+            c=(x0+x1)/2;r=(x1-x0)/2
+            for k in range(10):
+                t0,t1=k/10*np.pi,(k+1)/10*np.pi;xa,xb=c-np.cos(t0)*r,c-np.cos(t1)*r;ya,yb=[min(1.+np.sin(t)*6.4,pr(c)-1.4) for t in(t0,t1)];b.poly([(xa,ya,-3.8),(xb,yb,-3.8),(xb,pr(xb)-.9,-3.8),(xa,pr(xa)-.9,-3.8),(xa,ya,3.8),(xb,yb,3.8),(xb,pr(xb)-.9,3.8),(xa,pr(xa)-.9,3.8)],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(2,3,7,6),(0,3,7,4),(1,2,6,5)],ST,'e8e4dc')
+    b.save('bridge',4,14,split=6.)
+def ruins():
+    b=B(8)
+    with b.collide():
+        for i in range(9):
+            a=i*.698;h=[6.2,6.2,3.1,6.2,1.4,6.2,6.2,2.2,4.4][i];c=(np.cos(a)*8,0,np.sin(a)*8);b.box((c[0],.1,c[2]),(1.9,1.2,1.9),ST,'e8e4d8',.1);b.lathe([(.72,.7),(.62,1.1),(.58,h),(.5,h+.12)],ST,'f0ece0',10,c)
+            if h>6: b.box((c[0],h+.35,c[2]),(1.7,.6,1.7),ST,'e8e4d8',.08)
+            if i in(0,5): m=a+.349;b.poly([(np.cos(q)*r,h+.65+dy,np.sin(q)*r) for q in(a-.05,a+.75) for r in(7.3,8.7) for dy in(0,1.0)],[(0,1,3,2),(4,5,7,6),(0,1,5,4),(2,3,7,6),(0,2,6,4),(1,3,7,5)],ST,'e0dcd0')
+        b.lathe([(10,-.6),(10,.1),(9.2,.12),(9.2,.38),(4.4,.40),(4.4,.62),(.01,.64)],FL,'e4e0d4',18,smooth=False)
+        for i in range(8):
+            with b.at((5+i*1.3*(-1)**i,.4,9+i*.6),(b.r.random()*90,b.r.random()*360,20)): b.cyl((0,0,0),(0,1.2,0),.58,.58,ST,'e0dcd0',10)
+    with b.at((0,.6,0)): b.lathe([(.9,0),(.7,.3),(.35,.6),(.3,1.1),(.9,1.5),(.95,1.7)],'ring','ffffff',10);b.rock((0,2.9,0),(.45,.8,.45),'paint','70e8ff',1,0,3,5,emit=2.2);[b.loft([((np.cos(a)*1.3,2.9+np.sin(a)*.4,np.sin(a)*1.3),.05,.05) for a in np.linspace(0,5,14)],'gold','ffffff',5)]
+    b.mark('cool',(0,2.9,0));b.save('ruin_ring',2.5,14,split=4.)
+    b=B(9)
+    with b.collide(): wall(b,(-6,0),(3,0),-1,5.2,1.1,ops=[(4.4,2.6,1,4,'a')]);b.box((4,.8,0),(2,3,1.1),ST);b.box((5.4,.1,.2),(1.4,1.6,1.0),ST);wall(b,(-6,0),(-6,5),-1,3.4,1.1);b.box((-6,.6,6),(1.1,2,1.6),ST);[b.box((b.r.random()*9-4,.1,2+b.r.random()*3),(.8,.6,.7),ST,'e8e4dc',.08) for _ in range(6)]
+    b.save('ruin_wall',2.5,14,split=3.)
+def camp():
+    b=B(10)
+    for i in range(9): a=i*.698;b.rock((np.cos(a)*.75,.08,np.sin(a)*.75),(.2,.16,.2),'cliff','e0dcd8',1)
+    for i in range(5): a=i*1.26;b.cyl((np.cos(a)*.5,.05,np.sin(a)*.5),(np.cos(a)*-.05,.55,np.sin(a)*-.05),.07,.06,'bark','8a7060',6)
+    [b.loft([((x,.1,z),.18,.18),((x,.35+.1*h,z),.17,.17),((x+.03,.7+.5*h,z),.01,.01)],'paint','ff8a30',6,emit=3.) for x,z,h in((0,0,1),(.17,.1,.3),(-.15,-.1,.5))];b.mark('fire',(0,.8,0))
+    with b.at((3.6,0,-1.6),(0,-50,0)):
+        V=[(-1.5,0,-1.8),(1.5,0,-1.8),(0,2.1,-1.8),(-1.5,0,1.8),(1.5,0,1.8),(0,2.1,1.8)];[b.poly([V[i] for i in f],[tuple(range(len(f))),tuple(range(len(f)))[::-1]],'fabric','d8b878',orient=False) for f in((0,2,5,3),(1,4,5,2),(0,1,2))];b.box((0,.12,.2),(.9,.2,2.4),'fabric','8a3a34',.08);b.box((0,.27,-.8),(.6,.16,.4),'fabric','f0e8d8',.07);[b.cyl((s*.08,1.95,z),(-s*.1,2.4,z),.03,.03,WD,'8a5c3c',4) for s in(-1,1) for z in(-1.8,1.8)];b.colbox((0,1,0),(1.6,2,3.4))
+    b.box((-2.4,.32,1.2),(1.1,.64,.7),WD,'a87850',.04);b.lathe([(.05,.64),(.12,.7),(.1,.8),(.09,.82)],'brushed','c0c4c8',8,(-2.4,0,1.2));[b.cyl((np.cos(a)*1.1,0,np.sin(a)*1.1),(0,2.0,0),.035,.03,WD,'8a6a4c',5) for a in(.3,2.4,4.5)];b.cyl((0,2,0),(0,1.35,0),.01,.01,'brushed','404040',3);b.lathe([(.05,1.0),(.2,1.05),(.23,1.25),(.19,1.38)],'brushed','4a464c',10);[b.cyl((x,.28,2.3),(x+1.6,.28,2.5),.24,.22,'bark','ffffff',8) for x in(-1.4,)]
+    b.save('camp',1.2,16)
+if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,bridge])

@@ -1,0 +1,136 @@
+"""Places everything. Output: instances.bin (x y z qx qy qz qw scale) grouped by asset+cell, world.json."""
+from common import *
+import json,zlib
+D=np.load(CACHE+'/terrain.npz');rng=np.random.default_rng(11)
+def smp(a,x,z):
+    u=np.clip((np.asarray(x)+SIZE/2)/CELL-.5,0,N-1.001);v=np.clip((np.asarray(z)+SIZE/2)/CELL-.5,0,N-1.001);i=u.astype(int);j=v.astype(int);fx=u-i;fz=v-j;return (a[j,i]*(1-fx)+a[j,i+1]*fx)*(1-fz)+(a[j+1,i]*(1-fx)+a[j+1,i+1]*fx)*fz
+H=lambda x,z:smp(D['h'],x,z)
+# asset table: cell, view distance, far lod start, impostor start, trunk collision radius, collision: r|mesh|none, gather
+A={}
+def asset(n,cell,view,far=0,imp=0,r=0,col='',g='',shadow=1): A[n]=dict(cell=cell,view=view,far=far,imp=imp,r=r,col=col,g=g,shadow=shadow)
+for n,r in dict(oak_a=.42,oak_b=.55,maple=.42,birch=.25,blossom=.34,pine_a=.42,pine_b=.55,pine_c=.3).items(): asset(n,96,2600,75,240,r,'r','wood')
+asset('kapok',128,2600,110,320,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
+for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
+for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,col='mesh')
+for n in('ore_gold','ore_azure','ore_ember'): asset(n,96,260,col='mesh',g='ore')
+for n in('ring_seg','ring_shard'): asset(n,4096,9000,col='mesh')
+for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court'): asset(n,4096,3200,col='mesh')
+for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
+for i in 'abcdefghij': asset('tw_'+i,1,4500,230,0,0,'mesh')
+for n,v in dict(block=900,quay=500,canalbridge=900,grocery=500,mono_track=1300,house_a=480,house_b=480,house_c=480).items(): asset(n,1 if n not in('block',) else 256,v,col='mesh')
+for n,v in dict(lamp=330,signal=200,vending=110,stall=150,bench=110,bin=80,hydrant=70,streettree=300,holo_0=350,holo_1=350,holo_2=350,holo_3=350,car_a=240,car_b=240,car_c=240,car_d=240,fence=170,mailbox=100,swing=140,hedge=170,yardlamp=240).items(): asset(n,100,v,col='mesh' if n in('lamp','vending','stall','bench','streettree','car_a','car_b','car_c','car_d','hedge') else '')
+I={n:[] for n in A}
+def quat(yaw,ux=0,uz=0): # yaw then lean toward surface normal
+    y=np.asarray(yaw)/2;q=np.stack([0*y,np.sin(y),0*y,np.cos(y)],-1);t=np.stack([np.asarray(uz)/2+0*y,0*y,-np.asarray(ux)/2+0*y,1+0*y],-1);t/=np.linalg.norm(t,axis=-1,keepdims=True);a,b=t,q
+    x1,y1,z1,w1=a.T;x2,y2,z2,w2=b.T;return np.stack([w1*x2+x1*w2+y1*z2-z1*y2,w1*y2-x1*z2+y1*w2+z1*x2,w1*z2+x1*y2-y1*x2+z1*w2,w1*w2-x1*x2-y1*y2-z1*z2],-1)
+def put(n,x,z,yaw=0.,s=1.,y=None,sink=0.,lean=0.):
+    x=np.atleast_1d(np.asarray(x,float));z=np.atleast_1d(np.asarray(z,float));yy=H(x,z) if y is None else np.broadcast_to(y,x.shape);e=2.;ux=(H(x-e,z)-H(x+e,z))/(2*e)*lean;uz=(H(x,z-e)-H(x,z+e))/(2*e)*lean;s=np.broadcast_to(s,x.shape);yaw=np.broadcast_to(yaw,x.shape)
+    I[n].append(np.column_stack([x,yy-sink*s,z,quat(yaw,ux,uz),s]))
+def jit(step,x0=-2000,x1=2000,z0=-2040,z1=2000):
+    gx,gz=np.meshgrid(np.arange(x0,x1,step),np.arange(z0,z1,step));gx=gx.ravel()+rng.random(gx.size)*step*.95;gz=gz.ravel()+rng.random(gz.size)*step*.95;return gx,gz
+def vn(x,z,sc,seed):
+    g=np.random.default_rng(seed).random((128,128));u=(x/sc)%128;v=(z/sc)%128;i=u.astype(int);j=v.astype(int);f=u-i;h=v-j;f=f*f*(3-2*f);h=h*h*(3-2*h);a=lambda p,q:g[(j+q)%128,(i+p)%128];return (a(0,0)*(1-f)+a(1,0)*f)*(1-h)+(a(0,1)*(1-f)+a(1,1)*f)*h
+KEEP=[(SPAWN[0],SPAWN[1],15),(BRIDGE[0],BRIDGE[1],62),(CASTLE[0],CASTLE[1],152),(SUBURB[0],SUBURB[1],140)]
+CAMP=(-205.,132.);RUINS=[(-330,-60),(-20,250),(-560,250),(330,-190),(-820,-180),(620,-420),(180,820),(-700,900)];WALLS=[(-120,40),(-420,-330),(260,300),(-300,520),(-640,20)]
+FALLEN=[(-60,395,14,-.5,1.),(-930,-420,10,.9,.9),(360,-420,6,2.1,1.),(-360,860,5,1.2,1.)]
+def clear(x,z,pad=0):
+    m=smp(D['city'],x,z)<.9
+    for a,b,r in KEEP: m&=np.hypot(x-a,z-b)>r+pad
+    for a,b in RUINS: m&=np.hypot(x-a,z-b)>13+pad
+    for a,b in WALLS: m&=np.hypot(x-a,z-b)>8+pad
+    return m&(smp(D['road'],x,z)<.05)
+def scatter(step,names,prob,smin,smax,sink=.05,lean=0.,pad=0.,p=None):
+    x,z=jit(step);h=H(x,z);ok=(h>1.2);x,z,h=x[ok],z[ok],h[ok];sl=smp(D['slope'],x,z);pr=prob(x,z,h,sl)*clear(x,z,pad)
+    k=rng.random(x.size)<pr;x,z=x[k],z[k];w=rng.choice(len(names),x.size,p=p)
+    for i,n in enumerate(names): m=w==i;m.any() and put(n,x[m],z[m],rng.random(m.sum())*6.283,smin+(smax-smin)*rng.random(m.sum()),sink=sink,lean=lean)
+c=lambda k,ch:(lambda x,z:smp(D[k][...,ch],x,z));gr,fo,ju,me=[c('A',i) for i in range(4)];snd,pth,pav,sno=[c('B',i) for i in range(4)];S=lambda a,b,x:smooth(a,b,x)
+flat=lambda s,a=.75:(s<a)
+cold=lambda x,z,h:S(-420,-760,z+h*-.6)*(1-me(x,z))
+# woods: thick hearts, ragged edges, real clearings
+scatter(8.2,['oak_a','oak_b','birch','maple'],lambda x,z,h,s:fo(x,z)*flat(s)*(1-cold(x,z,h))*S(.30,.50,vn(x,z,34,1))*.95,.75,1.3,p=[.42,.26,.2,.12],sink=.1)
+scatter(7.6,['pine_a','pine_b','pine_c'],lambda x,z,h,s:np.clip(fo(x,z)*.7+gr(x,z)*.35+.25*(h>70),0,1)*(s<1.0)*cold(x,z,h)*(h<330)*S(.28,.52,vn(x,z,40,2)),.75,1.35,p=[.4,.35,.25],sink=.15)
+scatter(26,['oak_a','birch','maple','blossom'],lambda x,z,h,s:gr(x,z)*flat(s,.5)*(1-cold(x,z,h))*.32,.8,1.35,p=[.35,.25,.2,.2],sink=.1,pad=6)
+scatter(17,['kapok'],lambda x,z,h,s:ju(x,z)*flat(s,.8)*.75,.7,1.25,sink=.2);scatter(11,['palm_a','palm_b'],lambda x,z,h,s:np.clip(ju(x,z)*.35+snd(x,z)*(z>200)*.5,0,1)*flat(s),.8,1.25,sink=.1)
+scatter(4.2,['bigleaf','fern'],lambda x,z,h,s:ju(x,z)*flat(s,.9)*S(.25,.55,vn(x,z,13,3))*.8,.8,1.7,lean=.6);scatter(6.5,['fern','bush','mushrooms'],lambda x,z,h,s:fo(x,z)*flat(s)*.65,.7,1.3,lean=.7,p=[.62,.3,.08])
+scatter(11,['bush','berry'],lambda x,z,h,s:gr(x,z)*flat(s)*S(.5,.7,vn(x,z,22,4))*.7,.7,1.3,p=[.75,.25],lean=.5)
+for i,n in enumerate(('flowers_a','flowers_b','flowers_c')): scatter(3.4,[n],lambda x,z,h,s:np.clip(gr(x,z)+(.5*ju(x,z) if i==2 else 0),0,1)*flat(s,.5)*S(.60,.76,vn(x,z,27,5+i))*(1-cold(x,z,h)*.8)*.75,.8,1.4,lean=.5)
+scatter(24,['rock_a','rock_b','rock_c'],lambda x,z,h,s:(1-me(x,z))*(.16+.5*S(.4,.9,s)),.5,1.9,sink=.15,lean=.7);scatter(19,['rock_red','rock_c'],lambda x,z,h,s:me(x,z)*.35,.5,2.2,sink=.15,lean=.7,p=[.85,.15])
+scatter(62,['crag_a','crag_b'],lambda x,z,h,s:(1-me(x,z))*(.03+.55*S(.55,1.1,s)),.6,1.8,sink=1.,lean=.5);scatter(64,['crag_red'],lambda x,z,h,s:me(x,z)*.42,.7,2.3,sink=1.,lean=.2)
+scatter(34,['cactus','deadtree'],lambda x,z,h,s:me(x,z)*flat(s,.5)*.6,.8,1.4,p=[.6,.4],sink=.05);scatter(46,['log','stump'],lambda x,z,h,s:(fo(x,z)+ju(x,z)*.6)*flat(s,.45)*.55,.8,1.2,lean=.9,p=[.6,.4])
+scatter(58,['ore_gold','ore_azure','ore_ember'],lambda x,z,h,s:np.clip(.10+.6*S(.4,.8,s)+.3*me(x,z),0,1)*(s<1.2)*.62,.9,1.5,sink=.1,lean=.8,p=[.4,.33,.27])
+# shorelines
+x,z=jit(3.2);h=H(x,z);rv=np.minimum(D['river'].min()*0+smp(D['river'],x,z),np.minimum(np.hypot(x-LAKE[0],z-LAKE[1])-130,np.hypot(x-LAGOON[0],z-LAGOON[1])-70));m=(h>-.55)&(h<.35)&(rv<120)&(vn(x,z,12,9)>.45)&(rng.random(x.size)<.7)&(smp(D['city'],x,z)<.01)&(np.hypot(x-BRIDGE[0],z-BRIDGE[1])>14);put('reeds',x[m],z[m],rng.random(m.sum())*6.28,.8+.5*rng.random(m.sum()))
+m=(h>-2.6)&(h<-.6)&(rv<90)&(vn(x,z,15,10)>.60)&(rng.random(x.size)<.35);put('lily',x[m],z[m],rng.random(m.sum())*6.28,.8+.8*rng.random(m.sum()),y=0.)
+# road furniture: ruins, camp
+[put('ruin_ring',a,b,rng.random()*6.28,1.) for a,b in RUINS];[put('ruin_wall',a,b,rng.random()*6.28,1.,sink=.2) for a,b in WALLS];put('camp',CAMP[0],CAMP[1],.4)
+put('ore_gold',-176,128,1.,1.2);put('ore_azure',-172,120,2.,1.2);put('oak_a',-216,158,0,1.);put('birch',-170,168,1.,1.);put('blossom',-226,120,2.,1.25)
+# the Ring
+a=np.array(RING_A);bb=np.array(RING_B);mid=(a+bb)/2;d=bb-a;R=np.hypot(*d)/2;d/=2*R;K=1.65;cy=-70;n=int(np.pi*R/(100*K));yaw0=np.arctan2(-d[1],d[0])
+def rq(yaw,roll): # yaw about y, then roll about local z
+    cy_,sy,cr,sr=np.cos(yaw/2),np.sin(yaw/2),np.cos(roll/2),np.sin(roll/2);return [sy*sr,sy*cr,cy_*sr,cy_*cr]
+ringpos=[]
+for i in range(n):
+    t=np.pi*(i+.5)/n;gap=i in(6,7,12);p=mid-d*np.cos(t)*R;y=cy+np.sin(t)*R;roll=np.pi/2-t
+    if gap: 
+        for k in range(3): I['ring_shard'].append(np.array([[p[0]+rng.normal()*34,y-rng.random()*70,p[1]+rng.normal()*34,*rq(rng.random()*6.28,rng.normal()*.5),1.0+1.1*rng.random()]]))
+    else: I['ring_seg'].append(np.array([[p[0],y,p[1],*rq(yaw0,roll+(.05 if i in(5,8,11,13) else 0)*(1 if i%2 else -1)),K*1.012]]))
+for x,z,sk,yw,s in FALLEN: hh=float(H(x,z));I['ring_seg'].append(np.array([[x,hh-sk*.1+1,z,*rq(yw,.13),s*.55]]))
+for x,z in((-20,330),(-110,420),(330,-370),(-880,-380)): put('ring_shard',x,z,rng.random()*6,.32,sink=2)
+for n_ in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court'): put(n_,CASTLE[0],CASTLE[1],y=CASTLE_Y)
+put('bridge',BRIDGE[0],BRIDGE[1],y=0.)
+for x,z,n_ in((-30,30,'blossom'),(30,30,'blossom'),(-34,48,'oak_a'),(34,54,'maple'),(-44,72,'birch'),(46,78,'birch'),(-84,80,'pine_c'),(84,-30,'pine_a'),(-84,-60,'pine_a'),(80,-74,'pine_b'),(-60,-84,'pine_c')): put(n_,CASTLE[0]+x,CASTLE[1]+z,rng.random()*6,.85,y=CASTLE_Y)
+[put('flowers_'+'abc'[i%3],CASTLE[0]+np.cos(i)*7.4,CASTLE[1]+48+np.sin(i)*7.4,i,1.,y=CASTLE_Y) for i in range(24)]
+# ---- Vantage City
+hgt=dict(tw_a=150,tw_b=96,tw_c=128,tw_d=84,tw_e=190,tw_f=240,tw_g=62,tw_h=46,tw_i=120,tw_j=72);GY=CITY_Y;y0=GY+.18;holo=0;hp=np.pi/2
+for i in range(-7,7):
+    for j in range(-7,7):
+        cx,cz=CITY[0]+i*100+50,CITY[1]+j*100+50;r=np.hypot(cx-CITY[0],cz-CITY[1])
+        if r>585 or cz>1000: continue
+        canal=i==0 and cz>180
+        if canal: put('quay',cx,cz,y=GY);put('canalbridge',cx,cz-50,y=GY+.05);[put('bench',cx+s*36,cz+q,-s*hp,1.,y=y0) for s in(-1,1) for q in(-24,0,24)];[put('streettree',cx+s*33,cz+q,0,1.,y=y0) for s in(-1,1) for q in(-36,-12,12,36)];[put('stall',cx+s*28.5,cz+q,s*hp,1.,y=y0) for s in(-1,1) for q in(-20,20) if rng.random()<.6];[put('lamp',cx+s*20.5,cz+q,s*hp,1.,y=y0) for s in(-1,1) for q in(-21,21)];continue
+        put('block',cx,cz,y=GY);plaza=(i,j)==(-1,-1);shop=(i,j)==(-4,0)
+        if plaza:
+            put('streettree',[cx-28,cx+28,cx-28,cx+28,cx,cx],[cz-28,cz-28,cz+28,cz+28,cz-30,cz+30],0,1.4,y=y0);put('tw_e',cx,cz,0,1.,y=y0);[put('stall',cx+np.cos(a)*30,cz+np.sin(a)*30,-a+hp,1.,y=y0) for a in np.arange(8)*.785+.39]
+        elif shop: put('grocery',cx,cz-24,np.pi,1.,y=y0);put('tw_h',cx-20,cz+24,0,1.,y=y0);put('tw_g',cx+22,cz+22,hp,1.,y=y0)
+        else:
+            k=np.exp(-(r/300)**2)
+            for u in(-1,1):
+                for v in(-1,1):
+                    tgt=36+215*k*rng.random()**.6+30*rng.random();names=[q for q in hgt];w=np.array([np.exp(-((hgt[q]-tgt)/22)**2)+1e-4 for q in names]);q=names[rng.choice(len(names),p=w/w.sum())];sz=dict(tw_c=(43,24),tw_f=(38,38),tw_j=(39,27),tw_a=(34,34)).get(q,(33,30))
+                    ox=u*(42-sz[0]/2-2.6);oz=v*(42-sz[1]/2-2.6)
+                    if abs(ox)*2<sz[0]+1 and u>0 and sz[0]>41: pass
+                    s=1. if sz[0]<=38 else 38/sz[0];put(q,cx+u*21,cz+v*21,(np.pi if v<0 else 0),s*(.95+.05*rng.random()),y=y0)
+        for s in(-1,1):
+            for q in(-28,0,28): put('lamp',cx+s*40.8,cz+q,s*hp,1.,y=y0);q and put('lamp',cx+q,cz+s*40.8,0 if s>0 else np.pi,1.,y=y0)
+            for q in(-14,14): rng.random()<.6 and put('streettree',cx+q,cz+s*39.4,0,.8,y=y0);rng.random()<.5 and put('streettree',cx+s*39.4,cz+q,0,.8,y=y0)
+            for q in(-34,-20,8,21,35):
+                if rng.random()<.42: put('car_'+'abcd'[rng.integers(4)],cx+s*44.2,cz+q,0 if s>0 else np.pi,1.,y=GY)
+                if rng.random()<.22: put('car_'+'abcd'[rng.integers(4)],cx+q,cz+s*44.2,hp*s,1.,y=GY)
+            for n_,p_ in(('vending',.5),('bin',.8),('hydrant',.6),('bench',.6)): rng.random()<p_ and put(n_,cx+s*39.6,cz+rng.integers(-36,36),s*hp,1.,y=y0)
+            if rng.random()<.35 and r<420: put(f'holo_{holo%4}',cx+s*38.7,cz+rng.integers(-30,30),s*hp,1.,y=y0+.2);holo+=1
+        for s,t in((1,1),(-1,-1)): put('signal',cx+s*41,cz+t*41,0 if s>0 else np.pi,1.,y=y0)
+for q in range(8):
+    u=-200+25+q*50
+    for s in(-1,1): put('mono_track',CITY[0]+u,CITY[1]+s*200,0,1.,y=GY+14);put('mono_track',CITY[0]+s*200,CITY[1]+u,hp,1.,y=GY+14)
+# ---- Larkspur suburb
+used=[];hi=0;pts=np.vstack([catmull(ROADS['lane'],2.),catmull(ROADS['east'],2.)]);nl=len(catmull(ROADS['lane'],2.))
+for idx in range(6,len(pts)-6,2):
+    if abs(idx-nl)<7: continue
+    p=pts[idx]
+    if np.hypot(*(p-SUBURB))>172: continue
+    t=pts[idx+2]-pts[idx-2];t/=np.hypot(*t);nn=np.array([-t[1],t[0]])
+    for s in(-1,1):
+        c=p+nn*s*16.5
+        if np.hypot(pts[:,0]-c[0],pts[:,1]-c[1]).min()<13.5 or any(np.hypot(*(c-u))<18.5 for u in used) or smp(D['city'],*c)>.93: continue
+        used.append(c);f=-nn*s;yw=np.arctan2(f[0],f[1]);y=float(H(*c));L=lambda a,b_:c+t*a+f*b_;put('house_'+'abc'[hi%3],*c,yw,1.,y=y+.02);hi+=1;ty=np.arctan2(-t[1],t[0])
+        q=L(7.6,9.2);put('mailbox',*q,yw);q=L(6.9,3.0);put('car_'+'abcd'[hi%4],*q,yw+np.pi,.95) if hi%3 else put('blossom',*q,0,.6);q=L(-6.6,7.);put('yardlamp',*q,0);[put('hedge',*L(a,8.6),ty,1.) for a in(-5.6,)];[put('fence',*L(a,-9.5),ty,1.) for a in(-6,-2,2,6)];[put('fence',*L(s2*8.1,b_),ty+hp,1.) for s2 in(-1,1) for b_ in(-7.5,-3.5)];hi%2 and put('swing',*L(-3.5,-7),ty);put(['oak_a','maple','birch'][hi%3],*L(5,-7.4),hi,.62);[put('flowers_'+'abc'[(hi+k)%3],*L(-3+k*1.2,6.4),k,.8) for k in range(3)]
+# write
+out=[];groups=[];names=list(A);st=0
+for ai,n in enumerate(names):
+    if not I[n]: continue
+    a=np.vstack(I[n]).astype('f4');cs=A[n]['cell'];ix=np.arange(len(a)) if cs==1 else (np.floor(a[:,0]/cs)*4096+np.floor(a[:,2]/cs)).astype(int);o=np.argsort(ix,kind='stable');a=a[o];ix=ix[o];b_=np.flatnonzero(np.r_[True,np.diff(ix)!=0,True])
+    for s,e in zip(b_[:-1],b_[1:]): groups.append([ai,int(st+s),int(e-s)])
+    out.append(a);st+=len(a)
+raw=np.vstack(out);open(GAME+'/world/instances.bin','wb').write(zlib.compress(raw.tobytes(),9))
+json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[*SPAWN],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240])),open(GAME+'/world/world.json','w'))
+print('instances',len(raw),'groups',len(groups),{n:sum(map(len,I[n])) for n in names if I[n]})

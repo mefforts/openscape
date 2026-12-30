@@ -1,0 +1,37 @@
+shader_type spatial;
+render_mode cull_back,diffuse_burley;
+#include "res://shaders/common.gdshaderinc"
+#include "res://shaders/ground.gdshaderinc"
+varying vec3 wp; varying float mor;
+uniform float debug_flat=0.;
+void vertex(){ // geometry clipmap: UV2.x = ring cell size, CUSTOM morph near the ring's edge hides the seam
+ vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float cs=UV2.x;vec2 ctr=MODEL_MATRIX[3].xz;vec2 a=abs(w.xz-ctr)/(cs*64.);float m=smoothstep(.78,.96,max(a.x,a.y));
+ vec2 fr=fract(w.xz/(cs*2.)+.001)*2.;fr=step(.5,fr);vec2 snap=w.xz-fr*cs*m;w.xz=snap;
+ w.y=gh(w.xz)-UV2.y*cs*3.;VERTEX=w-MODEL_MATRIX[3].xyz;NORMAL=vec3(0.,1.,0.);wp=w;}
+void lay(int l,vec2 uv,float w,inout vec4 A,inout vec4 N,inout float W){if(w<.004)return;vec4 a=texture(atlas_alb,vec3(uv,float(l)));float k=w*(.12+a.a*a.a*1.4);k=pow(k,1.6);A+=a*k;N+=texture(atlas_nra,vec3(uv,float(l)))*k;W+=k;}
+void fragment(){
+ vec2 uvm=wp.xz/4096.+.5;vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);
+ vec3 g=gn(wp.xz,2.);vec4 nz=texture(noise_tex,wp.xz*.0091);float n2=texture(noise_tex,wp.xz*.043).r;
+ float slope=1.-g.y;float cl=smoothstep(.20,.34,slope+(n2-.5)*.10);float city=0.,road=0.;vec4 A=vec4(0.),N=vec4(0.);float W=1e-5;
+ vec2 cc=wp.xz-vec2(1180.,330.);float base=(1.-cl)*(1.-cb.b);float cov=max(max(cb.r,cb.g),cb.a);
+ float s2=mix(1.,.17,smoothstep(30.,160.,dist)*.0);
+ lay(0,wp.xz/2.7,ca.r*base*(1.-cov),A,N,W);lay(1,wp.xz/3.1,ca.g*base*(1.-cov),A,N,W);lay(2,wp.xz/3.3,ca.b*base*(1.-cov),A,N,W);lay(3,wp.xz/6.,ca.a*base*(1.-cov),A,N,W);
+ lay(4,wp.xz/4.,cb.r*(1.-cb.b)*(1.-cl*.7),A,N,W);lay(5,wp.xz/3.,cb.g*base,A,N,W);lay(7,wp.xz/5.,cb.a*(1.-cl*.85),A,N,W);
+ if(cl>.01){vec3 bw=pow(abs(g),vec3(4.));bw.y*=.3;bw/=bw.x+bw.y+bw.z;int rl=ca.a>.5?3:(ca.b>.4?9:8);float sc=rl==3?11.:8.;float c2=cl*(1.-cb.b);lay(rl,wp.zy/sc*vec2(1.,-1.),bw.x*c2,A,N,W);lay(rl,wp.xy/sc*vec2(1.,-1.),bw.z*c2,A,N,W);}
+ vec3 tint=vec3(1.);float em=0.;
+ if(cb.b>.01){ if(length(cc)<760.&&wp.z>-420.){ // streets are drawn analytically so markings stay razor sharp at any distance
+   vec2 q=mod(cc+50.,100.)-50.;vec2 aq=abs(q);float rx=1.-step(8.,aq.x),rz=1.-step(8.,aq.y);road=max(rx,rz);float inter=rx*rz;float x=rx>rz?q.x:q.y;float y=rx>rz?q.y:q.x;float fw=fwidth(x)+.01;
+   lay(road>.5?19:6,wp.xz/(road>.5?5.:3.),cb.b,A,N,W);
+   float ln=smoothstep(.10+fw,.10,abs(abs(x)-.22))+smoothstep(.09+fw,.09,abs(abs(x)-4.))*step(.45,fract(y/6.));float near=step(9.5,abs(y))*step(abs(y),12.8);float zeb=step(.5,fract(x/1.3))*near*step(abs(x),7.4);ln*=step(13.6,abs(y));ln+=smoothstep(.2+fw,.2,abs(abs(y)-13.8))*step(x*sign(y),0.);
+   float wear=.35+.65*smoothstep(.35,.6,n2);float mk=clamp(ln+zeb,0.,1.)*road*(1.-inter)*wear;tint=mix(vec3(.80,.82,.9),vec3(6.2,5.9,5.0),mk);city=1.;
+ }else lay(11,wp.xz/3.4,cb.b,A,N,W);}
+ A/=W;N/=W;vec3 alb=A.rgb*tint;vec2 nx=N.xy*2.-1.;float rough=N.b;float metal=0.;
+ // hue drift, meadow gold and forest shade at landscape scale
+ float ve=(ca.r+ca.g*.6+ca.b*.6)*base*(1.-cov);alb*=mix(vec3(1.),mix(vec3(.78,.90,.72),vec3(1.30,1.12,.78),nz.r),ve*.85);alb*=.82+.36*n2;
+ float ex=1.;weather(wp,g,ex,A.a,alb,rough,metal,nx,TIME);
+ // wet sand near the tide line
+ float tide=smoothstep(1.3,.2,wp.y)*(1.-cb.b);alb*=mix(1.,.55,tide);rough=mix(rough,.22,tide*.8);
+ // caustics under shallow water
+ if(wp.y<0.){float t=TIME*.045;vec2 c=wp.xz*.11;float k=min(texture(noise_tex,c+t).g,texture(noise_tex,c*1.27-t*.8).g);em=pow(clamp(1.-k*1.9,0.,1.),5.)*smoothstep(-9.,-.3,wp.y)*(1.-night)*.5;}
+ vec3 wn=normalize(vec3(g.x*1.+nx.x*g.y*.85,g.y,g.z-nx.y*g.y*.85));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
+ ALBEDO=alb*(1.+em);EMISSION=alb*em*.4;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8);AO_LIGHT_AFFECT=.2;SPECULAR=.4;}

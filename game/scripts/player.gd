@@ -1,0 +1,178 @@
+class_name Player extends CharacterBody3D
+const WALK := 6.0
+const HORSE := WALK * 1.8     # +80 %
+const GRIFFIN := WALK * 2.8   # +180 %
+var world: World
+var cam := Camera3D.new()
+var hero: Rig
+var horse: Rig
+var grif: Rig
+var mount := ""
+var yaw := 0.0
+var cyaw := 0.0
+var cpitch := -.20
+var zoom := 5.6
+var zoom_t := 5.6
+var cdist := 5.6
+var lmb := false
+var rmb := false
+var charms := {"Skyhop Boots": true, "Featherfall Mantle": true, "Blink Stone": true}
+var jumps := 0
+var blink_cd := 0.0
+var gliding := false
+var swim := false
+var tool_state := "" # set by Gather
+var tool_phase := 0.0
+var busy := false
+var turn := 0.0
+var step_acc := 0.0
+var flap_s := 0.0
+var bank := 0.0
+var fpitch := 0.0
+var shape := CollisionShape3D.new()
+var body := Node3D.new()
+var lantern := OmniLight3D.new()
+var ui_open := false
+var walk_t := 0.
+var on_g := false
+var coyote := 0.
+var cam_free := false
+var auto_in := Vector2.ZERO
+var eye := Vector3.ZERO
+var shake := 0.0
+signal msg(t: String)
+
+func _ready() -> void:
+	var c := CapsuleShape3D.new(); c.radius = .34; c.height = 1.8; shape.shape = c; shape.position.y = .92; add_child(shape); floor_max_angle = deg_to_rad(52); floor_snap_length = .5; safe_margin = .03
+	add_child(body); hero = Rig.make("hero", world); horse = Rig.make("horse", world); grif = Rig.make("griffin", world); body.add_child(hero); body.add_child(horse); body.add_child(grif); horse.visible = false; grif.visible = false
+	lantern.light_color = Color(1, .76, .44); lantern.omni_range = 9.; lantern.position = Vector3(-.3, 1.1, -.35); lantern.light_energy = 0; body.add_child(lantern)
+	cam.fov = 68; cam.near = .08; cam.far = 9000; cam.top_level = true; add_child(cam); cam.make_current(); var at := CameraAttributesPractical.new(); cam.attributes = at
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT: lmb = e.pressed
+		if e.button_index == MOUSE_BUTTON_RIGHT:
+			rmb = e.pressed
+			if rmb: yaw = cyaw
+		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: zoom_t = maxf(zoom_t * .87, 1.6)
+		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom_t = minf(zoom_t * 1.15, 26.)
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if (lmb or rmb) and not ui_open else Input.MOUSE_MODE_VISIBLE
+	elif e is InputEventMouseMotion and (lmb or rmb) and not ui_open:
+		cyaw -= e.relative.x * .0042; cpitch = clampf(cpitch - e.relative.y * .0036, -1.35, 1.15)
+		if rmb: yaw = cyaw
+	elif e is InputEventKey and e.pressed and not e.echo and not ui_open:
+		match e.physical_keycode:
+			KEY_H: set_mount("horse" if mount != "horse" else "")
+			KEY_G: set_mount("griffin" if mount != "griffin" else "")
+			KEY_F: blink()
+			KEY_Z: toggle("Skyhop Boots")
+			KEY_X: toggle("Featherfall Mantle")
+			KEY_C: toggle("Blink Stone")
+			KEY_SPACE: jump()
+
+func toggle(n: String) -> void: charms[n] = not charms[n]; msg.emit("%s %s" % [n, "enabled" if charms[n] else "disabled"]); Fx.sound(self, "pick", -14, 1.2 if charms[n] else .8)
+
+func set_mount(m: String) -> void:
+	if busy: return
+	if m == "horse" and swim: msg.emit("The horse will not swim here"); return
+	mount = m; horse.visible = m == "horse"; grif.visible = m == "griffin"; var cs: CapsuleShape3D = shape.shape; cs.radius = .34 if m == "" else .62; cs.height = 1.8 if m == "" else 2.5; shape.position.y = .92 if m == "" else 1.27
+	Fx.burst(get_parent(), global_position + Vector3.UP, {n = 26, col = Color(1, .85, .55, .6), col2 = Color(.6, .8, 1, .3), size = 1.1, speed = 3.5, spread = 180., grav = Vector3(0, .6, 0), life = .8, box = Vector3(.6, .6, 1), grow = 1.4}); Fx.sound(self, "whoosh", -8)
+	if m != "": zoom_t = maxf(zoom_t, 8.5 if m == "horse" else 11.)
+	else: zoom_t = minf(zoom_t, 6.)
+
+func jump() -> void:
+	if busy or mount == "griffin": return
+	if swim: velocity.y = 5.; return
+	if on_g or coyote > 0.: velocity.y = 8.2 if mount == "" else 9.2; jumps = 1; coyote = 0.; on_g = false; Fx.sound(self, "whoosh", -18, 1.3)
+	elif jumps < 2 and charms["Skyhop Boots"] and mount == "":
+		jumps = 2; velocity.y = 9.4; Fx.ring(get_parent(), global_position + Vector3.UP * .1, Color(.6, .95, 1, .9), 1.7, .45); Fx.burst(get_parent(), global_position, {n = 18, col = Color(1.4, 2.4, 3, .9), size = .16, speed = 3., spread = 90., dir = Vector3.DOWN, grav = Vector3.ZERO, life = .5, glow = true}); Fx.sound(self, "whoosh", -8, 1.5)
+
+func blink() -> void:
+	if not charms["Blink Stone"] or blink_cd > 0 or busy: return
+	blink_cd = .9; var f := Vector3(-sin(yaw), 0, -cos(yaw)); var from := global_position + Vector3.UP * 1.0; var d := 15.
+	var q := PhysicsRayQueryParameters3D.create(from, from + f * d, 1, [get_rid()]); var h := get_world_3d().direct_space_state.intersect_ray(q)
+	if h: d = maxf(from.distance_to(h.position) - .7, 0.)
+	var to := global_position + f * d; var gy := world.height(to.x, to.z); if to.y < gy: to.y = gy + .05
+	for i in 7: Fx.burst(get_parent(), global_position.lerp(to, i / 6.) + Vector3.UP * 1.1, {n = 7, col = Color(.7, 1.6, 3.4, .8), col2 = Color(1.6, .7, 3, .5), size = .32, speed = 1.3, spread = 180., grav = Vector3.ZERO, life = .55, glow = true})
+	Fx.flash(get_parent(), to + Vector3.UP, Color(.5, .8, 1), 5., 9., .35); global_position = to; velocity.y = maxf(velocity.y, 0); Fx.sound(self, "blink", -8)
+
+func warp(p: Vector3, y := NAN) -> void:
+	global_position = p; velocity = Vector3.ZERO; world.focus = p; world.stream(true); if not is_nan(y): yaw = y; cyaw = y
+	eye = p + Vector3.UP * 1.6
+
+func _process(d: float) -> void:
+	d = minf(d, .05); blink_cd = maxf(0, blink_cd - d); var k := Input.is_physical_key_pressed; var inp := Vector2.ZERO; var tn := 0.
+	if not ui_open and not busy:
+		inp.y = float(k.call(KEY_W) or k.call(KEY_UP) or (lmb and rmb)) - float(k.call(KEY_S) or k.call(KEY_DOWN)); var ad := float(k.call(KEY_D) or k.call(KEY_RIGHT)) - float(k.call(KEY_A) or k.call(KEY_LEFT))
+		if rmb: inp.x = ad
+		else: tn = -ad
+	inp += auto_in; var pyaw := yaw
+	yaw += tn * 2.5 * d
+	if not rmb and not lmb and not cam_free and (inp.length() > .1 or tn != 0): cyaw = lerp_angle(cyaw, yaw, 1. - exp(-d * 4.5))
+	var mv := inp.limit_length(1.); var f := Vector3(-sin(yaw), 0, -cos(yaw)); var rt := Vector3(cos(yaw), 0, -sin(yaw)); var dir := f * mv.y + rt * mv.x; var gy := world.height(global_position.x, global_position.z); var wy := 0.
+	swim = gy < -1.0 and global_position.y < wy - .75 and mount != "griffin"
+	if swim and mount == "horse": set_mount("")
+	var sp := WALK * (1.35 if k.call(KEY_SHIFT) and mount == "" else 1.) * (.7 if mv.y < 0 else 1.); gliding = false
+	if mount == "griffin":
+		sp = GRIFFIN; var up := float(k.call(KEY_SPACE)) - float(k.call(KEY_CTRL) or k.call(KEY_V)); if ui_open or busy: up = 0.
+		on_g = is_on_floor() and up <= 0
+		var pit := cpitch if rmb and not on_g else 0.
+		if rmb and mv.y > 0 and on_g and cpitch > .16: on_g = false; pit = cpitch # look up and go: take off
+		fpitch = lerpf(fpitch, pit * (1. if mv.y > .1 else 0.), 1. - exp(-d * 6.))
+		var fly := (f * cos(fpitch) + Vector3.UP * sin(fpitch)) * mv.y + rt * mv.x; fly += Vector3.UP * up; fly = fly.limit_length(1.) * sp # flight speed is exact in every direction
+		if on_g: fly = dir * WALK + Vector3.DOWN * 2.
+		velocity = velocity.lerp(fly, 1. - exp(-d * (3.2 if not on_g else 10.))); if global_position.y < .9 and gy < 0: velocity.y = maxf(velocity.y, 1.2)
+	else:
+		if mount == "horse": sp = HORSE * (.5 if mv.y < 0 else 1.)
+		var acc := 14. if on_g else 4.5; if swim: sp = WALK * .62
+		var h := Vector3(velocity.x, 0, velocity.z).lerp(dir * sp, 1. - exp(-d * acc)); var vy := velocity.y
+		if swim: vy = lerpf(vy, clampf((wy - 1.18 - global_position.y) * 5., -4, 5), 1. - exp(-d * 6.)); jumps = 0
+		else:
+			vy -= 22. * d
+			if charms["Featherfall Mantle"] and vy < -2.2 and not on_g and mount == "": vy = lerpf(vy, -2.2, 1. - exp(-d * 9.)); gliding = true
+			vy = maxf(vy, -48.)
+		velocity = Vector3(h.x, vy, h.z)
+	if busy: velocity = Vector3(0, velocity.y, 0)
+	var was := on_g; var fv := velocity.y; floor_snap_length = 0. if velocity.y > .5 or mount == "griffin" and not on_g else .5
+	move_and_slide()
+	if global_position.y < gy - .05: global_position.y = gy; velocity.y = maxf(velocity.y, 0.); on_g = true
+	else: on_g = is_on_floor() if mount != "griffin" else is_on_floor() and velocity.y < .6
+	if on_g: jumps = 0; coyote = .12
+	else: coyote -= d
+	if on_g and not was and fv < -5: Fx.burst(get_parent(), global_position, {n = 14, col = Color(.62, .56, .46, .4), size = .7, speed = 2.2, spread = 85., grav = Vector3(0, .3, 0), life = .7, grow = 1.6}); Fx.sound(self, "step", -4, .8)
+	var hv := Vector2(velocity.x, velocity.z).length(); var dy := wrapf(yaw - pyaw, -PI, PI) / maxf(d, .001); turn = lerpf(turn, clampf(dy * .45 + mv.x * -.35, -1, 1), 1. - exp(-d * 5.))
+	# feet, hooves, wings
+	if on_g and hv > .8:
+		step_acc += hv * d
+		if step_acc > (2.2 if mount != "horse" else 1.7): step_acc = 0.; Fx.sound(self, "hoof" if mount == "horse" else "step", -17 if mount == "" else -13, randf_range(.85, 1.15)); _footfall(gy)
+	if mount == "griffin" and not on_g and sin(grif.flap) < 0 and flap_s >= 0 and grif.act.get("eff", 0) > .3: Fx.sound(self, "flap", -14, randf_range(.9, 1.1))
+	flap_s = sin(grif.flap); var facing := atan2(-velocity.x, -velocity.z) if hv > .8 and mv.length() > .1 and not rmb and mount == "" else yaw
+	if mount == "" and rmb and mv.length() > .1: facing = yaw + atan2(-mv.x, maxf(mv.y, .0) + .35) * .8 if mv.y >= 0 else yaw
+	body.rotation.y = lerp_angle(body.rotation.y, facing, 1. - exp(-d * (13. if mount == "" else 7.))); var fl := mount == "griffin" and not on_g
+	bank = lerpf(bank, turn * (.62 if fl else .10) if mount != "" else 0., 1. - exp(-d * 3.5)); body.rotation.z = bank
+	var slope := 0.
+	if mount != "" and not fl and on_g: var a := global_position + f * 1.1; var b := global_position - f * 1.1; if global_position.y - gy < .6: slope = atan2(world.height(a.x, a.z) - world.height(b.x, b.z), 2.2)
+	body.rotation.x = lerpf(body.rotation.x, asin(clampf(velocity.y / GRIFFIN, -.9, .9)) * .85 if fl else slope, 1. - exp(-d * 5.))
+	var lv := body.global_basis.inverse() * velocity; var s := {speed = hv, vel = lv, vy = velocity.y, ground = on_g or coyote > .04, mount = mount, glide = gliding, swim = swim, turn = turn, tool = tool_state, tp = tool_phase}
+	if mount == "horse": horse.horse(d, s); _ride(horse); s.bob = sin(horse.phase + .6) * minf(horse.spd / 8., 1.); s.lean = minf(horse.spd / 10., 1.) * .5
+	elif mount == "griffin": grif.griffin(d, s); _ride(grif); s.bob = -sin(grif.flap) * grif.act.get("eff", 0.) * grif.air; s.lean = grif.air * .8
+	else: hero.position = Vector3(0, .0, 0); hero.rotation = Vector3.ZERO
+	hero.hero(d, s); lantern.light_energy = lerpf(lantern.light_energy, 1.5 * maxf(world.night, .0 if shape.disabled else 0.), 1. - exp(-d * 2.)); lantern.visible = lantern.light_energy > .02
+	if not cam_free: _camera(d)
+
+func _ride(r: Rig) -> void:
+	var i: int = r.b["chest"]; var t := r.sk.get_bone_global_pose(i) * r.sk.get_bone_global_rest(i).affine_inverse(); hero.position = t * r.seat - Vector3(0, 1.0, 0) * 1.0 + Vector3(0, .06, 0); hero.rotation = t.basis.get_euler() * .5
+
+func _footfall(gy: float) -> void:
+	if global_position.y - gy > .5 or gy < 0: return
+	var wet: float = get_parent().env.wet
+	if wet > .5: Fx.burst(get_parent(), global_position + Vector3.UP * .04, {n = 8, col = Color(.75, .85, .95, .6), size = .07, speed = 2., spread = 55., life = .35, kind = "hard"})
+	elif mount == "horse": Fx.burst(get_parent(), global_position + Vector3.UP * .1, {n = 5, col = Color(.60, .52, .40, .30), size = .8, speed = 1., spread = 80., grav = Vector3(0, .4, 0), life = .9, grow = 1.7})
+
+func _camera(d: float) -> void:
+	zoom = lerpf(zoom, zoom_t, 1. - exp(-d * 9.)); var hgt: float = {"": 1.62, "horse": 2.5, "griffin": 2.6}[mount]; var piv := global_position + Vector3.UP * hgt
+	eye.x = piv.x; eye.z = piv.z; eye.y = lerpf(eye.y, piv.y, 1. - exp(-d * 16.)) if absf(eye.y - piv.y) < 3 else piv.y
+	var bs := Basis.from_euler(Vector3(cpitch, cyaw, 0)); var back := bs.z; var sph := SphereShape3D.new(); sph.radius = .22; var q := PhysicsShapeQueryParameters3D.new(); q.shape = sph; q.transform = Transform3D(Basis(), eye); q.motion = back * zoom; q.exclude = [get_rid()]; q.collision_mask = 1
+	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); p.y = maxf(p.y, world.height(p.x, p.z) + .28)
+	shake = maxf(0., shake - d * 2.2); var sv := Vector3(randf() - .5, randf() - .5, 0) * shake * .12
+	cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 68. + clampf(Vector2(velocity.x, velocity.z).length() - 7., 0, 10) * .9, 1. - exp(-d * 3.)); hero.visible = cdist > .9

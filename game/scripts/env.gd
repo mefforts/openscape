@@ -1,0 +1,160 @@
+class_name Env extends Node3D
+## Sky, sun, day cycle, blended weather, regional mood, lightning, ambience.
+var world: World
+var hour := 17.2
+var speed := .02        # game hours per real second
+var sky_mat := ShaderMaterial.new()
+var env := Environment.new()
+var we := WorldEnvironment.new()
+var sun := DirectionalLight3D.new()
+var moonl := DirectionalLight3D.new()
+var bolt_l := OmniLight3D.new()
+var weather := "Clear"
+var auto_weather := true
+var next_w := 150.0
+const W := { # cloud, storm, rain, snow, fog, dust, wind
+	"Clear": [.34, 0., 0., 0., 0., 0., .7], "Clouds": [.62, .12, 0., 0., .15, 0., .9], "Soft rain": [.80, .30, .28, 0., .35, 0., .8], "Heavy rain": [.93, .62, .75, 0., .55, 0., 1.5],
+	"Thunderstorm": [1., 1., 1., 0., .7, 0., 2.6], "Snow": [.86, .15, 0., .55, .6, 0., .7], "Blizzard": [1., .35, 0., 1., 1.5, 0., 2.6], "Mist": [.66, 0., 0., 0., 1.7, 0., .25], "Sandstorm": [.6, .1, 0., 0., 1.4, 1., 2.8]}
+var cur := [.34, 0., 0., 0., 0., 0., .7]
+var wet := 0.0
+var snow := 0.0
+var flash := 0.0
+var bolt_t := 6.0
+var rain: MultiMeshInstance3D
+var snowp: MultiMeshInstance3D
+var dustp: MultiMeshInstance3D
+var region := ""
+var mood := {fog = Color(.6, .7, .8), dens = .0, sat = 1.05, con = 1.04, bri = 1.0, vol = .0, tint = Color(1, 1, 1)}
+var players := {}
+var music := {}
+var ct := 0.0
+var quality := 2
+var night := 0.0
+var indoor := 0.0
+var scorch: Array = []
+signal struck(p: Vector3)
+
+func _ready() -> void:
+	sky_mat.shader = load("res://shaders/sky.gdshader"); sky_mat.set_shader_parameter("nt", load("res://textures/noise.png"))
+	var s := Sky.new(); s.sky_material = sky_mat; s.radiance_size = Sky.RADIANCE_SIZE_128; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env.sky = s; env.background_mode = Environment.BG_SKY; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.25; env.tonemap_white = 8.
+	env.glow_enabled = true; env.glow_intensity = .55; env.glow_strength = 1.05; env.glow_bloom = .03; env.glow_hdr_threshold = 1.15; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN; env.set_glow_level(1, .4); env.set_glow_level(2, .8); env.set_glow_level(3, .8); env.set_glow_level(4, .6); env.set_glow_level(5, .4)
+	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_aerial_perspective = .55; env.fog_sky_affect = 0.; env.fog_sun_scatter = .25
+	env.adjustment_enabled = true; env.volumetric_fog_length = 150.; env.volumetric_fog_detail_spread = 1.6; env.volumetric_fog_ambient_inject = .25; env.volumetric_fog_anisotropy = .55; env.volumetric_fog_sky_affect = 0.
+	we.environment = env; add_child(we)
+	for l in [sun, moonl]:
+		l.shadow_enabled = true; l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; l.directional_shadow_max_distance = 320.; l.directional_shadow_split_1 = .05; l.directional_shadow_split_2 = .15; l.directional_shadow_split_3 = .40; l.directional_shadow_blend_splits = true; l.shadow_bias = .04; l.shadow_normal_bias = 1.2; l.light_angular_distance = .5; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(l)
+	moonl.light_color = Color(.55, .68, 1.); bolt_l.omni_range = 260; bolt_l.light_color = Color(.75, .82, 1); bolt_l.light_energy = 0; add_child(bolt_l)
+	rain = _precip("rain", 5200, Vector2(.012, .85)); snowp = _precip("snow", 5200, Vector2(.045, .045)); dustp = _precip("dust", 1500, Vector2(.5, .16))
+	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle"]:
+		var p := AudioStreamPlayer.new(); var st: AudioStreamWAV = load("res://audio/%s.wav" % n); st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = st.data.size() / 2; p.stream = st; p.volume_db = -80; add_child(p); p.play(); players[n] = p
+
+func _precip(kind: String, n: int, sz: Vector2) -> MultiMeshInstance3D:
+	var q := QuadMesh.new(); q.size = sz; var sh := Shader.new()
+	sh.code = """shader_type spatial;render_mode unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled,blend_%s;
+global uniform vec3 wind;uniform float amount=0.;uniform vec4 tint:source_color=vec4(1.);uniform float inside=0.;uniform float clock=0.;varying float f;
+float h(float n){return fract(sin(n)*43758.5453);}
+void vertex(){float id=float(INSTANCE_ID);vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h(id*3.71+7.));vec3 B=vec3(%s);vec3 v=vec3(wind.x*%s,-%s*(.8+.4*r.x),wind.z*%s);vec3 p=r*B+v*clock%s;vec3 c=CAMERA_POSITION_WORLD;p=mod(p-c,B)-B*.5;
+ vec3 up=%s;vec3 vd=normalize(p);vec3 sd=normalize(cross(up,vd));vec3 w=c+p+sd*VERTEX.x+up*VERTEX.y;f=step(h(id*5.3),amount)*smoothstep(B.x*.5,B.x*.3,length(p))*smoothstep(.4,1.6,length(p))*(1.-inside);if(f<.01)w=vec3(0.,-9999.,0.);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
+void fragment(){vec2 q=UV-.5;float a=%s;ALBEDO=tint.rgb;ALPHA=a*f*tint.a;}""" % ({
+	"rain": ["mix", "34.,22.,34.", "3.2", "17.", "3.2", "", "normalize(v)", "smoothstep(.5,.1,abs(q.x))*smoothstep(.5,.2,abs(q.y))"],
+	"snow": ["mix", "30.,20.,30.", "2.6", "1.5", "2.6", "+vec3(sin(clock*1.3+r.x*40.),0.,cos(clock*1.1+r.z*40.))*.45", "normalize(cross(vd_(p),vec3(1.,0.,.2)))", "smoothstep(.5,.15,length(q))"],
+	"dust": ["mix", "46.,14.,46.", "9.", ".2", "9.", "+vec3(0.,sin(clock+r.x*30.)*.6,0.)", "normalize(cross(vd_(p),normalize(vec3(wind.x,0.,wind.z)+1e-3)))", "smoothstep(.5,.0,abs(q.x))*smoothstep(.5,.0,abs(q.y))"]}[kind] as Array)
+	sh.code = sh.code.replace("float h(float n)", "vec3 vd_(vec3 p){return normalize(p);}\nfloat h(float n)")
+	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("tint", {"rain": Color(.72, .80, .90, .34), "snow": Color(1, 1, 1, .9), "dust": Color(.86, .62, .38, .22)}[kind]); q.material = m
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = q; mm.instance_count = n; for i in n: mm.set_instance_transform(i, Transform3D())
+	var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.custom_aabb = AABB(Vector3(-9999, -9999, -9999), Vector3(19998, 19998, 19998)); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.visible = false; add_child(g); return g
+
+func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
+	quality = q; env.ssao_enabled = q >= 1; env.ssao_radius = 1.6; env.ssao_intensity = 2.0; env.ssao_power = 1.4; env.ssil_enabled = q >= 3; env.ssil_intensity = .8
+	env.ssr_enabled = q >= 2; env.ssr_max_steps = 40 if q == 2 else 72; env.ssr_fade_out = 1.6; env.volumetric_fog_enabled = q >= 2; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = .9; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
+	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 8192][q], q < 3); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
+	for l in [sun, moonl]: l.directional_shadow_max_distance = [120., 200., 320., 420.][q]
+	var vp := get_viewport(); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q == 0 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = .75 if q == 0 else 1.; vp.mesh_lod_threshold = [3., 1.6, 1., .7][q]
+	world.set_grass([1, 2, 2, 2][q]); world.mat("water").set_shader_parameter("ssr", 0. if q == 0 else 1.)
+
+func sm(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)
+
+func region_at(p: Vector3) -> String:
+	var c := Vector2(p.x, p.z)
+	if maxf(absf(c.x + 480), absf(c.y + 800)) < 150: return "Hollowcrown Keep"
+	if c.distance_to(Vector2(520, 560)) < 185: return "Larkspur"
+	if c.distance_to(Vector2(1180, 330)) < 660: return "Vantage City"
+	if c.distance_to(Vector2(1050, -960)) < 560: return "Embermesa"
+	if p.z < -760: return "The Frostspine"
+	if c.distance_to(Vector2(-1130, 560)) < 640: return "The Verdance"
+	if c.distance_to(Vector2(-90, -390)) < 260: return "Mirrormere"
+	if absf(c.x) > 1900 or absf(c.y) > 1880 or world.height(p.x, p.z) < -8: return "The Shallow Sea"
+	return "Hearthwood"
+const MOOD := { # fog colour, fog density, saturation, contrast, brightness, volumetric density
+	"Hearthwood": [Color(.72, .74, .70), .00016, 1.10, 1.05, 1.0, .012], "Hollowcrown Keep": [Color(.58, .62, .72), .00030, .94, 1.10, .97, .016], "Larkspur": [Color(.80, .76, .70), .00014, 1.12, 1.02, 1.03, .008], "Vantage City": [Color(.52, .50, .68), .00050, 1.16, 1.12, .98, .020],
+	"Embermesa": [Color(.90, .66, .46), .00042, 1.08, 1.06, 1.02, .010], "The Frostspine": [Color(.74, .82, .94), .00034, .92, 1.06, 1.02, .012], "The Verdance": [Color(.46, .66, .54), .00070, 1.16, 1.08, .98, .030], "Mirrormere": [Color(.68, .76, .80), .00024, 1.06, 1.04, 1.0, .016], "The Shallow Sea": [Color(.62, .74, .82), .00020, 1.06, 1.04, 1.0, .006]}
+
+func update(delta: float, cam: Camera3D, p: Vector3) -> void:
+	hour = fposmod(hour + delta * speed, 24.); ct += delta * (1. + cur[6]); var k := 1. - exp(-delta * .45)
+	region = region_at(p)
+	if auto_weather:
+		next_w -= delta
+		if next_w < 0: next_w = randf_range(110, 220); var opts: Array = {"The Frostspine": ["Clear", "Snow", "Blizzard", "Mist"], "Embermesa": ["Clear", "Clear", "Sandstorm", "Clouds"], "The Verdance": ["Clear", "Mist", "Heavy rain", "Thunderstorm"], "Vantage City": ["Clouds", "Heavy rain", "Soft rain", "Clear", "Thunderstorm"]}.get(region, ["Clear", "Clear", "Clouds", "Soft rain", "Thunderstorm", "Mist"]); weather = opts.pick_random()
+	for i in 7: cur[i] = lerpf(cur[i], W[weather][i], k)
+	apply(delta, cam, p, k)
+
+func snap(cam: Camera3D, p: Vector3) -> void:
+	for i in 7: cur[i] = W[weather][i]
+	wet = 1. if cur[2] > .3 else cur[2] * 1.5; snow = cur[3]; region = region_at(p); apply(.0001, cam, p, 1.)
+
+func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
+	var a := (hour - 6.) / 24. * TAU; var sd := Vector3(cos(a) * .86, sin(a), .32 + .22 * cos(a)).normalized(); var md := Vector3(-cos(a) * .8, -sin(a) * .8 + .12, .55).normalized()
+	night = sm(.10, -.12, sd.y); world.night = night; var gold := sm(.36, .03, absf(sd.y - .02)); var occ: float = 1. - cur[0] * .30 - cur[1] * .52 - cur[5] * .3
+	if sd.y > -.09: sun.look_at_from_position(sd * 10., Vector3.ZERO)
+	if md.y > -.05: moonl.look_at_from_position(md * 10., Vector3.ZERO)
+	sun.visible = sd.y > -.07; moonl.visible = sd.y <= -.07 and md.y > 0
+	sun.light_color = Color(1., .955, .88).lerp(Color(1., .60, .32), gold); sun.light_energy = 2.5 * sm(-.07, .12, sd.y) * maxf(occ, .10); moonl.light_energy = .38 * sm(0, .2, md.y) * maxf(occ, .2) * sm(-.07, -.16, sd.y)
+	env.ambient_light_energy = lerpf(1.0, 1.55, night); env.ambient_light_sky_contribution = lerpf(1., .6, night); env.ambient_light_color = Color(.16, .20, .36)
+	var m: Array = MOOD[region]; var fk := k if delta > .001 else 1.
+	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
+	var fc: Color = mood.fog * lerpf(1., .055, night); fc = fc.lerp(Color(1., .62, .40) * .8, gold * .45 * (1. - night)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])
+	env.fog_light_color = fc; env.fog_density = mood.dens + cur[4] * .0022 + cur[5] * .006 + cur[2] * .0010; env.fog_light_energy = .9 + flash * .8; env.fog_height = 14.; env.fog_height_density = .0015 + cur[4] * .012 if p.y < 60 else 0.
+	env.volumetric_fog_density = mood.vol * (.65 + gold * .8 + night * .5) + cur[4] * .016 + cur[2] * .008; env.volumetric_fog_albedo = fc.lerp(Color(1, 1, 1), .55)
+	env.adjustment_saturation = mood.sat * lerpf(1., .82, cur[1]); env.adjustment_contrast = mood.con; env.adjustment_brightness = mood.bri
+	wet = move_toward(wet, 1. if cur[2] > .2 else 0., delta * (.05 if cur[2] > .2 else .015)); snow = move_toward(snow, cur[3], delta * .035)
+	var wd: Vector3 = Vector3(.86, 0, .5) * cur[6] * (1. + .25 * sin(ct * .11)); var sp := RenderingServer
+	sp.global_shader_parameter_set("wetness", wet); sp.global_shader_parameter_set("raining", cur[2]); sp.global_shader_parameter_set("snowfall", snow); sp.global_shader_parameter_set("night", night); sp.global_shader_parameter_set("wind", wd); sp.global_shader_parameter_set("player_pos", p)
+	for q in [["sun", sd], ["moon", md], ["cover", cur[0]], ["storm", cur[1]], ["nightf", night], ["flash", flash], ["ct", ct], ["dust", cur[5]]]: sky_mat.set_shader_parameter(q[0], q[1])
+	for q in [[rain, cur[2]], [snowp, cur[3]], [dustp, cur[5]]]:
+		q[0].visible = q[1] > .02
+		if q[0].visible: var mt: ShaderMaterial = q[0].multimesh.mesh.material; mt.set_shader_parameter("amount", q[1]); mt.set_shader_parameter("inside", indoor); mt.set_shader_parameter("clock", ct * .55); var c0: Color = mt.get_shader_parameter("tint"); var br := lerpf(1., .30, night); mt.set_shader_parameter("tint", Color({rain: Color(.72, .80, .90), snowp: Color(1, 1, 1), dustp: Color(.86, .62, .38)}[q[0]] * br, c0.a))
+	flash = maxf(0., flash - delta * 3.4); bolt_l.light_energy = flash * 26.
+	if cur[1] > .8 and delta > .001:
+		bolt_t -= delta
+		if bolt_t < 0: bolt_t = randf_range(3.5, 11.); strike(p)
+	_audio(delta, p)
+
+func strike(p: Vector3, at := Vector3.INF) -> void:
+	var q := at
+	if at == Vector3.INF: var a := randf() * TAU; var d := randf_range(28, 190); q = Vector3(p.x + cos(a) * d, 0, p.z + sin(a) * d); q.y = maxf(world.height(q.x, q.z), 0.)
+	flash = 1.; bolt_l.position = q + Vector3.UP * 26; var im := ImmediateMesh.new(); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color(6, 7, 10); mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, mt); _bolt(im, q, q + Vector3(randf_range(-40, 40), 190, randf_range(-40, 40)), .34, 3); im.surface_end()
+	var mi := MeshInstance3D.new(); mi.mesh = im; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); var tw := create_tween(); tw.tween_interval(.09); tw.tween_property(mi, "visible", false, 0); tw.tween_interval(.05); tw.tween_property(mi, "visible", true, 0); tw.tween_interval(.08); tw.tween_callback(mi.queue_free)
+	struck.emit(q)
+	get_tree().create_timer(clampf(p.distance_to(q) / 120., .05, 2.5)).timeout.connect(func(): Fx.sound(self, "thunder", clampf(4. - p.distance_to(q) * .05, -14, 4), randf_range(.8, 1.1)))
+
+func _bolt(im: ImmediateMesh, a: Vector3, b: Vector3, w: float, depth: int) -> void:
+	var n := 14; var pr := a; var L := a.distance_to(b)
+	for i in range(1, n + 1):
+		var c := a.lerp(b, float(i) / n) + (Vector3(randf() - .5, (randf() - .5) * .4, randf() - .5) * L * .09 if i < n else Vector3.ZERO)
+		for s in [Vector3(w, 0, 0), Vector3(0, 0, w)]: for v in [pr - s, pr + s, c + s, pr - s, c + s, c - s]: im.surface_add_vertex(v)
+		if depth > 0 and randf() < .22: _bolt(im, c, c + Vector3(randf() - .5, -.45, randf() - .5) * L * .32, w * .45, depth - 1)
+		pr = c
+
+func _vol(n: String, v: float, d: float) -> void:
+	var p: AudioStreamPlayer = players[n]; p.volume_db = linear_to_db(clampf(lerpf(db_to_linear(p.volume_db), v, 1. - exp(-d * 1.2)), .0001, 1.))
+func _audio(d: float, p: Vector3) -> void:
+	var out := 1. - indoor * .75; var g := world.height(p.x, p.z); var nw := 0.
+	for o in [Vector2(9, 0), Vector2(-9, 0), Vector2(0, 9), Vector2(0, -9), Vector2.ZERO]: if world.height(p.x + o.x, p.z + o.y) < 0: nw += .2
+	_vol("wind", clampf(.05 + cur[6] * .10 + maxf(p.y - g - 10, 0) * .003 + maxf(p.y - 120, 0) * .0008, 0, .5) * out, d); _vol("rain", cur[2] * .5 * (1. - indoor * .6), d); _vol("water", nw * .3 if p.y < 14 else 0., d)
+	_vol("falls", clampf(1.3 - p.distance_to(Vector3(-1180, 10, 520)) / 130., 0, .6), d); var wild := region in ["Hearthwood", "Larkspur", "Mirrormere"]
+	_vol("forest", (.28 if wild else .0) * (1. - night) * (1. - cur[2]) * out, d); _vol("jungle", (.34 if region == "The Verdance" else 0.) * out, d); _vol("night", (.12 if region != "Vantage City" and region != "The Frostspine" else 0.) * night * (1. - cur[2]) * out, d); _vol("city", (.4 if region == "Vantage City" else 0.) * out, d)
+	_vol("music_city", .20 if region == "Vantage City" else 0., d * .4); _vol("music_castle", .20 if region in ["Hollowcrown Keep", "The Frostspine"] else 0., d * .4); _vol("music_wild", .18 if not (region in ["Vantage City", "Hollowcrown Keep", "The Frostspine"]) else 0., d * .4)

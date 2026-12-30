@@ -1,0 +1,17 @@
+global uniform sampler2DArray atlas_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+global uniform sampler2DArray atlas_nra : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable; // r fbm, g cells, ba wave normal
+global uniform float wetness; global uniform float raining; global uniform float snowfall; global uniform float night; global uniform vec3 wind; global uniform vec3 player_pos;
+float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
+float snowline(vec3 w){return smoothstep(95.,190.,w.y+w.z*-.045-20.)*smoothstep(-560.,-900.,w.z)*(1.-smoothstep(560.,760.,w.x));}
+// raindrop rings on standing water
+vec2 ripples(vec2 p,float t){vec2 o=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*(1.6+float(i)*.7)+float(i)*7.3;vec2 c=floor(q);vec2 r=h22(c);float ph=fract(t*(.9+r.x*.5)+r.y);vec2 d=fract(q)-.25-r*.5;float l=length(d);float w=sin((l-ph*.42)*46.)*smoothstep(.10,.0,abs(l-ph*.42))*(1.-ph);o+=d/(l+.001)*w;}return o;}
+// rain darkening, puddles and settled snow for every surface in the game
+void weather(vec3 w,vec3 n,float exposed,float hgt,inout vec3 alb,inout float rough,inout float metal,inout vec2 nxy,float t){
+ float up=clamp(n.y,0.,1.);float wet=wetness*exposed;float pn=texture(noise_tex,w.xz*.031).r;
+ float pud=wet*smoothstep(.93,.99,up)*smoothstep(.62-.2*wetness,.72-.2*wetness,pn+(.5-hgt)*.18);
+ alb*=mix(1.,.62,wet*(1.-metal)*.9);rough=mix(rough,rough*.38+.03,wet*(.55+.45*up));
+ alb=mix(alb,alb*.55,pud);rough=mix(rough,.03,pud);nxy=mix(nxy,ripples(w.xz,t)*raining*.35,pud);
+ float s=max(snowfall*exposed,snowline(w)*exposed);s*=smoothstep(.42,.72,n.y+(pn-.5)*.35+hgt*.12+s*.12);s=smoothstep(.15,.6,s);
+ alb=mix(alb,vec3(.80,.87,.97)*(.88+.12*pn),s);rough=mix(rough,.72,s);metal*=1.-s;nxy*=1.-.75*s;}

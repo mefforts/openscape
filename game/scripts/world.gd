@@ -1,0 +1,328 @@
+class_name World extends Node3D
+## Terrain, asset library, region streaming, collision streaming, light pooling.
+const N := 2048
+const SIZE := 4096.0
+var hdata: PackedFloat32Array
+var lib := {}            # name -> {mesh,far,imp,shapes,anchors,def}
+var assets: Array
+var inst: PackedFloat32Array
+var groups: Array
+var places := {}
+var mats := {}
+var focus := Vector3.ZERO
+var stream_cells := {}   # Vector2i -> [group index]
+var live := {}           # group index -> [RID...]
+var gmm := {}            # group index -> Array of multimesh RIDs
+var col_cells := {}      # Vector2i -> PackedInt32Array of instance ids
+var col_live := {}       # Vector2i -> Array[RID]
+var ter_live := {}
+var inst_asset: PackedInt32Array
+var inst_group: PackedInt32Array
+var gather_cells := {}
+var lights_cells := {}
+var pool: Array[OmniLight3D] = []
+var hidden := {}
+var clip: Array[MeshInstance3D] = []
+var wclip: Array[MeshInstance3D] = []
+var grass_n: Array = []
+var grass_f: Array = []
+var last_cell := Vector2i(99999, 0)
+var night := 0.0
+var time_acc := 0.0
+var stream_q: Array = []
+const SC := 128.0
+const CC := 64.0
+
+static func zread(path: String, size: int) -> PackedByteArray:
+	return FileAccess.get_file_as_bytes(path).decompress(size, FileAccess.COMPRESSION_DEFLATE)
+
+func mat(sh: String) -> ShaderMaterial:
+	if not mats.has(sh):
+		var tr := "res://materials/%s.tres" % sh
+		if ResourceLoader.exists(tr): mats[sh] = load(tr)
+		else: var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh); mats[sh] = m
+	return mats[sh]
+
+func _ready() -> void:
+	var hb := zread("res://world/height.bin", N * N * 4)
+	hdata = hb.to_float32_array()
+	var hi := Image.create_from_data(N, N, false, Image.FORMAT_RF, hb); hi.generate_mipmaps()
+	RenderingServer.global_shader_parameter_set("height_tex", _keep(ImageTexture.create_from_image(hi)))
+	for c in ["cover_a", "cover_b"]:
+		RenderingServer.global_shader_parameter_set(c, _keep(ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, zread("res://world/%s.bin" % c, N * N * 4)))))
+	_tick("height")
+	var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/world.json"))
+	assets = js.assets; groups = js.groups; places = js.places
+	inst = zread("res://world/instances.bin", int(js.count) * 32).to_float32_array()
+	inst_asset.resize(int(js.count)); inst_group.resize(int(js.count))
+	_tick("instances")
+	for a in assets: load_asset(a.name)
+	_tick("assets")
+	_index()
+	_tick("index")
+	_clipmaps(); _grass(); _tick("ground")
+	for i in 30:
+		var l := OmniLight3D.new(); l.omni_range = 9; l.light_energy = 0; l.shadow_enabled = false; l.visible = false; l.light_volumetric_fog_energy = 1.4; l.distance_fade_enabled = true; l.distance_fade_begin = 90; l.distance_fade_length = 30; add_child(l); pool.append(l)
+
+var _t := Time.get_ticks_msec()
+func _tick(n: String) -> void: print("  %-10s %d ms" % [n, Time.get_ticks_msec() - _t]); _t = Time.get_ticks_msec()
+var _refs: Array = []
+func _keep(t: Texture2D) -> Texture2D: _refs.append(t); return t
+
+func load_asset(n: String) -> Dictionary:
+	if lib.has(n): return lib[n]
+	var e := {mesh = null, far = null, imp = null, shapes = [], anchors = []}
+	var ps: PackedScene = load("res://models/%s.glb" % n)
+	var s := ps.instantiate(); if s.has_meta("shape"): e.shapes.append(s.get_meta("shape"))
+	for c in s.get_children():
+		if c is MeshInstance3D:
+			var key := String(c.name)
+			e[key] = c.mesh
+		elif String(c.name).begins_with("at_"):
+			e.anchors.append([String(c.name).substr(3).rstrip("0123456789_#@"), c.position])
+	s.free(); lib[n] = e; return e
+
+func skin_mesh(m: Mesh) -> void:
+	for i in m.get_surface_count():
+		var o := m.surface_get_material(i); var k := o.resource_name if o else "s"
+		m.surface_set_material(i, mat({"s": "surface", "l": "leaf", "f": "facade", "g": "glass", "h": "holo"}.get(k, "surface")))
+
+func height(x: float, z: float) -> float:
+	var u := clampf((x + SIZE * .5) * .5 - .5, 0, N - 1.01); var v := clampf((z + SIZE * .5) * .5 - .5, 0, N - 1.01)
+	var i := int(u); var j := int(v); var f := u - i; var g := v - j; var k := j * N + i
+	return lerpf(lerpf(hdata[k], hdata[k + 1], f), lerpf(hdata[k + N], hdata[k + N + 1], f), g)
+
+func normal(x: float, z: float) -> Vector3:
+	return Vector3(height(x - 1.5, z) - height(x + 1.5, z), 3.0, height(x, z - 1.5) - height(x, z + 1.5)).normalized()
+
+func xform(id: int) -> Transform3D:
+	var o := id * 8
+	return Transform3D(Basis(Quaternion(inst[o + 3], inst[o + 4], inst[o + 5], inst[o + 6]).normalized()).scaled(Vector3.ONE * inst[o + 7]), Vector3(inst[o], inst[o + 1], inst[o + 2]))
+
+func _index() -> void:
+	for gi in groups.size():
+		var g: Array = groups[gi]; var a: Dictionary = assets[int(g[0])]; var st := int(g[1]); var ct := int(g[2]); var e: Dictionary = lib[a.name]
+		var c := Vector3.ZERO
+		for k in ct:
+			var id := st + k; inst_asset[id] = int(g[0]); inst_group[id] = gi
+			var p := Vector3(inst[id * 8], inst[id * 8 + 1], inst[id * 8 + 2]); c += p / ct
+			if a.col != "":
+				if a.cell >= 4096: _body(id, get_world_3d().space)
+				else:
+					var cc := Vector2i(floori(p.x / CC), floori(p.z / CC))
+					if not col_cells.has(cc): col_cells[cc] = PackedInt32Array()
+					col_cells[cc].append(id)
+			if a.g != "":
+				var gc := Vector2i(floori(p.x / 16.), floori(p.z / 16.))
+				if not gather_cells.has(gc): gather_cells[gc] = PackedInt32Array()
+				gather_cells[gc].append(id)
+			for an in e.anchors: if an[0] != "seat" and an[0] != "read": add_light(xform(id) * an[1], an[0])
+		var sc := Vector2i(floori(c.x / SC), floori(c.z / SC))
+		if a.view > 1000: _show(gi)
+		else:
+			if not stream_cells.has(sc): stream_cells[sc] = []
+			stream_cells[sc].append(gi)
+
+func add_light(p: Vector3, kind: String) -> void:
+	var c := Vector2i(floori(p.x / 32.), floori(p.z / 32.))
+	if not lights_cells.has(c): lights_cells[c] = []
+	lights_cells[c].append([p, kind])
+
+func _show(gi: int) -> void:
+	if live.has(gi): return
+	var g: Array = groups[gi]; var a: Dictionary = assets[int(g[0])]; var e: Dictionary = lib[a.name]; var st := int(g[1]); var ct := int(g[2])
+	var buf := PackedFloat32Array(); buf.resize(ct * 12); var o := Vector3(inst[st * 8], inst[st * 8 + 1], inst[st * 8 + 2])
+	for k in ct:
+		var t := xform(st + k); var b := t.basis; var q := t.origin - o; var w := k * 12
+		if hidden.has(st + k): b = Basis.from_scale(Vector3.ZERO)
+		buf[w] = b.x.x; buf[w + 1] = b.y.x; buf[w + 2] = b.z.x; buf[w + 3] = q.x; buf[w + 4] = b.x.y; buf[w + 5] = b.y.y; buf[w + 6] = b.z.y; buf[w + 7] = q.y; buf[w + 8] = b.x.z; buf[w + 9] = b.y.z; buf[w + 10] = b.z.z; buf[w + 11] = q.z
+	var lods: Array = [[e.mesh, 0.0, float(a.view)]]
+	if a.imp > 0 and e.imp: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.imp], [e.imp, a.imp, a.view]]
+	elif a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]]
+	var rids := []; var mms := []; var pad: float = 0.0 if a.cell <= 1 else minf(a.cell * .5, 60.)
+	for l in lods:
+		var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D); RenderingServer.multimesh_set_mesh(mm, l[0].get_rid()); RenderingServer.multimesh_set_buffer(mm, buf)
+		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o))
+		var near: float = l[1]; var fr: float = l[2]
+		RenderingServer.instance_geometry_set_visibility_range(r, near, fr + (pad if near == 0.0 and lods.size() == 1 else 0.0), 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+		if a.shadow == 0 or (l[0] == e.imp): RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+		if a.cell >= 4096 or a.name.begins_with("tw_"): RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
+		rids.append(r); mms.append(mm)
+	live[gi] = rids; gmm[gi] = mms
+
+func _hide(gi: int) -> void:
+	for r in live[gi]: RenderingServer.free_rid(r)
+	for m in gmm[gi]: RenderingServer.free_rid(m)
+	live.erase(gi); gmm.erase(gi)
+
+func set_hidden(id: int, h: bool) -> void:
+	if h: hidden[id] = true
+	else: hidden.erase(id)
+	var gi := inst_group[id]
+	if gmm.has(gi):
+		var st := int(groups[gi][1]); var t := xform(id); t.origin -= Vector3(inst[st * 8], inst[st * 8 + 1], inst[st * 8 + 2])
+		if h: t.basis = Basis.from_scale(Vector3.ZERO)
+		for m in gmm[gi]: RenderingServer.multimesh_instance_set_transform(m, id - st, t)
+
+func _body(id: int, space: RID) -> RID:
+	var a: Dictionary = assets[inst_asset[id]]; var e: Dictionary = lib[a.name]; var t := xform(id); var s := t.basis.get_scale().x
+	var b := PhysicsServer3D.body_create(); PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC)
+	if a.col == "r":
+		var key := "cyl%.2f" % (a.r * s)
+		if not e.has(key): var c := CylinderShape3D.new(); c.radius = a.r * s; c.height = 9; e[key] = c
+		PhysicsServer3D.body_add_shape(b, e[key].get_rid(), Transform3D(Basis(), Vector3(0, 4, 0))); t.basis = Basis()
+	else:
+		for sh in e.shapes: PhysicsServer3D.body_add_shape(b, sh.get_rid(), Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3.ZERO))
+		t.basis = t.basis.orthonormalized()
+	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, t); PhysicsServer3D.body_set_collision_layer(b, 1); PhysicsServer3D.body_set_space(b, space); return b
+
+func _terrain_body(c: Vector2i) -> RID:
+	var d := PackedFloat32Array(); d.resize(33 * 33); var bx := c.x * 32 + 1024; var bz := c.y * 32 + 1024
+	for j in 33:
+		for i in 33: d[j * 33 + i] = hdata[clampi(bz + j, 0, N - 1) * N + clampi(bx + i, 0, N - 1)] * .5
+	var s := HeightMapShape3D.new(); s.map_width = 33; s.map_depth = 33; s.map_data = d; _refs.append(s)
+	var b := PhysicsServer3D.body_create(); PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC); PhysicsServer3D.body_add_shape(b, s.get_rid(), Transform3D(Basis.from_scale(Vector3.ONE * 2), Vector3.ZERO))
+	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis(), Vector3(c.x * 64 + 33, 0, c.y * 64 + 33))); PhysicsServer3D.body_set_collision_layer(b, 1); PhysicsServer3D.body_set_space(b, get_world_3d().space)
+	s.set_meta("b", b); return b
+
+func stream(force := false) -> void:
+	var c := Vector2i(floori(focus.x / CC), floori(focus.z / CC))
+	if c != last_cell or force:
+		last_cell = c
+		var want := {}
+		for y in range(-3, 4): for x in range(-3, 4): want[c + Vector2i(x, y)] = maxi(absi(x), absi(y))
+		for k in col_live.keys(): if not want.has(k): for r in col_live[k]: PhysicsServer3D.free_rid(r)
+		for k in col_live.keys(): if not want.has(k): col_live.erase(k)
+		for k in want:
+			if want[k] <= 1 and not ter_live.has(k): ter_live[k] = _terrain_body(k)
+			if col_cells.has(k) and not col_live.has(k): stream_q.append([want[k], 0, k])
+		for k in ter_live.keys(): if maxi(absi(k.x - c.x), absi(k.y - c.y)) > 3: PhysicsServer3D.free_rid(ter_live[k]); ter_live.erase(k)
+		var s := Vector2i(floori(focus.x / SC), floori(focus.z / SC)); var sw := {}
+		for y in range(-6, 7):
+			for x in range(-6, 7):
+				var k := s + Vector2i(x, y)
+				if stream_cells.has(k):
+					for gi in stream_cells[k]:
+						var reach: float = assets[int(groups[gi][0])].view + 190.0
+						if Vector2(x, y).length() * SC < reach: sw[gi] = true
+		for gi in live.keys(): if not sw.has(gi) and assets[int(groups[gi][0])].view <= 1000: _hide(gi)
+		for gi in sw: if not live.has(gi): stream_q.append([2, 1, gi])
+		stream_q.sort_custom(func(a, b): return a[0] < b[0])
+	var t0 := Time.get_ticks_usec()
+	while stream_q.size() > 0 and (force or Time.get_ticks_usec() - t0 < 900): # 0.9 ms budget keeps streaming invisible
+		var q: Array = stream_q.pop_front()
+		if q[1] == 0:
+			if not col_live.has(q[2]) and maxi(absi(q[2].x - last_cell.x), absi(q[2].y - last_cell.y)) <= 3:
+				var arr := []
+				for id in col_cells[q[2]]: if not hidden.has(id): arr.append(_body(id, get_world_3d().space))
+				col_live[q[2]] = arr
+		else: _show(q[2])
+
+func refresh_cell(id: int) -> void:
+	var k := Vector2i(floori(inst[id * 8] / CC), floori(inst[id * 8 + 2] / CC))
+	if col_live.has(k):
+		for r in col_live[k]: PhysicsServer3D.free_rid(r)
+		col_live.erase(k); var arr := []
+		for i in col_cells[k]: if not hidden.has(i): arr.append(_body(i, get_world_3d().space))
+		col_live[k] = arr
+
+func nearest_gather(p: Vector3, fwd: Vector3, reach := 4.6) -> int:
+	var c := Vector2i(floori(p.x / 16.), floori(p.z / 16.)); var best := -1; var bd := 1e9
+	for y in range(-1, 2): for x in range(-1, 2):
+		for id in gather_cells.get(c + Vector2i(x, y), PackedInt32Array()):
+			if hidden.has(id): continue
+			var d := Vector3(inst[id * 8] - p.x, 0, inst[id * 8 + 2] - p.z); var a: Dictionary = assets[inst_asset[id]]
+			var l: float = d.length() - (a.r if a.r > 0 else .9) * inst[id * 8 + 7]
+			if l > reach or absf(inst[id * 8 + 1] - p.y) > 4: continue
+			var sc := l - 1.6 * d.normalized().dot(fwd)
+			if sc < bd: bd = sc; best = id
+	return best
+
+# ---------------------------------------------------------------- ground meshes
+func _ring_mesh(cs: float, hole: bool) -> ArrayMesh:
+	var v := PackedVector3Array(); var u := PackedVector2Array(); var ix := PackedInt32Array(); var n := 64
+	for j in range(-n, n + 1): for i in range(-n, n + 1): v.append(Vector3(i * cs, 0, j * cs)); u.append(Vector2(cs, 0))
+	var w := 2 * n + 1
+	for j in 2 * n: for i in 2 * n:
+		if hole and absi(i - n) < 30 and absi(i + 1 - n) < 30 and absi(j - n) < 30 and absi(j + 1 - n) < 30: continue
+		var a := j * w + i; ix.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_TEX_UV2] = u; arr[Mesh.ARRAY_INDEX] = ix
+	var nn := PackedVector3Array(); nn.resize(v.size()); nn.fill(Vector3.UP); arr[Mesh.ARRAY_NORMAL] = nn
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, 0); m.custom_aabb = AABB(Vector3(-n * cs, -60, -n * cs), Vector3(2 * n * cs, 900, 2 * n * cs)); return m
+
+func _clipmaps() -> void:
+	for l in 8:
+		var m := _ring_mesh(pow(2, l), l > 0)
+		if l < 6:
+			var t := MeshInstance3D.new(); t.mesh = m; t.material_override = mat("terrain"); t.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if l < 4 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(t); clip.append(t)
+		var w := MeshInstance3D.new(); w.mesh = m; w.material_override = mat("water"); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; w.sorting_offset = -500; add_child(w); wclip.append(w)
+
+func _blade_mesh(blades: int, wd: float, hh: float, seg: int) -> ArrayMesh:
+	var v := PackedVector3Array(); var u := PackedVector2Array(); var nr := PackedVector3Array(); var ix := PackedInt32Array(); var r := RandomNumberGenerator.new(); r.seed = 5
+	for b in blades:
+		var a := r.randf() * TAU; var o := Vector3(cos(a), 0, sin(a)) * r.randf() * .24; var f := r.randf() * TAU; var s := Vector3(cos(f), 0, sin(f)); var d := Vector3(-s.z, 0, s.x); var h := hh * r.randf_range(.65, 1.2); var ln := r.randf_range(.08, .3); var k := v.size()
+		for i in seg + 1:
+			var t := float(i) / seg; var w := wd * (1. - t * .85); var c := o + Vector3.UP * h * t + d * ln * t * t
+			if i < seg: v.append(c - s * w); u.append(Vector2(0, t)); nr.append(d); v.append(c + s * w); u.append(Vector2(1, t)); nr.append(d)
+			else: v.append(c); u.append(Vector2(.5, 1)); nr.append(d)
+		for i in seg:
+			var q := k + i * 2
+			if i < seg - 1: ix.append_array([q, q + 1, q + 2, q + 1, q + 3, q + 2])
+			else: ix.append_array([q, q + 1, q + 2])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nr; arr[Mesh.ARRAY_TEX_UV] = u; arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); return m
+
+func _grass() -> void:
+	for lv in 2:
+		var tile := [8., 26.][lv] as float; var ct := [620, 1150][lv] as int; var rad := [4, 4][lv] as int
+		var m := (mat("grass") if lv == 0 else mat("grass").duplicate()) as ShaderMaterial
+		m.set_shader_parameter("reach", [34., 112.][lv]); m.set_shader_parameter("inner", [0., 29.][lv]); m.set_shader_parameter("tall", [1., 1.12][lv]); mats["grass%d" % lv] = m
+		var mesh := _blade_mesh(6, .021, .46, 3) if lv == 0 else _blade_mesh(5, .05, .46, 1); mesh.surface_set_material(0, m)
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = ct; var r := RandomNumberGenerator.new(); r.seed = 9
+		for i in ct: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf() * tile, 0, r.randf() * tile)))
+		for y in range(-rad, rad + 1): for x in range(-rad, rad + 1):
+			if Vector2(x, y).length() > rad + .6: continue
+			var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("o", Vector2i(x, y)); add_child(g); (grass_n if lv == 0 else grass_f).append(g)
+
+func set_grass(on: int) -> void:
+	for g in grass_n: g.visible = on > 0
+	for g in grass_f: g.visible = on > 1
+
+func update(cam: Vector3, delta: float) -> void:
+	for l in clip.size(): var s := pow(2, l + 1); clip[l].position = Vector3(snappedf(cam.x, s), 0, snappedf(cam.z, s))
+	for l in wclip.size(): var s := pow(2, l + 1); wclip[l].position = Vector3(snappedf(cam.x, s), 0, snappedf(cam.z, s))
+	for q in [[grass_n, 8.], [grass_f, 26.]]:
+		var b := Vector2i(floori(cam.x / q[1]), floori(cam.z / q[1]))
+		for g in q[0]:
+			var c: Vector2i = b + (g.get_meta("o") as Vector2i)
+			if g.get_meta("c", Vector2i(9999, 0)) != c: g.set_meta("c", c); var p := Vector3(c.x * q[1], 0, c.y * q[1]); g.position = p; var h := height(p.x + q[1] * .5, p.z + q[1] * .5); g.custom_aabb = AABB(Vector3(-1, h - 16, -1), Vector3(q[1] + 2, 34, q[1] + 2))
+	stream()
+	time_acc -= delta
+	if time_acc < 0: time_acc = .2; _lights()
+	var t := Time.get_ticks_msec() * .001
+	for l in pool:
+		var tg: float = l.get_meta("t", 0.0); var e: float = move_toward(l.get_meta("e", 0.0), tg, delta * 3.0); l.set_meta("e", e); l.visible = e > .01
+		if l.visible: l.light_energy = e * (1.0 if l.get_meta("k", "") != "fire" else .86 + .14 * sin(t * 11. + l.position.x) * sin(t * 7.3 + l.position.z))
+		elif l.has_meta("next"): var nx: Array = l.get_meta("next"); l.remove_meta("next"); _assign(l, nx)
+
+const LK := {fire = [Color(1, .58, .26), 13., 3.4], warm = [Color(1, .72, .42), 15., 2.2], cool = [Color(.45, .85, 1), 17., 2.4], street = [Color(1, .82, .60), 15., 3.6], home = [Color(1, .76, .46), 9., 1.7], shop = [Color(1, .95, .86), 17., 1.7], stall = [Color(1, .55, .35), 9., 2.4], lantern = [Color(1, .8, .5), 9., 1.]}
+func _assign(l: OmniLight3D, q: Array) -> void:
+	var k: Array = LK.get(q[1], LK.warm); l.position = q[0]; l.light_color = k[0]; l.omni_range = k[1]; l.set_meta("k", q[1]); l.set_meta("q", q); l.set_meta("t", k[2] * (night if q[1] == "street" else 1.0))
+
+func _lights() -> void:
+	var c := Vector2i(floori(focus.x / 32.), floori(focus.z / 32.)); var a := []
+	for y in range(-2, 3): for x in range(-2, 3):
+		for q in lights_cells.get(c + Vector2i(x, y), []):
+			if q[1] == "street" and night < .05: continue
+			a.append([focus.distance_squared_to(q[0]) * (1.0 if absf(q[0].y - focus.y) < 7 else 3.0), q])
+	a.sort_custom(func(p, q): return p[0] < q[0]); a = a.slice(0, pool.size()); var want := {}
+	for q in a: want[q[1]] = true
+	var freep: Array[OmniLight3D] = []
+	for l in pool:
+		if l.get_meta("t", 0.0) > 0 and want.has(l.get_meta("q", [])): want.erase(l.get_meta("q")); l.set_meta("t", LK.get(l.get_meta("k"), LK.warm)[2] * (night if l.get_meta("k") == "street" else 1.0))
+		else: l.set_meta("t", 0.0); l.remove_meta("next") if l.has_meta("next") else null; freep.append(l)
+	for q in a:
+		if want.has(q[1]) and freep.size() > 0:
+			var l: OmniLight3D = freep.pop_back()
+			if l.get_meta("e", 0.0) <= .01: _assign(l, q[1])
+			else: l.set_meta("next", q[1])
