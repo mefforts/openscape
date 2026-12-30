@@ -63,6 +63,16 @@ gz_,gx_=np.gradient(h,CELL);sl_=np.hypot(gx_,gz_)
 for _ in range(3): sl_=(sl_+np.roll(sl_,2,0)+np.roll(sl_,-2,0)+np.roll(sl_,2,1)+np.roll(sl_,-2,1))/5
 S_=6.2+5.5*fbm(260,3,311)+7*mm; q_=h/S_+(fbm(88,4,312)-.5)*2.6+(X*.0021+Z*.0013); fr=q_-np.floor(q_); st_=(np.floor(q_)+smooth(.28,.62,fr))*S_-(q_*S_-h)
 tw=smooth(.24,.55,sl_)*(1-castm)*(1-me)*(.35+.65*smooth(.40,.55,fbm(140,3,313)))*(1-smooth(.02,.25,mm)); h=h*(1-tw)+st_*tw
+# no needle-pointed hills in canyon country: anything too narrow to carry a caprock has long since worn away
+def _mm(a,r,f):
+    for ax in(0,1):
+        o=a.copy();k=1
+        while k<=r: o=f(o,f(np.roll(a,k,ax),np.roll(a,-k,ax)));k+=1
+        a=o
+    return a
+_op=_mm(_mm(h,11,np.minimum),11,np.maximum)
+for _ in range(2): _op=(_op+np.roll(_op,2,0)+np.roll(_op,-2,0)+np.roll(_op,2,1)+np.roll(_op,-2,1))/5
+_op=_op+2.4*(fbm(46,3,323)-.5);_ow=smooth(.15,.45,me)*(1-castm);h=h*(1-_ow)+np.minimum(h,_op)*_ow
 # Embermesa: caprock, cliff, talus, cliff. Beds of uneven thickness, with buttresses and alcoves cut into every face
 _mb=h+(fbm(34,3,321)-.5)*15*smooth(.30,.8,sl_)+(X*.010-Z*.006); _bd=np.cumsum(np.r_[-60,np.random.default_rng(4).uniform(9,21,24)]); _k=np.clip(np.searchsorted(_bd,_mb.ravel())-1,0,23).reshape(h.shape); _a=_bd[_k];_t=(_bd[_k+1]-_a);_f=np.clip((_mb-_a)/_t,0,1)
 _g=.30*_f/.42*(_f<.42)+(.30+.60*smooth(.42,.60,_f))*(_f>=.42)+.10*np.clip((_f-.60)/.40,0,1); _s=_a+_g*_t-(_mb-h); _tm=smooth(.22,.50,sl_)*smooth(.35,.75,me)*(1-smooth(84,125,h)); h=h*(1-_tm)+_s*_tm

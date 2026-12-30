@@ -191,7 +191,7 @@ def bluff():
         with b.collide():
             for k,(y0,y1) in enumerate(beds):
                 live=crown>y0+.2;rec=rec+np.where(live,(r.random(nb)**2.2)*.13,0);rec=np.maximum(rec,0);rad=np.where(live,1-rec,np.clip(.50-.05*(y0-crown),.16,.5))[BL];rad=R*base*rad*(1-.012*np.maximum(y0,0)/hh*3)+wob[k]*.022*R**.7;rad=rad if prev is None else np.minimum(rad,pr);lo=P(rad);pr=rad*(1-.03*r.random(m));hi=P(pr);ya=y0+tl(lo)*(y0>0);yb=y1+tl(hi)+wob[k+1]*.05
-                tt=[hexc(['e8d8c8','ffffff','b89088','ffe8d0','a87870'][int(abs(y0)*1.7)%5] if red else W[(BL[i]+k)%4])*(.72+.34*((BL[i]*7+k*5)%9)/9) for i in range(m)]
+                tt=[hexc(['f0e0d0','ffece0','dcbcac','ffe8d4','cca898'][int(abs(y0)*1.7)%5] if red else W[(BL[i]+k)%4])*(((.93+.09*((BL[i]*7+k*5)%9)/9)) if red else (.82+.22*((BL[i]*7+k*5)%9)/9)) for i in range(m)]
                 if prev is not None: quad(prev[0],prev[1],lo,ya*0+prev[1]*.5+ya*.5,'redrock' if red else MR,[hexc('d8c0b0' if red else 'b4b4a0')]*m,True);ya=ya*.5+prev[1]*.5
                 quad(lo,ya,hi,yb,RK,tt);prev=(hi,yb)
             c0=np.tile(prev[0].mean(0),(m,1));quad(prev[0],prev[1],c0,np.full(m,prev[1].mean()+.2),'redrock' if red else MR,[hexc('d8c0b0' if red else 'b4b4a0')]*m,True)

@@ -356,6 +356,7 @@ NAT=[n for n in A if A[n]['r']>0 or n in('fern','bigleaf','bush','berry','helico
 for n in NAT: # built after planting, so clear what already grew there
     if I[n]: a=np.vstack(I[n]);kp='kapok'==n;q=np.hypot(a[:,0]-TEMPLE[0],a[:,2]-TEMPLE[1]);k=(q>(32 if kp else 30+6*(A[n]['r']>0)))&(np.hypot(a[:,0]-SHRINE[0],a[:,2]-SHRINE[1])>(27 if A[n]['r']>0 else 13))&~((abs(a[:,0]-SHRINE[0]-.62*(a[:,2]-SHRINE[1]))<9)&(a[:,2]>SHRINE[1])&(a[:,2]<SHRINE[1]+75));cs,sn=np.cos(.35),np.sin(.35);lx=(a[:,0]-TEMPLE[0])*cs-(a[:,2]-TEMPLE[1])*sn;lz=(a[:,0]-TEMPLE[0])*sn+(a[:,2]-TEMPLE[1])*cs;k&=~((abs(lx)<16+4*kp)&(lz>0)&(lz<72));I[n]=[a[k]]
 for n in NAT: I[n]=[a[~((np.abs(a[:,0]+1180)<(27 if A[n]['r']>0 or n=='giantroot' else 12))&(a[:,2]>524)&(a[:,2]<650))] for a in I[n]] # nothing stands between the falls and whoever is looking
+for n in('fern','mushrooms','berry','flowers_a','flowers_b','flowers_c','crag_a','crag_b','rock_a','rock_b','bigleaf'): I[n]=[a[me(a[:,0],a[:,2])<.42] for a in I[n]] # nothing green or grey strays into canyon country
 for n in('flowers_a','flowers_b','flowers_c','fern','berry'): I[n]=[a[smp(D['B'][...,3],a[:,0],a[:,2])<.35] for a in I[n]]
 for k in range(26): # wet boulders round the plunge pool and the mouth of the channel
     a=np.pi*(k/25)*1.25-.4;q=1.05+.22*_r4.random();x_,z_=-1180+np.cos(a)*22*q,538+np.sin(a)*17*q
