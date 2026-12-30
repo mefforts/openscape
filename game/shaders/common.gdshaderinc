@@ -20,5 +20,7 @@ void weather(vec3 w,vec3 n,float exposed,float hgt,inout vec3 alb,inout float ro
  float pud=wet*smoothstep(.93,.99,up)*smoothstep(.62-.2*wetness,.72-.2*wetness,pn+(.5-hgt)*.18);
  alb*=mix(1.,.62,wet*(1.-metal)*.9);rough=mix(rough,rough*.38+.03,wet*(.55+.45*up));
  alb=mix(alb,alb*.55,pud);rough=mix(rough,.03,pud);nxy=mix(nxy,ripples(w.xz,t)*raining*.35,pud);
- float s=max(snowfall*exposed,snowline(w)*exposed);s*=smoothstep(.42,.72,n.y+(pn-.5)*.35+hgt*.12+s*.12);s=smoothstep(.15,.6,s);
+ float sl=snowline(w);float s=max(snowfall*exposed,sl*exposed);float br=(pn-.5)*.35;
+ if(sl>.01&&up<.90){float bx=smoothstep(.35,.65,abs(n.x)/(abs(n.x)+abs(n.z)+1e-4));vec2 q=vec2(mix(w.x,w.z,bx)+w.y*.22,w.y);float l=texture(noise_tex,q*vec2(.0017,.0047)).r*.50+texture(noise_tex,q*vec2(.0083,.029)+.3).g*.50;br=mix(br,(l-.5)*1.25,sl*smoothstep(.90,.70,up));} // on a face, snow lies along ledges, not in columns
+ s*=smoothstep(.42,.72,n.y+br+hgt*.12+s*.12);s=smoothstep(.15,.6,s);
  alb=mix(alb,mix(vec3(.32,.39,.50),vec3(.54,.60,.68),smoothstep(.25,.75,pn)),s);rough=mix(rough,.72,s);metal*=1.-s;nxy*=1.-.75*s;}

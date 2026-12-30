@@ -72,7 +72,7 @@ func _fx(k: String, v: bool) -> void:
 		"filter1": RenderingServer.directional_soft_shadow_filter_set_quality(3 if v else 1)
 		"blend": for l in [m.env.sun, m.env.moonl]: l.directional_shadow_blend_splits = v
 		"map3k": RenderingServer.directional_shadow_atlas_set_size(4096 if v else 3072, true)
-		"splits": for l in [m.env.sun, m.env.moonl]: l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if v else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		"splits": for l in [m.env.sun, m.env.moonl]: l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if v else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; l.directional_shadow_split_1 = .05 if v else .17
 		"aolow": RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if v else RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, true, .5, 2, 50., 300.)
 		"half": get_viewport().scaling_3d_scale = 1. if v else .5
 		"msaa": get_viewport().msaa_3d = Viewport.MSAA_2X if v else Viewport.MSAA_DISABLED
