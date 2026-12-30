@@ -16,7 +16,7 @@ for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,f
 for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,col='mesh')
 for n in('ore_gold','ore_azure','ore_ember'): asset(n,96,260,col='mesh',g='ore')
 for n in('ring_seg','ring_shard'): asset(n,4096,9000,col='mesh')
-for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace'): asset(n,4096,3200,col='mesh')
+for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village'): asset(n,4096,3200,col='mesh')
 for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
 for i in 'abcdefghij': asset('tw_'+i,1,4500,150,0,0,'mesh')
 for n,v in dict(block=900,quay=500,canalbridge=900,grocery=190,mono_track=1300,house_a=480,house_b=480,house_c=480).items(): asset(n,1 if n not in('block',) else 256,v,col='mesh')
@@ -102,7 +102,7 @@ for i in range(n):
     else: I['ring_seg'].append(np.array([[p[0],y,p[1],*rq(yaw0,roll+(.05 if i in(5,8,11,13) else 0)*(1 if i%2 else -1)),K*1.012]]))
 for x,z,sk,yw,s in FALLEN: hh=float(H(x,z));I['ring_seg'].append(np.array([[x,hh-sk*.1+1,z,*rq(yw,.13),s*.55]]))
 for x,z in((-20,330),(-110,420),(330,-370),(-880,-380)): put('ring_shard',x,z,rng.random()*6,.32,sink=2)
-for n_ in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace'): put(n_,CASTLE[0],CASTLE[1],y=CASTLE_Y+(0 if n_ in('castle_walls','castle_court','castle_garden') else 12.4))
+for n_ in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village'): put(n_,CASTLE[0],CASTLE[1],y=CASTLE_Y+(0 if n_ in('castle_walls','castle_court','castle_garden','castle_village') else 12.4))
 put('bridge',BRIDGE[0],BRIDGE[1],y=0.)
 for x,z,n_ in((-30,30,'blossom'),(30,30,'blossom'),(-34,48,'oak_a'),(34,54,'maple'),(-44,72,'birch'),(46,78,'birch'),(-84,80,'pine_c'),(84,-30,'pine_a'),(-84,-60,'pine_a'),(80,-74,'pine_b'),(-60,-84,'pine_c')): put(n_,CASTLE[0]+x,CASTLE[1]+z,rng.random()*6,.85,y=CASTLE_Y)
 [put('flowers_'+'abc'[i%3],CASTLE[0]+np.cos(i)*7.4,CASTLE[1]+48+np.sin(i)*7.4,i,1.,y=CASTLE_Y) for i in range(24)]

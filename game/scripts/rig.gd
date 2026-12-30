@@ -87,13 +87,14 @@ func _swing(t: float) -> float: # +1 wound up, -1 struck
 	if t < .56: return lerpf(1., -1., pow((t - .42) / .14, 1.6))
 	return lerpf(-1., -.15, ease((t - .56) / .44, -1.6))
 
+var seed_t := 0.
 func horse(d: float, s: Dictionary) -> void:
-	var t := Time.get_ticks_msec() * .001; spd = lerpf(spd, s.speed, 1. - exp(-d * 7.)); var r := clampf(spd / 10.8, 0., 1.2); phase += d * (spd * .92 + (0.8 if spd > .3 else 0.)); var gal := smoothstep(.5, .85, r); var m := minf(r * 2.2, 1.)
+	var z: float = s.get("graze", 0.); var t := Time.get_ticks_msec() * .001 + seed_t; spd = lerpf(spd, s.speed, 1. - exp(-d * 7.)); var r := clampf(spd / 10.8, 0., 1.2); phase += d * (spd * .92 + (0.8 if spd > .3 else 0.)); var gal := smoothstep(.5, .85, r); var m := minf(r * 2.2, 1.)
 	var off := {"f1l": 0.0, "f1r": lerpf(PI, .7, gal), "h1l": lerpf(PI, 2.7, gal), "h1r": lerpf(0., 3.3, gal)}
 	for f in ["l", "r"]:
 		for e in ["f", "h"]:
 			var ph: float = phase + off[e + "1" + f]; var A := lerpf(.42, .82, gal) * m; var fo := 1. if e == "f" else -1.; var lift := maxf(cos(ph), 0.); p(e + "1" + f, sin(ph) * A + (.06 if e == "f" else -.05) * m); p(e + "2" + f, (-lift * (1.25 if e == "f" else 1.0) * m) if e == "f" else (-lift * .95 * m + sin(ph) * .12 * m)); p(e + "3" + f, -lift * .9 * m if e == "f" else lift * .55 * m)
-	var g := sin(phase + .6); p("hips", g * .075 * gal * m, sin(phase * .5) * .012, sin(phase) * .02 * (1. - gal) * m); p("chest", -g * .10 * gal * m); p("neck1", -g * .12 * gal * m - .18 * gal + sin(t * .9) * .02 - s.vy * .012, -s.turn * .18); p("neck2", -g * .06 * m - .10 * gal, -s.turn * .22); p("head", g * .08 * m + .10 * gal + sin(t * .7) * .03, -s.turn * .1); p("jaw", maxf(sin(t * .37) - .97, 0.) * 5.)
+	var g := sin(phase + .6); p("hips", g * .075 * gal * m, sin(phase * .5) * .012, sin(phase) * .02 * (1. - gal) * m); p("chest", -g * .10 * gal * m); p("neck1", -g * .12 * gal * m - .18 * gal + sin(t * .9) * .02 - s.vy * .012 - .98 * z, -s.turn * .18 + sin(t * .31) * .16 * z); p("neck2", -g * .06 * m - .10 * gal - .62 * z, -s.turn * .22); p("head", g * .08 * m + .10 * gal + sin(t * .7) * .03 + z * (.25 + .07 * sin(t * 2.7)), -s.turn * .1); p("jaw", maxf(sin(t * .37) - .97, 0.) * 5. + z * .10 * maxf(sin(t * 5.4), 0.))
 	for i in 3: p("tail%d" % i, -(.45 * r) * (1. if i == 0 else .35) + sin(t * 2.2 - i * .9 + phase * .5) * (.05 + .06 * r), 0, sin(t * 1.4 - i * .8) * .16)
 	root_y((g * .10 * gal + absf(sin(phase)) * .035 * (1. - gal)) * m); flush(d, 20.)
 

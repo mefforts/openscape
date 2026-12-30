@@ -33,6 +33,19 @@ func _ready() -> void:
 func _reads() -> void:
 	for gi in world.groups.size(): var g: Array = world.groups[gi]; for an in world.lib[world.assets[int(g[0])].name].anchors: if an[0] == "read": for k in int(g[2]): reads.append(world.xform(int(g[1]) + k) * an[1])
 
+var herd: Array = []
+func _herd() -> void: # horses idling in the castle stable and grazing in the meadows
+	for h in [[-546, -794.5, 1.2, 0], [-546, -789.6, 1.9, 0], [-546.5, -784.8, 1.4, 0], [-214, 176, .4, 1], [-222, 183, 2.2, 1], [-206, 187, 4.0, 1], [-120, -40, 5.1, 1], [-131, -47, 1.0, 1], [560, 560, 2.6, 1], [568, 552, .3, 1]]:
+		var r := Rig.make("horse", world); add_child(r); r.position = Vector3(h[0], world.height(h[0], h[1]) if h[3] else 104.1, h[1]); r.rotation.y = h[2]; r.scale = Vector3.ONE * randf_range(.92, 1.06); r.phase = randf() * 9.; r.seed_t = randf() * 90.; herd.append([r, r.position, h[2], h[3], randf() * 20., 0.])
+func _graze(d: float, eye: Vector3) -> void:
+	for h in herd:
+		var r: Rig = h[0]; var near := r.position.distance_squared_to(eye) < 130. * 130.; r.visible = near; if not near: continue
+		h[4] += d; var sp := 0.; var cyc := fposmod(h[4], 26.)
+		if h[3] == 1 and cyc > 17.: # stroll in a slow loop around home
+			sp = 1.3 * smoothstep(17., 18., cyc) * (1. - smoothstep(25., 26., cyc)); var home: Vector3 = h[1] - r.position; var want := atan2(-home.x, -home.z) if home.length() > 7. else r.rotation.y + sin(h[4] * .1) * .3; r.rotation.y = lerp_angle(r.rotation.y, want, d * .8)
+			var f := -r.global_basis.z.normalized() * sp * d; var q := r.position + f; q.y = world.height(q.x, q.z); r.position = q
+		r.horse(d, {speed = sp, vel = Vector3(0, 0, -sp), vy = 0., ground = true, mount = "", glide = false, swim = false, turn = 0., tool = "", tp = 0., graze = (smoothstep(1., 3., cyc) * (1. - smoothstep(14., 16., cyc))) if h[3] == 1 else 0.})
+
 func _life() -> void: # things that move: sky traffic, monorail, holographic koi, waterfall
 	for i in 54: var m := MeshInstance3D.new(); m.mesh = world.load_asset("fly_a" if i % 3 else "fly_b").mesh; m.visibility_range_end = 700; m.scale = Vector3.ONE * 1.15; add_child(m); flyers.append([m, (i % 9 - 4) * 100 + 0., 30. + (i % 6) * 13. + randf() * 4., randf() * 1200., randf_range(17, 30) * (1 if i % 2 else -1), i % 2 == 0])
 	train = MeshInstance3D.new(); train.mesh = world.load_asset("mono_train").mesh; add_child(train)
@@ -44,6 +57,7 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	for i in prof.size() - 1:
 		for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]: var p: Vector2 = prof[i + q[1]]; var w := 5.5 + 2.5 * float(i + q[1]) / n; st.set_uv(Vector2(q[0], float(i + q[1]) / n)); st.set_normal(Vector3(0, .3, 1).normalized()); st.add_vertex(Vector3(-1180 + (q[0] * 2 - 1) * w, p.y, p.x))
 	var fm := MeshInstance3D.new(); fm.mesh = st.commit(); fm.material_override = smt; falls.add_child(fm); var fe: Vector2 = prof[-1]
+	_herd()
 	Fx.burst(falls, Vector3(-1180, 1.5, fe.x + 1), {n = 110, col = Color(.9, .97, 1, .22), size = 9., speed = 5., spread = 70., grav = Vector3(0, -.4, 0), life = 4., loop = true, box = Vector3(7, 1, 2), grow = 1.6}).visibility_aabb = AABB(Vector3(-40, -10, -40), Vector3(80, 60, 80))
 
 func _cliff(y: float, z0: float) -> float:
@@ -56,7 +70,7 @@ func _process(d: float) -> void:
 	if ind_t < 0:
 		ind_t = .15; var o := pl.cam.global_position; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3.UP * 26., 1, [pl.get_rid()])); set_meta("ind", 1. if h else 0.)
 	env.indoor = lerpf(env.indoor, get_meta("ind", 0.), 1. - exp(-d * 5.)) if not shot_mode else get_meta("ind", 0.)
-	env.update(d, pl.cam, p); life.update(p if not pl.cam_free else pl.cam.global_position); world.update(pl.cam.global_position, d); ga.update(d); ui.update(d); near_book = false
+	env.update(d, pl.cam, p); _graze(d, pl.cam.global_position); life.update(p if not pl.cam_free else pl.cam.global_position); world.update(pl.cam.global_position, d); ga.update(d); ui.update(d); near_book = false
 	if ga.state == "" and pl.mount == "":
 		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; break
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
