@@ -47,6 +47,8 @@ func run(main) -> void:
 	var TB := Basis(Vector3.UP, .35); var TP := Vector3(-1140, W.height(-1140, 380), 380)
 	P.warp(TP + TB * Vector3(0, .6, 37), .35); await secs(.6); P.auto_in = Vector2(0, 1); await secs(8.); P.auto_in = Vector2.ZERO; check("climb the jungle temple", P.global_position.y > TP.y + 20.5, "%.1f m up" % (P.global_position.y - TP.y))
 	P.warp(TP + TB * Vector3(31, .6, 0), .35 + PI / 2); await secs(.6); P.auto_in = Vector2(0, 1); await secs(4.6); P.auto_in = Vector2.ZERO; var tl := TB.inverse() * (P.global_position - TP); check("walk into the temple chamber", tl.x < 7. and tl.y < 1.5 and tl.y > -.5, "%.1v" % tl)
+	# finding a landmark names it and inks the map
+	m.ui.found.clear(); P.warp(Vector3(-42, W.height(-42, 250) + .5, 250)); await secs(5.2); check("landmarks announce themselves", m.ui.found.has("Chapel of the Last Lantern") and m.ui.region.text == "Chapel of the Last Lantern", str(m.ui.found.keys()))
 	# mouse: right turns camera and character, left turns camera only
 	P.warp(Vector3(700, W.height(700, 370) + .1, 370), 0.); await secs(.3); var mb := func(b: int, on: bool): var e := InputEventMouseButton.new(); e.button_index = b; e.pressed = on; e.position = Vector2(600, 300); m.get_viewport().push_input(e)
 	var mv := func(x: float, y: float): var e := InputEventMouseMotion.new(); e.relative = Vector2(x, y); e.position = Vector2(600, 300); m.get_viewport().push_input(e)

@@ -19,6 +19,12 @@ var caps: FontVariation
 var rule_r: Ornament
 var hint: Label
 var title_tw: Tween
+const LAND := [ # places that announce themselves once, and are inked on the map from then on: name, line, x, z, reach
+	["The Kneeling King", "he put the crown down himself", -420, -148, 46], ["Chapel of the Last Lantern", "someone still trims the wick", -42, 232, 30], ["The Lantern Oak", "older than the ring, and in better health", 330, -190, 42],
+	["The Drowned Arcade", "the lake took the other half", -84, -232, 28], ["The Planted Sword", "nobody has asked for it back", -506, 262, 24], ["Fountain of the Drowned Kings", "four of them pour, and it never fills", -480, -752, 15],
+	["Tomb of the Last King", "he would not lie down", 1040, -878, 44], ["Temple of Four Faces", "it sleeps with its eyes closed in every direction", -1140, 380, 48], ["Veilfall", "you hear it before you believe it", -1180, 556, 52],
+	["The Frozen Vigil", "a watch with nobody left to relieve it", -728, -1202, 44], ["Larkspur Green", "they built the houses round the piece that fell", 503, 596, 26], ["The Counting Gate", "it opens for everyone, and it remembers", 660, 530, 30]]
+var found := {}
 const SUBT := {"Hearthwood": "where the fallen arch lies in the grass", "Hollowcrown Keep": "a throne cut from the sky", "Larkspur": "porch lights, always on", "Vantage City": "it never learned to sleep", "Embermesa": "the ground remembers fire", "The Frostspine": "the wind keeps its own counsel", "The Verdance": "green all the way down", "Mirrormere": "the lake that kept the ring's reflection", "The Shallow Sea": "nothing past here but weather"}
 const BOOKS := [["On the Ring, and Its Falling", "It did not fall all at once. My grandmother's grandmother heard it for nine winters: one long note, dropping. When the note stopped, the lake was there, and the lake was warm."], ["A Mason's Complaint", "They ask me to match the pale stone. It cannot be matched. It cannot be cut either, except along lines it has already chosen. I built the king's chair by asking politely and waiting."], ["Letters to the Lit City", "You write that you have no stars. We have plenty. I am sending a jar of them, by which I mean fireflies. Please do not put them on a sign."], ["Field Notes: The Verdance", "Day 12. Found the same tree again. Day 13. Found the same tree again. Day 14. I believe the tree is finding me."], ["Husbandry of Griffins", "Never approach from above; that is an insult. Never approach from below; that is a request. Approach from the side, with fish."], ["The Frostspine Almanac", "Green lights over the northern range on clear nights. The shepherds say it is the ring dreaming. The astronomers say it is the ring dreaming, but with diagrams."], ["Larkspur Residents' Newsletter", "REMINDER: the hedges are not to exceed the fence. The storm on Tuesday was not organised by the committee. Lost: one cat, orange, previously a different colour."], ["A Short Theory of Doors", "Every age that washed ashore here brought its own doors. None of them agree on which way is in. This is why we are such good neighbours."]]
 
@@ -45,7 +51,9 @@ func _ready() -> void:
 		var ic := Ornament.icon(s[1]); ic.set_anchors_preset(Control.PRESET_FULL_RECT); ic.offset_left = 13; ic.offset_top = 13; ic.offset_right = -13; ic.offset_bottom = -13; b.add_child(ic); var k := big(Label.new(), 13, Color(.95, .82, .56)); k.text = s[0]; k.position = Vector2(6, 1); b.add_child(k); bar.add_child(b); slots[s[1]] = b
 		b.pressed.connect(_slot.bind(s[1]))
 	hint = lab(Label.new(), 15, Color(.95, .90, .79, .8), HORIZONTAL_ALIGNMENT_RIGHT); hint.text = "T tour   M map   Tab weather, time & graphics   I satchel   F1 controls"; hint.set_anchors_preset(Control.PRESET_TOP_RIGHT); hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN; hint.offset_right = -16; hint.offset_top = 12; root.add_child(hint)
-	ga.prompt.connect(func(t): prompt.text = t); ga.loot.connect(say); ga.equipped.connect(func(k, n): slots[k].tooltip_text = n; say(n)); pl.msg.connect(say); _map(); _world(); _help(); _bag()
+	ga.prompt.connect(func(t): prompt.text = t); ga.loot.connect(say); ga.equipped.connect(func(k, n): slots[k].tooltip_text = n; say(n)); pl.msg.connect(say); var cf := ConfigFile.new()
+	if cf.load("user://settings.cfg") == OK: for n in cf.get_value("g", "found", []): found[n] = true
+	_map(); _world(); _help(); _bag()
 
 func _slot(k: String) -> void:
 	if k in ["axe", "pick", "rod"]: ga.equip(k)
@@ -60,10 +68,25 @@ func open(n: String) -> void:
 	if on: panels[n].visible = true; if n == "bag": _fill()
 	pl.ui_open = on; pl.lmb = false; pl.rmb = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 func _map() -> void:
-	var v := panel("map", "The Known World", 720); var t := TextureRect.new(); t.texture = load("res://world/map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(700, 700); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); t.material = cm; v.add_child(t); t.set_meta("map", true); panels.map.set_meta("t", t); var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = "Click anywhere to travel there"; v.add_child(fo); t.mouse_filter = Control.MOUSE_FILTER_STOP
+	var v := panel("map", "The Known World", 720); var t := TextureRect.new(); t.texture = load("res://world/map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(700, 700); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); t.material = cm; v.add_child(t); t.set_meta("map", true); panels.map.set_meta("t", t); var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = "Click anywhere to travel there"; v.add_child(fo); t.set_meta("foot", fo); t.mouse_filter = Control.MOUSE_FILTER_STOP
 	for n in world.places: var a: Array = world.places[n]; var l := big(Label.new(), 20, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(.84, .74, .55, .85)); l.text = "◆ " + n; l.position = (Vector2(a[0], a[1]) / 4096. + Vector2(.5, .5)) * 700. - Vector2(7, 30 if n == "Frostspine" else 14); t.add_child(l)
+	map_t = t
+	for n in found: _ink(n)
 	var me := lab(Label.new(), 24, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 6); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; me.name = "me"; t.add_child(me); me.set_meta("t", t); t.set_meta("me", me); t.draw.connect(func(): me.position = (Vector2(pl.global_position.x, pl.global_position.z) / 4096. + Vector2(.5, .5)) * 700. - Vector2(11, 18))
 	t.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: var p: Vector2 = (e.position / 700. - Vector2(.5, .5)) * 4096.; go(p); open("map"))
+var map_t: TextureRect
+func _ink(n: String) -> void: # a found place, drawn on the chart in the mapmaker's red
+	for q in LAND:
+		if q[0] != n: continue
+		var l := big(Label.new(), 26, Color(.66, .07, .04)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(.93, .85, .66)); l.text = "◆"; l.size = Vector2(26, 30); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.position = (Vector2(q[2], q[3]) / 4096. + Vector2(.5, .5)) * 700. - Vector2(13, 15); map_t.add_child(l)
+		l.mouse_filter = Control.MOUSE_FILTER_PASS; var fo: Label = map_t.get_meta("foot"); l.mouse_entered.connect(func(): fo.text = "%s,  %s" % [q[0], q[1]]); l.mouse_exited.connect(func(): fo.text = _tally())
+	(map_t.get_meta("foot") as Label).text = _tally()
+func _tally() -> String: return "%d of %d places found.  Click anywhere to travel there" % [found.size(), LAND.size()]
+func announce(t: String, line: String, size := 72) -> void:
+	region.text = t; region.add_theme_font_size_override("font_size", size); sub.text = line; if title_tw: title_tw.kill()
+	title_tw = create_tween().set_parallel(); var w := 0.
+	for q in [region, rule_r, sub]: title_tw.tween_property(q, "modulate:a", 1., 1.5).set_delay(w); title_tw.tween_property(q, "modulate:a", 0., 1.8).set_delay(5.2); w += .35
+var look_t := 0.
 func go(p: Vector2) -> void:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 700, p.y), Vector3(p.x, -50, p.y), 1); var y := maxf(world.height(p.x, p.y), -1.); world.focus = Vector3(p.x, y, p.y); world.stream(true); await get_tree().physics_frame; await get_tree().physics_frame; pl.warp(Vector3(p.x, y + .3, p.y))
 func row(v: Control, items: Array, cb: Callable, cur: Callable) -> void:
@@ -75,7 +98,7 @@ func _world() -> void:
 	head(v, "Time of day"); var s := HSlider.new(); s.max_value = 24; s.step = .05; s.value = env.hour; v.add_child(s); s.value_changed.connect(func(x): env.hour = x); s.set_meta("live", true); panels.world.set_meta("s", s); row(v, ["Paused", "Slow", "Fast"], func(i): env.speed = {"Paused": 0., "Slow": .02, "Fast": .35}[i], func(): return "Slow")
 	head(v, "Graphics"); var Q := ["Performance", "Balanced", "High", "Ultra (global illumination)"]; row(v, Q, func(i): env.set_quality(Q.find(i)); _save(), func(): return Q[env.quality])
 	var h := HBoxContainer.new(); v.add_child(h); var b := Button.new(); b.text = "Play the tour"; b.focus_mode = Control.FOCUS_NONE; h.add_child(b); b.pressed.connect(func(): get_parent().tour.play()); var bb := Button.new(); bb.text = "Benchmark (2 min)"; bb.focus_mode = Control.FOCUS_NONE; h.add_child(bb); bb.pressed.connect(func(): get_parent().tour.bench()); var x := Button.new(); x.text = "Fullscreen"; x.focus_mode = Control.FOCUS_NONE; h.add_child(x); x.pressed.connect(func(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)); var z := Button.new(); z.text = "Quit"; z.focus_mode = Control.FOCUS_NONE; h.add_child(z); z.pressed.connect(func(): get_tree().quit())
-func _save() -> void: var c := ConfigFile.new(); c.set_value("g", "q", env.quality); c.save("user://settings.cfg")
+func _save() -> void: var c := ConfigFile.new(); c.set_value("g", "q", env.quality); c.set_value("g", "found", found.keys()); c.save("user://settings.cfg")
 func _help() -> void:
 	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
 	var cols := [[["Mouse", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Wheel", "zoom"], ["On foot", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],
@@ -107,9 +130,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_E: if panels.has("book") and panels.book.visible: open("book"); get_viewport().set_input_as_handled()
 func update(d: float) -> void:
 	if env.region != seen:
-		seen = env.region; region.text = seen; sub.text = SUBT.get(seen, ""); if title_tw: title_tw.kill()
-		title_tw = create_tween().set_parallel(); var w := 0.
-		for q in [region, rule_r, sub]: title_tw.tween_property(q, "modulate:a", 1., 1.5).set_delay(w); title_tw.tween_property(q, "modulate:a", 0., 1.8).set_delay(5.2); w += .35
+		seen = env.region; announce(seen, SUBT.get(seen, "")); look_t = 4.
+	look_t -= d
+	if look_t <= 0. and not pl.cam_free:
+		look_t = .5; var p := pl.global_position
+		for q in LAND:
+			if not found.has(q[0]) and Vector2(p.x - q[2], p.z - q[3]).length() < q[4] and p.y < world.height(p.x, p.z) + 45.: found[q[0]] = true; _ink(q[0]); _save(); announce(q[0], q[1], 60); look_t = 7.; break
 	hint.modulate.a = lerpf(hint.modulate.a, 1. if Time.get_ticks_msec() < 90000 or pl.ui_open else 0., 1. - exp(-d * .8)) # gone once you have settled in
 	for k in slots: var on: bool = pl.charms.get(k, false) or pl.mount == k or ga.kind == k; slots[k].modulate = Color(1.2, 1.12, .95) if on else Color(.66, .66, .66, .72)
 	if panels.world.visible: (panels.world.get_meta("s") as HSlider).set_value_no_signal(env.hour)

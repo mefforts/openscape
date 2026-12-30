@@ -115,8 +115,11 @@ func _halo() -> void: # the ring as a beacon: air glowing round every span, embe
 
 func _fall(q: Array, smt: ShaderMaterial) -> void:
 	var x0: float = q[0]; var z := 500.; while z < 640. and world.height(x0, z) > 30.: z += .5
-	var top := (world.height(x0, z - 6.) + .6) * float(q[3]); var zs := z if q[3] >= 1. else _cliff(top, z - 4.); var prof := [Vector2(zs - (9. if q[3] >= 1. else 1.), top), Vector2(zs - (2. if q[3] >= 1. else .3), top - .1)]; var n := 26
-	for i in n: var u := float(i + 1) / n; var y := top * (1. - u * u); prof.append(Vector2(maxf(z + 1. + u * float(q[4]), _cliff(y, z)), y))
+	# the river leaves the rock at its true edge
+	var brim := z - 26.; var bed := world.height(x0, brim)
+	while brim < z and world.height(x0, brim) > bed - 1.: brim += .5
+	var top := (world.height(x0, brim - 1.) + .35 if q[3] >= 1. else (world.height(x0, z - 6.) + .6) * float(q[3])); var zs := brim + 1.5 if q[3] >= 1. else _cliff(top, z - 4.); var prof := [Vector2(zs - (9. if q[3] >= 1. else 1.), top), Vector2(zs - (2. if q[3] >= 1. else .3), top - .1)]; var n := 26
+	for i in n: var u := float(i + 1) / n; var y := top * (1. - u * u); prof.append(Vector2(maxf((brim + 2.2 if q[3] >= 1. else z + 1.) + u * float(q[4]), _cliff(y, brim if q[3] >= 1. else z)), y))
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var C := 8 if q[1] > 3. else 3
 	for i in prof.size() - 1:
 		for c in C:
@@ -173,6 +176,7 @@ func place(o: Dictionary) -> void:
 	env.auto_weather = false; env.weather = o.get("w", "Clear"); env.hour = o.get("h", 17.); env.speed = 0; pl.cam.global_position = v; pl.cam.rotation = Vector3(deg_to_rad(o.get("pitch", 0.)), deg_to_rad(o.get("yaw", 0.)), 0); pl.cam.fov = o.get("fov", 58.)
 	if o.has("hero"): var h: Array = o.hero; pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)
 	else: pl.global_position = v + Vector3(0, -400, 0)
+	if o.has("all"): for q in UI.LAND: if not ui.found.has(q[0]): ui.found[q[0]] = true; ui._ink(q[0])
 	ui.visible = o.get("ui", false); if o.get("ui", false): ui.open(""); ui.region.text = o.get("title", ""); ui.sub.text = UI.SUBT.get(ui.region.text, ""); ui.region.modulate.a = 1; ui.sub.modulate.a = 1; ui.seen = env.region_at(v)
 	if o.has("panel"): ui.open(o.panel)
 	if o.has("bolt"): _struck(Vector3(o.bolt[0], world.height(o.bolt[0], o.bolt[1]), o.bolt[1]))

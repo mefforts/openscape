@@ -376,7 +376,7 @@ for ai,n in enumerate(names):
     for s,e in zip(b_[:-1],b_[1:]): groups.append([ai,int(st+s),int(e-s)])
     out.append(a);st+=len(a)
 raw=np.vstack(out);open(GAME+'/world/instances.bin','wb').write(zlib.compress(raw.tobytes(),9))
-json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[*SPAWN],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240])|{'Sunken Stair':[*TEMPLE],'Frozen Vigil':[*SHRINE]}),open(GAME+'/world/world.json','w'))
+json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[*SPAWN],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240])),open(GAME+'/world/world.json','w'))
 print('instances',len(raw),'groups',len(groups),{n:sum(map(len,I[n])) for n in names if I[n]})
 
 # ---- the chart: the land from terrain.py, with everything people built inked over it

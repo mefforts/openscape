@@ -9,4 +9,4 @@ void fragment(){float m=hw*UV.x*.115+sd;float v=sqrt(UV.y);
  float str=a*.46+(1.-b)*.34+c*.24;float f=smoothstep(.36,.66,str);
  float e=min(UV.x,1.-UV.x)*2.;float rag=smoothstep(.02,.42+.3*UV.y,e*(1.+.0)+(str-.5)*(1.15+.5*UV.y)*smoothstep(1.,.3,e));
  float tear=mix(1.,smoothstep(.34,.60,str),smoothstep(.25,.95,UV.y)*.75);float lip=smoothstep(0.,.05,UV.y);
- ALBEDO=mix(vec3(.30,.50,.52),vec3(.93,.97,.99),clamp(f+.35*UV.y,0.,1.));ALPHA=clamp(rag*tear*lip*(.60+.40*f)*smoothstep(1.,.90,UV.y),0.,1.);ROUGHNESS=.4;SPECULAR=.35;BACKLIGHT=vec3(.35,.38,.36);EMISSION=ALBEDO*.09*(1.-night*.75);}
+ ALBEDO=mix(vec3(.20,.34,.35),vec3(.74,.79,.80),clamp(f*(.55+.45*UV.y)+.25*UV.y,0.,1.));ALPHA=clamp(rag*tear*lip*(.60+.40*f)*smoothstep(1.,.90,UV.y),0.,1.);ROUGHNESS=.4;SPECULAR=.35;BACKLIGHT=vec3(.22,.25,.24);EMISSION=ALBEDO*.05*(1.-night*.75);}
