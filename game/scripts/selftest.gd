@@ -13,6 +13,7 @@ func speed_of(t: float) -> float:
 	var q: Vector3 = m.pl.global_position; return p.distance_to(q) / a
 func run(main) -> void:
 	m = main; main.add_child(self); m.ui.open(""); m.env.auto_weather = false; var P: Player = m.pl; var W: World = m.world; await frames(5)
+	if "--span" in OS.get_cmdline_user_args(): await bridge(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	P.warp(Vector3(700, 30, 330)); P.global_position.y = W.height(700, 330) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
 	P.auto_in = Vector2.ZERO; P.warp(Vector3(700, W.height(700, 330) + .1, 330), -PI / 2); P.set_mount("horse"); await secs(.4); P.auto_in = Vector2(0, 1); await secs(1.2); var h: float = await speed_of(1.); check("horse is 1.8x", absf(h / 6. - 1.8) < .1, "%.2fx" % (h / 6.))
@@ -25,7 +26,7 @@ func run(main) -> void:
 		await m.get_tree().process_frame; a2 += minf(m.get_process_delta_time(), .05); fr += 1; deep = maxi(deep, W.stream_q.size()); var cc := Vector2i(floori(P.global_position.x / W.CC), floori(P.global_position.z / W.CC)); if W.col_cells.has(cc) and not W.col_live.has(cc): late += 1
 	check("world keeps up at +900%", late == 0 and P.global_position.x - far0 > 2500., "%d m in %.0f s, %d of %d frames without collision, queue peak %d" % [P.global_position.x - far0, a2, late, fr, deep])
 	P.auto_in = Vector2.ZERO; P.warp(Vector3(1980, 200, 0), -PI / 2); P.auto_in = Vector2(0, 1); await secs(9.); check("the wind turns you back at the edge", P.global_position.x < 2260., "x %.0f" % P.global_position.x)
-	P.auto_in = Vector2.ZERO; P.warp(Vector3(-6080, 200, 0), PI / 2); P.auto_in = Vector2(0, 1); await secs(9.); check("and at the far edge", P.global_position.x > -6360. and P.global_position.x < -6100., "x %.0f" % P.global_position.x)
+	P.auto_in = Vector2.ZERO; P.warp(Vector3(-8128, 200, 0), PI / 2); P.auto_in = Vector2(0, 1); await secs(9.); check("and at the far edge", P.global_position.x > -8408. and P.global_position.x < -8148., "x %.0f" % P.global_position.x)
 	P.auto_in = Vector2.ZERO; P.stage.griffin = 0; P.set_mount("horse"); P.warp(Vector3(600, W.height(600, 330) + .1, 330), -PI / 2); P.auto_in = Vector2(0, 1)
 	for i in 3: P.shift_stage(1); P.warp(Vector3(600, W.height(600, 330) + .1, 330), -PI / 2); await secs(1.3); var hs: float = await speed_of(.8); check("horse +%d%%" % roundi(P.STAGES.horse[i + 1] * 100), absf(hs / 6. - 1. - P.STAGES.horse[i + 1]) < .2, "%.1f m/s" % hs)
 	P.stage.horse = 0; P.auto_in = Vector2.ZERO; P.set_mount("griffin"); P.warp(Vector3(0, 220, 300), 0.); P.auto_in = Vector2(0, 1); await secs(2.)
@@ -125,8 +126,8 @@ func run(main) -> void:
 		else: P.warp(fk + Vector3(2.9, 1.5, 0))
 		await secs(1.2); if ui_prompt(m).contains("Wake"): tolds += 1
 		key.call(KEY_E); await secs(.3); if ME.woken[i]: rung += 1
-	P.warp(Vector3(-5336 + 24, W.height(-5312, 1010) + 1., 1010)); await secs(1.); var last_ := ui_prompt(m); key.call(KEY_E); await secs(3.4); var showing: bool = m.tour.on; await secs(1.); m.tour.stop = true; await secs(.5)
-	check("five notes and one blow mend the ring", rung == 5 and tolds == 5 and last_.contains("Strike") and showing and ME.whole and not m.tour.on and ME.spans[2].visible and P.global_position.distance_to(Vector3(-5312, P.global_position.y, 1010)) < 6. and ME.debris().size() == 9, "%d of 5 woken, %d prompts, anvil: %s, film %s, whole %s, %d loose pieces gone" % [rung, tolds, last_, showing, ME.whole, ME.debris().size()])
+	P.warp(Vector3(-7384 + 24, W.height(-7360, 1010) + 1., 1010)); await secs(1.); var last_ := ui_prompt(m); key.call(KEY_E); await secs(3.4); var showing: bool = m.tour.on; await secs(1.); m.tour.stop = true; await secs(.5)
+	check("five notes and one blow mend the ring", rung == 5 and tolds == 5 and last_.contains("Strike") and showing and ME.whole and not m.tour.on and ME.spans[2].visible and P.global_position.distance_to(Vector3(-7360, P.global_position.y, 1010)) < 6. and ME.debris().size() == 9, "%d of 5 woken, %d prompts, anvil: %s, film %s, whole %s, %d loose pieces gone" % [rung, tolds, last_, showing, ME.whole, ME.debris().size()])
 	ME.busy = true; ME.whole = false; ME.woken = [false, false, false, false, false]; ME._state(); P.warp(Vector3(0, W.height(0, 300) + 1., 300)); await secs(.5)
 	MO.clock = c0; MO.leapt = -1.; check("the sea-whale leaps where the water is deep", top > 9. and shoal < -20., "%.1f m up, shallowest %.0f m" % [top, shoal])
 	if not "--east" in OS.get_cmdline_user_args(): await west(P, W)
@@ -147,17 +148,8 @@ func run(main) -> void:
 	check("wing motion has no jumps", mx < .06 and tot > .5, "largest step %.1f deg at 60 Hz" % rad_to_deg(mx)); P.auto_in = Vector2.ZERO
 	print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1)
 func west(P: Player, W: World) -> void:
-	# the second island: the bridge from end to end on a horse at its fastest, then on foot into both great halls
-	var SS := [0, 16, 300, 640, 976, 1100, 1230, 1360, 1500, 1660, 1810, 1936]; var SZ := [0, 0, 0, 0, 0, 24, -20, 14, -16, 14, -6, 0]; var SY := [104, 104.6, 110, 114.5, 116, 113.5, 108, 101, 93, 83, 74, 70.1]
-	P.warp(Vector3(-562, 104.5, -800), PI / 2); P.set_mount("horse"); P.stage.horse = 3; await secs(.6); P.auto_in = Vector2(0, 1); var worst := 0.; var tb := 0.; var stuck := 0.
-	while P.global_position.x > -2536. and tb < 120. and worst < 9.:
-		await m.get_tree().process_frame; var dd := minf(m.get_process_delta_time(), .05); tb += dd; var at := -604. - P.global_position.x; var j := 0
-		while j < 10 and at + 14. > SS[j + 1]: j += 1
-		var u := clampf((at + 14. - SS[j]) / float(SS[j + 1] - SS[j]), 0., 1.); u = u * u * (3. - 2. * u); P.yaw = atan2(14., -(-800. + lerpf(SZ[j], SZ[j + 1], u) - P.global_position.z)); P.cyaw = P.yaw
-		j = 0
-		while j < 10 and at > SS[j + 1]: j += 1
-		worst = maxf(worst, lerpf(SY[j], SY[j + 1], clampf((at - SS[j]) / float(SS[j + 1] - SS[j]), 0., 1.)) - P.global_position.y)
-	P.auto_in = Vector2.ZERO; P.stage.horse = 0; P.set_mount(""); check("cross the Forsworn Span", P.global_position.x <= -2536. and worst < 9., "%.0f s, x %.0f, lowest %.1f m under the line" % [tb, P.global_position.x, worst])
+	if not "--west" in OS.get_cmdline_user_args(): await bridge(P, W)
+	# the second island: every road, then on foot into both great halls
 	var RD: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/roads.json"))
 	for rn in ["pilgrim", "west", "south", "coastw"]: # every road the island has a name for, at a gallop
 		var R: Array = RD[rn]; P.warp(Vector3(R[1][0], W.height(R[1][0], R[1][1]) + .3, R[1][1])); P.set_mount("horse"); P.stage.horse = 2; await secs(.5); var k := 2; var t2 := 0.; var idle := 0.; P.auto_in = Vector2(0, 1)
@@ -177,7 +169,7 @@ func west(P: Player, W: World) -> void:
 	check("tumbleweeds roll along the ground", MO.weeds.visible and moved >= 8 and off < 2.4, "%d of %d moved, highest %.1f m" % [moved, MO.weed.size(), off])
 	var L0: Vector3 = m.world.first("vl_throne").origin; P.warp(L0 + Vector3(0, 14.6, 0) + Vector3(-9., 0, 9.)); await secs(3.4); var up: float = F.lord_a; P.warp(L0 + Vector3(72, 2, -58)); await secs(5.5); check("the lord of the throne gathers himself, and falls apart again", up > .98 and F.lord_a < .05, "%.2f with you inside, %.2f without" % [up, F.lord_a])
 	var F0: float = F.fire_a; P.warp(F.LAKE + Vector3(62, 6, 40)); await secs(5.6); up = F.fire_a; F.beat = .001; await secs(1.); var bt: float = F.beat; P.warp(F.LAKE + Vector3(300, 60, 0)); await secs(8.); check("the lord of the lake rises for a visitor, swings, and sinks again", F0 < .01 and up > .98 and bt > .1 and F.fire_a < .02, "%.2f up, stroke %.2f, then %.2f" % [up, bt, F.fire_a])
-	for q in [["the Unmade Throne", Vector3(-3796, 0, 150), Vector3(.779, 0, -.627), 82., 60., 7.5], ["the Hall of the Everkiln", Vector3(-4956, 0, 700), Vector3(.481, 0, -.877), 88., 1.5, 5.]]:
+	for q in [["the Unmade Throne", Vector3(-5844, 0, 150), Vector3(.779, 0, -.627), 82., 60., 7.5], ["the Hall of the Everkiln", Vector3(-7004, 0, 700), Vector3(.481, 0, -.877), 88., 1.5, 5.]]:
 		var s0: Vector3 = q[1] + q[2] * q[3]; P.warp(Vector3(s0.x, W.height(s0.x, s0.z) + .4, s0.z), atan2(q[2].x, q[2].z)); await secs(.6); var from := P.global_position; P.auto_in = Vector2(0, 1); var nr := 99.
 		for i in 40:
 			await secs(.4); if "--west" in OS.get_cmdline_user_args(): print("   %.1v" % P.global_position)
@@ -185,3 +177,13 @@ func west(P: Player, W: World) -> void:
 			if nr < 21.: break
 		P.auto_in = Vector2.ZERO; check("walk into " + q[0], nr < 21. and P.global_position.y > (q[4] if q[4] > 9. else W.height(q[1].x, q[1].z) + q[4]), "%.1f m from the middle, %.1f m up, from %.1v" % [nr, P.global_position.y - W.height(q[1].x, q[1].z), from])
 func ui_prompt(m_) -> String: return m_.ui.prompt.text
+func bridge(P: Player, _W: World) -> void: # from end to end on a horse at its fastest, down one strand of the coil and up the other
+	var L: Array = JSON.parse_string(FileAccess.get_file_as_string("res://world/span.json"))
+	P.warp(Vector3(-562, 104.5, -800), PI / 2); P.set_mount("horse"); P.stage.horse = 3; await secs(.6); P.auto_in = Vector2(0, 1); var worst := 0.; var tb := 0.; var off := 0.; var at := 0
+	while at < L.size() - 3 and tb < 420. and worst < 9.:
+		await m.get_tree().process_frame; tb += minf(m.get_process_delta_time(), .05); var p := P.global_position
+		while at < L.size() - 2 and Vector3(L[at + 1][0], L[at + 1][1], L[at + 1][2]).distance_squared_to(p) < Vector3(L[at][0], L[at][1], L[at][2]).distance_squared_to(p): at += 1
+		var to: Array = L[mini(at + 2, L.size() - 1)]; P.yaw = atan2(p.x - to[0], p.z - to[2]); P.cyaw = P.yaw; worst = maxf(worst, L[at][1] - p.y); off = maxf(off, Vector2(L[at][0] - p.x, L[at][2] - p.z).length())
+	P.auto_in = Vector2.ZERO; P.stage.horse = 0; P.set_mount(""); check("cross the Forsworn Span", at >= L.size() - 3 and worst < 9., "%.0f s, %d of %d points, lowest %.1f m under the line, widest %.1f m off it" % [tb, at, L.size(), worst, off])
+	# and off it: the steps at the middle bring a swimmer back up
+	P.warp(Vector3(-2588, -.5, -746)); await secs(1.); P.yaw = 0.; P.cyaw = 0.; P.auto_in = Vector2(0, 1); await secs(6.); P.auto_in = Vector2.ZERO; check("steps out of the sea at the Turning", P.global_position.y > 7.4, "y %.1f, z %.0f" % [P.global_position.y, P.global_position.z])

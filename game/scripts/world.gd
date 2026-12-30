@@ -1,9 +1,10 @@
 class_name World extends Node3D
 ## Terrain, asset library, region streaming, collision streaming, light pooling.
 const N := 2048 # one island's tile, 2 m to a cell
-const NW := 4096 # two of them side by side: the second island is the western one
+const GAP := 2048 # metres of open sea between the two tiles (GAP in tools/common.py)
+const NW := 2 * N + GAP / 2 # two of them side by side with the sea between: the second island is the western one
 const SIZE := 4096.0
-const X0 := -6144. # where the map begins in the west
+const X0 := -6144. - GAP # where the map begins in the west
 var hdata: PackedFloat32Array
 var lib := {}            # name -> {mesh,far,imp,shapes,anchors,def}
 var assets: Array
@@ -41,7 +42,10 @@ static func zread(path: String, size: int) -> PackedByteArray:
 	return FileAccess.get_file_as_bytes(path).decompress(size, FileAccess.COMPRESSION_DEFLATE)
 
 static func _beside(l: Image, r: Image) -> Image:
-	var n := l.get_width(); var o := Image.create_empty(n * 2, n, false, l.get_format()); o.blit_rect(l, Rect2i(0, 0, n, n), Vector2i.ZERO); o.blit_rect(r, Rect2i(0, 0, n, n), Vector2i(n, 0)); return o
+	var n := l.get_width(); var g := n * GAP / 4096; var o := Image.create_empty(n * 2 + g, n, false, l.get_format()); o.blit_rect(l, Rect2i(0, 0, n, n), Vector2i.ZERO); o.blit_rect(r, Rect2i(0, 0, n, n), Vector2i(n + g, 0))
+	if g: # the sea bed between carries on from the two edges
+		var m := Image.create_empty(2, n, false, l.get_format()); m.blit_rect(l, Rect2i(n - 1, 0, 1, n), Vector2i.ZERO); m.blit_rect(r, Rect2i(0, 0, 1, n), Vector2i(1, 0)); m.resize(g, n, Image.INTERPOLATE_BILINEAR if l.get_format() == Image.FORMAT_RF else Image.INTERPOLATE_NEAREST); o.blit_rect(m, Rect2i(0, 0, g, n), Vector2i(n, 0))
+	return o
 static func _join(l: String, r: String, n: int, f: Image.Format, b: int) -> Image: # two islands' tiles, west and east, as one picture
 	return _beside(Image.create_from_data(n, n, false, f, zread("res://world/%s.bin" % l, n * n * b)), Image.create_from_data(n, n, false, f, zread("res://world/%s.bin" % r, n * n * b)))
 
@@ -324,7 +328,7 @@ func _body(id: int, space: RID) -> RID:
 	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, t); PhysicsServer3D.body_set_collision_layer(b, 1); PhysicsServer3D.body_set_space(b, space); return b
 
 func _terrain_body(c: Vector2i) -> RID:
-	var d := PackedFloat32Array(); d.resize(33 * 33); var bx := c.x * 32 + 3072; var bz := c.y * 32 + 1024
+	var d := PackedFloat32Array(); d.resize(33 * 33); var bx := c.x * 32 + 3072 + GAP / 2; var bz := c.y * 32 + 1024
 	for j in 33:
 		for i in 33: d[j * 33 + i] = hdata[clampi(bz + j, 0, N - 1) * NW + clampi(bx + i, 0, NW - 1)] * .5
 	var s := HeightMapShape3D.new(); s.map_width = 33; s.map_depth = 33; s.map_data = d; _refs.append(s)
@@ -425,7 +429,7 @@ func _ring_mesh(cs: float, hole: bool, tx: int, tz: int) -> ArrayMesh: # one of 
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, 0); return m
 
 const HC := 64 # height bounds, 64 m to a cell
-const HX := 128
+const HX := NW / 32
 var hmin := PackedFloat32Array()
 var hmax := PackedFloat32Array()
 func _clipmaps() -> void:
@@ -498,7 +502,7 @@ var stones := []
 var grass_on := 2
 var gmap: PackedByteArray # 8 m cells: does any grass grow here? lets whole tiles be skipped over streets, sea and snow
 func _grassy(x: float, z: float, T: float) -> bool:
-	if x < -2048.: return x > -6144. and absf(z) < 2048. and maxf(maxf(height(x, z), height(x + T, z + T)), maxf(height(x + T, z), height(x, z + T))) > 1. # the second island keeps no such map
+	if x < -2048.: return x > X0 and absf(z) < 2048. and maxf(maxf(height(x, z), height(x + T, z + T)), maxf(height(x + T, z), height(x, z + T))) > 1. # the second island keeps no such map
 	if gmap.is_empty(): return true
 	for i in range(floori((x + 2048.) / 8.), floori((x + T + 2048.) / 8.) + 1): for j in range(floori((z + 2048.) / 8.), floori((z + T + 2048.) / 8.) + 1): if i >= 0 and j >= 0 and i < 512 and j < 512 and gmap[j * 512 + i] > 0: return true
 	return false

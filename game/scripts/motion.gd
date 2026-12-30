@@ -4,7 +4,7 @@ const MID := Vector3(190, -70, -705) # the ring: middle, radius and the way it l
 const DIR := Vector3(.92151, 0, .38828)
 const RAD := 965.8
 const GAPS := [[.985, 1.445], [2.05, 2.31]] # where it is broken, as angles
-const EYE := Vector3(-3796, 0, 150) # the throne
+const EYE := Vector3(-5844, 0, 150) # the throne
 const CLOUD := 1650.
 var w: World
 var flow: ShaderMaterial
@@ -12,7 +12,7 @@ var env
 var rubble := [] # [multimesh, node, data, middle, reach]
 var next := 2.
 var clock := 0.
-const CONE := Vector3(-4996, 0, -560) # the great cone of the burning country (KILN in tools/common.py)
+const CONE := Vector3(-7044, 0, -560) # the great cone of the burning country (KILN in tools/common.py)
 const BEAT := 40. # seconds from one eruption to the next, also in ash.gdshader and fountain.gdshader
 var plume: Array[MultiMeshInstance3D] = []
 var blew := -1
@@ -125,7 +125,7 @@ func dance(at: Vector3, tall: float) -> void: var q: Array = devils[0]; q[1] = a
 func _dry(p: Vector3) -> bool: return env.region_at(p) == "Embermesa"
 
 func _roll(d: float, eye: Vector3) -> void:
-	var on := Vector2(eye.x - DRY.x, eye.z - DRY.z).length() < 900. and _dry(eye); weeds.visible = on; spin.visible = eye.z < 2600. and eye.x > -3600.; spin.material_override.set_shader_parameter("clock", clock)
+	var on := Vector2(eye.x - DRY.x, eye.z - DRY.z).length() < 900. and _dry(eye); weeds.visible = on; spin.visible = eye.z < 2600. and eye.x > -5000.; spin.material_override.set_shader_parameter("clock", clock)
 	for q in devils:
 		q[3] += d
 		if q[3] > q[4]:

@@ -6,7 +6,7 @@ uniform float reach=60.; uniform float inner=0.; uniform float tall=1.;
 varying vec3 col; varying float k; varying float fa; varying vec3 em;
 void vertex(){em=vec3(0.);vec3 o=MODEL_MATRIX[3].xyz;vec2 p=o.xz;float d=distance(p,CAMERA_POSITION_WORLD.xz);vec2 r=h22(p*7.13);float sr=smoothstep(reach,reach*.72,d)*smoothstep(inner*.8,inner,d+.01);bool live=sr>.01;
  // dead instances leave before the expensive part: most of the ring is path, wood floor or out of range
- if(live&&p.x<-2060.){ // the second island: ash straw, red tendrils where the ground is alive, and in the burning country charred stubble with the fire still in its tips
+ if(live&&p.x<-3072.){ // the second island: ash straw, red tendrils where the ground is alive, and in the burning country charred stubble with the fire still in its tips
   vec2 uv=muv(p);vec4 a=textureLod(cover_a,uv,0.),b=textureLod(cover_b,uv,0.);float hy=gh(p);float kn=vglow(p).a;float pn=textureLod(noise_tex,p*.0171,0.).r;float cl=smoothstep(.44,.62,pn);float sin_=smoothstep(.25,.6,a.b);
   float den=max(a.r*mix(.03,.62,cl),sin_*.95)*mix(1.,.55,kn)*(1.-min(1.,max(b.r+b.a,max(b.g,b.b))*2.2));live=r.x<den&&hy>1.;
   if(live){vec3 n=gn(p,2.);float s=sr*step(.80,n.y)*(.45+.75*r.y)*tall*mix(.85,.62,sin_)*(.7+.6*cl);float y=UV.y;vec3 v=VERTEX*vec3(mix(1.25,2.3,sin_),s,mix(1.25,2.3,sin_));float an=r.y*6.283;v.xz=mat2(vec2(cos(an),sin(an)),vec2(-sin(an),cos(an)))*v.xz;

@@ -18,22 +18,33 @@ ROADS={'castle':[(-190,150),(-250,40),(-330,-110),(-400,-250),(-440,-390),(-420,
 SITES=dict(gate=(-217,101,-2.64,0),colossus=(-420,-148,.70,26),chapel=(-42,232,-2.07,24),towerA=(-548,-416,.6,10),towerB=(74,-566,2.2,10),towerC=(182,818,0.,10),arcade=(-84,-232,.12,18),sword=(-506,262,.9,12),elder=(330,-190,0.,24),gate2=(-640,397,-1.27,0),
  field1=(-352,-206,0.,0),field2=(-300,-70,0.,0),bridgeward=(262,86,0.,0))
 # ---- the second island. Its own tile, local metres; add X2 to x for the place in the world
-X2=-4096.; THRONE=(300.,150.); THRONE_Y=48.; KILN=(-900.,-560.)
-SPAN=(-604.,-800.,-2550.) # the bridge: from the castle's west side, along z, to the headland
+GAP=2048. # metres of open sea between the two tiles (GAP in game/scripts/world.gd)
+X2=-4096.-GAP; THRONE=(300.,150.); THRONE_Y=48.; KILN=(-900.,-560.)
 SITES2=dict(landing=(1530,-800,0.,46,70.),throne=(300,150,0.,0,None),warforge=(1010,-1010,.5,46,None),gatefield=(760,960,2.5,58,None),prison=(1270,240,-1.2,42,None),bones=(900,560,.4,0,None),pit=(620,-1330,0.,40,None),firegate=(-545,335,np.pi/2,30,None),kilnhall=(-860,700,0.,96,None),circle=(-1290,190,.7,50,None),shrine=(-420,-1180,.2,38,None),grove=(-560,1090,0.,0,None),anvil=(-1240,1010,.9,36,None))
 ROADS2=dict(pilgrim=[(1530,-800),(1430,-808),(1290,-770),(1140,-660),(1010,-520),(880,-360),(760,-240),(640,-130),(520,-30),(430,45),(372,92)],
  west=[(226,166),(120,190),(0,222),(-140,262),(-290,300),(-430,322),(-545,335),(-660,380),(-740,480),(-800,590),(-860,700)],
  forge=[(1140,-660),(1090,-780),(1050,-900),(1010,-1010)],south=[(1010,-520),(1130,-300),(1200,-60),(1270,240),(1130,470),(960,760),(760,960)],coastw=[(-660,380),(-860,300),(-1080,230),(-1290,190)],anvil=[(-860,700),(-1000,820),(-1130,930),(-1240,1010)])
 FELRIVERS=dict(east=[(560,270),(760,330),(960,330),(1130,400),(1330,430),(1560,520),(1800,600)],south=[(330,430),(380,640),(470,860),(440,1100),(540,1330),(560,1600),(600,1850)],north=[(760,-1180),(840,-1330),(800,-1500),(860,-1750)])
 LAVARIVERS=dict(east=[(-850,-520),(-740,-470),(-600,-430),(-470,-330),(-420,-190),(-450,-40),(-520,120)],south=[(-920,-500),(-960,-380),(-1010,-220),(-960,-60),(-1010,80),(-1000,250)],west=[(-960,-580),(-1100,-600),(-1240,-540),(-1400,-560),(-1560,-500)],north=[(-880,-620),(-840,-760),(-900,-900),(-840,-1060),(-900,-1230)])
-SPAN_X,SPAN_L,SPAN_M=-604.,1936.,96. # the bridge starts on the castle rock, runs west, and is built in lengths of 96 m
-SPAN_KEY=dict(s=[0,16,300,640,976,1100,1230,1360,1500,1660,1810,1936],y=[104,104.6,110,114.5,116,113.5,108,101,93,83,74,70.1],z=[0,0,0,0,0,24,-20,14,-16,14,-6,0],roll=[0,0,0,0,0,-9,11,-7,4,-3,1,0])
+# The bridge: castle rock, a long climb, two turns down round a point over the deepest water, through that point, two turns up on the other side of the same coil, and away.
+# s counts metres of road, near enough. The coil is the same turned half round, so one strand lies midway between the turns of the other.
+SPAN_M=96.;COIL=(-604.-(3968.+16.)/2+8.,-800.);COIL_R=106.5;COIL_TURN=672.;COIL_P=64.;S_DOWN,S_LOW,S_MID,S_UP,S_OUT,SPAN_L=2032.,3376.,3544.,3712.,5056.,7072.
+def _her(s,S,v,m0,m1): # a smooth line through the points, level at every crest, with the slopes given at its ends
+    S,v=np.array(S,float),np.array(v,float);d=np.diff(v)/np.diff(S);m=np.r_[m0,[0 if a*b<=0 else 2*a*b/(a+b) for a,b in zip(d[:-1],d[1:])],m1];i=np.clip(np.searchsorted(S,s,'right')-1,0,len(S)-2);h=S[i+1]-S[i];t=(s-S[i])/h
+    return (2*t**3-3*t*t+1)*v[i]+(t**3-2*t*t+t)*h*m[i]+(3*t*t-2*t**3)*v[i+1]+(t**3-t*t)*h*m[i+1]
+def _coil(s): # S_DOWN to S_MID: down the first strand and in to the middle -> x, z from the middle, and y
+    if s<S_LOW: a=np.pi/2+2*np.pi*(s-S_DOWN)/COIL_TURN;return COIL_R*np.cos(a),COIL_R*np.sin(a),144.-COIL_P*(s-S_DOWN)/COIL_TURN
+    t=(s-S_LOW)/(S_MID-S_LOW);a=np.pi/2+np.pi*t;r=COIL_R/2;return r*np.cos(a),r+r*np.sin(a),16.-16.*t+8.*t*t
+def _span(s):
+    k=COIL_P/COIL_TURN;e=lambda t:t*t*(3-2*t)
+    if s<16.: return -604.-s,104+.6*s/16.,-800.,0.
+    if s<S_DOWN: t=(s-16.)/(S_DOWN-16.);return -620.+(COIL[0]+620.)*t,float(_her(s,[16,500,1100,1640,S_DOWN],[104.6,118,140,152,144],.02,-k)),-800.+COIL_R*e(t),0.
+    if s<S_MID: x,z,y=_coil(s);return COIL[0]+x,y,COIL[1]+z,0.
+    if s<S_OUT: x,z,y=_coil(2*S_MID-s);return COIL[0]-x,y,COIL[1]-z,0.
+    t=min((s-S_OUT)/(SPAN_L-S_OUT),1.);w=np.sin(np.pi*t)**.7*e(min(t*6,1.))*e(min((1-t)*6,1.));q=2*np.pi*(s-S_OUT)/504.
+    return COIL[0]+(-4588.-COIL[0])*t-(s-SPAN_L)*(s>SPAN_L),float(_her(min(s,SPAN_L),[S_OUT,5440,6000,6500,6850,SPAN_L],[144,153,132,104,80,70.1],k,0.)),-800.-COIL_R*e(1-t)+13.*w*np.sin(q),3.5*w*np.cos(q)
 def span(s): # a point of the bridge: x, y, z, bank in degrees
-    k=SPAN_KEY;S=np.array(k['s'],float);out=[]
-    for q in('y','z','roll'):
-        v=np.array(k[q],float);d=np.diff(v)/np.diff(S);m=np.r_[d[0],[0 if a*b<=0 and q!='z' else (a+b)/2 for a,b in zip(d[:-1],d[1:])],0.];i=np.clip(np.searchsorted(S,s,'right')-1,0,len(S)-2);h=S[i+1]-S[i];t=(np.asarray(s,float)-S[i])/h
-        out.append((2*t**3-3*t*t+1)*v[i]+(t**3-2*t*t+t)*h*m[i]+(3*t*t-2*t**3)*v[i+1]+(t**3-t*t)*h*m[i+1])
-    return np.stack([SPAN_X-np.asarray(s,float),out[0],-800+out[1],out[2]],-1)
+    a=np.asarray(s,float);return np.array(_span(float(a))) if a.ndim==0 else np.array([_span(float(q)) for q in a.ravel()]).reshape(*a.shape,4)
 def spanframe(s): # right, up, forward at s, as columns
     a,b=span(s-1.),span(s+1.);f=(b-a)[:3];f/=np.linalg.norm(f);r=np.cross(f,[0,1.,0]);r/=np.linalg.norm(r);u=np.cross(r,f);w=np.radians(span(s)[3]);return np.stack([r*np.cos(w)+u*np.sin(w),u*np.cos(w)-r*np.sin(w),f],1)
 def city_cells(): # the street grid: (i,j) of every built block

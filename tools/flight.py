@@ -26,7 +26,9 @@ D=dict(np.load(CACHE+'/terrain.npz'));W=json.load(open(GAME+'/world/world.json')
 SKIP={'fern','flowers_a','flowers_b','flowers_c','mushrooms','reeds','lily','orchids','kelp','coral_a','coral_b','coral_c','rubbish','heliconia','battlefield','vl_beam','kn_vent'};MIN=.55
 H2=np.load(CACHE+'/vile.npz')['h']
 def H(x,z):
-    west=x<-2048;x=x+4096 if west else x
+    west=x<-2048
+    if west: x=x-X2
+    if west and x>2047: return -35.
     u=np.clip((x+2048)/2-.5,0,N-1.001);v=np.clip((z+2048)/2-.5,0,N-1.001);i,j=int(u),int(v);fx,fz=u-i,v-j;a=H2 if west else D['h'];return (a[j,i]*(1-fx)+a[j,i+1]*fx)*(1-fz)+(a[j+1,i]*(1-fx)+a[j+1,i+1]*fx)*fz
 def glb(n):
     r=open(f'{GAME}/models/{n}.glb','rb').read();l=struct.unpack('<I',r[12:16])[0];j=json.loads(r[20:20+l]);b=r[28+l:];V=[];F=[];o=0
@@ -63,6 +65,7 @@ def P(x,z,h,ab=0): return np.array([x,h if ab else max(H(x,z),0)+h,z],float)
 def loc(site,dx,dz): x,z,y,_=SITES[site];c,s=np.cos(y),np.sin(y);return x+dx*c+dz*s,z-dx*s+dz*c
 _cr=catmull(ROADS['castle'],1.);R_=lambda back,h:P(*_cr[-back],h);col=SITES['colossus'];K=lambda x,y,z:P(-480+x,-800+z,104+y,1);f=lambda s,x,z,h:P(*loc(s,x,z),h);el=lambda a,r,h:P(330+np.cos(a)*r,-190+np.sin(a)*r,H(330,-190)+h,1)
 def SP(s,u,h): q=span(s);r=spanframe(s)[:,0];return np.array([q[0]+r[0]*u,q[1]+h,q[2]+r[2]*u])
+def CO(a,r,y): a=np.radians(a);return np.array([COIL[0]+np.cos(a)*r,y,COIL[1]+np.sin(a)*r]) # bearing, distance and height at the coil
 def _along(name): p=catmull(ROADS2[name],2.);return p,np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
 _RD={n:_along(n) for n in('pilgrim','west')}
 def _rd(n,d,h): p,s=_RD[n];i=min(int(np.searchsorted(s,d)),len(p)-1);return P(X2+p[i][0],p[i][1],h)
@@ -81,7 +84,7 @@ CH=[ # id, title, subtitle, hour, weather, seconds, clearance, waypoints, looks 
  dict(id='jungle',title='The Verdance',sub='everything here is older than its name',h=9.4,w='Clear',t=18,c=1.3,p=[P(-1192,712,2.2,1),P(-1182,640,2.,1),P(-1180,592,6.,1),P(-1180,566,24,1),P(-1178,544,48,1),P(-1172,508,76,1),P(-1140,474,82,1),P(-1114,450,16),P(-1121,432,9),P(-1126,418,7.)],look=[(.30,1.3,P(-1140,380,26))]),
  dict(id='frost',title='The Frozen Vigil',sub='they are still standing watch',h=7.0,w='Clouds',t=20,c=1.3,p=[P(-692,-1144,13.),P(-698,-1154,8.),P(-704,-1164,4.),P(-711,-1175,2.6),P(-716,-1184,2.6),P(-712,-1191,2.8),P(-705,-1200,3.4),P(-704,-1213,5.),P(-710,-1226,8.),P(-722,-1236,12.)],look=[(-.1,.52,P(-728,-1202,5)),(.70,1.3,P(-728,-1202,4))]),
  dict(id='sea',title='The Shallow Sea',sub='hold your breath',h=13.2,w='Clear',t=33,c=1.0,p=[P(921,1168,-1.6,1),P(927,1188,-3.0,1),P(937,1186,-4.2,1),P(947,1176,-5.,1),P(953,1190,-5.2,1),P(952,1210,-5.4,1),P(949,1228,-5.6,1),P(947,1246,-4.6,1),P(947,1262,-2.2,1),P(948,1277,1.6,1),P(949,1290,4.5,1),P(950,1299,6.5,1)],look=[(-.1,.26,P(908,1206,-4)),(.38,.64,P(947,1290,0.)),(.72,1.3,P(990,1415,9))]),
- dict(id='span',title='The Forsworn Span',sub='it was a promise at one end',h=10.4,w='Clear',t=27,c=1.35,p=[P(-560,-800,107.6,1),P(-573,-800,107.6,1),P(-586,-800,107.8,1),P(-606,-800,108.4,1),SP(60,0,4),SP(180,0,4),SP(330,0,4.4),SP(480,2,7),SP(600,24,16),SP(740,40,24),SP(880,40,22),SP(990,36,18),SP(1100,34,14),SP(1200,32,14),SP(1290,24,14),SP(1335,11,8),SP(1372,2,4.4),SP(1420,0,4),SP(1480,0,4.4),SP(1600,0,4.4),SP(1720,0,4.4),SP(1830,0,4.4),SP(1905,0,5)],look=[(.34,.60,SP(1190,0,5)),(.93,1.2,P(-2580,-800,88,1))]),
+ dict(id='span',title='The Forsworn Span',sub='it was a promise at one end',h=10.4,w='Clear',t=38,c=1.35,p=[SP(1560,0,4.4),SP(1660,0,4.4),SP(1760,0,4.6),SP(1860,0,5),SP(1952,0,6.5),SP(1973,5,9),SP(1996,17,14),SP(2032,30,12),CO(125,68,144),CO(170,64,124),CO(225,62,102),CO(280,60,82),CO(335,56,62),CO(390,50,44),CO(445,44,30),CO(490,42,20),CO(530,60,15),CO(539,90,12.5),CO(541,120,12),CO(542,165,16),CO(543,225,27),CO(543,300,46)],look=[(.30,.80,P(COIL[0],COIL[1],58,1)),(.80,1.3,P(COIL[0],COIL[1],84,1))]),
  dict(id='vile',title='The Vilemarch',sub='something was invited here',h=13.4,w='Clear',t=25,c=2.2,g=2.4,p=[VR(560,4.5),VR(640,4.5),VR(720,4.6),VR(800,5.),VR(880,5.),VR(960,5.5),VR(1040,6.),VR(1120,6.),VT(.90,150,60),VT(.93,112,60),VT(1.25,92,72),VT(1.9,86,96),VT(2.8,92,124),VT(3.6,110,150)],look=[(.30,.80,P(X2+300,150,112,1)),(.90,1.3,P(X2-860,560,30,1))]),
  dict(id='kiln',title='The Everkiln',sub='the fire that lit all the others',h=13.6,w='Clear',t=25,c=2.0,g=2.4,p=[KR(690,5.),KR(740,4.8),KR(790,4.6),KR(850,4.8),KR(920,5.),KR(1000,5.),KR(1080,5.),KR(1150,5.6),KH(D1,84,7.),KH(D1,52,8.6),KH(D1,36,9),KH((-.28,-.96),33,9.4),KH(D3,36,9.6),KH(D3,52,10),KH(D3,78,20),P(X2-926,604,HK+42,1),P(X2-962,556,HK+66,1),P(X2-990,480,HK+92,1),P(X2-1010,400,HK+112,1)],look=[(.44,.74,P(X2-860,700,HK+13,1)),(.78,.93,P(X2-1007,641,HK+44,1)),(.93,1.3,P(X2-900,-560,190,1))]),
  dict(id='elder',title='Openscape',sub='go anywhere',h=17.66,dr=.024,w='Clear',t=20,c=2.0,p=[el(2.5,22,4),el(3.3,30,7),el(4.3,36,11),el(5.4,42,16),el(6.4,46,17),el(6.93,60,21)],look=[(-.1,1.2,P(330,-190,15))]),

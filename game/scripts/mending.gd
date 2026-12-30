@@ -7,7 +7,7 @@ const NOTES := [ # name, what it says when it wakes, how the townsfolk speak of 
 	["The Note Behind the Water", "the falls miss a beat", "in the pool where the water comes down", -1163., 606., .9, 1.25],
 	["The Note at the Watch", "nobody left to relieve them, until now", "up in the ice, where the watch still stands", -717.2, -1184.6, .1, 1.5],
 	["The Note That Walks", "he smiles, and does not wake", "somewhere out at sea. It moves. Don't ask me how a thing like that moves", 0., 0., 0., 1.6667]]
-const ANVIL := Vector3(-5336, 0, 1010)
+const ANVIL := Vector3(-7384, 0, 1010)
 const AIM := [1.10, 1.24, 1.37, 2.12, 2.24] # where on the ring each light goes, as angles
 const SPANS := [[1.13446, 5.], [1.309, 7.], [2.18166, 12.]] # the missing pieces: where, and when in the film each comes home
 const COUNT := ["none", "one", "two", "three", "four", "five"]

@@ -35,7 +35,7 @@ func _spots() -> void:
 	for i in 7: c.append([Vector2(-90, -390), TAU * i / 7. + .5, 230.])
 	for i in 5: c.append([Vector2(-1180, 640), TAU * i / 5. + 1.1, 170.])
 	for p in [Vector2(110, -60), Vector2(130, 40), Vector2(140, 170), Vector2(90, 300), Vector2(-30, 480), Vector2(-60, 700), Vector2(40, 920), Vector2(1230, 300), Vector2(1230, 480), Vector2(1230, 660), Vector2(1230, 840)]: for s in [0., PI]: c.append([p, s, 80.])
-	for q in [[-2688, -1017, 7.34], [-2216, -729, 3.34], [-2456, 552, 3.84], [-2624, 637, 4.24], [-3253, 1439, 4.54], [-2913, -1092, 3.54], [-5661, 568, 5.34], [-4471, 1453, 4.24]]: c.append([Vector2(q[0], q[1]), q[2], 110.]) # the second island: from out at sea, looking for its shore
+	for q in [[-4736, -1017, 7.34], [-4264, -729, 3.34], [-4504, 552, 3.84], [-4672, 637, 4.24], [-5301, 1439, 4.54], [-4961, -1092, 3.54], [-7709, 568, 5.34], [-6519, 1453, 4.24]]: c.append([Vector2(q[0], q[1]), q[2], 110.]) # the second island: from out at sea, looking for its shore
 	for q in c:
 		# find a bank you can stand on with water deep enough within a cast of it; swing round the shore until there is one
 		var o := Vector2.INF

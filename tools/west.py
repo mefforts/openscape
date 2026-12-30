@@ -14,19 +14,23 @@ def place(asset,I):
     def raw(n,p,q,s=1.): I[n].append(np.array([[*p,*q,s]],float))
     def yaw(a): return (0.,np.sin(a/2),0.,np.cos(a/2))
     # ---- the bridge
-    for n in ['span_h_0','span_h_1','span_m_0','span_m_1','span_m_2','span_m_3','span_f_0','span_f_1','span_f_2']: asset(n,1,4200,300,col='mesh')
+    PARTS=['span_h_0','span_h_1','span_hc_0','span_hc_1','span_m_0','span_m_1','span_m_2','span_m_3','span_fc_0','span_fc_1','span_f_0','span_f_1','span_f_2']
+    for n in PARTS: asset(n,1,4200,300,col='mesh')
+    asset('span_coil',1,9000,650,col='mesh')
     asset('span_pier',1,3600,420,col='mesh');asset('span_claw',1,4200,420,col='mesh');asset('span_gate',1,2600,col='mesh')
-    for n in ['span_h_0','span_h_1','span_m_0','span_m_1','span_m_2','span_m_3','span_f_0','span_f_1','span_f_2','span_pier','span_claw','span_gate']: I[n]=[]
+    for n in PARTS+['span_pier','span_claw','span_gate','span_coil']: I[n]=[]
     for n in I: # the crags that hold up the castle rock give way where the bridge springs from it
         if n.startswith('bluff'): I[n]=[a[~((a[:,0]>-645)&(a[:,0]<-596)&(np.abs(a[:,2]+800)<17))] for a in (np.atleast_2d(q) for q in I[n])]
     raw('span_gate',(-600.,104.05,-800.),yaw(0.))
     def rigid(n,s0,s1,mirror=False): # a straight length laid on the chord between two points of the line
         a,b=span(s0),span(s1);f=(b-a)[:3];L=np.linalg.norm(f);f/=L;w=np.radians((a[3]+b[3])/2);r=np.cross(f,[0,1.,0]);r/=np.linalg.norm(r);u=np.cross(r,f);r,u=r*np.cos(w)+u*np.sin(w),u*np.cos(w)-r*np.sin(w);raw(n,a[:3],quatm(np.stack([f,u,r],1)),L/SPAN_M)
-    for k in range(10): rigid(f'span_h_{k%2}',16+k*96.,16+(k+1)*96.)
-    for k in range(4): raw(f'span_m_{k}',span(976+k*96.)[:3],(0,0,0,1.))
-    for k in range(6): rigid(f'span_f_{(k*2+k//3)%3}',1360+k*96.,1360+(k+1)*96.)
-    for k in range(1,11): p=span(16+k*96.);raw('span_pier',p[:3],yaw(0.))
-    for s in(1360.,1552.,1744.): p=span(s);f=spanframe(s)[:,2];raw('span_claw',p[:3],yaw(np.arctan2(-f[2],f[0])))
+    for k in range(21): rigid(f'span_h_{k%2}',16+k*96.,16+(k+1)*96.);rigid(f'span_f_{(k*2+k//3)%3}',S_OUT+k*96.,S_OUT+(k+1)*96.)
+    for k in range(14): raw(f'span_hc_{k%2}',span(S_DOWN+k*96.)[:3],yaw(-2*np.pi*k/7));raw(f'span_fc_{k%2}',span(S_UP+k*96.)[:3],yaw(2*np.pi*k/7))
+    for k,a in enumerate((0,88,168,248)): raw(f'span_m_{k}',span(S_LOW+a)[:3],(0,0,0,1.))
+    raw('span_coil',(COIL[0],0.,COIL[1]),yaw(0.))
+    for k in range(1,21): p=span(16+k*96.);f=spanframe(16+k*96.)[:,2];raw('span_pier',p[:3],yaw(np.arctan2(-f[2],f[0])))
+    for s in np.arange(S_OUT+192,SPAN_L-100,192.): p=span(s);f=spanframe(s)[:,2];raw('span_claw',p[:3],yaw(np.arctan2(-f[2],f[0])))
+    json.dump([[round(float(v),2) for v in span(s)[:3]] for s in np.arange(0,SPAN_L+1,8.)],open(GAME+'/world/span.json','w')) # for the ride the checks take
     # ---- the Vilemarch and the Everkiln. From here on x is the island's own
     def add(n,cell,view,far=0,col='mesh',**k):
         for q in([n] if isinstance(n,str) else n): asset(q,cell,view,far,col=col,**k);I[q]=[]
@@ -116,15 +120,15 @@ def write(A,I):
         for s,e in zip(b_[:-1],b_[1:]): groups.append([ai,int(st+s),int(e-s)])
         out.append(a);st+=len(a)
     raw=np.vstack(out);open(GAME+'/world/instances.bin','wb').write(zlib.compress(raw.tobytes(),9))
-    json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[float(SPAWN[0]),float(SPAWN[1])],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240],Vilemarch=[-3420,-420],Everkiln=[-4900,380],Span=[-1560,-790])),open(GAME+'/world/world.json','w'))
+    json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[float(SPAWN[0]),float(SPAWN[1])],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240],Vilemarch=[-5468,-420],Everkiln=[-6948,380],Span=[-2604,-800])),open(GAME+'/world/world.json','w'))
     print('instances',len(raw),'groups',len(groups),{n:sum(map(len,I[n])) for n in names if I[n]})
 def chart(I): # the map: the eastern half as layout.py drew it, the western half with roads and works inked over the land
     from PIL import Image,ImageDraw
-    M_=2048;b=Image.fromarray(np.load(CACHE+'/map_vile.npy')).resize((M_*2,M_*2),Image.BICUBIC);w=Image.new('RGB',(M_*4,M_*2));w.paste(b,(0,0));w.paste(Image.open(CACHE+'/map_east.png').resize((M_*2,M_*2),Image.BICUBIC),(M_*2,0));dr=ImageDraw.Draw(w);X=lambda x:(x+6144)/4096*M_*2;Z=lambda z:(z+2048)/4096*M_*2;ink=(38,28,24)
-    for q in ROADS2.values(): p=[(X(x-4096),Z(z)) for x,z in catmull(q,6.)];dr.line(p,fill=ink,width=11);dr.line(p,fill=(168,148,132),width=6)
-    L=[(X(p[0]),Z(p[2])) for p in map(span,np.arange(0,1937,8.))];dr.line(L,fill=ink,width=22);n=len(L);[dr.line(L[i:i+2],fill=tuple(int(a*(1-t)+c*t) for a,c in zip((236,220,176),(92,130,60))),width=13) for i in range(n-1) for t in [min(max((i/n-.5)/.2,0),1)]]
-    for nm,(x,z,yaw,R,y) in SITES2.items(): r=max(R*.55,16);dr.ellipse([X(x-4096-r),Z(z-r),X(x-4096+r),Z(z+r)],outline=ink,width=7)
-    w.resize((M_*2,M_),Image.LANCZOS).save(GAME+'/world/map.png')
+    M_=2048;b=Image.fromarray(np.load(CACHE+'/map_vile.npy')).resize((M_*2,M_*2),Image.BICUBIC);g_=int(GAP/4096*M_*2);w=Image.new('RGB',(M_*4+g_,M_*2));w.paste(b,(0,0));e_=Image.open(CACHE+'/map_east.png').convert('RGB').resize((M_*2,M_*2),Image.BICUBIC);w.paste(e_,(M_*2+g_,0));q_=Image.new('RGB',(2,M_*2));q_.paste(b.convert('RGB').crop((M_*2-3,0,M_*2-2,M_*2)),(0,0));q_.paste(e_.crop((2,0,3,M_*2)),(1,0));w.paste(q_.resize((g_,M_*2),Image.BILINEAR),(M_*2,0));dr=ImageDraw.Draw(w);X=lambda x:(x+6144+GAP)/4096*M_*2;Z=lambda z:(z+2048)/4096*M_*2;ink=(38,28,24)
+    for q in ROADS2.values(): p=[(X(x+X2),Z(z)) for x,z in catmull(q,6.)];dr.line(p,fill=ink,width=11);dr.line(p,fill=(168,148,132),width=6)
+    L=[(X(p[0]),Z(p[2])) for p in map(span,np.arange(0,SPAN_L+1,8.))];dr.line(L,fill=ink,width=22);n=len(L);[dr.line(L[i:i+2],fill=tuple(int(a*(1-t)+c*t) for a,c in zip((236,220,176),(92,130,60))),width=13) for i in range(n-1) for t in [min(max((i/n-.47)/.06,0),1)]]
+    for nm,(x,z,yaw,R,y) in SITES2.items(): r=max(R*.55,16);dr.ellipse([X(x+X2-r),Z(z-r),X(x+X2+r),Z(z+r)],outline=ink,width=7)
+    w.resize((M_*2+g_//2,M_),Image.LANCZOS).save(GAME+'/world/map.png')
 if __name__=='__main__':
     import pickle;A,I=pickle.load(open(CACHE+'/layout.pkl','rb'))
     def asset(n,cell,view,far=0,imp=0,r=0,col='',g='',shadow=1): A[n]=dict(cell=cell,view=view,far=far,imp=imp,r=r,col=col,g=g,shadow=shadow)
