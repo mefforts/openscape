@@ -30,7 +30,7 @@ def shopfront(b,x,z,w,yaw,seed):
     with b.at((x,0,z),(0,yaw,0)):
         b.box((0,3.65,-.1),(w,.9,.7),CC,'707684',.04);sign(b,(0,3.65,.42),0,max(2,int(w/1.5)),.40,c,seed)
         for s in(-1,1): b.box((s*(w/2-.15),1.6,0),(.3,3.2,.6),'brushed','50586a',.03)
-        warm=['ffe0b0','d8ecff','ffd0e0'][r.integers(3)];b.box((0,1.6,-2.4),(w,3.2,.1),'plaster',warm,emit=.55);b.box((0,3.16,-1.2),(w,.1,2.4),'plaster',warm,emit=.8);b.box((0,.1,-1.2),(w,.2,2.4),'pavers','c8c8d0')
+        warm=['ffe0b0','d8ecff','ffd0e0'][r.integers(3)];b.box((0,1.6,-2.4),(w,3.2,.1),'plaster',warm,emit=.42);b.box((0,3.16,-1.2),(w,.1,2.4),'plaster',warm,emit=.8);b.box((0,.1,-1.2),(w,.2,2.4),'pavers','c8c8d0')
         [b.box((s*(w/2-.02),1.6,-1.2),(.06,3.2,2.4),'plaster',warm) for s in(-1,1)]
         k=r.integers(4)
         for i in range(int(w/1.1)):
@@ -41,14 +41,16 @@ def shopfront(b,x,z,w,yaw,seed):
             elif k==2: b.box((X,1.0,-1.9),(.9,.1,.7),'planks','c89860');[b.rock((X-.3+.3*j,1.14,-1.9),(.12,.09,.12),'leather',['d8a058','a8603a','f0c880'][r.integers(3)],1,.1,2,2) for j in range(3)];b.box((X,.6,-1.9),(.9,.7,.7),'planks','a87850',.02)
             else: b.box((X,1.35,-2.1),(.86,.9,.1),'glassdark','ffffff',.03);b.box((X,1.35,-2.04),(.76,.78,.02),'paint',NE[r.integers(6)],emit=.9)
         b.box((0,1.65,.02),(w-.6,2.8,.03),'glassdark','a0c0d0',kind='g')
-        b.box((w*.28,1.35,.05),(1.05,2.5,.05),'brushed','303848',.02);b.box((w*.28,1.45,.08),(.8,2.0,.03),'paint',warm,emit=.8)
+        dx=w*.28;[b.box((dx+q*.54,1.35,.06),(.09,2.5,.09),'brushed','303848',.015) for q in(-1,1)];[b.box((dx,y,.06),(1.0,hh,.08),'brushed','303848',.015) for y,hh in((2.56,.10),(.20,.18),(1.15,.06))]
+        b.box((dx-.38,1.25,.13),(.035,.75,.05),'gold','ffffff',.01);b.box((dx+.12,1.85,.075),(.42,.17,.02),'paint','14141c');glyph(b,(dx+.12,1.85,.09),0,.10,c,seed+7,1.6);b.box((dx,.115,.55),(1.3,.03,.9),'fabric','3a2c30',.01)
+        [b.cyl((X,3.10,-1.0),(X,2.72,-1.0),.012,.012,'brushed','303848',4) or b.lathe([(.05,.16),(.16,0),(.14,0),(.03,.14)],'paint',c,8,(X,2.56,-1.0)) or b.rock((X,2.58,-1.0),(.06,.06,.06),'paint',warm,1,0,2,0,emit=2.2) for X in np.linspace(-w/2+1,w/2-1,max(2,int(w/2)))]
         if r.random()<.55:
             n=6;cc=['c8404a','2c6a8a','d8a040','3a7a5a'][r.integers(4)]
             for i in range(n):
                 with b.at((-w/2+w*(i+.5)/n,2.95,.9),(18,0,0)): b.box((0,0,0),(w/n,.05,1.5),'fabric',cc if i%2 else 'f0ece4')
 def podium(b,w,d,seed,h=4.8):
     """solid core + shops on all four sides"""
-    b.box((0,h/2,0),(w-5.2,h,d-5.2),CC,'7a8090');b.box((0,h-.25,0),(w,.9,d),CC,'9aa0b0',.08)
+    b.box((0,h/2,0),(w-6.4,h,d-6.4),CC,'7a8090');b.box((0,h-.25,0),(w,.9,d),CC,'9aa0b0',.08)
     for yaw,L_,o in((0,w,d),(180,w,d),(90,d,w),(-90,d,w)):
         n=max(1,int((L_-1.6)/6.6));bw=(L_-1.6)/n;a=np.radians(yaw)
         for i in range(n): u=-L_/2+.8+bw*(i+.5);p=rot(0,yaw)@np.array([u,0,o/2-.4]);shopfront(b,p[0],p[2],bw,yaw,seed*97+i*7+int(yaw)+500)
