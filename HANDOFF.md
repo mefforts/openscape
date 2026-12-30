@@ -38,26 +38,36 @@ RTX 4050 Laptop GPU, 2026-12-30, start of the day and end:
 
 Hollowcrown's 99th percentile moves between 10.0 and 11.3 ms from run to run, so it is level with the start. About one frame in some chapters still takes 25-37 ms with nothing loading, no shaders being built and little script time; the cause is not known, and Windows itself has not been ruled out. `-- --bench=keep,wake` lists the slowest frames of the chapters named.
 
-After the second island and the city and castle variety, same card and settings but a slightly taller window (1920x1061, 5% more pixels, so not a like-for-like comparison with the table):
+Same card on High in a slightly taller window (1920x1061, 5% more pixels, so not like for like with the table above). "Before" is with the second island and the city and castle variety; "now" adds patrols, drakes, the throne's lord, loose stones and ground cover on the second island. Run in two halves of eight chapters:
 
-| Chapter | fps | 99th percentile |
-|---|---|---|
-| Hearthwood | 121 | 10.2 ms |
-| The Kneeling King | 141 | 9.9 ms |
-| Hollowcrown Keep | 143 | 10.5 ms |
-| The Long Hall | 117 | 11.1 ms |
-| Mirrormere | 115 | 10.2 ms |
-| Chapel of the Last Lantern | 185 | 8.3 ms |
-| Larkspur | 153 | 9.7 ms |
-| Vantage City | 122 | 12.0 ms |
-| Embermesa | 152 | 8.5 ms |
-| The Verdance | 103 | 12.0 ms |
-| The Frozen Vigil | 122 | 10.1 ms |
-| The Shallow Sea | 141 | 8.5 ms |
-| The Forsworn Span | 162 | 9.8 ms |
-| The Vilemarch | 224 | 5.8 ms |
-| The Everkiln | 225 | 5.8 ms |
-| Openscape | 137 | 9.1 ms |
+| Chapter | fps before | fps now | 99th percentile now |
+|---|---|---|---|
+| Hearthwood | 121 | 118 | 11.5 ms |
+| The Kneeling King | 141 | 140 | 9.9 ms |
+| Hollowcrown Keep | 143 | 141 | 10.4 ms |
+| The Long Hall | 117 | 116 | 11.3 ms |
+| Mirrormere | 115 | 116 | 10.1 ms |
+| Chapel of the Last Lantern | 185 | 169 | 8.8 ms |
+| Larkspur | 153 | 146 | 9.6 ms |
+| Vantage City | 122 | 122 | 11.8 ms |
+| Embermesa | 152 | 146 | 8.4 ms |
+| The Verdance | 103 | 101 | 12.1 ms |
+| The Frozen Vigil | 122 | 116 | 10.7 ms |
+| The Shallow Sea | 141 | 139 | 8.7 ms |
+| The Forsworn Span | 162 | 169 | 8.4 ms |
+| The Vilemarch | 224 | 197 | 7.0 ms |
+| The Everkiln | 225 | 192 | 7.0 ms |
+| Openscape | 137 | 131 | 9.5 ms |
+
+Presets, GPU ms at 1920x1080 in five fixed views (forest wake, city road, jungle, the king from 50 m, open sea):
+
+| Preset | wake | city | jungle | king | sea |
+|---|---|---|---|---|---|
+| Performance | 5.1 | 5.8 | 5.5 | 4.4 | 3.7 |
+| Balanced (draws at 80% and upscales) | 7.0 | 6.5 | 8.7 | 5.9 | 6.2 |
+| High | 8.7 | 10.1 | 9.9 | 7.2 | 8.6 |
+
+An empty sky alone costs 2.4 ms on this card, so 300 fps (3.3 ms) on High at this size is out of reach here.
 
 The RTX 4060 Ti figure (219 fps overall) is older than all of this and has not been taken again.
 
@@ -67,6 +77,8 @@ Tried, and not worth repeating:
 - Two shadow passes in place of four: 0.04-0.15 ms once the near one is long enough to look right.
 - Distant tree models as shadow casters: about 0.2 ms, within noise.
 - Ambient occlusion on High: 1.1-1.6 ms for no visible difference, because the models carry their own. Now Ultra only.
+- Plain, uncut shadow casters for the kapok and fig: saved nothing and lost the dappled light.
+- FSR 2 in place of FSR 1: little gain. Still there as the `@up` option of a view.
 
 ## Done on 2026-12-30
 - **Far light** (`tools/farlight.py`, `far.gdshaderinc`): horizons baked for eight sun directions light and shade everything past the 220 m shadow maps, and give lakes a far shore to reflect.
@@ -86,13 +98,15 @@ Tried, and not worth repeating:
 - Fel turns to fire where `x + 4096 + .22 z < -300`. The same test is in `env.gd`, `terrain.gdshader`, `flame.gdshader` and `life.gd`.
 - Roads are graded to about 1 in 4. `world/roads.json` is written only for the checks, which ride them.
 - Material kind `e` (`energy.gdshader`) is flowing light; UV.y runs along the flow.
+- Creatures (`fiends.py`, `fiends.gd`, poses in `rig.gd`): 22 wardens, hounds and slags patrol the roads, stop within 14 m and watch. Nothing attacks. Five drakes fly fixed rings on the griffin's skeleton. The lord of the Unmade Throne is loose plates until someone is inside with him.
+- Loose stones (`pebble.gdshader`, `stones` in `world.gd`) and the west branch of `grass.gdshader` cover the ground; 0.3 to 1.5 ms.
 - After changing only this half: `west.py`, then an import. After reshaping its land: `vile.py --reshape`, `layout.py`, both `farlight.py` runs, `flight.py`.
 
 ## Known problems, in order
 1. Speed, above. The largest lever left is geometry: fewer draws, and shadow casters.
 2. A faint line where the far sea meets the sky, clearest from the air towards the sun.
 3. Larger snow patches on the mountain repeat a little.
-4. Houses repeat, at 6 models for 65. Some corner shop fronts have blank panels, and the back wall of the pods lot is bare.
+4. Houses repeat, at 6 models for 65.
 5. Produce in the grocery and some street props are plainly low-poly close up.
 6. `tools/impostors.py` and `game/tools/bake_impostors.gd` have never been run. The far tree models do the job for now.
 
