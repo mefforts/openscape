@@ -215,26 +215,90 @@ def signal():
     b=B(5);b.lathe([(.2,0),(.09,.5),(.08,5.6)],'brushed','40485a',8);b.cyl((0,5.4,0),(5.6,5.7,0),.07,.05,'brushed','40485a',6)
     for x in(2.6,5.2): b.box((x,5.1,0),(.36,1.1,.3),'brushed','202430',.04);[b.rock((x,5.45-.33*i,.16),(.12,.12,.05),'paint',c,1,0,2,0,emit=e) for i,(c,e) in enumerate((('ff3030',.1),('ffb030',.1),('40ff90',3.)))]
     b.save('signal',0)
+# body lines, nose at -z: belt (z,height), windscreen foot and top, rear glass top and foot, roof height, half width, wheel radius
+BODY=dict(
+    sedan=([(-2.28,.60),(-2.16,.74),(-1.6,.86),(-.95,.95),(1.5,1.00),(2.16,.96),(2.28,.66)],-1.02,-.22,.80,1.62,1.43,.91,.335),
+    hatch=([(-2.02,.62),(-1.90,.78),(-1.4,.90),(-.90,.98),(1.4,1.06),(1.92,1.04),(2.02,.66)],-1.02,-.24,1.30,1.86,1.50,.88,.325),
+    wagon=([(-2.28,.60),(-2.16,.76),(-1.6,.88),(-.95,.96),(1.6,1.03),(2.20,1.00),(2.30,.64)],-1.04,-.24,1.72,2.18,1.48,.90,.335),
+    suv=([(-2.26,.74),(-2.16,.96),(-1.6,1.06),(-1.0,1.12),(1.6,1.18),(2.18,1.16),(2.28,.78)],-1.06,-.42,1.66,2.10,1.76,.95,.39),
+    van=([(-2.26,.70),(-2.16,.92),(-1.75,1.04),(-1.5,1.10),(1.7,1.12),(2.24,1.10),(2.30,.70)],-1.68,-.92,2.10,2.26,2.02,.95,.35),
+    pickup=([(-2.30,.74),(-2.20,.96),(-1.6,1.05),(-1.05,1.10),(.62,1.12),(2.22,1.12),(2.30,.72)],-1.10,-.44,.44,.66,1.74,.95,.39),
+    sport=([(-2.24,.48),(-2.10,.62),(-1.5,.76),(-.75,.86),(1.2,.93),(2.04,.94),(2.20,.66)],-.86,.02,.52,1.70,1.24,.94,.345))
 def car(name,seed,c,kind):
-    b=B(seed);W=.94
-    def prof(P,w,layer,t,**k): n=len(P);b.poly([(-w,y,z) for z,y in P]+[(w,y,z) for z,y in P],[tuple(range(n)),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],layer,t,**k)
-    if kind!='fly':
-        van=kind=='van';prof([(-2.2,.32),(-2.25,.72),(-1.35,.95),(1.9,1.02),(2.2,.85),(2.2,.32)],W,'paint',c);cab=[(-1.2,.95),(-.45,1.52),(1.2,1.55),(1.85,1.02)] if not van else [(-1.6,.95),(-1.05,1.95),(2.1,1.98),(2.15,1.0)];prof(cab,W*.86,'glassdark','ffffff');rf=[(cab[1][0]+.05,cab[1][1]-.02),(cab[1][0]+.08,cab[1][1]+.06),(cab[2][0]-.05,cab[2][1]+.06),(cab[2][0],cab[2][1]-.02)];prof(rf,W*.88,'paint',c)
-        for s in(-1,1):
-            for z,y0,y1 in((cab[0][0]+.0,.95,cab[1][1]),(.35,.98,cab[1][1]+.02),): b.cyl((s*W*.875,y0,z if z<0 else z),(s*W*.87,y1,cab[1][0] if z<0 else z),.045,.045,'paint',c,4)
-            for z in(-1.38,1.35): b.cyl((s*.72,.34,z),(s*.98,.34,z),.36,.36,'leather','2a2a2e',12,smooth=False);b.cyl((s*.97,.34,z),(s*1.0,.34,z),.21,.19,'brushed','d8dce0',8,smooth=False);b.box((s*.93,.70,z),(.1,.1,.95),'paint',hexc(c)*.8,.03)
-            b.box((s*.62,.68,-2.24),(.42,.16,.08),'paint','fff0d0',.02,emit=2.);b.box((s*.66,.78,2.2),(.38,.14,.06),'paint','ff2a20',.02,emit=1.8);b.box((s*1.02,1.05,-.8),(.2,.13,.1),'paint',c,.03);b.box((s*.945,.8,.55),(.02,.04,.18),'brushed','ffffff')
-        b.box((0,.42,-2.24),(1.5,.2,.08),'brushed','50545c',.02);b.box((0,.42,2.22),(1.6,.2,.08),'brushed','50545c',.02);b.box((0,.6,2.23),(.5,.16,.03),'plaster','ffffff');b.colbox((0,.75,0),(1.9,1.4,4.4))
-    else:
-        b.loft([((0,.6,-2.9),.12,.10),((0,.62,-2.3),.62,.26),((0,.7,-1.),.98,.42),((0,.72,.8),1.02,.45),((0,.72,2.2),.8,.34),((0,.7,2.7),.5,.2)],'paint',c,10,sq=.8);b.loft([((0,1.05,-1.5),.2,.05),((0,1.18,-.7),.6,.32),((0,1.2,.5),.62,.34),((0,1.1,1.5),.3,.1)],'glassdark','ffffff',10)
-        for s in(-1,1):
-            b.poly([(s*.8,.6,.6),(s*2.0,.75,1.7),(s*2.0,.75,2.4),(s*.8,.6,2.2),(s*.8,.75,.6),(s*2,.82,1.7),(s*2,.82,2.4),(s*.8,.75,2.2)],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'paint',c);b.cyl((s*.55,.6,2.5),(s*.55,.6,2.95),.22,.17,'paint','40d8ff',8,emit=3.5);b.box((s*.5,.5,-2.55),(.4,.1,.12),'paint','fff4e0',emit=3.);b.box((s*2.02,.8,2.05),(.06,.1,.8),'paint','ff3a50',emit=3.)
-        b.box((0,.28,0),(1.1,.08,3.4),'paint','40d8ff',emit=2.4)
-    b.save(name,0 if kind=='fly' else 1.,12)
-def car_a(): car('car_a',1,'c83a34','car')
-def car_b(): car('car_b',2,'3a6ab0','car')
-def car_c(): car('car_c',3,'e8dcc0','van')
-def car_d(): car('car_d',4,'d8a030','car')
+    if kind=='fly': return flyer(name,seed,c)
+    b=B(seed);belt,za,zb,zc,zd,top,W,wr=BODY[kind];wz=(belt[0][0]+.88,belt[-1][0]-.90);bz,by=np.array(belt).T;L0,L1=bz[0],bz[-1];sill=.24 if wr<.36 else .32;R=wr+.055;dark=np.array(hexc('17181b'))
+    def body(n):
+        Z=[L0,L0+.05,L0+.13,za,zb,zc,zd,L1-.13,L1-.05,L1]+list(np.linspace(L0+.3,L1-.3,n))
+        for w in wz: Z+=list(w+R*np.sin(np.linspace(-np.pi/2,np.pi/2,9 if n>9 else 5)))
+        Z=np.unique(np.round(Z,3));Z=Z[np.r_[True,np.diff(Z)>.018]];sec=[]
+        for z in Z:
+            e=min(z-L0,L1-z);tuck=1-.16*max(0,1-e/.62)**2.2;w=W*tuck;yb=np.interp(z,bz,by);lo=sill+.10*max(0,1-e/.30)
+            for q in wz:
+                if abs(z-q)<R: lo=max(lo,wr+np.sqrt(max(0,R*R-(z-q)**2)))
+            h=np.interp(z,[za,zb,(zb+zc)/2,zc,zd],[0,top-.035,top,top-.045,0]);cab=za<z<zd;yr=max(h,yb+.012) if cab else yb+.012
+            if cab and h<=yb: yr=yb+.012+(top-yb)*(np.clip((z-za)/(zb-za),0,1) if z<zb else np.clip((zd-z)/(zd-zc),0,1))
+            k=np.clip((yr-yb)/(top-yb+1e-6),0,1);rw=w*(.90-.17*k);mid=lo+(yb-lo)*.55
+            sec.append([(w*.965,lo),(w*.995,lo+(mid-lo)*.45),(w,mid),(w*.985,yb-.055),(w*.935,yb),(rw,yr-.030*k-.004),(rw*.86,yr+.018*k+.004),(0,yr+.034*k+.022)])
+        S=np.array(sec);m,k=S.shape[:2];P=[np.stack([sg*S[...,0],S[...,1],np.repeat(Z[:,None],k,1)],-1) for sg in(1,-1)];T=[];G=[]
+        for V,sg in zip(P,(1,-1)):
+            for a in range(m-1):
+                zm=(Z[a]+Z[a+1])/2;cab=za<zm<zd
+                for u in range(k-1):
+                    q=[V[a,u],V[a+1,u],V[a+1,u+1],V[a,u+1]];q=q[::-1] if sg>0 else q
+                    gl=cab and (u==4 or (u>=5 and (zm<zb or zm>zc))) and not(kind=='van' and u==4 and zm>.15)
+                    for t in((0,1,2),(0,2,3)): T.append([q[g] for g in t]);G.append(gl)
+        for a,sg in((0,-1),(m-1,1)): # nose and tail
+            o=np.array([0,S[a,2,1],Z[a]+sg*.015])
+            for V in P:
+                for u in range(k-1): T.append([o,V[a,u],V[a,u+1]]);G.append(False)
+        T=np.array(T);G=np.array(G);fn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);ar=np.linalg.norm(fn,axis=1);T,G,fn=T[ar>1e-7],G[ar>1e-7],fn[ar>1e-7];cc=T.mean(1);ax=np.stack([cc[:,0]*0,cc[:,1]*0+.72,np.clip(cc[:,2],L0+.6,L1-.6)],1);fl=(fn*(cc-ax)).sum(1)<0;T[fl]=T[fl][:,::-1];fn[fl]*=-1;un=norm(fn)
+        key=np.round(T.reshape(-1,3)*500).astype(int);_,ix=np.unique(key,axis=0,return_inverse=True);ix=ix.reshape(-1,3);by_={}
+        for t in range(len(T)):
+            for g in range(3): by_.setdefault(ix[t,g],[]).append(t)
+        N=np.array([[norm(sum(fn[o] for o in by_[ix[t,g]] if un[o]@un[t]>.80)) for g in range(3)] for t in range(len(T))])
+        low=T[...,1].max(1)<sill+.17;pt=np.where(low[:,None,None],dark,np.array(hexc(c)));uv=np.stack([.578+T[...,2]*.024,.484+(T[...,1]-.8)*.05],-1);b.tri(T[~G],N[~G],uv[~G],'paint',np.broadcast_to(pt,T.shape)[~G]);b.tri(T[G],N[G],None,'glassdark','8c98a8') # the one patch of the paint layer without a scratch; full white glass would be ice
+    def wheel(s_,z,n):
+        x=W-.02;b.loft([((s_*(x-.23),wr,z),wr*.93,wr*.93),((s_*(x-.19),wr,z),wr,wr),((s_*(x-.04),wr,z),wr,wr),((s_*x,wr,z),wr*.93,wr*.93),((s_*(x-.01),wr,z),wr*.70,wr*.70)],'leather','1c1c1f',n,cap=False);b.cyl((s_*(x-.06),wr,z),(s_*(x-.045),wr,z),wr*.71,wr*.71,'brushed','3a3c42',n)
+        if n>9:
+            for a in range(5): t=a*2*np.pi/5+seed;d=np.array([0,np.cos(t),np.sin(t)]);p=np.array([s_*(x-.030),wr,z]);b.cyl(p+d*.03,p+d*wr*.68,.062,.046,'brushed','c8ccd4',4)
+            b.cyl((s_*(x-.05),wr,z),(s_*(x-.005),wr,z),.062,.05,'brushed','d8dce4',8)
+    hl=np.interp(L0+.14,bz,by)-.10;tl=np.interp(L1-.14,bz,by)-.12
+    def lights():
+        for s_ in(-1,1):
+            b.box((s_*W*.60,hl,L0+.035),(W*.38,.085,.13),'paint','fff0d0',.02,emit=1.1);b.box((s_*W*.63,tl,L1-.035),(W*.34,.10,.12),'paint','ff2a20',.02,emit=1.1)
+    body(17);lights()
+    for s_ in(-1,1):
+        for z in wz: wheel(s_,z,14)
+        yb=np.interp(za+.18,bz,by);b.rock((s_*(W+.07),yb+.10,za+.34),(.10,.075,.065),'paint',c,1,0,1,0) # mirror
+        pr=lambda z,k,o=0.: (s_*(W*(.925-.17*k)+o),np.interp(z,bz,by)+(top-np.interp(z,bz,by)-.03)*k,z)
+        b.cyl(pr(za+.03,.02),(s_*W*.735,top-.035,zb),.028,.026,'paint',hexc(c)*.9,4);zb_=(zb+zc)/2;b.cyl(pr(zb_,.0),pr(zb_,1.,.004),.036,.032,'paint',dark,4);b.cyl((s_*W*.735,top-.05,zc),pr(zd-.05,.03),.040,.050,'paint',hexc(c)*.9,4)
+        for z in(zb-.14,zb_,min(zc+.12,wz[1]-R-.02)): b.box((s_*(W*.992),(sill+np.interp(z,bz,by))/2+.05,z),(.012,np.interp(z,bz,by)-sill-.26,.012),'paint',dark)
+        for z in(zb_-.13,zb_+.62): z<zc+.1 and b.box((s_*(W*.995),np.interp(z,bz,by)-.10,z),(.022,.026,.15),'brushed','d0d4dc')
+    g=(hl+sill)/2+.02;b.box((0,g+.05,L0-.004),(W*1.02,.15,.05),'brushed','202226',.015);[b.box((0,g+.01+.04*q,L0-.03),(W*.98,.012,.02),'brushed','a8acb4') for q in range(3)];b.box((0,sill+.10,L0+.03),(W*1.50,.13,.16),'paint',dark,.04);b.box((0,sill+.12,L1-.03),(W*1.55,.14,.16),'paint',dark,.04);b.box((0,(tl+sill)/2+.09,L1+.012),(.46,.13,.03),'plaster','e8e8e4')
+    if kind=='pickup': b.box((0,1.128,(zd+L1)/2),(W*1.56,.03,L1-zd-.30),'paint',dark,.01) # bed cover
+    if name=='car_d': b.box((0,top+.10,(zb+zc)/2),(.62,.15,.22),'paint','ffe8b0',.03,emit=1.6);[b.box((s_*(W*1.001),.70,.30),(.010,.07,2.3),'paint','202020') for s_ in(-1,1)] # taxi lamp and stripe
+    with b.far():
+        body(6);lights()
+        for s_ in(-1,1):
+            for z in wz: wheel(s_,z,8)
+    b.colbox((0,.75,0),(1.9,1.4,4.4));b.save(name,1.,12)
+def flyer(name,seed,c):
+    b=B(seed)
+    b.loft([((0,.6,-2.9),.12,.10),((0,.62,-2.3),.62,.26),((0,.7,-1.),.98,.42),((0,.72,.8),1.02,.45),((0,.72,2.2),.8,.34),((0,.7,2.7),.5,.2)],'paint',c,10,sq=.8);b.loft([((0,1.05,-1.5),.2,.05),((0,1.18,-.7),.6,.32),((0,1.2,.5),.62,.34),((0,1.1,1.5),.3,.1)],'glassdark','ffffff',10)
+    for s in(-1,1):
+        b.poly([(s*.8,.6,.6),(s*2.0,.75,1.7),(s*2.0,.75,2.4),(s*.8,.6,2.2),(s*.8,.75,.6),(s*2,.82,1.7),(s*2,.82,2.4),(s*.8,.75,2.2)],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'paint',c);b.cyl((s*.55,.6,2.5),(s*.55,.6,2.95),.22,.17,'paint','40d8ff',8,emit=3.5);b.box((s*.5,.5,-2.55),(.4,.1,.12),'paint','fff4e0',emit=3.);b.box((s*2.02,.8,2.05),(.06,.1,.8),'paint','ff3a50',emit=3.)
+    b.box((0,.28,0),(1.1,.08,3.4),'paint','40d8ff',emit=2.4)
+    b.save(name,0,12)
+def car_a(): car('car_a',1,'9c2a26','sedan')
+def car_b(): car('car_b',2,'2c4c7c','hatch')
+def car_c(): car('car_c',3,'dcd8cc','van')
+def car_d(): car('car_d',4,'d8a030','sedan')
+def car_e(): car('car_e',11,'2a2e34','suv')
+def car_f(): car('car_f',12,'5c6a5a','pickup')
+def car_g(): car('car_g',13,'c8ccd0','wagon')
+def car_h(): car('car_h',14,'c05a20','sport')
+def car_i(): car('car_i',15,'b8bab8','suv')
+def car_j(): car('car_j',16,'3c6460','hatch')
 def fly_a(): car('fly_a',5,'d0d4e0','fly')
 def fly_b(): car('fly_b',6,'c03050','fly')
 def street():
@@ -465,4 +529,4 @@ def clutter():
         if c is not None:
             for i in range(1,14): p=P[i];b.lathe([(.04,.0),(.17,-.08),(.20,-.24),(.17,-.40),(.05,-.46)][::-1],'paint',(['ff5a3a','ffb040'][i%2] if c==0 else ['40d8ff','ff4a9a'][i%2]),7,(p[0],p[1]-.05,p[2]),emit=1.5)
     b.save('cables',0,ground=False)
-if __name__=='__main__': run([tw_a,tw_b,tw_c,tw_d,tw_e,tw_f,tw_g,tw_h,tw_i,tw_j,tw_k,tw_l,tw_m,tw_n,tw_o,tw_p,tw_q,tw_r,block,quay,canalbridge,lamp,signal,clutter,pavement,car_a,car_b,car_c,car_d,fly_a,fly_b,street,mono,koi,grocery,house_a,house_b,house_c,house_d,house_e,house_f,yard])
+if __name__=='__main__': run([tw_a,tw_b,tw_c,tw_d,tw_e,tw_f,tw_g,tw_h,tw_i,tw_j,tw_k,tw_l,tw_m,tw_n,tw_o,tw_p,tw_q,tw_r,block,quay,canalbridge,lamp,signal,clutter,pavement,car_a,car_b,car_c,car_d,car_e,car_f,car_g,car_h,car_i,car_j,fly_a,fly_b,street,mono,koi,grocery,house_a,house_b,house_c,house_d,house_e,house_f,yard])

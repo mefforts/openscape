@@ -40,7 +40,7 @@ var cars: Array = []
 func _cars() -> void: # traffic on the north-south avenues; drivers brake for the player
 	var r := RandomNumberGenerator.new(); r.seed = 8
 	for i in 34:
-		var a: Dictionary = world.load_asset("car_" + "abcd"[r.randi() % 4]); var n := MeshInstance3D.new(); n.mesh = a.mesh; add_child(n); var dn := 1. if i % 2 else -1.
+		var a: Dictionary = world.load_asset("car_" + "abcdefghij"[r.randi() % 10]); var n := MeshInstance3D.new(); n.mesh = a.mesh; add_child(n); var dn := 1. if i % 2 else -1.
 		var ln := 880. + 100. * float(r.randi_range(0, 6)); cars.append([n, ln + 2.6 * dn, dn, r.randf() * 900., r.randf_range(8., 13.), 0.]); n.rotation.y = PI if dn > 0. else 0.
 func _drive(d: float, p: Vector3) -> void:
 	for i in cars.size():

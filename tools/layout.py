@@ -24,7 +24,8 @@ for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tow
 for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
 for i in 'abcdefghij': asset('tw_'+i,1,4500,150,0,0,'mesh')
 for n,v in dict(block=900,quay=500,canalbridge=900,grocery=190,mono_track=1300,house_a=480,house_b=480,house_c=480).items(): asset(n,1 if n not in('block',) else 256,v,col='mesh')
-for n,v in dict(lamp=330,signal=200,vending=110,stall=150,bench=110,bin=80,hydrant=70,streettree=300,holo_0=350,holo_1=350,holo_2=350,holo_3=350,car_a=240,car_b=240,car_c=240,car_d=240,fence=170,mailbox=100,swing=140,hedge=170,yardlamp=240).items(): asset(n,100,v,col='mesh' if n in('lamp','vending','stall','bench','streettree','car_a','car_b','car_c','car_d','hedge') else '')
+for n,v in dict(lamp=330,signal=200,vending=110,stall=150,bench=110,bin=80,hydrant=70,streettree=300,holo_0=350,holo_1=350,holo_2=350,holo_3=350,fence=170,mailbox=100,swing=140,hedge=170,yardlamp=240).items(): asset(n,100,v,col='mesh' if n in('lamp','vending','stall','bench','streettree','hedge') else '')
+for n in 'abcd': asset('car_'+n,100,260,38,col='mesh')
 for n,v in dict(rn_chapel=1500,rn_tower=1900,rn_arcade=1100,rn_gate=1100,colossus=2600,greatsword=1700,aq_full=1900,aq_stub=1900,aq_pier=1900).items(): asset(n,4096 if n[:2]!='aq' else 256,v,col='mesh')
 for n,v in dict(bluff_a=1300,bluff_b=1700,bluff_c=700).items(): asset(n,256,v,170 if n!='bluff_c' else 110,col='mesh')
 for n,v in dict(mourner=420,wayshrine=260,graves_a=240,graves_b=240,drywall=230,drywall_b=230,battlefield=200).items(): asset(n,96,v,col='mesh' if n!='battlefield' else '')
@@ -394,7 +395,7 @@ if os.path.exists(GAME+'/world/tour.json'):
 # casting: one role, several actors. Neighbours never get the same one
 CAST=dict(oak_a=('oak_a','oak_c','oak_d'),oak_b=('oak_b','oak_e'),maple=('maple','maple_b','maple_c'),birch=('birch','birch_b','birch_c'),pine_a=('pine_a','pine_e'),pine_b=('pine_b','pine_d','pine_f'),pine_c=('pine_c','pine_g'),kapok=('kapok','kapok_b','kapok_c'),
     bush=('bush','bush_b','bush_c'),rock_a=('rock_a','rock_d','rock_e'),rock_b=('rock_b','rock_f'),rock_c=('rock_c','rock_g'),rock_red=('rock_red','rock_red_b','rock_red_c'),crag_a=('crag_a','crag_c'),crag_b=('crag_b','crag_d'),crag_red=('crag_red','crag_red_b'),
-    tw_d=('tw_d','tw_k'),tw_g=('tw_g','tw_l','tw_m'),tw_h=('tw_h','tw_n','tw_o'),tw_j=('tw_j','tw_p','tw_q'),tw_b=('tw_b','tw_r'),house_a=('house_a','house_d'),house_b=('house_b','house_e'),house_c=('house_c','house_f'))
+    tw_d=('tw_d','tw_k'),tw_g=('tw_g','tw_l','tw_m'),tw_h=('tw_h','tw_n','tw_o'),tw_j=('tw_j','tw_p','tw_q'),tw_b=('tw_b','tw_r'),car_a=('car_a','car_e','car_g'),car_b=('car_b','car_h','car_j'),car_c=('car_c','car_f','car_i'),house_a=('house_a','house_d'),house_b=('house_b','house_e'),house_c=('house_c','house_f'))
 _c5=np.random.default_rng(515)
 for n,V in CAST.items():
     if not I[n]: continue
