@@ -9,7 +9,8 @@ void vertex(){vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;ph=UV2.x;float f=UV2.y;v
  vec2 dp=w.xz-player_pos.xz;float d=length(dp);o.xz+=dp/(d+.01)*smoothstep(1.1,.1,d)*.35*f*step(w.y-player_pos.y,1.6);
  VERTEX+=(inverse(mat3(MODEL_MATRIX))*o);wp=w;/*END*/}
 void fragment(){float lod=min(textureQueryLod(cards_tex,UV).x,4.5);vec4 c=textureLod(cards_tex,UV,lod);vec2 cu=vec2(fract(UV.x*8.),UV.y);vec2 ce=smoothstep(vec2(.0),vec2(.03),cu)*smoothstep(vec2(1.),vec2(.97),cu);c.a*=ce.x*ce.y;vec3 fgn=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));c.a*=smoothstep(.10,.38,abs(dot(fgn,normalize(VERTEX))));ALPHA=clamp(c.a*(1.+lod*.22),0.,1.);ALPHA_SCISSOR_THRESHOLD=.42;
- vec3 al=c.rgb*COLOR.rgb*vec3(.86+.28*var,.92+.14*ph,.86+.2*(1.-var));vec3 wn=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);
- float s=max(snowfall,snowline(wp));s*=smoothstep(.15,.65,wn.y+(ph-.5)*.4)*smoothstep(.45,.8,COLOR.a+c.r*.2);al=mix(al,vec3(.80,.87,.97),s*.92);al*=mix(1.,.72,wetness);
- if(!FRONT_FACING)NORMAL=normalize(NORMAL+VIEW*.2);
+ vec3 al=c.rgb*COLOR.rgb*vec3(.86+.28*var,.92+.14*ph,.86+.2*(1.-var));if(!FRONT_FACING)NORMAL=-NORMAL;vec3 wn=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); // the engine turns normals over on a back face; leaves share one soft normal, so turn it back
+ float s=max(snowfall,snowline(wp));s*=smoothstep(.15,.65,wn.y+(ph-.5)*.4)*smoothstep(.45,.8,COLOR.a+c.r*.2);float sk=texture(noise_tex,wp.xz*.13+wp.y*.09).r*.55+texture(noise_tex,wp.xz*.61+ph*3.).g*.45+(wn.y-.75)*.35+(c.g-c.a*.35)*.25;s*=smoothstep(.43,.60,sk);al=mix(al*mix(1.,.62,s),vec3(.50,.58,.68),s*mix(.86,.34,smoothstep(50.,190.,length(VERTEX)))); // snow lodges in clumps; dark needles show between
+ al*=mix(1.,.72,wetness);
+
  ALBEDO=al;ROUGHNESS=mix(.72,.36,wetness);SPECULAR=.3;AO=COLOR.a;AO_LIGHT_AFFECT=.55;EMISSION=al*cityglow(wp,wn)*COLOR.a;BACKLIGHT=al*vec3(.95,1.05,.45)*.75*COLOR.a;}
