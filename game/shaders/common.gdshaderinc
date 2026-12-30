@@ -1,3 +1,4 @@
+vec2 muv(vec2 p){return vec2((p.x+6144.)/8192.,p.y/4096.+.5);} // the two islands lie side by side in one map: x from -6144 to 2048, z from -2048 to 2048
 global uniform sampler2DArray atlas_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform sampler2DArray atlas_nra : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable; // r fbm, g cells, ba wave normal
@@ -9,9 +10,13 @@ bool lod_card(float f,float ph){return f<1.?ph>f*2.:f>1.&&f<2.?ph>(f-1.)*2.:fals
 bool lod_cut(float f,vec2 px){if(f>=2.||f==1.)return false;float n=fract(52.9829189*fract(dot(floor(px),vec2(.06711056,.00583715))));return f<1.?n>=f:n<2.-f;}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-float snowline(vec3 w){return smoothstep(95.,190.,w.y+w.z*-.045-20.)*smoothstep(-560.,-900.,w.z)*(1.-smoothstep(560.,760.,w.x))*(1.-smoothstep(170.,130.,length(w.xz-vec2(-480.,-800.)))*smoothstep(132.,114.,w.y));} // the ward itself is swept
+float snowline(vec3 w){return step(-2048.,w.x)*smoothstep(95.,190.,w.y+w.z*-.045-20.)*smoothstep(-560.,-900.,w.z)*(1.-smoothstep(560.,760.,w.x))*(1.-smoothstep(170.,130.,length(w.xz-vec2(-480.,-800.)))*smoothstep(132.,114.,w.y));} // the ward itself is swept
 // neon and window light bouncing around the city at night: a cheap stand-in for thousands of real lamps
-vec3 cityglow(vec3 w,vec3 n){float r=night*smoothstep(690.,430.,length(w.xz-vec2(1180.,330.)));if(r<=.001)return vec3(0.);vec2 u=w.xz*.0052;float a=texture(noise_tex,u).r,b=texture(noise_tex,u*1.7+.37).r;vec3 c=mix(vec3(.92,.56,.32),vec3(.26,.62,.86),smoothstep(.30,.72,a));c=mix(c,vec3(.86,.30,.58),smoothstep(.40,.80,b)*.8);c*=.62+.76*texture(noise_tex,u*4.3+.11).r;float h=exp(-max(w.y-9.,0.)*.030);return c*r*h*(.52+.34*n.y+.5*wetness*n.y);}
+global uniform sampler2D glow_tex : filter_linear,repeat_disable; // second island only: light thrown up by liquid fire (rgb, square-rooted); a = how far into the burning country
+global uniform sampler2D glow_h : filter_linear,repeat_disable; // the height map under another name, for shaders that do not include ground.gdshaderinc
+vec4 vglow(vec2 p){vec4 g=textureLod(glow_tex,(p+vec2(4096.,0.))/4096.+.5,0.);return vec4(g.rgb*g.rgb,g.a);}
+float gl_h(vec2 p){return textureLod(glow_h,muv(p),3.).r;}
+vec3 cityglow(vec3 w,vec3 n){if(w.x<-2100.){vec4 g=vglow(w.xz);float h=max(w.y-gl_h(w.xz),0.);return g.rgb*(3.2*exp(-h*.075)+.9*exp(-h*.016))*(.62-.38*n.y)*(.8+.4*night);}float r=night*smoothstep(690.,430.,length(w.xz-vec2(1180.,330.)));if(r<=.001)return vec3(0.);vec2 u=w.xz*.0052;float a=texture(noise_tex,u).r,b=texture(noise_tex,u*1.7+.37).r;vec3 c=mix(vec3(.92,.56,.32),vec3(.26,.62,.86),smoothstep(.30,.72,a));c=mix(c,vec3(.86,.30,.58),smoothstep(.40,.80,b)*.8);c*=.62+.76*texture(noise_tex,u*4.3+.11).r;float h=exp(-max(w.y-9.,0.)*.030);return c*r*h*(.52+.34*n.y+.5*wetness*n.y);}
 // raindrop rings on standing water
 vec2 ripples(vec2 p,float t){vec2 o=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*(1.6+float(i)*.7)+float(i)*7.3;vec2 c=floor(q);vec2 r=h22(c);float ph=fract(t*(.9+r.x*.5)+r.y);vec2 d=fract(q)-.25-r*.5;float l=length(d);float w=sin((l-ph*.42)*46.)*smoothstep(.10,.0,abs(l-ph*.42))*(1.-ph);o+=d/(l+.001)*w;}return o;}
 // rain darkening, puddles and settled snow for every surface in the game

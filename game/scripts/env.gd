@@ -26,6 +26,7 @@ var eye := 1.25
 var under := 0.
 var lens: ColorRect
 var dustp: MultiMeshInstance3D
+var emberp: MultiMeshInstance3D
 var region := ""
 var lock := false # benchmark is holding effects at fixed settings
 var warm := 8 # reflections run for the first frames, behind the loading screen, so that their shaders are not built at the first doorway
@@ -54,7 +55,7 @@ func _ready() -> void:
 	moonl.light_color = Color(.55, .68, 1.); bolt_l.omni_range = 260; bolt_l.light_color = Color(.75, .82, 1); bolt_l.light_energy = 0; add_child(bolt_l)
 	var lp := AudioEffectLowPassFilter.new(); lp.cutoff_hz = 520.; AudioServer.add_bus_effect(0, lp); AudioServer.set_bus_effect_enabled(0, 0, false)
 	var cl := CanvasLayer.new(); cl.layer = -1; add_child(cl); lens = ColorRect.new(); lens.set_anchors_preset(Control.PRESET_FULL_RECT); lens.mouse_filter = Control.MOUSE_FILTER_IGNORE; lens.visible = false; cl.add_child(lens); var ls := Shader.new(); ls.code = "shader_type canvas_item;uniform sampler2D s:hint_screen_texture,filter_linear;void fragment(){vec2 u=SCREEN_UV;vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(1.),vec2(.92),u);u+=vec2(sin(u.y*17.+TIME*1.3),cos(u.x*13.+TIME*1.1))*.0028*e.x*e.y;vec3 c=texture(s,u).rgb;float v=length(SCREEN_UV-.5);COLOR=vec4(c*vec3(.86,1.02,1.04)*(1.-v*v*.75),1.);}"; var lm := ShaderMaterial.new(); lm.shader = ls; lens.material = lm
-	rain = _precip("rain", 5200, Vector2(.012, .85)); snowp = _precip("snow", 9000, Vector2(.06, .06)); dustp = _precip("dust", 1500, Vector2(.5, .16))
+	rain = _precip("rain", 5200, Vector2(.012, .85)); snowp = _precip("snow", 9000, Vector2(.06, .06)); dustp = _precip("dust", 1500, Vector2(.5, .16)); emberp = _precip("ember", 1400, Vector2(.055, .055))
 	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle"]:
 		var p := AudioStreamPlayer.new(); var st: AudioStreamWAV = load("res://audio/%s.wav" % n); st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = st.data.size() / 2; p.stream = st; p.volume_db = -80; add_child(p); p.play(); players[n] = p
 
@@ -71,9 +72,10 @@ void vertex(){float id=float(INSTANCE_ID);vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h
 void fragment(){vec2 q=UV-.5;float a=%s;ALBEDO=tint.rgb;ALPHA=a*f*tint.a;}""" % ({
 	"rain": ["mix", "34.,22.,34.", "3.2", "17.", "3.2", "", "normalize(v)", "smoothstep(.5,.1,abs(q.x))*smoothstep(.5,.2,abs(q.y))"],
 	"snow": ["mix", "26.,16.,26.", "3.4", "1.7", "3.4", "+vec3(sin(clock*1.3+r.x*40.),0.,cos(clock*1.1+r.z*40.))*.45", "normalize(cross(vd_(p),vec3(1.,0.,.2)))", "smoothstep(.5,.15,length(q))"],
+	"ember": ["add", "44.,20.,44.", "1.5", "(-1.5)", "1.5", "+vec3(sin(clock*1.9+r.x*40.),0.,cos(clock*1.6+r.z*40.))*.9", "normalize(cross(vd_(p),vec3(1.,0.,.2)))", "smoothstep(.5,.05,length(q))*(.55+.45*sin(clock*9.+UV.x+float(1)))"],
 	"dust": ["mix", "46.,14.,46.", "9.", ".2", "9.", "+vec3(0.,sin(clock+r.x*30.)*.6,0.)", "normalize(cross(vd_(p),normalize(vec3(wind.x,0.,wind.z)+1e-3)))", "smoothstep(.5,.0,abs(q.x))*smoothstep(.5,.0,abs(q.y))"]}[kind] as Array)
 	sh.code = sh.code.replace("float h(float n)", "vec3 vd_(vec3 p){return normalize(p);}\nfloat h(float n)")
-	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("tint", {"rain": Color(.72, .80, .90, .34), "snow": Color(1, 1, 1, .9), "dust": Color(.86, .62, .38, .22)}[kind]); q.material = m
+	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("tint", {"rain": Color(.72, .80, .90, .34), "snow": Color(1, 1, 1, .9), "dust": Color(.86, .62, .38, .22), "ember": Color(1., .4, .1, 1.)}[kind]); q.material = m
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = q; mm.instance_count = n; for i in n: mm.set_instance_transform(i, Transform3D())
 	var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.custom_aabb = AABB(Vector3(-9999, -9999, -9999), Vector3(19998, 19998, 19998)); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.visible = false; add_child(g); return g
 
@@ -92,6 +94,8 @@ func sm(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)
 
 func region_at(p: Vector3) -> String:
 	var c := Vector2(p.x, p.z)
+	if p.x < -604. and p.x > -2570. and absf(p.z + 800.) < 60. and p.y > world.height(p.x, p.z) + 7.: return "The Forsworn Span"
+	if p.x < -2048.: return "The Shallow Sea" if world.height(p.x, p.z) < -8 else ("The Everkiln" if p.x + 4096. + .22 * p.z < -300. else "The Vilemarch")
 	if maxf(absf(c.x + 480), absf(c.y + 800)) < 150: return "Hollowcrown Keep"
 	if c.distance_to(Vector2(520, 560)) < 185: return "Larkspur"
 	if c.distance_to(Vector2(1180, 330)) < 660: return "Vantage City"
@@ -103,14 +107,15 @@ func region_at(p: Vector3) -> String:
 	return "Hearthwood"
 const MOOD := { # fog colour, fog density, saturation, contrast, brightness, volumetric density
 	"Hearthwood": [Color(.70, .67, .56), .00046, .92, 1.10, .98, .016], "Hollowcrown Keep": [Color(.50, .52, .56), .00070, .82, 1.14, .95, .024], "Larkspur": [Color(.74, .68, .58), .00040, .94, 1.08, 1.0, .012], "Vantage City": [Color(.48, .47, .62), .00072, 1.08, 1.14, .97, .024],
-	"Embermesa": [Color(.86, .62, .42), .00066, .96, 1.10, 1.0, .014], "The Frostspine": [Color(.66, .72, .80), .00056, .80, 1.10, .99, .016], "The Verdance": [Color(.44, .54, .42), .00105, .94, 1.12, .95, .036], "Mirrormere": [Color(.62, .66, .64), .00054, .88, 1.10, .97, .022], "The Shallow Sea": [Color(.62, .70, .74), .00036, .94, 1.08, .99, .010]}
+	"Embermesa": [Color(.86, .62, .42), .00066, .96, 1.10, 1.0, .014], "The Frostspine": [Color(.66, .72, .80), .00056, .80, 1.10, .99, .016], "The Verdance": [Color(.44, .54, .42), .00105, .94, 1.12, .95, .036], "Mirrormere": [Color(.62, .66, .64), .00054, .88, 1.10, .97, .022], "The Shallow Sea": [Color(.62, .70, .74), .00036, .94, 1.08, .99, .010],
+	"The Forsworn Span": [Color(.66, .66, .60), .00042, .98, 1.10, 1.0, .016], "The Vilemarch": [Color(.24, .31, .19), .00044, 1.10, 1.20, 1.0, .010], "The Everkiln": [Color(.44, .22, .15), .00048, 1.12, 1.20, 1.0, .010]}
 
 func update(delta: float, cam: Camera3D, p: Vector3) -> void:
 	hour = fposmod(hour + delta * speed, 24.); ct += delta * (1. + cur[6]); var k := 1. - exp(-delta * .45)
 	region = region_at(p)
 	if auto_weather:
 		next_w -= delta
-		if next_w < 0: next_w = randf_range(110, 220); var opts: Array = {"The Frostspine": ["Clear", "Snow", "Blizzard", "Mist"], "Embermesa": ["Clear", "Clear", "Sandstorm", "Clouds"], "The Verdance": ["Clear", "Mist", "Heavy rain", "Thunderstorm"], "Vantage City": ["Clouds", "Heavy rain", "Soft rain", "Clear", "Thunderstorm"]}.get(region, ["Clear", "Clear", "Clouds", "Soft rain", "Thunderstorm", "Mist"]); weather = opts.pick_random()
+		if next_w < 0: next_w = randf_range(110, 220); var opts: Array = {"The Vilemarch": ["Clear", "Clouds", "Clouds", "Mist"], "The Everkiln": ["Clear", "Clear", "Clouds"], "The Frostspine": ["Clear", "Snow", "Blizzard", "Mist"], "Embermesa": ["Clear", "Clear", "Sandstorm", "Clouds"], "The Verdance": ["Clear", "Mist", "Heavy rain", "Thunderstorm"], "Vantage City": ["Clouds", "Heavy rain", "Soft rain", "Clear", "Thunderstorm"]}.get(region, ["Clear", "Clear", "Clouds", "Soft rain", "Thunderstorm", "Mist"]); weather = opts.pick_random()
 	for i in 7: cur[i] = lerpf(cur[i], W[weather][i], k)
 	apply(delta, cam, p, k)
 
@@ -125,12 +130,15 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	if md.y > -.05: moonl.look_at_from_position(md * 10., Vector3.ZERO)
 	sun.visible = sd.y > -.07; moonl.visible = sd.y <= -.07 and md.y > 0
 	sun.light_color = Color(1., .905, .755).lerp(Color(1., .69, .43), gold); sun.light_energy = 3.1 * sm(-.07, .12, sd.y) * maxf(occ, .10); moonl.light_energy = .85 * sm(0, .2, md.y) * maxf(occ, .2) * sm(-.07, -.16, sd.y)
+	var vl := sm(-1650., -2650., p.x); var fi := sm(-4156., -4656., p.x + .22 * p.z) * vl; var fe := vl - fi # under the fel sky, and under the burning one
+	sun.light_color = sun.light_color.lerp(Color(1., .97, .78), fe * .65).lerp(Color(1., .66, .40), fi * .7); sun.light_energy *= 1. - .22 * fe - .16 * fi; moonl.light_color = Color(.55, .68, 1.).lerp(Color(.62, 1., .50), fe * .8).lerp(Color(1., .60, .42), fi * .8)
+	sky_mat.set_shader_parameter("vile", Vector4(fe, fi, 1., 0.)); var ec := cam.global_position; sky_mat.set_shader_parameter("rift", Vector3(-3796. - ec.x, 1650. - ec.y, 150. - ec.z))
 	# blue hour and moonlight: the sky keeps lighting the land, with a cool fill under it
-	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); var blue := sm(.17, .0, sd.y) * lerpf(1., .35, sm(-.10, -.30, sd.y)); env.ambient_light_energy = lerpf(1.18 + gold * .45, 2.9 + city * .3, night) + blue * 2.6; env.ambient_light_sky_contribution = lerpf(1., .66, maxf(night, blue * .9)); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.40, .36, .52), blue * .6).lerp(Color(.42, .30, .62), city)
+	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); var blue := sm(.17, .0, sd.y) * lerpf(1., .35, sm(-.10, -.30, sd.y)); env.ambient_light_energy = lerpf(1.18 + gold * .45, 2.9 + city * .3, night) + blue * 2.6 * (1. - vl) + 1.1 * vl; env.ambient_light_sky_contribution = lerpf(lerpf(1., .66, maxf(night, blue * .9)), .45, vl); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.40, .36, .52), blue * .6).lerp(Color(.42, .30, .62), city).lerp(Color(.30, .34, .40), fe).lerp(Color(.40, .32, .36), fi)
 	var m: Array = MOOD[region]; var fk := k if delta > .001 else 1.
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	# with the sun high the air is thinner and bluer, so far things keep their shape
-	var day: float = (1. - gold) * (1. - night) * (1. - cur[1]); var fc: Color = mood.fog.lerp(Color(.55, .66, .80), .42 * day) * lerpf(1., .055, night); fc = fc.lerp(Color(1., .70, .50) * .78, gold * .30 * (1. - night)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])
+	var day: float = (1. - gold) * (1. - night) * (1. - cur[1]); var fc: Color = mood.fog.lerp(Color(.55, .66, .80), .42 * day * (1. - vl)) * lerpf(1., .055 + .10 * vl, night); fc = fc.lerp(Color(1., .70, .50) * .78, gold * .30 * (1. - night) * (1. - vl)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])
 	eye = lerpf(eye, 1.02 if region == "The Frostspine" and night < .5 else 1.25, k if delta > .001 else 1.); env.tonemap_exposure = eye # eyes adapt to glare
 	env.fog_sky_affect = clampf(cur[5] * .94 + smoothstep(.6, 1.5, cur[4]) * (.35 + .55 * cur[3]), 0., .95)
 	env.fog_light_color = fc; env.fog_density = mood.dens * lerpf(1., .62, day) + cur[4] * .0022 + cur[5] * .006 + cur[2] * .0010; env.fog_light_energy = .9 + flash * .8; env.fog_height = 14.; env.fog_height_density = .0015 + cur[4] * .012 if p.y < 60 else 0.
@@ -145,10 +153,12 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 		warm = maxi(warm - 1, 0); env.ssr_enabled = quality >= 2 and under < .5 and (warm > 0 or wet > .12 or region == "Vantage City" or indoor > .3 or region == "The Frostspine")
 	var wd: Vector3 = Vector3(.86, 0, .5) * cur[6] * (1. + .25 * sin(ct * .11)); var sp := RenderingServer
 	sp.global_shader_parameter_set("wetness", wet); sp.global_shader_parameter_set("raining", cur[2]); sp.global_shader_parameter_set("snowfall", snow); sp.global_shader_parameter_set("night", night); sp.global_shader_parameter_set("wind", wd); sp.global_shader_parameter_set("player_pos", p)
-	for q in [["sun", sd], ["moon", md], ["cover", cur[0]], ["storm", cur[1]], ["nightf", night], ["flash", flash], ["ct", ct], ["dust", cur[5]]]: sky_mat.set_shader_parameter(q[0], q[1])
+	for q in [["sun", sd], ["moon", md], ["cover", maxf(cur[0], .60 * vl)], ["storm", cur[1]], ["nightf", night], ["flash", flash], ["ct", ct], ["dust", cur[5]]]: sky_mat.set_shader_parameter(q[0], q[1])
 	for q in [[rain, cur[2]], [snowp, cur[3]], [dustp, cur[5]]]:
 		q[0].visible = q[1] > .02
 		if q[0].visible: var mt: ShaderMaterial = q[0].multimesh.mesh.material; mt.set_shader_parameter("amount", q[1]); mt.set_shader_parameter("inside", indoor); mt.set_shader_parameter("clock", ct * .55); var c0: Color = mt.get_shader_parameter("tint"); var br := lerpf(1., .30, night); mt.set_shader_parameter("tint", Color({rain: Color(.72, .80, .90), snowp: Color(1, 1, 1), dustp: Color(.86, .62, .38)}[q[0]] * br, c0.a))
+	emberp.visible = vl > .05
+	if emberp.visible: var em: ShaderMaterial = emberp.multimesh.mesh.material; em.set_shader_parameter("amount", vl * lerpf(.40, .85, fi)); em.set_shader_parameter("inside", indoor); em.set_shader_parameter("clock", ct * .55); em.set_shader_parameter("tint", Color(1.6, 3.4, .5).lerp(Color(5., 1.7, .35), fi / maxf(vl, .01)))
 	# below the surface: thick teal water, light that dies with depth, a slow lens wobble and muffled sound
 	var cp := cam.global_position; under = 1. if cp.y < -.10 and cp.y > world.height(cp.x, cp.z) else 0.; lens.visible = under > 0.; AudioServer.set_bus_effect_enabled(0, 0, under > 0.)
 	if under > 0.:

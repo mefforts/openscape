@@ -11,7 +11,8 @@ from common import GAME,SIZE,ROOT
 M=1024;C=SIZE/M;AZ0,AZ1=30.,175.;K=8
 SOLID=('tw_','cw_','bluff','crag','hoodoo','rock_red','block','colossus','rn_tower','rn_chapel','house_','watertower') # models that fill their own outline well enough to cast its shadow
 TREE=('oak_','maple','birch','blossom','pine_','kapok','fig_','palm_','elder','gnarltree','streettree')
-def grid(name,dt,ch): a=np.frombuffer(zlib.decompress(open(f'{GAME}/world/{name}.bin','rb').read()),dt);return a.reshape(2048,2048,ch) if ch>1 else a.reshape(2048,2048)
+TILE,OX=('2',-4096.) if '--west' in __import__('sys').argv else ('',0.) # the second island is a tile of its own
+def grid(name,dt,ch): a=np.frombuffer(zlib.decompress(open(f'{GAME}/world/{name}{TILE}.bin','rb').read()),dt);return a.reshape(2048,2048,ch) if ch>1 else a.reshape(2048,2048)
 def shift(a,dx,dz,fill): # a seen dx,dz cells further along
     o=np.full_like(a,fill);H,W=a.shape;x0,x1=max(0,-dx),min(W,W-dx);z0,z1=max(0,-dz),min(H,H-dz)
     if x1>x0 and z1>z0: o[z0:z1,x0:x1]=a[z0+dz:z1+dz,x0+dx:x1+dx]
@@ -34,7 +35,8 @@ def stamp(g):
         if nm not in CAT: CAT[nm]=glb_box(nm)
         lo,hi=np.array(CAT[nm]['lo']),np.array(CAT[nm]['hi'])
         for x,y,z,qx,qy,qz,qw,s in I[st:st+ct]:
-            H=hi[1]*s
+            H=hi[1]*s;x=x-OX
+            if abs(x)>2300: continue
             if H<3.: continue
             n+=1;ex=np.maximum(-lo[[0,2]],hi[[0,2]])*s;R=float(ex.max())*(1. if tree else 1.42)+C;i0,i1=int((x-R)/C+M/2),int((x+R)/C+M/2)+1;j0,j1=int((z-R)/C+M/2),int((z+R)/C+M/2)+1
             i0,j0=max(i0,0),max(j0,0);i1,j1=min(i1,M),min(j1,M)
@@ -61,7 +63,7 @@ def main():
     full=land+np.maximum(sol,top*np.clip(cov*1.3,0,1));ground=horizon(full,land+.5);crown=horizon(np.maximum(land+sol,full-3.),land+np.maximum(top*.80,4.))
     near=blur(cov,3);dip=np.clip((blur(land,10)-land)/26.,0,1)*.45+np.clip((blur(land,40)-land)/90.,0,1)*.40;sky=np.clip((1-.62*near)*(1-dip),.12,1) # open sky: less under trees, less in hollows
     q=lambda a:(np.clip(a,0,1)*255+.5).astype('u1');L=[q(ground[...,:4]),q(ground[...,4:]),q(crown[...,:4]),q(crown[...,4:]),q(np.dstack([cov,top/48.,sky,np.zeros_like(cov)]))]
-    open(GAME+'/world/farlight.bin','wb').write(zlib.compress(b''.join(a.tobytes() for a in L),9));print(f'farlight.bin, cover {cov.mean():.3f}, {time.time()-t0:.0f} s')
+    open(f'{GAME}/world/farlight{TILE}.bin','wb').write(zlib.compress(b''.join(a.tobytes() for a in L),9));print(f'farlight.bin, cover {cov.mean():.3f}, {time.time()-t0:.0f} s')
     return L
 if __name__=='__main__':
     import sys

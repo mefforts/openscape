@@ -23,13 +23,17 @@ asset('ring_seg',256,9000,700,col='mesh');asset('ring_shard',4096,9000,col='mesh
 for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village'): asset(n,4096,3200,col='mesh')
 for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
 for i in 'abcdefghij': asset('tw_'+i,1,4500,150,0,0,'mesh')
-for n,v in dict(block=900,quay=500,canalbridge=900,grocery=190,mono_track=1300,house_a=480,house_b=480,house_c=480).items(): asset(n,1 if n not in('block',) else 256,v,col='mesh')
+LOTS=['lot_row_a','lot_row_b','lot_row_c','lot_garage','lot_market','lot_theatre','lot_shrine','lot_court','lot_site','lot_clock','lot_park','lot_plaza','lot_pods']
+for n in LOTS: asset(n,1,3000 if n in('lot_site','lot_clock','lot_pods') else 1500,150,col='mesh')
+for n,v in dict(block=900,block_b=900,block_c=900,quay=500,canalbridge=900,grocery=190,mono_track=1300,house_a=480,house_b=480,house_c=480).items(): asset(n,1 if n[:5]!='block' else 256,v,col='mesh')
 for n,v in dict(lamp=330,signal=200,vending=110,stall=150,bench=110,bin=80,hydrant=70,streettree=300,holo_0=350,holo_1=350,holo_2=350,holo_3=350,fence=170,mailbox=100,swing=140,hedge=170,yardlamp=240).items(): asset(n,100,v,col='mesh' if n in('lamp','vending','stall','bench','streettree','hedge') else '')
 for n in 'abcd': asset('car_'+n,100,260,38,col='mesh')
 for n,v in dict(rn_chapel=1500,rn_tower=1900,rn_arcade=1100,rn_gate=1100,colossus=2600,greatsword=1700,aq_full=1900,aq_stub=1900,aq_pier=1900).items(): asset(n,4096 if n[:2]!='aq' else 256,v,col='mesh')
 for n,v in dict(bluff_a=1300,bluff_b=1700,bluff_c=700).items(): asset(n,256,v,170 if n!='bluff_c' else 110,col='mesh')
 for n,v in dict(mourner=420,wayshrine=260,graves_a=240,graves_b=240,drywall=230,drywall_b=230,battlefield=200).items(): asset(n,96,v,col='mesh' if n!='battlefield' else '')
-for n in('rampart','rampart_b'): asset(n,256,1500,col='mesh')
+for n in('mourner_b','mourner_c','mourner_d','mourner_e'): asset(n,96,420,col='mesh')
+for n in('wayshrine_b','wayshrine_c'): asset(n,96,260,col='mesh')
+for n in('rampart','rampart_b','rampart_c','rampart_d','rampart_e','rampart_f'): asset(n,256,1500,col='mesh')
 for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,col='mesh' if n!='lanedash' else '',shadow=0)
 for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
 for n,v in dict(bandstand=600,duckpond=420,ringfall=1400,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110,lanecorner=190,waking=260,oldpave_a=230,oldpave_b=210,oldpave_c=170,crown_a=95,crown_b=95).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping','oldpave_a','oldpave_b','oldpave_c','crown_a','crown_b') else '',shadow=int(n!='stepping' and n[:3] not in('old','cro')))
@@ -221,7 +225,7 @@ def causeway():
         d=60.;k=0
         while d<L_[-1]-31:
             i=int(np.searchsorted(L_,d));t=p[min(i+4,len(p)-1)]-p[max(i-4,0)];t=t/np.hypot(*t);nn=np.array([-t[1],t[0]])*s_;c=p[i];e=c+nn*7.4;o=c+nn*16;y=float(H(*c))
-            if y-min(float(H(*o)),float(H(*(o+t*4))),float(H(*(o-t*4))))>2.6: put('rampart_b' if k%4==2 else 'rampart',e[0],e[1],np.arctan2(nn[0],nn[1]),1.,y=y+.05)
+            if y-min(float(H(*o)),float(H(*(o+t*4))),float(H(*(o-t*4))))>2.6: put('rampart'+['','_b','_c','','_f','_b','','_e','_d','','_b','_f','_d','_c','_e'][(k*(1 if s_>0 else 1)+(0 if s_>0 else 7))%15],e[0],e[1],np.arctan2(nn[0],nn[1]),1.,y=y+.05)
             d+=9.2;k+=1
 causeway()
 def fieldwall(name,a,b_,side,seed):
@@ -250,6 +254,27 @@ for x,z,n_ in((-30,30,'blossom'),(30,30,'blossom'),(-34,48,'oak_a'),(34,54,'mapl
 rng=np.random.default_rng(2077) # own seed: planting changes must not reshuffle the city
 hgt=dict(tw_a=150,tw_b=96,tw_c=128,tw_d=84,tw_e=190,tw_f=240,tw_g=62,tw_h=46,tw_i=120,tw_j=72);GY=CITY_Y;y0=GY+.18;holo=0;hp=np.pi/2
 _cut={}
+# what each block is about. Themes never sit beside themselves; what replaces a tower keeps off the blocks around it
+_r9=np.random.default_rng(909);_th={};_lt={}
+THEME=dict(towers=[],single=[None],pair=[None,None],old=['lot_row_a','lot_row_b',None],green=['lot_park','lot_plaza'],leisure=['lot_theatre','lot_garage','lot_court'],works=['lot_site','lot_pods'],quarter=['lot_row_c','lot_market','lot_shrine','lot_row_a'],civic=['lot_clock','lot_park','lot_row_b'])
+def lots(i,j,k): # k: 1 in the middle of town, 0 at the wall
+    P=dict(towers=1.5*k+.12,single=2.0,pair=.8,old=.55-.3*k,green=.6,leisure=.40-.2*k,works=.45,quarter=.40-.3*k,civic=.24);nb=[(i-1,j),(i,j-1),(i-1,j-1),(i-1,j+1)];ns=list(P);w=np.array([P[n]*(.04 if n in [_th.get(q) for q in nb] else 1) for n in ns]);t=ns[_r9.choice(len(ns),p=w/w.sum())];_th[i,j]=t;used=[l for q in nb for l in _lt.get(q,())];L=[]
+    for n in THEME[t]:
+        if n is None or (n in used and _r9.random()<.8): c=[q for q in LOTS if q not in used and q not in L and q not in THEME[t]];c=c or [q for q in LOTS if q not in L and q not in used] or LOTS;n=c[_r9.integers(len(c))]
+        L.append(n)
+    _lt[i,j]=L;slot=[(1,1),(1,-1),(-1,-1),(-1,1)];_r9.shuffle(slot);return dict(zip(map(tuple,slot),L)),t
+def dress(n,x,z,yw): # living things and loose things, which have models and distances of their own
+    c_,s_=np.cos(yw),np.sin(yw);at_=lambda a,b_:(x+a*c_+b_*s_,z-a*s_+b_*c_);y=CITY_Y+.32
+    T=dict(lot_park=[('maple',-13,-1,.8),('oak_a',4,13.6,.75),('birch',14,7,.8),('blossom',-6,-13,.9),('birch',-15.5,10.5,.7),('blossom',15,-3,.85),('maple',-4.5,14.,.7)],lot_plaza=[('maple',14.6,14.6,.62),('birch',-7.6,14.8,.6),('birch',-4.4,14.8,.55),('blossom',14.8,3,.62)],lot_shrine=[('blossom',12.6,-13.4,1.),('pine_c',-14.4,-14.,.7),('maple',13.6,13.4,.7),('blossom',-14.2,14.2,.75)],lot_row_a=[('birch',-8,-12.,.7)],lot_row_b=[('maple',-9,-13.,.75)],lot_row_c=[('blossom',-9,-5.,.8)],lot_clock=[('maple',12.6,14.6,.6),('maple',-12.6,14.6,.6)],lot_theatre=[],lot_court=[])
+    for t,a,b_,s in T.get(n,()): put(t,*at_(a,b_),_r9.random()*6.28,s,y=y-.1)
+    if n=='lot_garage':
+        for k in range(6):
+            for i in range(10):
+                for r_ in(0,1):
+                    a=-14.2+2.6*i
+                    if _r9.random()<.42 and not(r_ and i>8) : put('car_'+'abcd'[_r9.integers(4)],*at_(a,-7.4 if r_==0 else 14.2),yw+(0 if r_==0 else np.pi),1.,y=CITY_Y+.18+.15+3.05*k)
+    if n=='lot_park': [put('bench',*at_(a,b_),yw+q,1.,y=y-.14) for a,b_,q in((2.6,9.6,np.pi),(-10.4,-1.5,hp),(10.6,-3.,-hp),(-10.4,11.2,.7))];[put('lamp',*at_(a,b_),yw+q,.72,y=y-.14) for a,b_,q in((9.4,11.6,-2.3),(-9.6,5.6,2.4),(6.2,-6.5,0.))]
+    if n=='lot_plaza': [put('lamp',*at_(a,b_),yw+q,.8,y=y-.14) for a,b_,q in((-2,16.,np.pi),(16.,-1.6,-hp))]
 for i in range(-7,7):
     for j in range(-7,7):
         if _cut: # a block outside the wall: planned with the rest so the dice fall the same, then taken away
@@ -260,18 +285,20 @@ for i in range(-7,7):
         if r>585 or cz>1000: continue
         canal=i==0 and cz>180
         if canal: put('quay',cx,cz,y=GY);put('canalbridge',cx,cz-50,y=GY+.05);[put('bench',cx+s*36,cz+q,-s*hp,1.,y=y0) for s in(-1,1) for q in(-24,0,24)];[put('streettree',cx+s*33,cz+q,0,1.,y=y0) for s in(-1,1) for q in(-36,-12,12,36)];[put('stall',cx+s*28.5,cz+q,s*hp,1.,y=y0) for s in(-1,1) for q in(-20,20) if rng.random()<.6];[put('lamp',cx+s*20.5,cz+q,s*hp,1.,y=y0) for s in(-1,1) for q in(-21,21)];continue
-        put('block',cx,cz,y=GY);plaza=(i,j)==(-1,-1);shop=(i,j)==(-4,0)
+        put(['block','block_b','block_c'][(i*2+j*3+(i*j)%2)%3],cx,cz,y=GY);plaza=(i,j)==(-1,-1);shop=(i,j)==(-4,0)
         if plaza:
             put('streettree',[cx-28,cx+28,cx-28,cx+28,cx,cx],[cz-28,cz-28,cz+28,cz+28,cz-30,cz+30],0,1.4,y=y0);put('tw_e',cx,cz,0,1.,y=y0);[put('stall',cx+np.cos(a)*30,cz+np.sin(a)*30,-a+hp,1.,y=y0) for a in np.arange(8)*.785+.39]
         elif shop: put('grocery',cx,cz-24,np.pi,1.,y=y0);put('tw_h',cx-20,cz+24,0,1.,y=y0);put('tw_g',cx+22,cz+22,hp,1.,y=y0)
         else:
-            k=np.exp(-(r/300)**2)
+            k=np.exp(-(r/300)**2);LT,_t9=lots(i,j,k)
             for u in(-1,1):
                 for v in(-1,1):
                     tgt=36+215*k*rng.random()**.6+30*rng.random();names=[q for q in hgt];w=np.array([np.exp(-((hgt[q]-tgt)/22)**2)+1e-4 for q in names]);q=names[rng.choice(len(names),p=w/w.sum())];sz=dict(tw_c=(43,24),tw_f=(38,38),tw_j=(39,27),tw_a=(34,34)).get(q,(33,30))
                     ox=u*(42-sz[0]/2-2.6);oz=v*(42-sz[1]/2-2.6)
                     if abs(ox)*2<sz[0]+1 and u>0 and sz[0]>41: pass
-                    s=1. if sz[0]<=38 else 38/sz[0];put(q,cx+u*21,cz+v*21,(np.pi if v<0 else 0),s*(.95+.05*rng.random()),y=y0)
+                    s=1. if sz[0]<=38 else 38/sz[0];s=s*(.95+.05*rng.random())
+                    if (u,v) in LT: yw={(1,1):0.,(1,-1):hp,(-1,-1):np.pi,(-1,1):-hp}[u,v];put(LT[u,v],cx+u*21,cz+v*21,yw,1.,y=GY+.12);dress(LT[u,v],cx+u*21,cz+v*21,yw)
+                    else: put(q,cx+u*21,cz+v*21,(np.pi if v<0 else 0),s,y=y0)
         for s in(-1,1):
             for q in(-28,0,28): put('lamp',cx+s*40.8,cz+q,s*hp,1.,y=y0);q and put('lamp',cx+q,cz+s*40.8,0 if s>0 else np.pi,1.,y=y0)
             for q in(-14,14): rng.random()<.6 and put('streettree',cx+q,cz+s*40.6,0,.8,y=y0);rng.random()<.5 and put('streettree',cx+s*40.6,cz+q,0,.8,y=y0)
@@ -393,7 +420,7 @@ if os.path.exists(GAME+'/world/tour.json'):
             m=d>(rad if A[n]['r']>0 else rad*a[:,7]);_cut+=int((~m).sum());I[n][k]=a[m]
     print('cleared for the camera',_cut)
 # casting: one role, several actors. Neighbours never get the same one
-CAST=dict(oak_a=('oak_a','oak_c','oak_d'),oak_b=('oak_b','oak_e'),maple=('maple','maple_b','maple_c'),birch=('birch','birch_b','birch_c'),pine_a=('pine_a','pine_e'),pine_b=('pine_b','pine_d','pine_f'),pine_c=('pine_c','pine_g'),kapok=('kapok','kapok_b','kapok_c'),
+CAST=dict(mourner=('mourner','mourner_b','mourner_c','mourner_d','mourner_e'),wayshrine=('wayshrine','wayshrine_b','wayshrine_c'),oak_a=('oak_a','oak_c','oak_d'),oak_b=('oak_b','oak_e'),maple=('maple','maple_b','maple_c'),birch=('birch','birch_b','birch_c'),pine_a=('pine_a','pine_e'),pine_b=('pine_b','pine_d','pine_f'),pine_c=('pine_c','pine_g'),kapok=('kapok','kapok_b','kapok_c'),
     bush=('bush','bush_b','bush_c'),rock_a=('rock_a','rock_d','rock_e'),rock_b=('rock_b','rock_f'),rock_c=('rock_c','rock_g'),rock_red=('rock_red','rock_red_b','rock_red_c'),crag_a=('crag_a','crag_c'),crag_b=('crag_b','crag_d'),crag_red=('crag_red','crag_red_b'),
     tw_d=('tw_d','tw_k'),tw_g=('tw_g','tw_l','tw_m'),tw_h=('tw_h','tw_n','tw_o'),tw_j=('tw_j','tw_p','tw_q'),tw_b=('tw_b','tw_r'),car_a=('car_a','car_e','car_g'),car_b=('car_b','car_h','car_j'),car_c=('car_c','car_f','car_i'),house_a=('house_a','house_d'),house_b=('house_b','house_e'),house_c=('house_c','house_f'))
 _c5=np.random.default_rng(515)
@@ -427,11 +454,11 @@ def foot(x,z,yaw,w,d,fill,line=None): c,s=np.cos(yaw),np.sin(yaw);dr.polygon([(m
 ink=(44,32,24);cz_=D['city'];_cm=np.array(Image.fromarray((np.clip(cz_,0,1)*255).astype('u1')).resize((MW*2,MW*2),Image.BICUBIC))>128;_a=np.array(_b);_sea=(_a[...,2].astype(int)-np.maximum(_a[...,0],_a[...,1]))>18;_a[_cm&~_sea]=(150,140,132);_b=Image.fromarray(_a);dr=ImageDraw.Draw(_b)
 for k_ in ROADS: P_=catmull(ROADS[k_],6.);dr.line([(mp(x,0),mp(z,0)) for x,z in P_],fill=ink,width=int(12*ml));dr.line([(mp(x,0),mp(z,0)) for x,z in P_],fill=(206,182,140),width=int(7*ml))
 yaws=lambda a:2*np.arctan2(a[:,4],a[:,6])
-for n,w_,d_,f_ in [('block',42,42,(172,160,146)),('grocery',17,13,(150,60,48)),('house_a',7.5,6,(140,70,52)),('house_b',7.5,6,(120,64,54)),('house_c',7.5,6,(150,84,58))]+[('house_d',7.5,6,(112,118,96)),('house_e',7.5,6,(146,84,62)),('house_f',7.5,6,(104,110,112))]+[('tw_'+q,14,13,(74,66,72)) for q in 'abcdefghijklmnopqr']+[('cw_a',25,3,ink),('cw_b',25,3,ink),('cw_c',25,3,ink),('cw_tower',9,9,ink),('cw_gate',25,5,ink),('cw_sluice',25,4,ink),('mono_track',25,1.6,(186,92,60)),('rampart',14,2.6,ink),('rampart_b',14,2.6,ink),('ring_seg',11,3.4,(214,170,84)),('aq_full',9,2.4,ink),('aq_stub',9,2.4,ink),('rn_chapel',8,14,ink),('rn_tower',7,7,ink),('rn_arcade',12,3,ink),('rn_gate',8,3,ink),('temple',26,26,ink),('ice_shrine',14,14,ink),('watertower',6,6,ink),('bandstand',5,5,ink)]:
+for n,w_,d_,f_ in [(q,42,42,(172,160,146)) for q in('block','block_b','block_c')]+[('lot_park',18,18,(128,140,96)),('lot_shrine',18,18,(166,150,118)),('lot_court',15,9,(160,96,72)),('lot_plaza',18,18,(196,186,166)),('lot_garage',17,17,(120,112,108)),('lot_market',12,17,(96,120,112)),('lot_theatre',15,15,(132,70,62)),('lot_clock',15,11,(140,92,72)),('lot_site',12,12,(190,140,80)),('lot_pods',14,10,(150,130,118))]+[('lot_row_'+q,18,18,(140,88,70)) for q in 'abc']+[('grocery',17,13,(150,60,48)),('house_a',7.5,6,(140,70,52)),('house_b',7.5,6,(120,64,54)),('house_c',7.5,6,(150,84,58))]+[('house_d',7.5,6,(112,118,96)),('house_e',7.5,6,(146,84,62)),('house_f',7.5,6,(104,110,112))]+[('tw_'+q,14,13,(74,66,72)) for q in 'abcdefghijklmnopqr']+[('cw_a',25,3,ink),('cw_b',25,3,ink),('cw_c',25,3,ink),('cw_tower',9,9,ink),('cw_gate',25,5,ink),('cw_sluice',25,4,ink),('mono_track',25,1.6,(186,92,60)),('rampart',14,2.6,ink),('rampart_b',14,2.6,ink),('ring_seg',11,3.4,(214,170,84)),('aq_full',9,2.4,ink),('aq_stub',9,2.4,ink),('rn_chapel',8,14,ink),('rn_tower',7,7,ink),('rn_arcade',12,3,ink),('rn_gate',8,3,ink),('temple',26,26,ink),('ice_shrine',14,14,ink),('watertower',6,6,ink),('bandstand',5,5,ink)]:
     if I.get(n):
         a=np.vstack(I[n])
         for r_,yw in zip(a,yaws(a)): foot(r_[0],r_[2],yw,w_*r_[7],d_*r_[7],f_)
 kx,kz=CASTLE[0],CASTLE[1];KEEPPLAN=[(-106,-104,106,104,0),(-13,-46,13,1,1),(14,-42,41,-3,1),(-41,-42,-14,-3,1),(55,30,69,58,1),(-68,39,-60,53,1)];KEEPTOWERS=[(x,z,9,0) for x in(-106,106) for z in(-104,104)]+[(-106,-10,7,0),(106,-10,7,0),(0,-104,7,0),(-11,104,7.5,0),(11,104,7.5,0),(0,-58,11,0)]
 for x0,z0,x1,z1,w_ in KEEPPLAN: dr.rectangle([mp(kx+x0,0),mp(kz+z0,0),mp(kx+x1,0),mp(kz+z1,0)],fill=(120,98,78) if w_ else None,outline=ink,width=int(5*ml))
 for a_ in KEEPTOWERS: r_=a_[2];dr.ellipse([mp(kx+a_[0]-r_,0),mp(kz+a_[1]-r_,0),mp(kx+a_[0]+r_,0),mp(kz+a_[1]+r_,0)],fill=ink)
-_b.resize((MW,MW),Image.LANCZOS).save(GAME+'/world/map.png')
+_w=Image.new('RGB',(MW*2,MW));_w.paste(Image.fromarray(np.load(CACHE+'/map_vile.npy')).resize((MW,MW),Image.BICUBIC),(0,0));_w.paste(_b.resize((MW,MW),Image.LANCZOS),(MW,0));_w.save(GAME+'/world/map.png')

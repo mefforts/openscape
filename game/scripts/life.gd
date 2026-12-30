@@ -11,7 +11,7 @@ render_mode %s;
 global uniform vec3 wind;global uniform sampler2D height_tex:filter_linear,repeat_disable;global uniform float night;
 uniform float amount=0.;varying float f;varying vec3 tint;
 float h(float n){return fract(sin(n)*43758.5453);}
-float gh(vec2 p){return textureLod(height_tex,p/4096.+.5,0.).r;}
+float gh(vec2 p){return textureLod(height_tex,vec2((p.x+6144.)/8192.,p.y/4096.+.5),0.).r;}
 """
 func _mm(code: String, mesh: Mesh, n: int) -> MultiMeshInstance3D:
 	var sh := Shader.new(); sh.code = code; var m := ShaderMaterial.new(); m.shader = sh; mesh.surface_set_material(0, m) if mesh is ArrayMesh else mesh.set("material", m)

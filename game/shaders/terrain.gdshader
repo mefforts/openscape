@@ -16,7 +16,28 @@ void lay(float FAR,int l,vec2 uv,float w,inout vec4 A,inout vec4 N,inout float W
  else{a=texture(atlas_alb,vec3(uv,float(l)));n=texture(atlas_nra,vec3(uv,float(l)));if(FAR>.01){a=mix(a,texture(atlas_alb,vec3(u2,float(l))),FAR);n=mix(n,texture(atlas_nra,vec3(u2,float(l))),FAR);}}
  float k=w*(.12+a.a*a.a*1.4);k=pow(k,1.6);A+=a*k;N+=n*k;W+=k;}
 void fragment(){
- vec2 uvm=wp.xz/4096.+.5;vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);float FAR=smoothstep(24.,110.,dist);vec4 fl=texture(far_tex,vec3(uvm,4.));float sb=lawn(wp.xz);ca.r=mix(ca.r,max(ca.r,ca.g),sb);ca.g*=1.-sb;
+ if(wp.x<-2060.){ // the second island. A = ash, fel rock, sinew, basalt ; B = fel, path, paving, lava. Liquids are ground lying at its own level: this makes them move
+  vec2 uvm=muv(wp.xz);vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);float FAR=smoothstep(24.,110.,dist);vec4 fl=texture(far_tex,vec3(uvm,4.));vec4 gl=vglow(wp.xz);float kn=gl.a;
+  vec3 g=gn(wp.xz,2.);float n2=texture(noise_tex,wp.xz*.043).r;float n3=texture(noise_tex,wp.xz*.031+.4).r;float n4=texture(noise_tex,wp.xz*.0061).r;float slope=1.-g.y;float liq=clamp(cb.r+cb.a,0.,1.);float cl=smoothstep(.085,.20,slope+(n2-.5)*.10)*(1.-liq);
+  vec4 A=vec4(0.),N=vec4(0.);float W=1e-5;float base=(1.-cl)*(1.-cb.b)*(1.-liq)*(1.-cb.g*.8);float ck_=smoothstep(.40,.60,n3);
+  lay(FAR,40,wp.xz/4.,(ca.r+ca.a*(1.-ck_)*.8+cb.g*1.3)*base+cb.g*.4,A,N,W);lay(FAR,43,wp.xz/5.6,ca.g*base,A,N,W);lay(FAR,44,wp.xz/3.6,ca.b*base,A,N,W);lay(FAR,46,wp.xz/5.4,ca.a*ck_*base+liq*.3,A,N,W);lay(FAR,11,wp.xz/3.4,cb.b,A,N,W);
+  if(cl>.01){vec3 bw=pow(abs(g),vec3(4.));bw.y*=.25;bw/=bw.x+bw.y+bw.z;float c2=cl*(1.-cb.b);float kb=smoothstep(.35,.65,kn+(n2-.5)*.3);
+   if(kb<.99){lay(FAR,43,wp.zy/9.*vec2(1.,-1.),bw.x*c2*(1.-kb),A,N,W);lay(FAR,43,wp.xy/9.*vec2(1.,-1.),bw.z*c2*(1.-kb),A,N,W);}if(kb>.01){lay(FAR,41,wp.zy/11.*vec2(1.,-1.),bw.x*c2*kb,A,N,W);lay(FAR,41,wp.xy/11.*vec2(1.,-1.),bw.z*c2*kb,A,N,W);}lay(FAR,40,wp.xz/4.,bw.y*c2,A,N,W);}
+  A/=W;N/=W;vec3 alb=A.rgb;vec2 nx=N.xy*2.-1.;float rough=N.b;vec3 em=vec3(0.);float fire=clamp(kn,0.,1.);vec3 hot=mix(vec3(.30,1.,.07),vec3(1.,.30,.035),smoothstep(.35,.65,fire));
+  alb*=mix(vec3(.46,.48,.44),vec3(.42,.36,.36),fire);alb*=.55+.75*n2;alb*=mix(.72,1.22,smoothstep(.35,.65,n4));alb*=mix(vec3(1.),vec3(1.25,1.18,1.08),cb.g*(1.-liq));alb*=mix(vec3(1.),vec3(.42,.40,.44),cb.b);
+  float al=abs(g.x)>abs(g.z)?wp.z:wp.x;if(cl>.02){float ly=(wp.y+wp.x*.42-wp.z*.16)*.085+(n2-.5)*.9;float lf=fract(ly);float bl=h12(vec2(floor(ly),3.));alb*=mix(1.,(.70+.55*bl)*(1.-.5*smoothstep(.12,.0,lf)),cl*(1.-fire));float st=texture(noise_tex,vec2(al*.05,wp.y*.008)).r;alb*=mix(1.,.55+.75*st,cl);}
+  // splits in the ground let the light out, most where something burns close by
+  float near=clamp(max(gl.r,gl.g)*2.6,0.,1.);float pat=smoothstep(.54,.70,texture(noise_tex,wp.xz*.0087+.6).r);float sp=smoothstep(.17,.05,A.a)*(1.-FAR*.75)*(1.-cb.b)*(1.-cb.g)*(1.-ca.r*(1.-cl))*(1.-ca.b);em+=hot*sp*clamp(near*.8+pat*.9,0.,1.)*(2.2+.8*sin(TIME*.7+n4*30.));
+  em+=vec3(.55,.09,.05)*ca.b*base*smoothstep(.55,.85,A.a)*.10*(.7+.3*sin(TIME*1.4+n3*20.));
+  float led=0.;
+  if(liq>.004){vec3 gg=gn(wp.xz,14.);float sl=length(gg.xz);vec2 sw=texture(noise_tex,wp.xz*.0021).ba-.5;vec2 dir=normalize(mix(sw+1e-3,gg.xz,smoothstep(.002,.02,sl)));float v=mix(.35,1.6,smoothstep(.0,.05,sl));float T=TIME*.085;float f0=fract(T),f1=fract(T+.5);float bw=abs(f0-.5)*2.;vec2 p0=wp.xz-dir*v*(f0-.5)*15.,p1=wp.xz-dir*v*(f1-.5)*15.+37.;float edge=liq*(1.-liq)*4.;float far=smoothstep(150.,900.,dist);
+   if(cb.a>cb.r){float a1=mix(texture(noise_tex,p0*.019).g*.62+texture(noise_tex,p0*.071).r*.48,texture(noise_tex,p1*.019).g*.62+texture(noise_tex,p1*.071).r*.48,bw);float cr=smoothstep(.455,.575,a1-edge*.10);cr=1.-(1.-cr)*(.55+.45*smoothstep(.60,.30,abs(a1-.46)*9.));float heat=mix(1.-cr,.52,far*.6);vec3 lv=mix(vec3(.75,.045,.004),vec3(1.,.40,.05),smoothstep(.1,.6,heat));lv=mix(lv,vec3(1.,.56,.12),smoothstep(.80,1.,heat));em=mix(em,lv*(.05+heat*heat*1.55)+vec3(1.,.22,.02)*edge*.5,liq);alb=mix(alb,A.rgb*.5,liq);rough=mix(rough,.75,liq);nx*=1.-liq*heat;}
+   else{float a1=mix(texture(noise_tex,p0*.013).r,texture(noise_tex,p1*.013).r,bw);float a2=mix(texture(noise_tex,p0*.052+a1*.35).r,texture(noise_tex,p1*.052+a1*.35).r,bw);float rd=smoothstep(.13,.0,abs(a1*.55+a2*.45-.5));float dp=smoothstep(.30,.65,a2);vec3 fc=mix(vec3(.012,.115,.006),vec3(.13,.62,.025),dp);fc+=vec3(.50,1.25,.14)*rd*rd*1.25*(1.-far*.6);fc+=vec3(.42,1.10,.12)*edge*1.1;em=mix(em,fc*.80,liq);alb=mix(alb,vec3(.01,.03,.01),liq);rough=mix(rough,.20,liq);nx=mix(nx,vec2(a2-.5,a1-.5)*.5,liq);}}
+  float metal=0.;if(liq<.5)weather(wp,g,.55,A.a,alb,rough,metal,nx,TIME);float tide=smoothstep(1.3,.2,wp.y)*(1.-liq);alb*=mix(1.,.5,tide);rough=mix(rough,.25,tide*.8);
+  vec3 wn=normalize(vec3(g.x+nx.x*g.y*.9,g.y,g.z-nx.y*g.y*.9));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
+  ALBEDO=alb;EMISSION=em+alb*cityglow(wp,wn)*1.9*(1.-liq);ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8)*mix(1.,fl.b,smoothstep(20.,90.,dist));AO_LIGHT_AFFECT=.3;SPECULAR=.4;fsh=mix(1.,far_shadow(wp.xz,0.),far_mix(dist));
+ }else{
+ vec2 uvm=muv(wp.xz);vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);float FAR=smoothstep(24.,110.,dist);vec4 fl=texture(far_tex,vec3(uvm,4.));float sb=lawn(wp.xz);ca.r=mix(ca.r,max(ca.r,ca.g),sb);ca.g*=1.-sb;
  vec3 g=gn(wp.xz,2.);vec4 nz=texture(noise_tex,wp.xz*.0091);float n2=texture(noise_tex,wp.xz*.043).r;float n3=texture(noise_tex,wp.xz*.031+.4).r;float bare=smoothstep(.56,.74,n3)*(1.-sb)*ca.r;
  float slope=1.-g.y;float cl=smoothstep(.115,.215,slope+(n2-.5)*.11);float city=0.,road=0.;vec4 A=vec4(0.),N=vec4(0.);float W=1e-5;
  vec2 cc=wp.xz-vec2(1180.,330.);float base=(1.-cl)*(1.-cb.b);float cov=max(max(cb.r,cb.g),cb.a);
@@ -66,5 +87,5 @@ void fragment(){
  // caustics under shallow water
  if(wp.y<0.){float t=TIME*.045;vec2 c=wp.xz*.11;float k=min(texture(noise_tex,c+t).g,texture(noise_tex,c*1.27-t*.8).g);em=pow(clamp(1.-k*1.9,0.,1.),5.)*smoothstep(-9.,-.3,wp.y)*(1.-night)*.5;}
  vec3 wn=normalize(vec3(g.x*1.+nx.x*g.y*.85,g.y+led*.55,g.z-nx.y*g.y*.85));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
- ALBEDO=alb*(1.+em);EMISSION=alb*em*.4+alb*cityglow(wp,wn)*1.2;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8)*mix(1.,fl.b,smoothstep(20.,90.,dist));AO_LIGHT_AFFECT=.2;SPECULAR=.4;fsh=mix(1.,far_shadow(wp.xz,0.),far_mix(dist));}
+ ALBEDO=alb*(1.+em);EMISSION=alb*em*.4+alb*cityglow(wp,wn)*1.2;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8)*mix(1.,fl.b,smoothstep(20.,90.,dist));AO_LIGHT_AFFECT=.2;SPECULAR=.4;fsh=mix(1.,far_shadow(wp.xz,0.),far_mix(dist));}}
 void light(){float a=ATTENUATION*(LIGHT_IS_DIRECTIONAL?fsh:1.);float nl=clamp(dot(NORMAL,LIGHT),0.,1.);DIFFUSE_LIGHT+=LIGHT_COLOR*(nl*a/PI);{vec3 h=normalize(LIGHT+VIEW);float r=ROUGHNESS*ROUGHNESS;float nh=clamp(dot(NORMAL,h),0.,1.);float q=nh*nh*(r*r-1.)+1.;float g=r*r/(PI*q*q);float lh=clamp(dot(LIGHT,h),0.,1.);SPECULAR_LIGHT+=LIGHT_COLOR*(a*nl*.04*g*.25/max(lh*lh*(r+.5),.05)*SPECULAR_AMOUNT);}}

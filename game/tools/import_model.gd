@@ -1,7 +1,7 @@
 @tool
 extends EditorScenePostImport
 ## Swaps glTF placeholder materials for the shared world materials and bakes collision shapes at import time.
-const M := {"s": "surface", "l": "leaf", "f": "facade", "g": "glass", "h": "holo"}
+const M := {"s": "surface", "l": "leaf", "f": "facade", "g": "glass", "h": "holo", "e": "energy"}
 func _post_import(scene: Node) -> Object:
 	for c in scene.find_children("*", "MeshInstance3D", true, false):
 		var m: Mesh = c.mesh

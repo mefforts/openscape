@@ -155,6 +155,37 @@ def graves():
         for i in range(7): x,z=-4.2+r.integers(4)*2.7+.5,-3.4+r.integers(3)*3.4+.7;candle(b,(x,.02,z),.12+.1*r.random())
         b.save(nm,1.6,14)
 def statue(): b=B(209);b.solid=True;mourner(b,(0,-.1,0),0,1.);b.solid=False;b.save('mourner',2.,18)
+def plinth(b,w=2.2): b.box((0,.35,0),(w,.7,w),ST,'c6c0b2',.08);b.box((0,.95,0),(w-.5,.55,w-.5),ST,'d4cec0',.07)
+def hood(b,y,z,k=1.,tilt=0.):
+    with b.at((0,y,z),(tilt,0,0),k): b.loft([((0,0,.02),.22,.22),((0,.3,.08),.31,.34),((0,.6,.12),.30,.36),((0,.87,.08),.18,.24),((0,1.,-.02),.02,.02)],'cliff','d8d0c0',9);b.box((0,.37,.40),(.30,.36,.12),'glassdark','101010',.05)
+def statues():
+    """the rest of the procession: one on its knees, one with a sword, one that lost its head, one that holds the lantern up"""
+    ck=dict(layer='cliff',tint='d8d0c0')
+    b=B(231);b.solid=True;plinth(b,2.6) # kneeling
+    b.loft([((0,1.2,-.1),.86,.95),((0,1.75,-.05),.78,.90),((0,2.4,0),.52,.55),((0,3.1,.12),.46,.40),((0,3.45,.18),.42,.32),((0,3.62,.2),.22,.22)],n=12,**ck);[b.loft([((np.cos(a)*x,y,np.sin(a)*z_-.05),.07,.07) for y,x,z_ in((1.2,.86,.95),(1.8,.78,.9),(2.4,.52,.55),(3.1,.46,.42))],'cliff','c0b8a8',4) for a in np.arange(9)*.7];hood(b,3.45,.2,1.,22)
+    for s in(-1,1): b.loft([((s*.46,3.3,.2),.17,.17),((s*.55,2.7,.62),.19,.19),((s*.18,2.5,1.08),.13,.14)],'cliff','d0c8b8',7)
+    b.box((0,2.35,1.15),(.26,.34,.26),'paint','ffc878',.03,emit=2.4);[b.box((0,2.35+q*.21,1.15),(.36,.06,.36),'gold','a08050',.02) for q in(-1,1)];b.mark('lantern',(0,2.4,1.4));b.solid=False;b.save('mourner_b',2.,18)
+    b=B(232);b.solid=True;plinth(b) # the knight
+    b.loft([((0,1.2,0),.70,.52),((0,2.3,0),.56,.42),((0,3.2,0),.46,.36),((0,3.6,.02),.56,.40),((0,4.1,0),.60,.36),((0,4.35,0),.26,.24)],n=10,smooth=False,**ck);b.lathe([(.24,4.3),(.34,4.5),(.34,4.95),(.24,5.2),(.04,5.36)],'cliff','d8d0c0',8,smooth=False);b.box((0,4.76,.32),(.44,.07,.08),'glassdark','101010');b.loft([((0,5.2,.05),.05,.12),((0,5.65,-.1),.06,.30),((0,5.5,-.5),.03,.1)],'cliff','c8c0b0',6)
+    for s in(-1,1): b.rock((s*.62,4.12,0),(.34,.28,.36),'cliff','d0c8b8',2,.05,2,3);b.loft([((s*.66,4.,.02),.17,.17),((s*.70,3.45,.26),.17,.17),((s*.12,3.05,.62),.12,.12)],'cliff','d0c8b8',6);b.box((s*.27,1.75,.42),(.34,1.2,.16),'cliff','c8c0b0',.05)
+    b.box((0,2.1,.66),(.24,2.0,.07),'cliff','c8c0b0',.03);b.box((0,3.1,.66),(1.05,.13,.15),'cliff','c8c0b0',.03);b.cyl((0,3.1,.66),(0,3.62,.66),.07,.07,'cliff','c8c0b0',6);b.rock((0,3.7,.66),(.13,.13,.13),'cliff','c8c0b0',1,0,2,3);b.poly([(-.62,4.2,-.3),(.62,4.2,-.3),(.86,1.2,-.72),(-.86,1.2,-.72),(0,1.2,-.95),(0,4.2,-.42)],[(0,5,4,3),(5,1,2,4),(3,4,5,0),(4,2,1,5)],'cliff','b8b0a0',orient=False);b.solid=False;b.save('mourner_c',2.,18)
+    b=B(233);b.solid=True;plinth(b) # broken at the waist; the rest lies where it fell
+    b.loft([((0,1.2,0),.72,.66),((0,1.5,0),.66,.60),((0,2.4,.03),.52,.50),((.05,2.95,.06),.49,.45),((.10,3.05,.1),.30,.28)],n=12,**ck);[b.loft([((np.cos(a)*x,y,np.sin(a)*z_),.075,.075) for y,x,z_ in((1.2,.72,.66),(1.5,.66,.6),(2.4,.52,.5),(2.85,.49,.45))],'cliff','c0b8a8',4) for a in np.arange(9)*.7+.2]
+    with b.at((1.7,.30,1.1),(74,35,18)): b.loft([((0,-.7,0),.47,.42),((0,0,0),.50,.38),((0,.5,0),.42,.34),((0,.72,0),.2,.2)],n=12,**ck);hood(b,.55,0)
+    rubble(b,(.6,0,1.2),1.9,9,.14,.42);[b.card((np.cos(a)*1.15,0,np.sin(a)*1.15),(np.cos(a)*.4,1,np.sin(a)*.4),(-np.sin(a),0,np.cos(a)),.7,.7,'fern',hexc('66743e')*(.7+.1*(i%5)),(0,1,0),.9,.3,.4,2) for i,a in enumerate(np.arange(11)*.57)];b.solid=False;b.save('mourner_d',2.,18)
+    b=B(234);b.solid=True;plinth(b) # the light held high
+    R=[(1.2,.70,.64),(1.5,.64,.58),(2.4,.50,.48),(3.3,.45,.41),(3.9,.52,.38),(4.25,.42,.34),(4.45,.24,.24)];b.loft([((0,y,0),x,z_) for y,x,z_ in R],n=12,**ck);[b.loft([((np.cos(a)*x,y,np.sin(a)*z_),.075,.075) for y,x,z_ in R[:4]],'cliff','c0b8a8',4) for a in np.arange(9)*.7+.2];hood(b,4.25,.02,1.,-10)
+    b.loft([((.46,3.95,.05),.18,.18),((.74,4.5,.28),.19,.19),((.62,5.25,.42),.13,.13)],'cliff','d0c8b8',7);b.loft([((-.46,3.95,.05),.17,.17),((-.60,3.3,.2),.19,.19),((-.36,2.9,.52),.12,.13)],'cliff','d0c8b8',7);b.box((.62,5.55,.42),(.3,.4,.3),'paint','ffc878',.03,emit=2.4);[b.box((.62,5.55+q*.25,.42),(.42,.07,.42),'gold','a08050',.02) for q in(-1,1)];b.mark('lantern',(.62,5.6,.8));b.cyl((-.36,1.2,.62),(-.36,4.2,.56),.05,.05,'cliff','c0b8a8',5);b.solid=False;b.save('mourner_e',2.,18)
+def wayshrines():
+    b=B(235) # a niche under a little roof, the broken ring inside it
+    with b.collide(): b.box((0,.15,0),(2.1,.7,1.5),'rubble','d0c8b8',.08);b.box((0,1.5,-.30),(1.7,2.2,.6),'rubble','d8d0c0');[b.box((s*.68,1.5,.18),(.34,2.2,.5),ST,'d8d0c0',.04) for s in(-1,1)]
+    b.poly([(sx*1.15,2.6,z) for sx in(-1,1) for z in(-.75,.75)]+[(0,3.5,z) for z in(-.75,.75)],[(0,4,5,1),(2,3,5,4),(0,2,4),(1,3,5),(0,1,3,2)],'shingle','a8a098');ringmark(b,(0,1.75,.06),.42,.06,'e8c070',emit=.5);[candle(b,(-.4+.2*i,.5,.45+.06*(i%2)),.12+.05*(i%3)) for i in range(5)];b.mark('lantern',(0,1.5,.8));b.box((0,.56,.42),(1.1,.10,.5),ST,'e0d8c8',.02);b.save('wayshrine_b',1.4,18)
+    b=B(236) # a cairn, a leaning lantern post, ribbons
+    with b.collide(): [b.rock((.1*np.sin(i*2.),.15+.34*i,.1*np.cos(i*2.3)),(.95-.13*i,.28,.85-.12*i),'mossrock' if i<3 else 'cliff','d8d0c0',1,.2,4,4) for i in range(6)]
+    b.loft([((.85,-.2,.1),.10,.10),((1.05,2.0,.14),.08,.08),((1.0,3.1,.15),.07,.07)],WD_,'6a5846',6);b.loft([((1.02,2.95,.15),.05,.05),((.3,3.15,.2),.04,.04)],WD_,'6a5846',5);b.cyl((.36,3.12,.2),(.36,2.8,.2),.012,.012,'brushed','4a464c',3);b.lathe([(.12,0),(.17,.06),(.17,.34),(.05,.46)],'brushed','4a464c',6,(.36,2.34,.2),smooth=False);b.box((.36,2.54,.2),(.2,.22,.2),'paint','ffc060',.02,emit=2.6);b.mark('lantern',(.36,2.5,.6))
+    for i in range(6): a=i*1.05;b.card((np.cos(a)*.28,2.0-.12*(i%2),np.sin(a)*.28),(.2*np.cos(a),-1,.2*np.sin(a)),(-np.sin(a),0,np.cos(a)),.16,.9,'vine',['c8483c','e8d8b0','3c6a8a'][i%3],(np.cos(a),.3,np.sin(a)),1.,.7,0,2)
+    b.save('wayshrine_c',1.4,18)
+WD_='planks'
 def wayshrine():
     b=B(210)
     with b.collide(): b.box((0,.1,0),(1.9,.8,1.9),ST,'c0b8a8',.1);b.box((0,.7,0),(1.35,.6,1.35),ST,'d0c8b8',.07);b.box((0,1.75,0),(.62,1.7,.62),ST,'d8d0c0',.05,taper=.86)
@@ -213,6 +244,26 @@ def rampart():
                 [b.box((-4.5+i*1.8,.55+.25*r.random(),.15),(1.75,.5+.7*(r.random()>.4),.62),ST,W[i%4],.07) for i in range(6) if i!=3]
                 archtrim(b,(0,-20,1.35),4.6,8.,.34);b.box((0,-16.6,.95),(4.0,6.6,.5),ST,'6c675e')
             for i in range(7): x=-4+i*1.3;b.card((x,-1.4-3*r.random(),1.0),(0,-1,.05),(1,0,0),1.5,2.5+3.5*r.random(),'vine',hexc('5c6434')*(.7+.5*r.random()),(0,.3,1),.9,.4,0,3)
+        b.save(nm,3.,14,split=6.)
+def ramparts():
+    """more bays of the causeway, same size and the same job: a drain, a timber gallery, a breach, a watch turret"""
+    for nm,sd in(('rampart_c',222),('rampart_d',223),('rampart_e',224),('rampart_f',225)):
+        b=B(sd);r=b.r;w=10.;K=nm[-1];M=['rubble',ST,'rubble',ST][sd-222];T=['d8ccbc',W[1],'ccc0ae',W[2]][sd-222]
+        with b.collide():
+            for k,(y0,y1,z0,z1) in enumerate(((-34,-22,-.2,-1.6),(-22,-11,-.9,-2.0),(-11,-.4,-1.4,-2.2))):
+                b.poly([(x,y,z) for x in(-w/2-.02,w/2+.02) for y,z in((y0,-6.),(y0,z0+2.4),(y1,z1+2.4),(y1,-6.))],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(0,1,2,3),(4,5,6,7)],M if k else ST,T);b.box((0,y1,z1+1.9),(w+.04,.55,1.6),ST,'dcd6c8',.06)
+            b.box((0,-.1,-1.6),(w+.04,.9,4.),ST,'d8d0c0',.05)
+            if K=='c': # a drain: arch, iron bars, and centuries of what has run out of it
+                b.box((0,-5.6,.55),(3.0,3.4,.5),'glassdark','14120f');b.loft([((np.cos(a)*1.75,-5.3+np.sin(a)*1.9,.72),.32,.34) for a in np.linspace(0,np.pi,10)],ST,'e0d8c8',4,smooth=False,phase=.785);[b.box((s*1.75,-6.4,.72),(.6,2.2,.7),ST,'e0d8c8',.05) for s in(-1,1)];b.box((0,-7.5,1.),(4.6,.5,1.6),ST,'d0c8b8',.06);[b.box((-1.2+.4*i,-5.6,.86),(.09,3.2,.09),'brushed','5a4438') for i in range(7)];b.box((0,-14.5,1.02),(1.9,13.,.10),MR,'8a8a70')
+                [b.box((-4.6+i*1.85,.85,.15),(1.12,1.1,.62),ST,W[i%4],.06) for i in range(6)]
+            if K=='d': # the masons never finished this one; carpenters did
+                TM='6a4630';[b.box((x,.9,.35),(.24,2.6,.24),WD_,TM) for x in(-4.8,-2.4,0,2.4,4.8)];b.box((0,.5,.42),(w,1.1,.12),WD_,'8a6446');b.box((0,2.2,.35),(w,.2,.24),WD_,TM);b.box((0,-.05,.9),(w,.16,2.2),WD_,'8a6446');[b.loft([((x,-3.6,.4),.15,.15),((x,-.2,1.8),.15,.15)],WD_,TM,4,smooth=False) for x in(-4.,-1.4,1.4,4.)]
+                b.poly([(x,y,z) for x in(-w/2-.1,w/2+.1) for y,z in((2.3,1.2),(2.9,-1.4),(2.45,1.2),(3.05,-1.4))],[(0,1,5,4),(2,3,7,6),(0,4,6,2),(1,3,7,5)],'shingle','b0a08c');[b.box((x,1.4,-1.2),(.22,3.,.22),WD_,TM) for x in(-4.8,0,4.8)]
+            if K=='e': # the parapet went, and took a bite of the wall with it
+                b.box((-3.9,.8,.15),(2.1,1.1,.62),ST,W[0],.07);b.box((4.2,.6,.15),(1.5,.7,.62),ST,W[1],.07);b.box((0,-2.4,.55),(4.8,3.6,.4),'dirt','a08c74');[b.box((-2.6+r.random()*5.2,-.6-3.4*r.random(),.55+.3*r.random()),(.8+.5*r.random(),.55,.6),ST,W[r.integers(4)],.05) for i in range(10)];b.box((0,-4.6,.75),(6.4,.9,.5),BRK,'c8a898');[b.loft([((x,-9.,1.9),.13,.13),((x*.9,.4,.7),.13,.13)],WD_,'6a4630',4,smooth=False) for x in(-2.4,0,2.4)];b.box((0,.35,.5),(7.6,.16,.14),WD_,'a07048');b.box((0,.95,.5),(7.6,.16,.14),WD_,'a07048');[b.box((x,.5,.45),(.16,1.5,.16),WD_,'6a4630') for x in(-3.4,0,3.4)]
+            if K=='f': # a round turret with a lamp on it
+                b.lathe([(3.1,-34),(2.5,-11),(2.35,-3.4),(2.9,-2.),(2.9,.35)],ST,W[2],12,(0,0,.4),smooth=False);[b.box((np.cos(a)*2.65,.85,.4+np.sin(a)*2.65),(.95,1.1,.95),ST,W[i%4],.06) for i,a in enumerate(np.linspace(-.1,np.pi+.1,6))];b.lathe([(.5,.3),(.36,.7),(.30,2.0),(.6,2.3),(.6,2.5)],ST,'dcd6c8',8,(0,0,1.),smooth=False);b.flame((0,2.5,1.),.6,1.1);b.mark('warm',(0,3.,1.));[b.box((s*4.2,.85,.15),(1.12,1.1,.62),ST,W[1],.06) for s in(-1,1)];[b.box((0,y,3.0),(.34,1.6,.2),'glassdark','201c20') for y in(-5,-13)]
+        for i in range(9 if K!='d' else 4): x=-4.4+i*1.05;b.card((x,(-1.4 if K!='c' else -8)-4*r.random(),1.05),(0,-1,.05),(1,0,0),1.5,2.5+4.*r.random(),'vine',hexc('5c6434')*(.7+.5*r.random()),(0,.3,1),.9,.4,0,3)
         b.save(nm,3.,14,split=6.)
 def battlefield():
     b=B(216);r=b.r
@@ -601,4 +652,4 @@ def crown():
             for q in range(3): s=np.array([np.cos(a+q*2.1),0,np.sin(a+q*2.1)]);p=np.array([x,-.02,z])+s*.05;t=p+[s[0]*.12+r.normal()*.05,h,s[2]*.12+r.normal()*.05];w=np.array([-s[2],0,s[0]])*.022;T=[[p-w,p+w,t],[p+w,p-w,t]];b.tri(T,np.tile([0,1.,0],(2,3,1)),None,'fabric',np.array([[c*.35,c*.35,c]]*2))
         for i in range(9): sd_=(-1)**i;b.rock((sd_*(1.35+.35*r.random()),.0,-2+4*r.random()),(.05+.07*r.random(),.045,.05+.06*r.random()),'cliff',hexc('b8b0a0')*(.6+.4*r.random()),1,.15,.8,3)
         b.save(nm,0)
-if __name__=='__main__': run([watch,seagate,wreck,sleeper,kingtomb,waking,oldpave,crown,chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])
+if __name__=='__main__': run([statues,wayshrines,ramparts,watch,seagate,wreck,sleeper,kingtomb,waking,oldpave,crown,chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])

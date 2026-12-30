@@ -2,30 +2,11 @@
 Erosion amplifies the last bit of every float, so another compiler grows another island. The land in game/world is therefore kept as it is, and only what
 is derived from it gets rebuilt; pass --reshape to erode it anew (then rerun layout.py, farlight.py and flight.py, and read the test results closely)."""
 from common import *
-import ctypes,subprocess,zlib,sys
+import zlib,sys
 from PIL import Image
 KEEP='--reshape' not in sys.argv and os.path.exists(GAME+'/world/height.bin')
-win=os.name=='nt';so=CACHE+('/erode.dll' if win else '/erode.so'); subprocess.check_call(([sys.executable,'-m','ziglang','cc'] if win else ['gcc'])+['-O3','-ffast-math','-shared',*([] if win else ['-fPIC']),'-o',so,ROOT+'/tools/erode.c',*([] if win else ['-lm'])]); lib=ctypes.CDLL(so)
+from ground import *
 rng=np.random.default_rng(7)
-ax=(np.arange(N)+.5)*CELL-SIZE/2; X,Z=np.meshgrid(ax,ax); X=X.astype('f4');Z=Z.astype('f4')
-def vnoise(x,z,seed):
-    g=np.random.default_rng(seed).random((256,256),dtype='f4'); xi=np.floor(x).astype(int); zi=np.floor(z).astype(int); fx=x-xi; fz=z-zi
-    fx=fx*fx*fx*(fx*(fx*6-15)+10); fz=fz*fz*fz*(fz*(fz*6-15)+10); a=lambda i,j:g[(zi+j)&255,(xi+i)&255]
-    return (a(0,0)*(1-fx)+a(1,0)*fx)*(1-fz)+(a(0,1)*(1-fx)+a(1,1)*fx)*fz
-def fbm(scale,oct=6,seed=0,ridge=False,x=X,z=Z):
-    s=0;amp=1;t=0;f=1/scale;w=1
-    for o in range(oct):
-        c,si=np.cos(o*.6),np.sin(o*.6); n=vnoise((x*c-z*si)*f+17*o,(x*si+z*c)*f+31*o,seed+o)
-        if ridge: n=(1-np.abs(2*n-1))**2; n=n*np.clip(w,0,1); w=n*2
-        s=s+n*amp;t+=amp;amp*=.5;f*=2.03
-    return s/t
-def dist(p): return np.hypot(X-p[0],Z-p[1])
-def polydist(pts):
-    c=catmull(pts,4); from_=np.full(X.shape,1e9,'f4'); idx=np.zeros(X.shape,'i4')
-    for i,(px,pz) in enumerate(c):
-        x0=int((px+SIZE/2-190)/CELL);z0=int((pz+SIZE/2-190)/CELL);sl=np.s_[max(z0,0):max(z0+190,0),max(x0,0):max(x0+190,0)]
-        d=np.hypot(X[sl]-px,Z[sl]-pz);m=d<from_[sl];from_[sl][m]=d[m];idx[sl][m]=i
-    return from_,idx,c
 wx=(fbm(420,4,50)-.5)*260; wz=(fbm(420,4,60)-.5)*260; Xw,Zw=X+wx,Z+wz
 r=np.hypot(Xw/1.02,Zw*.98); r=r+(fbm(760,5,77)-.5)*820*smooth(900,1700,r)*smooth(1500,900,X)*1.0+(fbm(170,4,78)-.5)*150; coast=smooth(1900,1560,r)
 land=5+coast*18+(fbm(620,5,1)-.45)*46*coast+(fbm(130,4,9)-.5)*9*coast
@@ -49,7 +30,6 @@ vd=np.hypot((X+385)*1.15,(Z+175)*.8)+(fbm(130,4,306)-.5)*110; vk=smooth(300,150,
 for (hx,hz,hr,hh) in ((330,-190,120,34),(-40,232,64,9),(180,820,130,30),(-700,880,110,26)): d_=dist((hx,hz))+(fbm(60,4,int(hx)+900)-.5)*40; h+=hh*smooth(hr,hr*.18,d_)*(.75+.25*smooth(hr*.62,hr*.5,d_)) # tors
 scm=np.clip(np.hypot(*np.gradient(sc))*.5,0,1)*lw
 mask=np.clip(mm+jm*.6+me*.45+scm*.55+.14,0,1).astype('f4'); flow=np.zeros_like(h)
-fp=ctypes.POINTER(ctypes.c_float); P=lambda a:a.ctypes.data_as(fp)
 h=np.ascontiguousarray(h,dtype='f4');mask=np.ascontiguousarray(mask,dtype='f4');h0=h.copy()
 KEEP or lib.erode(P(h),P(mask),P(flow),N,900000,ctypes.c_float(CELL)); lib.thermal(P(h),P(mask),N,10,ctypes.c_float(CELL),ctypes.c_float(1.5))
 h=np.maximum(h,h0-9-70*mm-14*me-20*jm)

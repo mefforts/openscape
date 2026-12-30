@@ -2,6 +2,7 @@
 from kit import *
 ST='castle';FL='flagstone';WD='planks';TR='d8d0c4'
 BK=['7a2830','2c4a6a','3c5c3a','8a6a34','4a3058','24424a','903c28','c0a878','2e2e38','6a4426']
+BRK='brick'
 def torch(b,p,yaw=0,warm=True):
     with b.at(p,(0,yaw,0)): b.box((0,-.1,.06),(.12,.3,.12),'brushed','2c2a2e',.02);b.cyl((0,-.12,.16),(0,.22,.26),.03,.045,WD,'6a4428',6);b.cyl((0,.18,.25),(0,.27,.27),.075,.085,'brushed','3a363a',7);b.rock((0,.27,.27),(.05,.03,.05),'paint','ff7a28',1,0,3,2,emit=2.);b.flame((0,.24,.27),.22,.52);b.mark('fire',(0,.45,.35))
 def candle(b,p,h=.16): b.cyl(p,(p[0],p[1]+h,p[2]),.02,.018,'plaster','f8ecd0',5);b.loft([((p[0],p[1]+h,p[2]),.008,.008),((p[0],p[1]+h+.03,p[2]),.014,.014),((p[0],p[1]+h+.075,p[2]),.002,.002)],'paint','ffb04a',5,emit=3.)
@@ -97,7 +98,26 @@ def flag(b,p,c,h=3.4):
     b.cyl(p,(p[0],p[1]+h,p[2]),.05,.035,WD,'8a6844',5);V=[];n=6
     for i in range(n+1): x=.05+i*.42;V+=[(p[0]+x,p[1]+h-.1-.03*i,p[2]+.16*np.sin(i*1.1)),(p[0]+x,p[1]+h-1.2+.08*i,p[2]+.16*np.sin(i*1.1+.3))]
     F=[(2*i,2*i+1,2*i+3,2*i+2) for i in range(n)];b.poly(V,F+[f[::-1] for f in F],'fabric',c,orient=False)
-def rtower(b,c,R,H,door=None,roof=True,n=14,floor_at=None,win=True):
+def towertop(b,c,y,R,style,n=14):
+    """what a tower wears: cone | bell | dormer | hoard (a timber fighting gallery) | ruin (roofless, half mended). Returns the height of its tip"""
+    x,z=c;TM='6a4630'
+    if style=='bell':
+        b.lathe([(R+1.9,0),(R+1.2,.7),(R*.95,1.7),(R*.86,3.0),(R*.80,R*.72),(R*.55,R*1.02),(R*.30,R*1.22),(R*.26,R*1.42),(R*.40,R*1.50)],'slate','9ab4a8',n,(x,y,z));[b.box((x+np.cos(a)*R*.27,y+R*1.62,z+np.sin(a)*R*.27),(.22,R*.36,.22),ST,'e8e0d4',.02) for a in np.arange(6)*np.pi/3];b.lathe([(R*.42,R*1.78),(R*.36,R*1.92),(R*.16,R*2.1),(.05,R*2.6)],'slate','9ab4a8',9,(x,y,z));b.lathe([(.10,0),(.26,.35),(.06,.7),(.02,2.)],'gold','ffffff',7,(x,y+R*2.55,z));return y+R*2.5
+    if style=='hoard':
+        b.lathe([(R+1.7,-1.6),(R+1.75,1.1)],WD,'8a6446',n,(x,y,z),smooth=False,cap=False);b.lathe([(R+1.9,-1.75),(R+1.9,-1.5)],WD,TM,n,(x,y,z),smooth=False);b.lathe([(R+1.85,1.1),(R+1.85,1.35)],WD,TM,n,(x,y,z),smooth=False,cap=False)
+        for i in range(n): a=(i)/n*2*np.pi;c_,s_=np.cos(a),np.sin(a);b.box((x+c_*(R+1.62),y+1.2,z+s_*(R+1.62)),(.22,2.5,.22),WD,TM);b.loft([((x+c_*(R+.4),y-3.4,z+s_*(R+.4)),.13,.13),((x+c_*(R+1.6),y-1.7,z+s_*(R+1.6)),.13,.13)],WD,TM,4,smooth=False)
+        b.loft([((x,y+2.3,z),R+2.7,R+2.7),((x,y+2.5+R*.55,z),R*.62,R*.62),((x,y+2.6+R*1.25,z),.1,.1)],'shingle','b0a08c',n,smooth=False);b.lathe([(.10,0),(.22,.3),(.06,.6),(.02,1.5)],'brushed','4a464c',7,(x,y+2.4+R*1.25,z));return y+2.6+R*1.25
+    if style=='ruin':
+        for i in range(n):
+            a0,a1=i/n*2*np.pi,(i+1)/n*2*np.pi;q=lambda a,k=.75:(x+np.cos(a)*(R+k),z+np.sin(a)*(R+k));h=[2.6,2.1,1.3,.7,.35,.2,.5,.9,1.6,2.7,3.6,4.3,4.0,3.3][i%14];wall(b,q(a0),q(a1),y,y+h,.75,'rubble' if 3<=i<=7 else ST,'d8ccbc' if 3<=i<=7 else 'e8e0d4');m=(a0+a1)/2;b.box((x+np.cos(m)*(R+.75),y+h+.12,z+np.sin(m)*(R+.75)),(.9,.34,.8),ST,'d0c8bc',.06)
+        for q0 in(-.5,.4): b.loft([((x-R*.9,y+1.2,z+q0*R),.16,.16),((x+R*.75,y+2.6,z+q0*R*1.1),.14,.14)],WD,'5a4638',4,smooth=False) # the beams that are left
+        [b.box((x+np.cos(a)*(R+1.9),y-.4,z+np.sin(a)*(R+1.9)),(.14,5.4,.14),WD,'a88860') for a in(1.6,2.1,2.6,3.1,3.6)];[b.loft([((x+np.cos(a)*(R+1.7),y+h_,z+np.sin(a)*(R+1.7)),.6,.05) for a in(1.55,2.1,2.6,3.1,3.65)],WD,'a88860',4,smooth=False,phase=.785) for h_ in(-1.6,.7)];return y+1.
+    cone(b,c,y+.05,R+1.0,R*2.5,n)
+    if style=='dormer':
+        for a in(.4,2.5,4.6):
+            with b.at((x,y,z),(0,np.degrees(-a)+90,0)): zf=R*.98;b.box((0,2.3,zf-1.),(1.6,2.3,2.6),ST,'e8e0d4',.04);b.box((0,2.3,zf+.32),(.8,1.4,.05),'paint','ffc87c',emit=.9);b.poly([(sx*1.1,3.4,z_) for sx in(-1,1) for z_ in(zf+.55,zf-3.)]+[(0,4.9,z_) for z_ in(zf+.55,zf-3.)],[(0,4,5,1),(2,3,5,4),(0,2,4)],'slate','ffffff')
+    return y+R*2.5
+def rtower(b,c,R,H,door=None,roof=True,n=14,floor_at=None,win=True,style='cone'):
     """round hollow tower; door=(angle deg, y, w, h) list"""
     cx,cz=c;th=.9;doors=door or []
     for i in range(n):
@@ -112,7 +132,7 @@ def rtower(b,c,R,H,door=None,roof=True,n=14,floor_at=None,win=True):
     for i in range(n):
         a0,a1=i/n*2*np.pi,(i+1)/n*2*np.pi;q=lambda a:(cx+np.cos(a)*(R+.75),cz+np.sin(a)*(R+.75));w=.62
         if not roof: wall(b,q(a0),q(a1),H,H+.8,.5);m=(a0+a1)/2;b.box((cx+np.cos(m)*(R+.75),H+1.2,cz+np.sin(m)*(R+.75)),(.95,.95,.95),ST,'ffffff',.05)
-    if roof: cone(b,c,H+.05,R+1.0,R*2.5,n)
+    if roof: return towertop(b,c,H,R,style,n)
 def disc(b,c,y,R,layer,tint='ffffff',n=14,th=.35,hole=None):
     """floor disc, optionally with a pie-slice stairwell between angles hole=(a0,a1,r_inner)"""
     for i in range(n*2):
@@ -127,18 +147,18 @@ def castle_walls():
             for i in range(k): u=(i+.5)/k;c=np.array(p0)*(1-u)+np.array(p1)*u-n*2.3;b.box((c[0],1.5,c[1]),(1.9 if n[1] else 1.7,15,1.7 if n[1] else 1.9),ST,'e8e0d8',.12,taper=.72)
         for sx in(-1,1):
             for z in(-55,30): stairs(b,(sx*(X-3.1),0,z+15),0,2.4,H,15,34);b.box((sx*(X-3.1),H/2-.2,z-1.4),(2.4,H+.4,2.6),ST)
-        for c,R,Hh in(((-X,-Z),7,25),((X,-Z),7,25),((-X,Z),7,22),((X,Z),7,22),((-X,-10),5.5,20),((X,-10),5.5,20),((0,-Z),6,24)):
+        for c,R,Hh,sty in(((-X,-Z),7,25,'bell'),((X,-Z),7,27,'cone'),((-X,Z),7,22,'hoard'),((X,Z),7.4,24,'dormer'),((-X,-10),5.5,20,'ruin'),((X,-10),5.5,22,'hoard'),((0,-Z),6,24,'bell')):
             ds=[]
             sgx,sgz=-np.sign(c[0]),-np.sign(c[1]) if abs(c[1])>20 else 0
             if sgx: ds.append((0 if sgx>0 else 180,H+.0,1.7,2.9))
             if sgz: ds.append((90 if sgz>0 else 270,H+.0,1.7,2.9))
             if not sgx: ds=[(0,H,1.7,2.9),(180,H,1.7,2.9)]
             if abs(c[1])==10: ds=[(90,H,1.7,2.9),(270,H,1.7,2.9)]
-            rtower(b,c,R,Hh,ds)
+            tip=rtower(b,c,R,Hh,ds,style=sty)
             with b.indoor(): disc(b,c,H+.02,R-.3,WD,'c0a080');[torch(b,(c[0]+np.cos(a)*(R-.6),H+2.2,c[1]+np.sin(a)*(R-.6)),np.degrees(-a)-90) for a in(.8,)];b.box((c[0]+1.2,H+.4,c[1]+1.2),(.9,.8,.7),WD,'a07048',.04);b.lathe([(.3,0),(.38,.4),(.3,.85)],WD,'8a5c3c',9,(c[0]-1.5,H,c[1]+1.4))
-            b.mark('warm',(c[0],H+3,c[1]));flag(b,(c[0],Hh+R*2.5+.9,c[1]),'a83c2c')
+            b.mark('warm',(c[0],H+3,c[1]));sty!='ruin' and flag(b,(c[0],tip+.9,c[1]),{'cone':'a83c2c','bell':'2c4a7a','hoard':'c8983c','dormer':'a83c2c'}[sty])
         # gatehouse
-        for sx in(-1,1): rtower(b,(sx*11,Z),6.2,24,[((180 if sx>0 else 0)+(45*sx),12.,1.6,2.8),(90 if 0 else (0 if sx>0 else 180),11.,1.6,2.8)]);torch(b,(sx*4.6,4.2,Z+4.7));banner(b,(sx*11,18,Z+6.8),0,3.0,8,'8a2c34','ffffff')
+        for sx in(-1,1): rtower(b,(sx*11,Z),6.2,24,[((180 if sx>0 else 0)+(45*sx),12.,1.6,2.8),(90 if 0 else (0 if sx>0 else 180),11.,1.6,2.8)],style='dormer');torch(b,(sx*4.6,4.2,Z+4.7));banner(b,(sx*11,18,Z+6.8),0,3.0,8,'8a2c34','ffffff')
         wall(b,(-6,Z+3.6),(6,Z+3.6),0,17,1.6,ops=[(6,6.4,0,8.6,'a')]);wall(b,(-6,Z-3.6),(6,Z-3.6),0,17,1.6,ops=[(6,6.4,0,8.6,'a')]);b.box((0,10.6,Z),(12.5,.9,8),ST);crenel(b,(-6,Z+4.2),(6,Z+4.2),17,.6,0);b.box((0,16.8,Z),(12.5,.5,8.4),FL)
         for sx in(-1,1): b.box((sx*4.0,5,Z),(1.2,10,6.4),ST)
         for i in range(7): b.box((-2.7+i*.9,8.3,Z+2.2),(.14,3.2,.14),'brushed','4a464c');i<3 and b.box((0,7.1+i*.9,Z+2.2),(6.2,.12,.12),'brushed','4a464c')
@@ -146,6 +166,27 @@ def castle_walls():
             with b.at((sx*3.1,0,Z-4.6),(0,sx*78,0)): b.box((-sx*1.5,3.4,0),(3,6.8,.24),WD,'8a5c3c',.03);[b.box((-sx*1.5,y,.0),(3.05,.28,.32),'brushed','4a4448',.03) for y in(1,3.4,5.8)]
         # causeway to the road
         b.box((0,-1.05,Z+17),(9,2,29),FL,'e8e4dc',.05);[wall(b,(s_*4.4,Z+4),(s_*4.4,Z+31),-.1,1.0,.5) for s_ in(-1,1)];[b.box((s_*4.4,1,Z+z),(.95,2.4,.95),ST,'ffffff',.08) or torch(b,(s_*4.4,2.6,Z+z)) for s_ in(-1,1) for z in(8,19,30)]
+    # what four hundred years of different masons have done to it. Outside faces; each stretch in its own frame, +z out, x along the wall
+    r=b.r
+    def side(px,pz,yaw): return b.at((px,0,pz),(0,yaw,0))
+    def loops(xs):
+        for x in xs: b.box((x,6.2,1.83),(.34,1.9,.10),'glassdark','201c20');b.box((x,6.2,1.84),(1.0,.30,.10),'glassdark','201c20');b.box((x,7.35,1.9),(1.5,.24,.3),ST,'e8e0d4',.03);b.box((x,5.0,1.9),(1.1,.20,.3),ST,'e8e0d4',.03)
+    def hoarding(x0,x1): # timber gallery hung outside the battlements
+        TM='6a4630';L_=x1-x0;m=(x0+x1)/2;b.box((m,10.5,2.75),(L_,.18,2.0),WD,'8a6446');b.box((m,11.4,3.7),(L_,1.7,.12),WD,'8a6446');b.box((m,12.9,3.7),(L_,.2,.2),WD,TM)
+        for i in range(int(L_/2)+1): x=x0+L_*i/int(L_/2);b.box((x,11.8,3.68),(.2,2.8,.2),WD,TM);b.loft([((x,8.0,1.8),.13,.13),((x,10.3,3.55),.13,.13)],WD,TM,4,smooth=False)
+        b.poly([(x0-.3,12.9,4.2),(x1+.3,12.9,4.2),(x1+.3,14.6,1.4),(x0-.3,14.6,1.4),(x0-.3,13.1,4.2),(x1+.3,13.1,4.2),(x1+.3,14.8,1.4),(x0-.3,14.8,1.4)],[(4,5,6,7),(0,1,2,3),(0,1,5,4),(1,2,6,5),(3,0,4,7)],'shingle','b0a08c')
+    def patch(x,w,y0,y1,m,c): # a breach, long since filled with whatever came to hand
+        n=int((y1-y0)/.8)
+        for i in range(n): u=i/n;ww=w*(1-.45*abs(2*u-1.1))*(.9+.2*r.random());b.box((x+r.normal()*.2,y0+(i+.5)*.8,1.72),(ww,.82,.34),m,c)
+    def bartizan(x):
+        b.lathe([(.2,5.0),(.8,6.4),(1.7,8.6),(1.7,13.2),(2.0,13.6),(2.0,14.2)],ST,'ece4d8',10,(x,0,1.9),smooth=False);cone(b,(x,1.9),14.1,1.9,6.5,10);b.box((x,11.2,3.62),(.34,1.5,.12),'glassdark','201c20')
+    def ivy(x0,x1,h):
+        for i in range(int((x1-x0)*2.2)): x=x0+(x1-x0)*r.random();y=h*r.random()**1.4*(1-.5*abs(2*(x-x0)/(x1-x0)-1));b.card((x,y-.6,1.84),(.12*r.normal(),1,.04),(1,0,0),1.7,1.6,'broad' if i%3 else 'vine',hexc(['55683a','5c6636','6e5a34','7a3c28'][r.integers(4)])*(.65+.5*r.random()),(0,.25,1),.8,.12)
+    with b.collide(False):
+        with side(0,Z,0): loops((-84,-70,-56,-30,34,60,74,88));hoarding(-52,-34);patch(48,7,-1,7,'rubble','d0c4b0');bartizan(-24);bartizan(24);ivy(-98,-76,9);ivy(28,44,6);ivy(78,97,8)
+        with side(X,0,90): loops((-88,-72,-40,-24,24,56,72));hoarding(30,50);patch(-56,9,1,9,BRK,'c8a898');ivy(-34,-18,10);ivy(64,92,7);bartizan(-30)
+        with side(-X,0,-90): loops((-88,-64,-44,-26,26,44,82));patch(66,10,0,10,'rubble','d0c4b0');bartizan(34);ivy(-80,-52,9);ivy(18,30,7);ivy(72,96,8)
+        with side(0,-Z,180): loops((-84,-68,-52,-20,22,40,84));hoarding(48,76);ivy(-60,-16,8);patch(-34,6,-1,6,BRK,'c8a898')
     b.mark('warm',(0,6,Z));b.save('castle_walls',4,12,split=9.)
 HX,HZ=13,-46
 def castle_hall():
@@ -705,6 +746,35 @@ def cottage(b,p,yaw,w,d,seed,st=2):
             b.box((-dx,g+.9,d/2+1.3),(.08,.08,1.7),'brushed','3a363a');b.box((-dx,g+.35,d/2+1.55),(.06,.85,.85),WD,'8a5c3c',.02);b.rock((-dx,g+.35,d/2+1.55),(.10,.22,.22),'gold','ffffff',1,0,3,0)
         b.box((dx+.95,2.0,d/2+.2),(.2,.3,.2),'paint','ffc060',.03,emit=2.2);b.box((dx+.95,2.2,d/2+.2),(.28,.06,.28),'brushed','3a363a')
         if seed%2==0: b.mark('warm',(dx+.95,2.0,d/2+.5))
+def stonehouse(b,p,yaw,w,d,seed):
+    """a merchant's tower house: rubble walls, brick quoins, a stair turret and a slate roof between stepped gables"""
+    r=np.random.default_rng(seed);M=['rubble',BRK,'rubble'][seed%3];T=['e0d4c0','d8b8a4','c8c4bc'][seed%3];h=8.4+.8*(seed%2);TM='523a2a'
+    with b.at(p,(0,yaw,0)):
+        b.colbox((0,h/2,0),(w,h,d));b.box((0,h/2,0),(w,h,d),M,T);b.box((0,.3,0),(w+.3,.6,d+.3),ST,'a89c8a',.05);[b.box((sx*(w/2-.1),.45+.6*k,sz*(d/2-.1)),(.62+.2*(k%2),.56,.62+.2*((k+1)%2)),ST,'d8d0c0',.04) for sx in(-1,1) for sz in(-1,1) for k in range(int(h/.6))]
+        dx=-w*.22;b.box((dx,1.2,d/2+.03),(1.2,2.4,.12),WD,['3c567a','6a2c28','4a5a3a'][seed%3],.02);b.loft([((dx+np.cos(a)*.78,1.7+np.sin(a)*.95,d/2+.08),.14,.12) for a in np.linspace(0,np.pi,8)],ST,'e0d8c8',4,smooth=False,phase=.785);[b.box((dx+q*.78,.85,d/2+.08),(.28,1.7,.24),ST,'e0d8c8',.03) for q in(-1,1)]
+        for x,y,ww,hh in((w*.2,1.7,1.3,1.2),(-w*.22,4.4,.9,1.5),(w*.2,4.4,.9,1.5),(0,7.0,.9,1.2)):
+            for sz in(-1,1):
+                z=sz*(d/2+.02);b.box((x,y,z),(ww,hh,.05),'paint','ffc87c',emit=.95);b.box((x,y,z+sz*.03),(.08,hh,.06),ST,'e0d8c8');b.box((x,y+hh/2+.12,z),(ww+.5,.24,.24),ST,'e0d8c8',.03);b.box((x,y-hh/2-.08,z),(ww+.4,.16,.3),ST,'e0d8c8',.03)
+        rise=d*.62
+        for sx in(-1,1):
+            for i in range(5): q=1-i/5;b.box((sx*(w/2-.2),h+rise*(i+.5)/5,0),(.45,rise/5+.02,(d+.5)*q),M,T);b.box((sx*(w/2-.2),h+rise*(i+1)/5+.04,0),(.62,.12,(d+.7)*q),ST,'d8d0c0',.02)
+        an=np.degrees(np.arctan2(rise,d/2));sl=np.hypot(rise,d/2)
+        for sz in(-1,1):
+            with b.at((0,h+rise/2-.1,sz*d/4),(sz*an,0,0)): b.box((0,.05,0),(w-.7,.2,sl+.5),'slate','98a0a8')
+        tx=w/2+.2;b.lathe([(1.35,0),(1.35,h+1.6),(1.6,h+1.8),(1.6,h+2.1)],M,T,9,(tx,0,-d/2+.5),smooth=False);b.loft([((tx,h+2.1,-d/2+.5),1.9,1.9),((tx,h+3.,-d/2+.5),1.2,1.2),((tx,h+6.4,-d/2+.5),.05,.05)],'slate','98a0a8',9,smooth=False);[b.box((tx+1.33,2.+2.3*k,-d/2+.5),(.1,.8,.3),'paint','ffb868',emit=.7) for k in range(3)]
+        b.box((-w*.3,h+rise*.95,-d*.1),(.9,2.2,.9),BRK,'c89880',.04);b.box((dx+1.1,2.1,d/2+.25),(.24,.34,.24),'paint','ffc060',.03,emit=2.2);b.mark('warm',(dx+1.1,2.1,d/2+.6))
+def barnhouse(b,p,yaw,w,d,seed):
+    """stable below, hay above: boarded walls on a rubble foot, a hoist beam over the loft door"""
+    r=np.random.default_rng(seed);TM='523a2a';h=5.;c=['8a5a40','7a6650','6a3a30'][seed%3]
+    with b.at(p,(0,yaw,0)):
+        b.colbox((0,h/2,0),(w,h,d));b.box((0,.6,0),(w+.2,1.2,d+.2),'rubble','d0c4b0');b.box((0,1.2+(h-1.2)/2,0),(w,h-1.2,d),WD,c);[b.box((sx*w/2,h/2+.6,sz*d/2),(.26,h-1.2,.26),WD,TM) for sx in(-1,1) for sz in(-1,1)]
+        for q in(-1,1):
+            with b.at((q*w*.17,1.5,d/2+.05),(0,0,0)): b.box((0,0,0),(w*.32,2.9,.12),WD,'a07048');b.box((0,1.1,.08),(w*.32,.18,.06),WD,TM);b.box((0,-1.1,.08),(w*.32,.18,.06),WD,TM);b.loft([((-w*.14,-1.1,.09),.09,.04),((w*.14,1.1,.09),.09,.04)],WD,TM,4,smooth=False,phase=.785)
+        rise=d*.72;zf=d/2+.5;V=[(sx*(w/2+.5),y,z) for sx in(-1,1) for y,z in((h-.1,-zf),(h+rise*.62,-zf*.55),(h+rise,0),(h+rise*.62,zf*.55),(h-.1,zf))]
+        for i in range(4): a,b_=i,i+1;b.poly([V[a],V[b_],V[b_+5],V[a+5]],[(0,1,2,3)],'thatch' if seed%2 else 'shingle','c8b890' if seed%2 else 'b0a08c',orient=False) if 0 else b.poly([V[a],V[b_],V[b_+5],V[a+5]]+[tuple(np.array(v)+[0,.26,0]) for v in(V[a],V[b_],V[b_+5],V[a+5])],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'thatch' if seed%2 else 'shingle','c8b890' if seed%2 else 'b0a08c')
+        for sx in(-1,1): b.poly([(sx*w/2,y,z) for y,z in((h-.1,-d/2),(h+rise*.60,-d*.27),(h+rise*.95,0),(h+rise*.60,d*.27),(h-.1,d/2))],[tuple(range(5)),tuple(range(5))[::-1]],WD,c,orient=False);b.box((sx*(w/2+.04),h+rise*.42,0),(.1,1.8,1.4),WD,'a07048');b.box((sx*(w/2+.9),h+rise*.78,0),(2.4,.2,.2),WD,TM)
+        b.cyl((w/2+1.9,h+rise*.76,0),(w/2+1.9,2.4,0),.025,.025,'thatch','ffffff',4);b.loft([((w/2+1.9,2.4,0),.3,.3),((w/2+1.9,1.8,0),.42,.42),((w/2+1.9,1.3,0),.3,.3)],'fabric','d8c49a',7)
+        for i in range(7): b.cyl((-w/2-.7+.1*r.random(),.45+.8*(i//4),-d/2+.6+(i%4)*1.1+.5*(i//4)),(-w/2-.7-.9,.45+.8*(i//4),-d/2+.6+(i%4)*1.1+.5*(i//4)),.46,.46,'thatch','ffffff',9)
 def cart(b,p,yaw,seed):
     with b.at(p,(0,yaw,0)):
         b.box((0,.95,0),(1.5,.10,2.6),WD,'a87850');[b.box((q*.75,1.2,0),(.07,.5,2.6),WD,'9a6a44') for q in(-1,1)];[b.box((q*.45,.85,2.1),(.08,.08,2.0),WD,'8a5c3c') for q in(-1,1)]
@@ -727,7 +797,7 @@ def castle_village():
     """the lived-in ward: two lanes of houses, training yard, green with a well, churchyard"""
     b=B(33);r=b.r
     H=[(-88,60,90),(-88,71,90),(-88,82.5,90),(-88,24,90),(-88,-24,90),(-88,-36,90),(-75,91,180),(-63.5,91.5,180),(-52,91,180),(-40,91.5,180),(-69,69,-90),(40,91.5,180),(51.5,91,180),(63,91.5,180),(75,91,180),(88,82,-90),(88,71,-90),(88,-24,-90),(88,-36,-90),(88,-48,-90),(70,73,90)]
-    for i,(x,z,yw) in enumerate(H): cottage(b,(x,0,z),yw,7.6+1.8*r.random(),6.2+1.0*r.random(),i,1+(i*7%5!=0))
+    for i,(x,z,yw) in enumerate(H): w_,d_=7.6+1.8*r.random(),6.2+1.0*r.random();stonehouse(b,(x,0,z),yw,w_-.6,d_,i) if i in(1,8,12,17,20) else barnhouse(b,(x,0,z),yw,w_,d_,i) if i in(3,14,18) else cottage(b,(x,0,z),yw,w_,d_,i,1+(i*7%5!=0))
     with b.collide():
         b.solid=False
         for i,(x,z,yw) in enumerate(H):

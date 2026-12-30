@@ -1,7 +1,9 @@
 class_name World extends Node3D
 ## Terrain, asset library, region streaming, collision streaming, light pooling.
-const N := 2048
+const N := 2048 # one island's tile, 2 m to a cell
+const NW := 4096 # two of them side by side: the second island is the western one
 const SIZE := 4096.0
+const X0 := -6144. # where the map begins in the west
 var hdata: PackedFloat32Array
 var lib := {}            # name -> {mesh,far,imp,shapes,anchors,def}
 var assets: Array
@@ -38,6 +40,11 @@ const CC := 64.0
 static func zread(path: String, size: int) -> PackedByteArray:
 	return FileAccess.get_file_as_bytes(path).decompress(size, FileAccess.COMPRESSION_DEFLATE)
 
+static func _beside(l: Image, r: Image) -> Image:
+	var n := l.get_width(); var o := Image.create_empty(n * 2, n, false, l.get_format()); o.blit_rect(l, Rect2i(0, 0, n, n), Vector2i.ZERO); o.blit_rect(r, Rect2i(0, 0, n, n), Vector2i(n, 0)); return o
+static func _join(l: String, r: String, n: int, f: Image.Format, b: int) -> Image: # two islands' tiles, west and east, as one picture
+	return _beside(Image.create_from_data(n, n, false, f, zread("res://world/%s.bin" % l, n * n * b)), Image.create_from_data(n, n, false, f, zread("res://world/%s.bin" % r, n * n * b)))
+
 func mat(sh: String) -> ShaderMaterial:
 	if not mats.has(sh):
 		var tr := "res://materials/%s.tres" % sh
@@ -46,13 +53,13 @@ func mat(sh: String) -> ShaderMaterial:
 	return mats[sh]
 
 func _ready() -> void:
-	var hb := zread("res://world/height.bin", N * N * 4)
+	var hj := _join("height2", "height", N, Image.FORMAT_RF, 4); var hb := hj.get_data()
 	hdata = hb.to_float32_array()
-	var hi := Image.create_from_data(N, N, false, Image.FORMAT_RF, hb); hi.generate_mipmaps()
-	RenderingServer.global_shader_parameter_set("height_tex", _keep(ImageTexture.create_from_image(hi)))
+	hj.generate_mipmaps(); var ht := _keep(ImageTexture.create_from_image(hj)); RenderingServer.global_shader_parameter_set("height_tex", ht); RenderingServer.global_shader_parameter_set("glow_h", ht)
 	for c in ["cover_a", "cover_b"]:
-		RenderingServer.global_shader_parameter_set(c, _keep(ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, zread("res://world/%s.bin" % c, N * N * 4)))))
-	var fl := zread("res://world/farlight.bin", 1024 * 1024 * 20); var fi: Array[Image] = []; for i in 5: fi.append(Image.create_from_data(1024, 1024, false, Image.FORMAT_RGBA8, fl.slice(i << 22, (i + 1) << 22)))
+		RenderingServer.global_shader_parameter_set(c, _keep(ImageTexture.create_from_image(_join(c.replace("cover", "cover2"), c, N, Image.FORMAT_RGBA8, 4))))
+	RenderingServer.global_shader_parameter_set("glow_tex", _keep(ImageTexture.create_from_image(Image.create_from_data(1024, 1024, false, Image.FORMAT_RGBA8, zread("res://world/glow2.bin", 1024 * 1024 * 4)))))
+	var fl := zread("res://world/farlight2.bin", 1024 * 1024 * 20); var fr := zread("res://world/farlight.bin", 1024 * 1024 * 20); var fi: Array[Image] = []; for i in 5: fi.append(_beside(Image.create_from_data(1024, 1024, false, Image.FORMAT_RGBA8, fl.slice(i << 22, (i + 1) << 22)), Image.create_from_data(1024, 1024, false, Image.FORMAT_RGBA8, fr.slice(i << 22, (i + 1) << 22))))
 	var fa := Texture2DArray.new(); fa.create_from_images(fi); _refs.append(fa); RenderingServer.global_shader_parameter_set("far_tex", fa)
 	_tick("height")
 	var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/world.json"))
@@ -73,6 +80,7 @@ func _tick(n: String) -> void: print("  %-10s %d ms" % [n, Time.get_ticks_msec()
 var _refs: Array = []
 func _keep(t: Texture2D) -> Texture2D: _refs.append(t); return t
 
+func _tall(n: String) -> bool: return n.begins_with("tw_") or n.begins_with("lot_") # city buildings: plain massing far off and in the shadow pass
 const DET := {castle_library = 34., castle_hall = 75., castle_west = 45., castle_tower = 45., grocery = 60.}
 func load_asset(n: String) -> Dictionary:
 	if lib.has(n): return lib[n]
@@ -90,12 +98,12 @@ func load_asset(n: String) -> Dictionary:
 func skin_mesh(m: Mesh) -> void:
 	for i in m.get_surface_count():
 		var o := m.surface_get_material(i); var k := o.resource_name if o else "s"
-		m.surface_set_material(i, mat({"s": "surface", "l": "leaf", "f": "facade", "g": "glass", "h": "holo"}.get(k, "surface")))
+		m.surface_set_material(i, mat({"s": "surface", "l": "leaf", "f": "facade", "g": "glass", "h": "holo", "e": "energy"}.get(k, "surface")))
 
 func height(x: float, z: float) -> float:
-	var u := clampf((x + SIZE * .5) * .5 - .5, 0, N - 1.01); var v := clampf((z + SIZE * .5) * .5 - .5, 0, N - 1.01)
-	var i := int(u); var j := int(v); var f := u - i; var g := v - j; var k := j * N + i
-	return lerpf(lerpf(hdata[k], hdata[k + 1], f), lerpf(hdata[k + N], hdata[k + N + 1], f), g)
+	var u := clampf((x - X0) * .5 - .5, 0, NW - 1.01); var v := clampf((z + SIZE * .5) * .5 - .5, 0, N - 1.01)
+	var i := int(u); var j := int(v); var f := u - i; var g := v - j; var k := j * NW + i
+	return lerpf(lerpf(hdata[k], hdata[k + 1], f), lerpf(hdata[k + NW], hdata[k + NW + 1], f), g)
 
 func normal(x: float, z: float) -> Vector3:
 	return Vector3(height(x - 1.5, z) - height(x + 1.5, z), 3.0, height(x, z - 1.5) - height(x, z + 1.5)).normalized()
@@ -151,7 +159,7 @@ func _show(gi: int) -> void:
 	if a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]]
 	elif a.shadow != 0 and a.view >= 80 and a.view <= 700: # street furniture and the like stop casting where their shadow would be a few pixels; the object itself stays
 		var ma: AABB = e.mesh.get_aabb(); var sh_r := 45. + 14. * maxf(ma.position.length(), ma.end.length()); if sh_r < a.view - 20.: lods = [[e.mesh, 0.0, sh_r], [e.mesh, sh_r, float(a.view) + (0. if a.cell <= 1 else minf(a.cell * .5, 60.)), true]]
-	var tw: bool = a.name.begins_with("tw_") and e.far != null; if tw: lods.append([e.far, 0.0, float(a.far)]) # plain massing casts the shadow of a detailed tower
+	var tw: bool = _tall(a.name) and e.far != null; if tw: lods.append([e.far, 0.0, float(a.far)]) # plain massing casts the shadow of a detailed tower
 	var box := _gbox(gi)
 	var rids := []; var mms := []; if e.det: _detail(e.det, a, g, buf, o, rids, mms)
 	var pad: float = 0.0 if a.cell <= 1 else minf(a.cell * .5, 60.)
@@ -163,7 +171,7 @@ func _show(gi: int) -> void:
 		RenderingServer.instance_geometry_set_visibility_range(r, near, fr + (pad if near == 0.0 and lods.size() == 1 else 0.0), 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		if a.shadow == 0 or (l[0] == e.imp) or l.size() > 3: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		if tw and l[1] == 0.0: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF if l[0] == e.mesh else RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
-		if a.cell >= 4096 or a.name.begins_with("tw_"): RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
+		if a.cell >= 4096 or _tall(a.name): RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
 		rids.append(r); mms.append(mm)
 	live[gi] = rids; gmm[gi] = mms
 
@@ -221,12 +229,12 @@ func _canopies() -> void: # a slice of the blocks each frame; a full round takes
 		if eye.distance_squared_to(c.at) > 1.: _sort_canopy(c)
 
 func _detail(m: Mesh, a: Dictionary, g: Array, buf: PackedFloat32Array, o: Vector3, rids: Array, mms: Array) -> void: # interiors, shop stock: exists only for whoever is close enough to see it
-	var reach := minf(DET.get(a.name, 85. if a.name.begins_with("tw_") else 60.), a.view); var ma := m.get_aabb(); var ct := int(g[2]); var mm := RenderingServer.multimesh_create(); var bb := AABB()
+	var reach := minf(DET.get(a.name, 85. if _tall(a.name) else 60.), a.view); var ma := m.get_aabb(); var ct := int(g[2]); var mm := RenderingServer.multimesh_create(); var bb := AABB()
 	RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D); RenderingServer.multimesh_set_mesh(mm, m.get_rid()); RenderingServer.multimesh_set_buffer(mm, buf)
 	for k in ct: var q := xform(int(g[1]) + k) * ma; bb = q if k == 0 else bb.merge(q)
 	var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(bb.position - o, bb.size))
 	RenderingServer.instance_geometry_set_visibility_range(r, 0., Vector2(bb.size.x, bb.size.z).length() * .5 + reach, 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
-	if a.name.begins_with("tw_"): RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	if _tall(a.name): RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 	if a.cell >= 4096: RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
 	rids.append(r); mms.append(mm)
 
@@ -294,9 +302,9 @@ func _body(id: int, space: RID) -> RID:
 	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, t); PhysicsServer3D.body_set_collision_layer(b, 1); PhysicsServer3D.body_set_space(b, space); return b
 
 func _terrain_body(c: Vector2i) -> RID:
-	var d := PackedFloat32Array(); d.resize(33 * 33); var bx := c.x * 32 + 1024; var bz := c.y * 32 + 1024
+	var d := PackedFloat32Array(); d.resize(33 * 33); var bx := c.x * 32 + 3072; var bz := c.y * 32 + 1024
 	for j in 33:
-		for i in 33: d[j * 33 + i] = hdata[clampi(bz + j, 0, N - 1) * N + clampi(bx + i, 0, N - 1)] * .5
+		for i in 33: d[j * 33 + i] = hdata[clampi(bz + j, 0, N - 1) * NW + clampi(bx + i, 0, NW - 1)] * .5
 	var s := HeightMapShape3D.new(); s.map_width = 33; s.map_depth = 33; s.map_data = d; _refs.append(s)
 	var b := PhysicsServer3D.body_create(); PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC); PhysicsServer3D.body_add_shape(b, s.get_rid(), Transform3D(Basis.from_scale(Vector3.ONE * 2), Vector3.ZERO))
 	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis(), Vector3(c.x * 64 + 33, 0, c.y * 64 + 33))); PhysicsServer3D.body_set_collision_layer(b, 1); PhysicsServer3D.body_set_space(b, get_world_3d().space)
@@ -378,18 +386,19 @@ func _ring_mesh(cs: float, hole: bool, tx: int, tz: int) -> ArrayMesh: # one of 
 	var nn := PackedVector3Array(); nn.resize(v.size()); nn.fill(Vector3.UP); arr[Mesh.ARRAY_NORMAL] = nn
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, 0); return m
 
-const HC := 64
+const HC := 64 # height bounds, 64 m to a cell
+const HX := 128
 var hmin := PackedFloat32Array()
 var hmax := PackedFloat32Array()
 func _clipmaps() -> void:
-	hmin.resize(HC * HC); hmin.fill(1e9); hmax.resize(HC * HC); hmax.fill(-1e9); var q := N / HC
+	hmin.resize(HX * HC); hmin.fill(1e9); hmax.resize(HX * HC); hmax.fill(-1e9); var q := N / HC
 	for j in range(0, N, 4):
-		for i in range(0, N, 4): var c := (j / q) * HC + i / q; var h := hdata[j * N + i]; hmin[c] = minf(hmin[c], h); hmax[c] = maxf(hmax[c], h)
+		for i in range(0, NW, 4): var c := (j / q) * HX + i / q; var h := hdata[j * NW + i]; hmin[c] = minf(hmin[c], h); hmax[c] = maxf(hmax[c], h)
 	for l in 8:
 		var T := []; var W := []
 		for k in 16:
 			var m := _ring_mesh(pow(2, l), l > 0, k % 4, k / 4)
-			if l < 6:
+			if l < 7:
 				var t := MeshInstance3D.new(); t.mesh = m; t.material_override = mat("terrain"); t.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if l < 4 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(t); T.append(t)
 			var w := MeshInstance3D.new(); w.mesh = m; w.material_override = mat("water"); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; w.sorting_offset = -500; add_child(w); W.append(w)
 		clip.append(T); wclip.append(W); cpos.append(Vector3.INF)
@@ -400,7 +409,7 @@ func _move_ring(l: int, p: Vector3) -> void: # tight bounds for culling; water t
 	for k in 16:
 		var o := Vector3((k % 4 - 2) * sz, 0, (k / 4 - 2) * sz); var lo := 1e9; var hi := -1e9; var cell := SIZE / HC; var e := cs * 2.
 		for z in range(clampi(floori((p.z + o.z - e + SIZE * .5) / cell), 0, HC - 1), clampi(floori((p.z + o.z + sz + e + SIZE * .5) / cell), 0, HC - 1) + 1):
-			for x in range(clampi(floori((p.x + o.x - e + SIZE * .5) / cell), 0, HC - 1), clampi(floori((p.x + o.x + sz + e + SIZE * .5) / cell), 0, HC - 1) + 1): lo = minf(lo, hmin[z * HC + x]); hi = maxf(hi, hmax[z * HC + x])
+			for x in range(clampi(floori((p.x + o.x - e - X0) / cell), 0, HX - 1), clampi(floori((p.x + o.x + sz + e - X0) / cell), 0, HX - 1) + 1): lo = minf(lo, hmin[z * HX + x]); hi = maxf(hi, hmax[z * HX + x])
 		if l < clip.size() and not clip[l].is_empty(): var t: MeshInstance3D = clip[l][k]; t.position = p; t.custom_aabb = AABB(Vector3(o.x - e, lo - 14., o.z - e), Vector3(sz + e * 2., hi - lo + 28., sz + e * 2.))
 		var w: MeshInstance3D = wclip[l][k]; w.position = p; w.custom_aabb = AABB(Vector3(o.x - e, -8., o.z - e), Vector3(sz + e * 2., 16., sz + e * 2.)); w.visible = lo < 3.
 

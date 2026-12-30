@@ -6,7 +6,7 @@ uniform float reach=60.; uniform float inner=0.; uniform float tall=1.;
 varying vec3 col; varying float k; varying float fa;
 void vertex(){vec3 o=MODEL_MATRIX[3].xyz;vec2 p=o.xz;float d=distance(p,CAMERA_POSITION_WORLD.xz);vec2 r=h22(p*7.13);float sr=smoothstep(reach,reach*.72,d)*smoothstep(inner*.8,inner,d+.01);bool live=sr>.01;
  // dead instances leave before the expensive part: most of the ring is path, wood floor or out of range
- if(live){vec2 uv=p/4096.+.5;vec4 a=textureLod(cover_a,uv,0.),b=textureLod(cover_b,uv,0.);float sb=lawn(p);a.r=mix(a.r,max(a.r,a.g),sb);a.g*=1.-sb;b.g=mix(b.g,smoothstep(.3,.45,b.g),sb);float hy=gh(p);
+ if(live){vec2 uv=muv(p);vec4 a=textureLod(cover_a,uv,0.),b=textureLod(cover_b,uv,0.);float sb=lawn(p);a.r=mix(a.r,max(a.r,a.g),sb);a.g*=1.-sb;b.g=mix(b.g,smoothstep(.3,.45,b.g),sb);float hy=gh(p);
   vec4 nz=textureLod(noise_tex,p*.0131,0.);float pn=nz.r;float bare=smoothstep(.60,.74,textureLod(noise_tex,p*.031+.4,0.).r)*(1.-sb)*a.r; // trampled, stony patches break the lawn up
   float den=(a.r*(1.-bare*.8)+a.g*.42+a.b*.80+a.a*.10)*(1.-.55*smoothstep(.12,.6,a.a))*(1.-max(b.r,max(b.g*1.15,max(b.b*2.,b.a*1.6))));live=r.x<den*1.1&&hy>.9;
   if(live){vec3 n=normalize(vec3((hy-gh(p+vec2(2.,0.))),2.,(hy-gh(p+vec2(0.,2.)))));float s=sr*step(.84,n.y);

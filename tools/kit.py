@@ -10,7 +10,7 @@ import bpy
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 L={n:i for i,n in enumerate(LAYERS)}
-SC=dict(castle=2.6,flagstone=2.8,planks=1.6,slate=2.6,rooftile=2.6,concrete=4,plaster=3.5,pavers=3,cliff=5,mossrock=4,ring=14,bark=1.6,junglebark=3,redrock=7,asphalt=5,paint=2.5,brushed=1.5,fabric=.5,gold=.8,leather=.6,fur=.7,feather=.5,skin=.6,ore=2.4,thatch=1.4,glassdark=4,snow=5,grass=2.5,forest=3,jungle=3,sand=4,dirt=3)
+SC=dict(castle=2.6,flagstone=2.8,planks=1.6,slate=2.6,rooftile=2.6,concrete=4,plaster=3.5,pavers=3,cliff=5,mossrock=4,ring=14,bark=1.6,junglebark=3,redrock=7,asphalt=5,paint=2.5,brushed=1.5,fabric=.5,gold=.8,leather=.6,fur=.7,feather=.5,skin=.6,ore=2.4,thatch=1.4,glassdark=4,snow=5,grass=2.5,forest=3,jungle=3,sand=4,dirt=3,brick=2.0,cobble=2.2,rubble=3.4,shingle=2.2,gravel=2.6,tile=1.6,corrugated=2.4,marble=3.2,ash=4,basalt=6,obsidian=3,felrock=5,sinew=2.6,hellsteel=2.6,clinker=5,holystone=3.6)
 CM=np.array([1.,1.,1.,1.])
 CARDS=['broad','pine','fern','palm','bigleaf','flower','vine','bloom']
 def hexc(c):
