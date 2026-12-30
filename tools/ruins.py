@@ -264,7 +264,7 @@ def colossus():
         a=r.random()*6.28;y=2+r.random()*15;q=(6.8 if y<6 else 4.9 if y<14 else 4.4);p=np.array([np.cos(a)*q,y,np.sin(a)*q*.82-1.6])
         if p[2]>1: continue
         b.card(p,(0,-1,0),(-np.sin(a),0,np.cos(a)),1.3,2.2+3*r.random(),'vine',hexc('70783c')*(.7+.5*r.random()),(np.cos(a),.3,np.sin(a)),.9,.4,0,3)
-    b.mark('fire',(0,2.9,10.4));b.lathe([(.5,1.4),(.4,2.0),(.9,2.5),(1.0,2.8)],'brushed','4a4238',10,(0,0,10.4));[b.loft([((q*.2,2.6,10.4),.3,.3),((q*.15,3.2,10.4),.26,.26),((0,3.9,10.4),.01,.01)],'paint','ff9038',6,emit=2.6) for q in(-1,1)]
+    b.mark('fire',(0,2.9,10.4));b.lathe([(.5,1.4),(.4,2.0),(.9,2.5),(1.0,2.8)],'brushed','4a4238',10,(0,0,10.4));b.rock((0,2.72,10.4),(.8,.15,.8),'paint','ff6a20',1,.3,3,3,emit=1.4);b.flame((0,2.62,10.4),1.4,2.4)
     b.save('colossus',5.,16,split=3.4)
 def oldpave():
     """the king's road: slabs laid two carts wide, sunk, heaved and robbed out. a = mostly whole, b = broken, c = a last few stones"""

@@ -71,7 +71,29 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	# the main curtain and four thinner strands that leave the lip at other heights: [x, half width at the lip, spread, start height share, throw]
 	for q in [[-1180., 6.5, 3.4, 1., 7.], [-1191.5, 1.5, 1.2, .93, 4.5], [-1169.2, 2.1, 1.4, .90, 5.], [-1198., .9, .8, .80, 3.6], [-1161.5, 1.1, .9, .74, 3.8]]: _fall(q, smt)
 	_mist()
-	_herd(); _cars(); _halo()
+	_herd(); _cars(); _halo(); _flames(); _fountain()
+
+func _fountain() -> void: # still water in the basin, and a stream from every pair of stone hands
+	if world.waters.is_empty(): return
+	var pm := ShaderMaterial.new(); pm.shader = load("res://shaders/pool.gdshader"); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/falls.gdshader"); var hits: PackedVector2Array = []; var pool: MeshInstance3D
+	for q in world.waters:
+		if q[0] == "pool": pool = MeshInstance3D.new(); var pl_ := PlaneMesh.new(); pl_.size = Vector2(11.2, 11.2); pool.mesh = pl_; pool.material_override = pm; pool.position = q[1]; pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; pool.visibility_range_end = 220.; add_child(pool)
+	for q in world.waters:
+		if q[0] != "pour": continue
+		var o: Vector3 = q[1]; var dir := Vector3(q[2].x, 0, q[2].z).normalized(); var side := Vector3(dir.z, 0, -dir.x); var drop := o.y - pool.position.y; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var N := 12; var foot := Vector3.ZERO
+		for blade in 2:
+			for i in N:
+				for e in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+					var t := float(i + e[1]) / N; var w := .13 + .10 * t; var c := dir * t * .85 + Vector3.DOWN * drop * t * t; var s := side if blade == 0 else (dir * .8 + Vector3.UP * .1); foot = o + c
+					st.set_uv(Vector2(e[0], t * .86)); st.set_uv2(Vector2(.9, o.x * .13 + blade * .4)); st.set_normal((dir + Vector3.UP * .4).normalized()); st.add_vertex(c + s * (e[0] * 2. - 1.) * w)
+		var f := MeshInstance3D.new(); f.mesh = st.commit(); f.material_override = sm; f.position = o; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_end = 160.; add_child(f); hits.append(Vector2(o.x - pool.position.x, o.z - pool.position.z) + Vector2(dir.x, dir.z) * .85)
+		var sp := Fx.burst(self, Vector3(pool.position.x + hits[-1].x, pool.position.y + .05, pool.position.z + hits[-1].y), {n = 22, col = Color(.9, .95, 1, .30), size = .22, speed = 1.3, spread = 60., grav = Vector3(0, -6., 0), life = .55, loop = true, grow = 1.6}); sp.visibility_range_end = 90.
+	pm.set_shader_parameter("hits", hits)
+
+func _flames() -> void: # every hearth, brazier and torch burns: one camera-facing sheet each, all in one draw
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var qm := QuadMesh.new(); qm.size = Vector2(1, 1); qm.center_offset = Vector3(0, .5, 0); mm.mesh = qm; mm.instance_count = world.flames.size()
+	for i in world.flames.size(): var f: Array = world.flames[i]; mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, f[0])); mm.set_instance_custom_data(i, Color(f[1], f[2], fposmod(f[0].x * .37 + f[0].z * .71, 1.), 0.))
+	var h := MultiMeshInstance3D.new(); h.multimesh = mm; h.material_override = ShaderMaterial.new(); h.material_override.shader = load("res://shaders/flame.gdshader"); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.custom_aabb = AABB(Vector3(-2600, -300, -2600), Vector3(5200, 2200, 5200)); add_child(h)
 
 func _halo() -> void: # the ring as a beacon: air glowing round every span, embers falling from the broken end
 	var at := []; var tip := Vector3.ZERO; var n := 0

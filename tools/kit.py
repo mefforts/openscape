@@ -37,6 +37,7 @@ class B:
     @contextlib.contextmanager
     def detail(s): o=s.det;s.det=True;yield s;s.det=o # drawn only from close by, in a mesh of its own
     def mark(s,name,p): s.anchor[f'{name}#{len(s.anchor)}' if name in s.anchor else name]=[float(x) for x in (s.M@np.array([*p,1]))[:3]]
+    def flame(s,p,w,h): s.mark(f'f{int(w*100)}x{int(h*100)}e',p) # a living flame, drawn by flame.gdshader: base point, width, height
     def tri(s,P,N,UV,layer,tint,kind='s',emit=0.,ao=None,J=None,W=None):
         """P (n,3,3) local triangles"""
         P=np.asarray(P,float);n=len(P);R=s.M[:3,:3];p=P@R.T+s.M[:3,3];c=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]);fl=np.linalg.det(R)<0

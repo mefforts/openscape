@@ -20,6 +20,8 @@ var inst_asset: PackedInt32Array
 var inst_group: PackedInt32Array
 var gather_cells := {}
 var lights_cells := {}
+var flames := []
+var waters := []
 var pool: Array[OmniLight3D] = []
 var hidden := {}
 var clip: Array = []
@@ -117,7 +119,11 @@ func _index() -> void:
 				var gc := Vector2i(floori(p.x / 16.), floori(p.z / 16.))
 				if not gather_cells.has(gc): gather_cells[gc] = PackedInt32Array()
 				gather_cells[gc].append(id)
-			for an in e.anchors: if an[0] != "seat" and an[0] != "read": add_light(xform(id) * an[1], an[0])
+			for an in e.anchors:
+				if (an[0] as String).ends_with("e") and (an[0] as String).substr(1, 1).is_valid_int(): # f22x52e: a flame, width by height in centimetres
+					var wh: PackedStringArray = (an[0] as String).trim_prefix("f").trim_suffix("e").split("x"); var fx := xform(id); flames.append([fx * an[1], float(wh[0]) * .01 * inst[id * 8 + 7], float(wh[1]) * .01 * inst[id * 8 + 7]])
+				elif an[0] == "pour" or an[0] == "pool": waters.append([an[0], xform(id) * an[1], xform(id).basis * (an[1] - e.anchors.filter(func(q): return q[0] == "pool")[0][1])])
+				elif an[0] != "seat" and an[0] != "read": add_light(xform(id) * an[1], an[0])
 		var sc := Vector2i(floori(c.x / SC), floori(c.z / SC))
 		if a.view > 1000 and a.imp <= 0: _show(gi)
 		else:

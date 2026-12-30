@@ -232,7 +232,6 @@ for x,z in((-20,330),(-110,420),(330,-370),(-880,-380)): put('ring_shard',x,z,rn
 for n_ in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village'): put(n_,CASTLE[0],CASTLE[1],y=CASTLE_Y+(0 if n_ in('castle_walls','castle_court','castle_garden','castle_village') else 12.4))
 put('bridge',BRIDGE[0],BRIDGE[1],y=0.)
 for x,z,n_ in((-30,30,'blossom'),(30,30,'blossom'),(-34,48,'oak_a'),(34,54,'maple'),(-44,72,'birch'),(46,78,'birch'),(-84,80,'pine_c'),(84,-30,'pine_a'),(-84,-60,'pine_a'),(80,-74,'pine_b'),(-60,-84,'pine_c')): put(n_,CASTLE[0]+x,CASTLE[1]+z,rng.random()*6,.85,y=CASTLE_Y)
-[put('flowers_'+'abc'[i%3],CASTLE[0]+np.cos(i)*7.4,CASTLE[1]+48+np.sin(i)*7.4,i,1.,y=CASTLE_Y) for i in range(24)]
 # ---- Vantage City
 rng=np.random.default_rng(2077) # own seed: planting changes must not reshuffle the city
 hgt=dict(tw_a=150,tw_b=96,tw_c=128,tw_d=84,tw_e=190,tw_f=240,tw_g=62,tw_h=46,tw_i=120,tw_j=72);GY=CITY_Y;y0=GY+.18;holo=0;hp=np.pi/2

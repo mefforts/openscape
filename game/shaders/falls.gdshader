@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode cull_disabled,depth_draw_never,diffuse_burley;
 global uniform sampler2D noise_tex:repeat_enable,filter_linear_mipmap;global uniform float night;global uniform vec3 wind;
 varying float hw;varying float sd;
-void vertex(){hw=UV2.x;sd=UV2.y;float t=UV.y;VERTEX.z+=(sin(UV.x*9.+TIME*3.+sd*20.)*.22+sin(TIME*.9+t*4.)*.3)*t;VERTEX.x+=sin(TIME*.7+t*5.+sd*9.)*.35*t*t;}
+void vertex(){hw=UV2.x;sd=UV2.y;float t=UV.y*clamp(hw*.35,.06,1.);VERTEX.z+=(sin(UV.x*9.+TIME*3.+sd*20.)*.22+sin(TIME*.9+t*4.)*.3)*t;VERTEX.x+=sin(TIME*.7+UV.y*5.+sd*9.)*.35*t*UV.y;}
 void fragment(){float m=hw*UV.x*.115+sd;float v=sqrt(UV.y);
  float a=texture(noise_tex,vec2(m*1.0,v*.42-TIME*.34)).r;float b=texture(noise_tex,vec2(m*3.1+.4,v*.75-TIME*.62)).g;float c=texture(noise_tex,vec2(m*7.+.1,v*1.6-TIME*1.05)).r;
  float str=a*.46+(1.-b)*.34+c*.24;float f=smoothstep(.36,.66,str);
