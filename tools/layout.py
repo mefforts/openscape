@@ -422,7 +422,7 @@ if os.path.exists(GAME+'/world/tour.json'):
 # casting: one role, several actors. Neighbours never get the same one
 CAST=dict(mourner=('mourner','mourner_b','mourner_c','mourner_d','mourner_e'),wayshrine=('wayshrine','wayshrine_b','wayshrine_c'),oak_a=('oak_a','oak_c','oak_d'),oak_b=('oak_b','oak_e'),maple=('maple','maple_b','maple_c'),birch=('birch','birch_b','birch_c'),pine_a=('pine_a','pine_e'),pine_b=('pine_b','pine_d','pine_f'),pine_c=('pine_c','pine_g'),kapok=('kapok','kapok_b','kapok_c'),
     bush=('bush','bush_b','bush_c'),rock_a=('rock_a','rock_d','rock_e'),rock_b=('rock_b','rock_f'),rock_c=('rock_c','rock_g'),rock_red=('rock_red','rock_red_b','rock_red_c'),crag_a=('crag_a','crag_c'),crag_b=('crag_b','crag_d'),crag_red=('crag_red','crag_red_b'),
-    tw_d=('tw_d','tw_k'),tw_g=('tw_g','tw_l','tw_m'),tw_h=('tw_h','tw_n','tw_o'),tw_j=('tw_j','tw_p','tw_q'),tw_b=('tw_b','tw_r'),car_a=('car_a','car_e','car_g'),car_b=('car_b','car_h','car_j'),car_c=('car_c','car_f','car_i'),house_a=('house_a','house_d'),house_b=('house_b','house_e'),house_c=('house_c','house_f'))
+    tw_d=('tw_d','tw_k'),tw_g=('tw_g','tw_l','tw_m'),tw_h=('tw_h','tw_n','tw_o'),tw_j=('tw_j','tw_p','tw_q'),tw_b=('tw_b','tw_r'),car_a=('car_a','car_e','car_g'),car_b=('car_b','car_h','car_j'),car_c=('car_c','car_f','car_i'),house_a=('house_a','house_d','house_g','house_j'),house_b=('house_b','house_e','house_h','house_k'),house_c=('house_c','house_f','house_i','house_l'))
 _c5=np.random.default_rng(515)
 for n,V in CAST.items():
     if not I[n]: continue
