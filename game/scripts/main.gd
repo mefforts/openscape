@@ -1,4 +1,5 @@
 extends Node3D
+var motion: Motion
 var fiends: Fiends
 var world := World.new()
 var env := Env.new()
@@ -78,7 +79,7 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	# the main curtain and four thinner strands that leave the lip at other heights: [x, half width at the lip, spread, start height share, throw]
 	for q in [[-1180., 6.5, 3.4, 1., 7.], [-1191.5, 1.5, 1.2, .93, 4.5], [-1169.2, 2.1, 1.4, .90, 5.], [-1198., .9, .8, .80, 3.6], [-1161.5, 1.1, .9, .74, 3.8]]: _fall(q, smt)
 	_mist()
-	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); _herd(); _cars(); _halo(); _flames(); _fountain()
+	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); _herd(); _cars(); _halo(); _flames(); _fountain()
 
 func _fountain() -> void: # still water in the basin, and a stream from every pair of stone hands
 	if world.waters.is_empty(): return
@@ -152,7 +153,16 @@ func _process(d: float) -> void:
 	if ind_t < 0:
 		ind_t = .15; var o := pl.cam.global_position; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3.UP * 26., 1, [pl.get_rid()])); set_meta("ind", 1. if h else 0.)
 	env.indoor = lerpf(env.indoor, get_meta("ind", 0.), 1. - exp(-d * 5.)) if not shot_mode else get_meta("ind", 0.)
-	env.update(d, pl.cam, p); _graze(d, pl.cam.global_position); fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); life.update(p if not pl.cam_free else pl.cam.global_position); world.update(pl.cam.global_position, d); ga.update(d); ui.update(d); near_book = false
+	var z := Time.get_ticks_usec()
+	env.update(d, pl.cam, p); z = world.slow(z, "all sky")
+	_graze(d, pl.cam.global_position); z = world.slow(z, "all grazing")
+	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
+	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
+	motion.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
+	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
+	ga.update(d); z = world.slow(z, "all gathering")
+	ui.update(d); z = world.slow(z, "all screen")
+	near_book = false
 	if ga.state == "" and pl.mount == "":
 		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; tale = ""; break
 		for r in tales: if Vector2(p.x - r[1], p.z - r[2]).length_squared() < 12.: near_book = true; tale = r[0]; ui.prompt.text = "E   Read the stone"; break
@@ -234,6 +244,7 @@ func _shots(path: String) -> void:
 		if o.has("fire"): # [how far out of the lake, where in a hammer stroke]
 			fiends._cinder(0., pl.cam.global_position, pl.cam.global_position); fiends.fire_a = o.fire[0]; fiends.beat = o.fire[1]; fiends.fire.rotation.y = atan2(-(pl.cam.global_position.x + 4935.), -(pl.cam.global_position.z - 561.))
 			for k in 60: fiends.fire.cinder(.1, {up = smoothstep(0., 1., float(o.fire[0])), beat = float(o.fire[1]), look = 0.})
+		motion.hold = o.has("fel"); if motion.hold: seed(int(o.fel)); motion.strike(pl.cam.global_position, true)
 		if o.has("lord"): fiends.lord_a = o.lord; fiends._lord(0., pl.cam.global_position, pl.cam.global_position)
 		if o.has("fly"): # [which drake, x, height above ground, z, face]
 			for c in get_tree().get_nodes_in_group("cast"): c.free()
@@ -248,6 +259,9 @@ func _shots(path: String) -> void:
 		if o.has("ms"): # what this view costs: the median is steady where an average is not
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var g: Array[float] = []; for i in 40 + int(o.ms): await get_tree().process_frame; if i >= 40: g.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
 			g.sort(); print("cost %s gpu=%.2f ms  p95=%.2f" % [o.out.get_file(), g[g.size() / 2], g[int(g.size() * .95)]])
+		if o.has("clip"): # a run of numbered frames beside the picture, for tools/clip.py; pan is degrees turned over the clip
+			var fr := int(o.clip); motion.hold = false; pl.cam_free = true
+			for i in fr: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s.%04d.jpg" % [o.out, i], .92); pl.cam.rotation.y += deg_to_rad(float(o.get("pan", 0.)) / fr)
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(o.out); if o.has("prof"): var vr := get_viewport().get_viewport_rid(); print("prof %s  view %d draws %.2fM   shadow %d draws %.2fM" % [o.out.get_file(), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6])
 		print("shot %s cpu=%.2f setup=%.2f world=%.2f tris=%.2fM draws=%d" % [o.out.get_file(), RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), RenderingServer.get_frame_setup_time_cpu(), wtime, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()

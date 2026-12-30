@@ -1,0 +1,85 @@
+class_name Motion extends Node3D
+## Things too big to be alive that move all the same: light and rubble going round the ring, and the storm over the throne
+const MID := Vector3(190, -70, -705) # the ring: middle, radius and the way it lies (RING_A, RING_B and the ring's lines in tools/layout.py)
+const DIR := Vector3(.92151, 0, .38828)
+const RAD := 965.8
+const GAPS := [[.985, 1.445], [2.05, 2.31]] # where it is broken, as angles
+const EYE := Vector3(-3796, 0, 150) # the throne
+const CLOUD := 1650.
+var w: World
+var env
+var rubble := [] # [multimesh, node, data, middle, reach]
+var next := 2.
+var clock := 0.
+var hold := false # for pictures: the bolt stays
+var crack := Vector4.ZERO
+
+func at_ring(t: float) -> Vector3: return MID - DIR * cos(t) * RAD + Vector3.UP * sin(t) * RAD
+
+func setup(world: World, e) -> void:
+	w = world; env = e; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/current.gdshader")
+	var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 5: # each stream winds round the ring from one foot to the other
+		var pts := PackedVector3Array(); var r0: float = [47., 58., 52., 72., 64.][k]; var turns: float = [5., -4., 7., 3., -6.][k]
+		for i in 321:
+			var t := PI * (.01 + .98 * i / 320.); var a := t * turns + k * 1.3; var out := -DIR * cos(t) + Vector3.UP * sin(t)
+			pts.append(at_ring(t) + (out * sin(a) * .72 + side * cos(a)) * (r0 + 8. * sin(t * 9. + k)))
+		_strip(st, pts, [6.5, 5.5, 4.6, 4., 5.][k], k * .213, Color(1., .62, .22, 0.) if k % 2 == 0 else Color(.35, .82, 1., 0.), 1. if k % 2 == 0 else -1.)
+	for g in GAPS: # it still tries to close
+		for k in 5:
+			var a: Vector3 = at_ring(g[0]) + side * (k - 2) * 9.; var b: Vector3 = at_ring(g[1]) + side * (2 - k) * 7.; var m: Vector3 = at_ring((g[0] + g[1]) * .5) + Vector3.UP * (k % 3 - 1) * 26.; var pts := PackedVector3Array()
+			for i in 41: var u := i / 40.; pts.append(a * (1. - u) * (1. - u) + (m * 2. - (a + b) * .5) * 2. * u * (1. - u) + b * u * u)
+			_strip(st, pts, .9, k * .173 + g[0], Color(.55, .88, 1., 1.), 0.)
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 60.; add_child(mi)
+	var r := RandomNumberGenerator.new(); r.seed = 7; var d := []
+	for i in 110: d.append([r.randf() * PI, r.randf_range(.0014, .006) * (1. if r.randf() < .5 else -1.), r.randf() * TAU, r.randf_range(.05, .16) * (1. if r.randf() < .8 else -1.), r.randf_range(52., 125.), .16 + .62 * pow(r.randf(), 2.6), Vector3(r.randfn(), r.randfn(), r.randfn()).normalized(), r.randf_range(-.35, .35)])
+	_heap("ring_shard", d, MID + Vector3.UP * RAD * .5, 4200., AABB(MID - Vector3(1200, 200, 1200), Vector3(2400, 1400, 2400)))
+	d = []
+	for i in 120: var q := pow(r.randf(), .7); d.append([r.randf() * TAU, 9.5 / (60. + q * 420.) * r.randf_range(.8, 1.2), lerpf(60., 480., q), r.randf_range(110., 330.) + q * 260., r.randf() * TAU, .10 + .55 * pow(r.randf(), 2.6), Vector3(r.randfn(), r.randfn(), r.randfn()).normalized(), r.randf_range(-.5, .5)])
+	_heap("vl_float_0", d, EYE + Vector3.UP * 300., 3000., AABB(EYE - Vector3(560, -60, 560), Vector3(1120, 760, 1120)))
+
+func _strip(st: SurfaceTool, p: PackedVector3Array, wd: float, ph: float, c: Color, way: float) -> void:
+	var L := PackedFloat32Array([0.]); for i in range(1, p.size()): L.append(L[-1] + p[i].distance_to(p[i - 1]))
+	for i in p.size() - 1:
+		for q in [[0, -1.], [0, 1.], [1, 1.], [0, -1.], [1, 1.], [1, -1.]]:
+			var j: int = i + q[0]; st.set_color(c); st.set_normal((p[mini(j + 1, p.size() - 1)] - p[maxi(j - 1, 0)]).normalized())
+			st.set_uv(Vector2(q[1], float(j) / (p.size() - 1) if way == 0. else L[j] * way * 3034. / L[-1])); st.set_uv2(Vector2(wd, ph)); st.add_vertex(p[j])
+
+func _heap(model: String, d: Array, mid: Vector3, reach: float, box: AABB) -> void:
+	var e := w.load_asset(model); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = e.far if e.far else e.mesh; mm.instance_count = d.size()
+	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = box; add_child(n); rubble.append([mm, n, d, mid, reach])
+
+func _turn(eye: Vector3) -> void:
+	var t := clock; var side := DIR.cross(Vector3.UP).normalized()
+	for h in rubble:
+		var on: bool = eye.distance_to(h[3]) < h[4]; h[1].visible = on
+		if not on: continue
+		var d: Array = h[2]; var buf := PackedFloat32Array(); buf.resize(d.size() * 12); var ring: bool = h == rubble[0]
+		for i in d.size():
+			var q: Array = d[i]; var p: Vector3; var s: float = q[5]
+			if ring:
+				var a := fposmod(q[0] + q[1] * t, PI); var c: float = q[2] + q[3] * t; var out := -DIR * cos(a) + Vector3.UP * sin(a); p = at_ring(a) + (out * sin(c) + side * cos(c)) * q[4]; s *= smoothstep(0., .12, a) * smoothstep(PI, PI - .12, a)
+			else: var a: float = q[0] + q[1] * t; p = EYE + Vector3(cos(a) * q[2], q[3] + 9. * sin(t * .3 + q[4]), sin(a) * q[2])
+			var b := Basis(q[6], q[7] * t + q[2]) * maxf(s, .0001); var k := i * 12
+			buf[k] = b.x.x; buf[k + 1] = b.y.x; buf[k + 2] = b.z.x; buf[k + 3] = p.x; buf[k + 4] = b.x.y; buf[k + 5] = b.y.y; buf[k + 6] = b.z.y; buf[k + 7] = p.y; buf[k + 8] = b.x.z; buf[k + 9] = b.y.z; buf[k + 10] = b.z.z; buf[k + 11] = p.z
+		h[0].buffer = buf
+
+func update(d: float, eye: Vector3) -> void:
+	clock += d; _turn(eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
+	env.sky_mat.set_shader_parameter("crack", crack)
+	var far_ := Vector2(eye.x - EYE.x, eye.z - EYE.z).length(); if far_ > 3300.: return
+	next -= d
+	if next < 0.: next = randf_range(.35, 1.1) if randf() < .45 else randf_range(1.3, 3.4); strike(eye, randf() < .5)
+
+func strike(eye: Vector3, down: bool) -> void: ## a flash inside the cloud, and sometimes the bolt itself
+	var a := randf() * TAU; var r := randf_range(160., 1150.); crack = Vector4(cos(a) * r, sin(a) * r, 1., randf())
+	var far_ := eye.distance_to(EYE)
+	if down:
+		var top := EYE + Vector3(crack.x * .45, 1150., crack.y * .45); var foot := EYE + Vector3(randf_range(-26, 26), 112., randf_range(-26, 26))
+		if randf() < .6: var b := randf() * TAU; var e := randf_range(190., 760.); foot = EYE + Vector3(cos(b) * e, 0, sin(b) * e); foot.y = maxf(w.height(foot.x, foot.z), 0.)
+		var im := ImmediateMesh.new(); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color(2.6, 8., 1.6); mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.disable_fog = true
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, mt); env._bolt(im, foot, top, clampf(eye.distance_to(foot) * .0016, .5, 3.2), 3); im.surface_end()
+		var mi := MeshInstance3D.new(); mi.mesh = im; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+		var tw := create_tween(); tw.tween_interval(.10); tw.tween_property(mi, "visible", false, 0); tw.tween_interval(.05); tw.tween_property(mi, "visible", true, 0); tw.tween_interval(.12); tw.tween_callback(func(): if hold: get_tree().create_timer(4.).timeout.connect(mi.queue_free) else: mi.queue_free())
+		Fx.flash(self, foot + Vector3.UP * 12., Color(.45, 1., .2), 30., 130., .35)
+	if far_ < 2600.: get_tree().create_timer(clampf(far_ / 340., .1, 6.)).timeout.connect(func(): Fx.sound(self, "thunder", lerpf(-7., -24., clampf(far_ / 2600., 0., 1.)) - (0. if down else 5.), randf_range(.55, .8)))

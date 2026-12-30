@@ -180,11 +180,11 @@ func strike(p: Vector3, at := Vector3.INF) -> void:
 	get_tree().create_timer(clampf(p.distance_to(q) / 120., .05, 2.5)).timeout.connect(func(): Fx.sound(self, "thunder", clampf(4. - p.distance_to(q) * .05, -14, 4), randf_range(.8, 1.1)))
 
 func _bolt(im: ImmediateMesh, a: Vector3, b: Vector3, w: float, depth: int) -> void:
-	var n := 14; var pr := a; var L := a.distance_to(b)
+	var n := clampi(int(a.distance_to(b) / 13.), 7, 44) if w > .4 else 14; var pr := a; var L := a.distance_to(b)
 	for i in range(1, n + 1):
-		var c := a.lerp(b, float(i) / n) + (Vector3(randf() - .5, (randf() - .5) * .4, randf() - .5) * L * .09 if i < n else Vector3.ZERO)
+		var c := a.lerp(b, float(i) / n) + (Vector3(randf() - .5, (randf() - .5) * .4, randf() - .5) * L * (.09 if n <= 14 else 1.5 / n) if i < n else Vector3.ZERO)
 		for s in [Vector3(w, 0, 0), Vector3(0, 0, w)]: for v in [pr - s, pr + s, c + s, pr - s, c + s, c - s]: im.surface_add_vertex(v)
-		if depth > 0 and randf() < .22: _bolt(im, c, c + Vector3(randf() - .5, -.45, randf() - .5) * L * .32, w * .45, depth - 1)
+		if depth > 0 and randf() < (.22 if n <= 14 else 5. / n): _bolt(im, c, c + Vector3(randf() - .5, -.45, randf() - .5) * L * .32, w * .45, depth - 1)
 		pr = c
 
 func _vol(n: String, v: float, d: float) -> void:

@@ -94,10 +94,18 @@ func load_asset(n: String) -> Dictionary:
 	for c in s.get_children():
 		if c is MeshInstance3D:
 			var key := String(c.name)
-			e[key] = c.mesh
+			e[key] = _afloat(c.mesh) if _drifts(n) else c.mesh
 		elif String(c.name).begins_with("at_"):
 			e.anchors.append([String(c.name).substr(3).rstrip("0123456789_#@"), c.position])
 	s.free(); lib[n] = e; return e
+
+func _drifts(n: String) -> bool: return n == "ring_shard" or n.begins_with("vl_float")
+func _afloat(m: Mesh) -> Mesh: # its own copies of the materials, told to move (shaders/drift.gdshaderinc)
+	var c: Mesh = m.duplicate()
+	for i in c.get_surface_count():
+		var t: Material = c.surface_get_material(i)
+		if t is ShaderMaterial: t = t.duplicate(); t.set_shader_parameter("drift", 1.); c.surface_set_material(i, t)
+	return c
 
 func skin_mesh(m: Mesh) -> void:
 	for i in m.get_surface_count():
@@ -246,7 +254,7 @@ func _gbox(gi: int) -> AABB: # shared by every LOD of a group so that they all s
 	var g: Array = groups[gi]; var st := int(g[1]); var m: AABB = lib[assets[int(g[0])].name].mesh.get_aabb(); var ext := maxf(m.position.length(), m.end.length()); var b := AABB()
 	for k in int(g[2]):
 		var o := (st + k) * 8; var e := ext * inst[o + 7]; var q := AABB(Vector3(inst[o] - e, inst[o + 1] - e * .3, inst[o + 2] - e), Vector3(e * 2, e * 1.3, e * 2)); b = q if k == 0 else b.merge(q)
-	return b
+	return b.grow(11.) if _drifts(assets[int(g[0])].name) else b
 
 var far_ref := {}
 func _forest() -> void:
@@ -314,13 +322,24 @@ func _terrain_body(c: Vector2i) -> RID:
 	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis(), Vector3(c.x * 64 + 33, 0, c.y * 64 + 33))); PhysicsServer3D.body_set_collision_layer(b, 1); PhysicsServer3D.body_set_space(b, get_world_3d().space)
 	s.set_meta("b", b); return b
 
+var slow_log = null # an Array while the benchmark names the chapters it wants: [what, ms] of anything that took over 2 ms
+func slow(t0: int, what: String) -> int: # returns now, so that calls can be chained
+	var n := Time.get_ticks_usec(); if slow_log != null and n - t0 > 2000: slow_log.append([what, (n - t0) / 1000.])
+	return n
 var queued := {}
+var last_focus := Vector3.ZERO
 var scan_c := Vector2i(99999, 9)
-var scan_y := 7
+var scan_i := -1 # next cell to look at, then 169 + next group to compare; -1 = nothing to do
+var scan_a: Array = []
+var scan_live := 0
+var reach_ := PackedFloat32Array() # per group: how far off it must exist, and whether it is ever let go
+var leaves_ := PackedByteArray()
 var scan_w := {}
 var hide_q: Array = []
 func stream(force := false) -> void:
 	if force: eye = focus
+	if reach_.is_empty():
+		for g in groups: var ga: Dictionary = assets[int(g[0])]; reach_.append((ga.imp * 1.5 if ga.imp > 0 else ga.view) + 190.); leaves_.append(1 if ga.view <= 1000 or ga.imp > 0 else 0)
 	var c := Vector2i(floori(focus.x / CC), floori(focus.z / CC))
 	if c != last_cell or force:
 		last_cell = c
@@ -329,34 +348,39 @@ func stream(force := false) -> void:
 		for k in col_live.keys(): if not want.has(k): for r in col_live[k]: PhysicsServer3D.free_rid(r)
 		for k in col_live.keys(): if not want.has(k): col_live.erase(k)
 		for k in want:
-			if want[k] <= 1 and not ter_live.has(k): ter_live[k] = _terrain_body(k)
+			if want[k] <= 1 and not ter_live.has(k): var z2 := Time.get_ticks_usec(); ter_live[k] = _terrain_body(k); slow(z2, "ground body")
 			if col_cells.has(k) and not col_live.has(k) and not queued.has(k): queued[k] = true; stream_q.append([want[k], 0, k])
 		for k in ter_live.keys(): if maxi(absi(k.x - c.x), absi(k.y - c.y)) > 3: PhysicsServer3D.free_rid(ter_live[k]); ter_live.erase(k)
 		stream_q.sort_custom(func(a, b): return a[0] < b[0])
 	var sc := Vector2i(floori(focus.x / SC), floori(focus.z / SC))
-	if sc != scan_c or force: scan_c = sc; scan_y = -6; scan_w = {} # what should exist only changes with the larger cell
-	var rows := 13 if force else 2
-	while scan_y <= 6 and rows > 0: # looked up a few rows a frame, because all at once is a visible stutter
-		rows -= 1
-		for x in range(-6, 7):
-			for gi in stream_cells.get(scan_c + Vector2i(x, scan_y), []):
-				var ga: Dictionary = assets[int(groups[gi][0])]; var reach: float = (ga.imp * 1.5 if ga.imp > 0 else ga.view) + 190.0
-				if Vector2(x, scan_y).length() * SC < reach: scan_w[gi] = true
-		scan_y += 1
-		if scan_y == 7:
-			hide_q = live.keys().filter(func(gi): return not scan_w.has(gi) and (assets[int(groups[gi][0])].view <= 1000 or assets[int(groups[gi][0])].imp > 0))
-			for gi in scan_w: if not live.has(gi) and not queued.has(gi): queued[gi] = true; stream_q.append([2, 1, gi])
+	if sc != scan_c or force: scan_c = sc; scan_i = 0; scan_w = {}; scan_a = [] # what should exist only changes with the larger cell
+	if scan_i >= 0: # looked up a cell at a time, then compared with what is there, never more than half a millisecond a frame: all at once is a visible stutter
+		var s0 := Time.get_ticks_usec()
+		while scan_i < 169 and (force or Time.get_ticks_usec() - s0 < 500):
+			var o := Vector2i(scan_i % 13 - 6, scan_i / 13 - 6); var far_ := o.length() * SC; scan_i += 1
+			for gi in stream_cells.get(scan_c + o, []): if far_ < reach_[gi]: scan_w[gi] = true
+		if scan_i == 169 and scan_a.is_empty(): scan_a = live.keys(); scan_a.append_array(scan_w.keys()); scan_live = live.size()
+		while scan_i >= 169 and (force or Time.get_ticks_usec() - s0 < 500):
+			var k := scan_i - 169
+			if k >= scan_a.size(): scan_i = -1; break
+			var gi = scan_a[k]; scan_i += 1
+			if k < scan_live:
+				if not scan_w.has(gi) and leaves_[gi]: hide_q.append(gi)
+			elif not live.has(gi) and not queued.has(gi): queued[gi] = true; stream_q.append([2, 1, gi])
 	var h0 := Time.get_ticks_usec()
-	while hide_q.size() > 0 and (force or Time.get_ticks_usec() - h0 < 350): var hg: int = hide_q.pop_back(); if live.has(hg): _hide(hg) # what fell behind is let go a little at a time
-	var t0 := Time.get_ticks_usec(); var bud := 700 + mini(stream_q.size() * 2, 1900) # under a millisecond keeps streaming invisible; a long queue behind a fast griffin may ask for more
+	while hide_q.size() > 0 and (force or Time.get_ticks_usec() - h0 < 350): var hg: int = hide_q.pop_back(); if live.has(hg) and not (scan_i < 0 and scan_w.has(hg)): _hide(hg) # what fell behind is let go a little at a time
+	var t0 := Time.get_ticks_usec(); var bud := 500 + mini(stream_q.size() * 2, 700 if focus.distance_squared_to(last_focus) < 1.4 else 1700); last_focus = focus # under a millisecond keeps streaming invisible; a long queue behind a fast griffin may ask for more
 	while stream_q.size() > 0 and (force or Time.get_ticks_usec() - t0 < bud):
-		var q: Array = stream_q.pop_front(); queued.erase(q[2])
+		var q: Array = stream_q.pop_front(); queued.erase(q[2]); var z0 := Time.get_ticks_usec()
 		if q[1] == 0:
 			if not col_live.has(q[2]) and maxi(absi(q[2].x - last_cell.x), absi(q[2].y - last_cell.y)) <= 3:
 				var arr := []
-				for id in col_cells[q[2]]: if not hidden.has(id): arr.append(_body(id, get_world_3d().space))
+				var z1 := Time.get_ticks_usec()
+				for id in col_cells[q[2]]:
+					if not hidden.has(id): arr.append(_body(id, get_world_3d().space)); z1 = slow(z1, "body " + str(assets[inst_asset[id]].name))
 				col_live[q[2]] = arr
 		else: _show(q[2])
+		z0 = slow(z0, ("bodies of cell %s" % q[2]) if q[1] == 0 else "show " + str(assets[int(groups[q[2]][0])].name))
 
 func refresh_cell(id: int) -> void:
 	var k := Vector2i(floori(inst[id * 8] / CC), floori(inst[id * 8 + 2] / CC))
