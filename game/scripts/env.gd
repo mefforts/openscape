@@ -23,6 +23,8 @@ var bolt_t := 6.0
 var rain: MultiMeshInstance3D
 var snowp: MultiMeshInstance3D
 var eye := 1.25
+var under := 0.
+var lens: ColorRect
 var dustp: MultiMeshInstance3D
 var region := ""
 var mood := {fog = Color(.6, .7, .8), dens = .0, sat = 1.05, con = 1.04, bri = 1.0, vol = .0, tint = Color(1, 1, 1)}
@@ -48,6 +50,8 @@ func _ready() -> void:
 	for l in [sun, moonl]:
 		l.shadow_enabled = true; l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; l.directional_shadow_max_distance = 320.; l.directional_shadow_split_1 = .05; l.directional_shadow_split_2 = .15; l.directional_shadow_split_3 = .40; l.directional_shadow_blend_splits = true; l.shadow_bias = .04; l.shadow_normal_bias = 1.2; l.light_angular_distance = .5; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(l)
 	moonl.light_color = Color(.55, .68, 1.); bolt_l.omni_range = 260; bolt_l.light_color = Color(.75, .82, 1); bolt_l.light_energy = 0; add_child(bolt_l)
+	var lp := AudioEffectLowPassFilter.new(); lp.cutoff_hz = 520.; AudioServer.add_bus_effect(0, lp); AudioServer.set_bus_effect_enabled(0, 0, false)
+	var cl := CanvasLayer.new(); cl.layer = -1; add_child(cl); lens = ColorRect.new(); lens.set_anchors_preset(Control.PRESET_FULL_RECT); lens.mouse_filter = Control.MOUSE_FILTER_IGNORE; lens.visible = false; cl.add_child(lens); var ls := Shader.new(); ls.code = "shader_type canvas_item;uniform sampler2D s:hint_screen_texture,filter_linear;void fragment(){vec2 u=SCREEN_UV;vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(1.),vec2(.92),u);u+=vec2(sin(u.y*17.+TIME*1.3),cos(u.x*13.+TIME*1.1))*.0028*e.x*e.y;vec3 c=texture(s,u).rgb;float v=length(SCREEN_UV-.5);COLOR=vec4(c*vec3(.86,1.02,1.04)*(1.-v*v*.75),1.);}"; var lm := ShaderMaterial.new(); lm.shader = ls; lens.material = lm
 	rain = _precip("rain", 5200, Vector2(.012, .85)); snowp = _precip("snow", 9000, Vector2(.06, .06)); dustp = _precip("dust", 1500, Vector2(.5, .16))
 	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle"]:
 		var p := AudioStreamPlayer.new(); var st: AudioStreamWAV = load("res://audio/%s.wav" % n); st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = st.data.size() / 2; p.stream = st; p.volume_db = -80; add_child(p); p.play(); players[n] = p
@@ -73,7 +77,7 @@ func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
 	env.ssr_enabled = q >= 2; env.ssr_max_steps = 40 if q == 2 else 72; env.ssr_fade_out = 1.6; env.volumetric_fog_enabled = q >= 2; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = 1.35; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
 	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 8192][q], q < 3); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
 	for l in [sun, moonl]: l.directional_shadow_max_distance = [120., 200., 320., 420.][q]
-	var vp := get_viewport(); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	var vp := get_viewport(); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_SMAA
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q == 0 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = .75 if q == 0 else 1.; vp.mesh_lod_threshold = [3., 1.6, 1., .7][q]
 	world.mat("surface").set_shader_parameter("gi_fill", .30 if q == 3 else 0.); env.sdfgi_read_sky_light = true; env.sdfgi_bounce_feedback = .5
 	world.set_grass([1, 2, 2, 2][q]); world.mat("water").set_shader_parameter("ssr", 0. if q == 0 else 1.)
@@ -131,6 +135,11 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	for q in [[rain, cur[2]], [snowp, cur[3]], [dustp, cur[5]]]:
 		q[0].visible = q[1] > .02
 		if q[0].visible: var mt: ShaderMaterial = q[0].multimesh.mesh.material; mt.set_shader_parameter("amount", q[1]); mt.set_shader_parameter("inside", indoor); mt.set_shader_parameter("clock", ct * .55); var c0: Color = mt.get_shader_parameter("tint"); var br := lerpf(1., .30, night); mt.set_shader_parameter("tint", Color({rain: Color(.72, .80, .90), snowp: Color(1, 1, 1), dustp: Color(.86, .62, .38)}[q[0]] * br, c0.a))
+	# below the surface: thick teal water, light that dies with depth, a slow lens wobble and muffled sound
+	var cp := cam.global_position; under = 1. if cp.y < -.10 and cp.y > world.height(cp.x, cp.z) else 0.; lens.visible = under > 0.; AudioServer.set_bus_effect_enabled(0, 0, under > 0.)
+	if under > 0.:
+		var dk := exp(cp.y * .055) * lerpf(1., .07, night) * lerpf(1., .5, cur[1]); var wc := (Color(.10, .52, .58) if cp.x > -900 else Color(.10, .56, .48)) * dk; env.fog_light_color = wc; env.fog_density = .034; env.fog_sky_affect = 1.; env.fog_light_energy = 1.; env.fog_sun_scatter = .5; env.fog_height_density = 0.; env.volumetric_fog_density = .02; env.volumetric_fog_albedo = Color(.3, .8, .85); for q in [rain, snowp, dustp]: q.visible = false
+	else: env.fog_sun_scatter = .25
 	flash = maxf(0., flash - delta * 3.4); bolt_l.light_energy = flash * 26.
 	if cur[1] > .8 and delta > .001:
 		bolt_t -= delta

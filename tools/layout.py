@@ -10,6 +10,7 @@ A={}
 def asset(n,cell,view,far=0,imp=0,r=0,col='',g='',shadow=1): A[n]=dict(cell=cell,view=view,far=far,imp=imp,r=r,col=col,g=g,shadow=shadow)
 for n,r in dict(oak_a=.42,oak_b=.55,maple=.42,birch=.25,blossom=.34,pine_a=.42,pine_b=.55,pine_c=.3).items(): asset(n,96,2600,75,240,r,'r','wood')
 asset('arch_red',1,2400,col='mesh');asset('hoodoo_a',256,1300,col='mesh');asset('hoodoo_b',256,900,col='mesh')
+for n,v in dict(kelp=95,coral_a=60,coral_b=80,coral_c=60).items(): asset(n,48,v,shadow=int(n=='kelp'))
 asset('kapok',128,2600,110,320,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
 for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
 for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,col='mesh')
@@ -80,6 +81,12 @@ _h=np.random.default_rng(5);_n=0
 while _n<120:
     x=620+_h.random()*860;z=-1100+_h.random()*640
     if me(x,z)>.6 and smp(D['slope'],x,z)<.45 and vn(np.array([x]),np.array([z]),46,71)[0]>.52 and clear(np.array([x]),np.array([z]),4)[0]>.9: put('hoodoo_a' if _h.random()<.55 else 'hoodoo_b',x,z,_h.random()*6.28,.7+.9*_h.random(),sink=.8);_n+=1
+# the Shallow Sea: reefs on shelves, kelp in the drop-off, boulders to swim around
+_r2=np.random.default_rng(77)
+def sea(step,names,lo,hi,sc,sd,t0,pr,smin,smax,p=None,sink=.05,lean=.8):
+    g=np.arange(-2000,2000,step);x,z=[a.ravel() for a in np.meshgrid(g,g)];x=x+_r2.random(x.size)*step;z=z+_r2.random(x.size)*step;h=H(x,z);m=(h>lo)&(h<hi);x,z=x[m],z[m];m=(vn(x,z,sc,sd)>t0)&(_r2.random(x.size)<pr)&(smp(D['city'],x,z)<.01)&(np.hypot(x-LAKE[0],z-LAKE[1])>230)&(np.minimum(H(x+9,z),np.minimum(H(x-9,z),np.minimum(H(x,z+9),H(x,z-9))))<lo+9);x,z=x[m],z[m];w=_r2.choice(len(names),x.size,p=p)
+    for i,n in enumerate(names): q=w==i;q.any() and put(n,x[q],z[q],_r2.random(q.sum())*6.283,smin+(smax-smin)*_r2.random(q.sum()),sink=sink,lean=lean)
+sea(4.2,['coral_a','coral_b','coral_c'],-9,-2.1,30,81,.50,.72,.6,1.7,[.38,.27,.35]);sea(5.6,['kelp'],-14,-6.2,38,82,.52,.8,.65,1.15,lean=.1);sea(21,['rock_a','rock_b','rock_c'],-14,-1.6,50,83,.40,.45,.8,2.6,sink=.25)
 # road furniture: ruins, camp
 [put('ruin_ring',a,b,rng.random()*6.28,1.) for a,b in RUINS];[put('ruin_wall',a,b,rng.random()*6.28,1.,sink=.2) for a,b in WALLS];put('camp',CAMP[0],CAMP[1],.4)
 put('ore_gold',-176,128,1.,1.2);put('ore_azure',-172,120,2.,1.2);put('oak_a',-216,158,0,1.);put('birch',-170,168,1.,1.);put('blossom',-226,120,2.,1.25)

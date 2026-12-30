@@ -37,7 +37,7 @@ func hero(d: float, s: Dictionary) -> void:
 		var bob: float = s.get("bob", 0.); p("root"); p("spine", -.10 - bob * .06 - .25 * s.get("lean", 0.)); p("chest", -.05 + bob * .05); p("head", .12 + .2 * s.get("lean", 0.))
 		for x in [["l", -1.], ["r", 1.]]: p("leg_" + x[0], 1.02, -.25 * x[1], .62 * x[1]); p("shin_" + x[0], -1.15); p("foot_" + x[0], .25); p("arm_" + x[0], .72 + bob * .06, 0, .10 * x[1]); p("fore_" + x[0], .62, 0, -.12 * x[1]); p("hand_" + x[0])
 	elif s.swim:
-		p("root", -.95 if r > .2 else -.25); p("spine", .1); p("chest", .1 + .05 * br); p("head", .75 if r > .2 else .2)
+		p("root", (-.95 if r > .2 else -.25) - .75 * s.get("dive", 0.)); p("spine", .1); p("chest", .1 + .05 * br); p("head", .75 if r > .2 else .2)
 		for x in [["l", -1., 0.], ["r", 1., PI]]: var ph: float = t * (6. if r > .2 else 3.) + x[2]; p("leg_" + x[0], .35 * sin(ph)); p("shin_" + x[0], -.35 - .3 * cos(ph)); p("foot_" + x[0], -.6); p("arm_" + x[0], 1.5 + 1.2 * sin(ph * .5 + x[2]), 0, (.5 + .5 * cos(ph * .5)) * x[1]); p("fore_" + x[0], .4)
 	elif air > .55:
 		var gl: bool = s.glide; p("root", -.12 if gl else -.05); p("spine", -.1); p("chest"); p("head", .15)

@@ -3,6 +3,7 @@ class_name Life extends Node3D
 var env: Env
 var flies: MultiMeshInstance3D
 var splash: MultiMeshInstance3D
+var fish: MultiMeshInstance3D
 var flocks: Array = []
 const HEAD := """shader_type spatial;
 render_mode %s;
@@ -27,11 +28,27 @@ void fragment(){float d=length(UV-.5)*2.;ALBEDO=tint*(smoothstep(.28,.05,d)*7.+p
 	splash = _mm(HEAD % "unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled" + """void vertex(){float id=float(INSTANCE_ID);float t=TIME*2.6+h(id*9.1);float k=floor(t);float u=fract(t);vec2 B=vec2(30.);vec3 c=CAMERA_POSITION_WORLD;vec2 p=vec2(h(id*1.31+k*.37),h(id*3.7+k*.71))*B;p=mod(p-c.xz,B)-B*.5+c.xz;float g=max(gh(p),0.);f=(1.-u)*step(h(id*5.3),amount)*smoothstep(15.,9.,length(p-c.xz));
  vec3 rt=normalize(cross(vec3(0.,1.,0.),c-vec3(p.x,g,p.y)));vec3 w=vec3(p.x,g+.01,p.y)+rt*VERTEX.x*(.5+u*1.6)+vec3(0.,1.,0.)*(VERTEX.y+.0225)*(sin(u*3.14)*1.5+.2);if(f<.01)w=vec3(0.,-9999.,0.);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
 void fragment(){vec2 q=(UV-vec2(.5,1.))*vec2(2.,1.);float r=length(q);float a=smoothstep(.16,.05,abs(r-.72))*step(.35,abs(sin(atan(q.x,-q.y)*5.)))+smoothstep(.12,.0,abs(q.x))*step(q.y,-.2)*.4;ALBEDO=vec3(.80,.88,.96)*mix(1.,.35,night);ALPHA=clamp(a,0.,1.)*f*.34;}""", s, 1800)
+	fish = _mm(HEAD % "cull_disabled" + """void vertex(){float id=float(INSTANCE_ID);float sc=floor(id/22.);vec3 s=vec3(h(sc*1.7),h(sc*3.1+2.),h(sc*5.3+4.));vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h(id*3.71+7.))-.5;vec2 B=vec2(76.);vec3 c=CAMERA_POSITION_WORLD;float t=TIME*(.10+.08*s.x)+s.y*40.;
+ vec2 o=vec2(sin(t)+.5*sin(t*2.3+s.x*9.),cos(t*.9)+.5*sin(t*1.7))*9.;vec2 v2=vec2(cos(t)+1.15*cos(t*2.3+s.x*9.),-.9*sin(t*.9)+.85*cos(t*1.7));vec3 fw=normalize(vec3(v2.x,.15*sin(TIME*.6+id),v2.y));vec2 cc=mod(s.xz*B+o-c.xz,B)-B*.5+c.xz;vec3 rt=normalize(cross(vec3(0.,1.,0.),fw));vec3 up=cross(fw,rt);
+ vec3 p=vec3(cc.x,0.,cc.y)+rt*r.x*(2.2+2.*s.y)+fw*r.z*5.;float g=gh(p.xz);p.y=mix(g+.7,-1.,.05+.45*s.x+.22*r.y)+sin(TIME*.8+id)*.15;float sz=(.6+1.3*s.y*s.y)*(.8+.4*h(id*9.));f=step(g,-2.4)*smoothstep(44.,36.,distance(p.xz,c.xz));
+ vec3 v=VERTEX*sz;v.x+=sin(TIME*(9.+4.*s.z)+id*2.-VERTEX.z*5.)*.10*sz*(.5-VERTEX.z);vec3 w=p+rt*v.x+up*v.y+fw*v.z;if(f<.01)w=vec3(0.,-9999.,0.);float k=s.z*5.;vec3 a=k<1.?vec3(.95,.62,.10):k<2.?vec3(.20,.55,.95):k<3.?vec3(.85,.90,.95):k<4.?vec3(.95,.30,.25):vec3(.35,.85,.75);
+ tint=mix(a,vec3(.95),smoothstep(.02,-.12,VERTEX.y)*.7);tint=mix(tint,a*.18,step(.5,s.x)*step(.55,sin(VERTEX.z*22.)));VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*(rt*NORMAL.x+up*NORMAL.y+fw*NORMAL.z));}
+void fragment(){ALBEDO=tint;ROUGHNESS=.35;METALLIC=.25;}""", _fish(), 660)
 	for d in [["gull", Color(.93, .95, .97), 26, Vector3(-60, 62, 1420), 210., 1.25], ["gull", Color(.93, .95, .97), 22, Vector3(1330, 52, 1010), 170., 1.25], ["crow", Color(.05, .05, .07), 34, Vector3(-480, 214, -800), 95., 1.0], ["dove", Color(.95, .93, .90), 24, Vector3(-190, 44, 40), 130., .8], ["parrot", Color(.90, .16, .10), 26, Vector3(-1150, 52, 560), 110., 1.1], ["drone", Color(.2, 1.2, 1.6), 20, Vector3(1180, 96, 330), 260., .9]]:
 		var g := _mm(HEAD % "cull_disabled" + """uniform vec3 ctr;uniform float rad;uniform vec3 col;uniform float size;
 void vertex(){float id=float(INSTANCE_ID);float sp=.055*(120./rad)*(.9+.2*h(id));float a=TIME*sp*1.6+h(id*2.1)*.9+floor(h(id*7.7)*3.)*2.1;float R=rad*(.72+.4*h(id*4.3)+.12*sin(TIME*.13+id));vec3 p=ctr+vec3(cos(a)*R,(h(id*6.1)-.5)*22.+sin(TIME*.21+id*1.9)*6.,sin(a)*R);vec3 fw=vec3(-sin(a),.12*cos(TIME*.21+id*1.9),cos(a));fw=normalize(fw);vec3 rt=normalize(cross(vec3(0.,1.,0.),fw));vec3 up=cross(fw,rt);
  float gl=smoothstep(-.2,.6,sin(TIME*.7+id*3.));float fl=sin(TIME*(9.+3.*h(id))+id)*mix(.75,.10,gl)+.12;vec3 v=VERTEX*size;float x=abs(v.x);float th=fl*smoothstep(0.,.3,x);v.y+=x*th;v.x*=1.-.25*abs(th);vec3 w=p+rt*v.x+up*v.y+fw*v.z;tint=col*(.8+.4*h(id*8.))*mix(1.,.45,smoothstep(.45,.9,x)*step(.5,col.r));VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*(up-rt*sign(VERTEX.x)*th));}
 void fragment(){ALBEDO=tint;ROUGHNESS=.8;BACKLIGHT=tint*.4;}""", _bird(), d[2]); var m: ShaderMaterial = g.get_meta("m"); m.set_shader_parameter("ctr", d[3]); m.set_shader_parameter("rad", d[4]); m.set_shader_parameter("col", Vector3(d[1].r, d[1].g, d[1].b)); m.set_shader_parameter("size", d[5]); flocks.append([g, d[3], d[0]])
+
+func _fish() -> ArrayMesh:
+	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var R := [[.50, .01, .01], [.34, .09, .13], [.08, .12, .20], [-.20, .06, .12], [-.38, .015, .045]]
+	for i in 4:
+		for j in 8:
+			var q := []; for e in [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]]: var a: float = e[1] * TAU / 8.; q.append([Vector3(sin(a) * R[e[0]][1], cos(a) * R[e[0]][2], R[e[0]][0]), Vector3(sin(a), cos(a), 0)])
+			for k in [0, 1, 2, 0, 2, 3]: s.set_normal(q[k][1]); s.add_vertex(q[k][0])
+	for t in [[Vector3(0, 0, -.34), Vector3(0, .20, -.62), Vector3(0, .02, -.50)], [Vector3(0, 0, -.34), Vector3(0, .02, -.50), Vector3(0, -.20, -.62)], [Vector3(0, .17, .16), Vector3(0, .30, -.10), Vector3(0, .12, -.18)], [Vector3(.08, -.06, .12), Vector3(.20, -.16, -.06), Vector3(.08, -.10, .0)], [Vector3(-.08, -.06, .12), Vector3(-.20, -.16, -.06), Vector3(-.08, -.10, .0)]]:
+		for v in t: s.set_normal(Vector3(.7, .7, 0)); s.add_vertex(v)
+	return s.commit()
 
 func _bird() -> ArrayMesh:
 	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var tri := func(a: Vector3, b: Vector3, c: Vector3): for v in [a, b, c]: s.set_normal(Vector3.UP); s.add_vertex(v)
@@ -46,4 +63,5 @@ func update(p: Vector3) -> void:
 	var wild: bool = env.region in ["Hearthwood", "The Verdance", "Mirrormere", "Larkspur", "Hollowcrown Keep"]; var a: float = (env.night * (1. - env.cur[2]) * (1. if wild else 0.) * (1. - env.snow)) * (1. if env.region == "The Verdance" else .6)
 	flies.visible = a > .02; if flies.visible: (flies.get_meta("m") as ShaderMaterial).set_shader_parameter("amount", a)
 	var r: float = env.cur[2] * (1. - env.indoor); splash.visible = r > .05; if splash.visible: (splash.get_meta("m") as ShaderMaterial).set_shader_parameter("amount", r)
+	fish.visible = p.y < 30. and env.world.height(p.x, p.z) < 3.
 	for f in flocks: f[0].visible = p.distance_squared_to(f[1]) < 900. * 900. and (env.cur[1] < .5 and env.night < .7 or f[2] == "drone")

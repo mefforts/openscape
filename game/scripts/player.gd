@@ -21,6 +21,7 @@ var jumps := 0
 var blink_cd := 0.0
 var gliding := false
 var swim := false
+var diving := false
 var tool_state := "" # set by Gather
 var tool_phase := 0.0
 var busy := false
@@ -83,7 +84,7 @@ func set_mount(m: String) -> void:
 
 func jump() -> void:
 	if busy or mount == "griffin": return
-	if swim: velocity.y = 5.; return
+	if swim: velocity.y = 5. if not diving else velocity.y; return
 	if on_g or coyote > 0.: velocity.y = 8.2 if mount == "" else 9.2; jumps = 1; coyote = 0.; on_g = false; Fx.sound(self, "whoosh", -18, 1.3)
 	elif jumps < 2 and charms["Skyhop Boots"] and mount == "":
 		jumps = 2; velocity.y = 9.4; Fx.ring(get_parent(), global_position + Vector3.UP * .1, Color(.6, .95, 1, .9), 1.7, .45); Fx.burst(get_parent(), global_position, {n = 18, col = Color(1.4, 2.4, 3, .9), size = .16, speed = 3., spread = 90., dir = Vector3.DOWN, grav = Vector3.ZERO, life = .5, glow = true}); Fx.sound(self, "whoosh", -8, 1.5)
@@ -127,9 +128,14 @@ func _process(d: float) -> void:
 		if mount == "horse": sp = HORSE * (.5 if mv.y < 0 else 1.)
 		var acc := 14. if on_g else 4.5; if swim: sp = WALK * .62
 		var h := Vector3(velocity.x, 0, velocity.z).lerp(dir * sp, 1. - exp(-d * acc)); var vy := velocity.y
-		if swim: vy = lerpf(vy, clampf((wy - 1.18 - global_position.y) * 5., -4, 5), 1. - exp(-d * 6.)); jumps = 0
+		if swim: # look down and swim, or hold Ctrl, to dive; weightless until you surface
+			jumps = 0; var ud := 0. if ui_open or busy else float(k.call(KEY_SPACE)) - float(k.call(KEY_CTRL) or k.call(KEY_V)); var pt := cpitch if rmb and mv.y > .1 else 0.; var want := (ud + sin(pt) * mv.y) * WALK * .62
+			if global_position.y > wy - 1.3 and want > -.4: diving = false
+			elif want < -.4: diving = true
+			if diving: vy = lerpf(vy, want, 1. - exp(-d * 4.)); h *= lerpf(1., cos(pt), 1. - exp(-d * 4.)); 
+			else: vy = lerpf(vy, clampf((wy - 1.18 - global_position.y) * 5., -4, 5), 1. - exp(-d * 6.))
 		else:
-			vy -= 22. * d
+			vy -= 22. * d; diving = false
 			if charms["Featherfall Mantle"] and vy < -2.2 and not on_g and mount == "": vy = minf(-2.2, vy + 70. * d); gliding = true
 			vy = maxf(vy, -48.)
 		velocity = Vector3(h.x, vy, h.z)
@@ -156,7 +162,7 @@ func _process(d: float) -> void:
 	if mount != "" and not fl and on_g: var a := global_position + f * 1.1; var b := global_position - f * 1.1; if global_position.y - gy < .6: slope = atan2(world.height(a.x, a.z) - world.height(b.x, b.z), 2.2)
 	step_off = clampf(lerpf(step_off, 0., 1. - exp(-d * 14.)), -.8, 0.); body.position.y = step_off
 	body.rotation.x = lerpf(body.rotation.x, asin(clampf(velocity.y / GRIFFIN, -.9, .9)) * .85 if fl else slope, 1. - exp(-d * 5.))
-	var lv := body.global_basis.inverse() * velocity; var s := {speed = hv, vel = lv, vy = velocity.y, ground = on_g or coyote > .04, mount = mount, glide = gliding, swim = swim, turn = turn, tool = tool_state, tp = tool_phase}
+	var lv := body.global_basis.inverse() * velocity; var s := {speed = hv, vel = lv, vy = velocity.y, ground = on_g or coyote > .04, mount = mount, glide = gliding, swim = swim, dive = clampf(-velocity.y / 3.7, -1, 1) if diving else 0., turn = turn, tool = tool_state, tp = tool_phase}
 	if mount == "horse": horse.horse(d, s); _ride(horse); s.bob = sin(horse.phase + .6) * minf(horse.spd / 8., 1.); s.lean = minf(horse.spd / 10., 1.) * .5
 	elif mount == "griffin": grif.griffin(d, s); _ride(grif); s.bob = -sin(grif.flap) * grif.act.get("eff", 0.) * grif.air; s.lean = grif.air * .8
 	else: hero.position = Vector3(0, .0, 0); hero.rotation = Vector3.ZERO

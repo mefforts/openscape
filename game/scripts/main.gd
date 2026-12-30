@@ -76,7 +76,7 @@ func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; 
 	var d := Decal.new(); d.size = Vector3(9, 6, 9); var im := Image.create(128, 128, true, Image.FORMAT_RGBA8); var n := FastNoiseLite.new(); n.frequency = .06; n.seed = randi()
 	for y in 128: for x in 128: var v := Vector2(x - 64, y - 64) / 64.; var a := atan2(v.y, v.x); var r := v.length() + n.get_noise_2d(cos(a) * 60, sin(a) * 60) * .55 + n.get_noise_2d(x * 2, y * 2) * .15; im.set_pixel(x, y, Color(.015, .012, .012, clampf((.72 - r) * 2.4, 0, .95)))
 	im.generate_mipmaps(); d.texture_albedo = ImageTexture.create_from_image(im); add_child(d); d.global_position = Vector3(q.x, g, q.z); env.scorch.append(d); if env.scorch.size() > 14: env.scorch.pop_front().queue_free()
-	Fx.burst(self, Vector3(q.x, g + .3, q.z), {n = 60, col = Color(4, 2.4, .9), size = .16, speed = 15., spread = 60., life = 1.3, glow = true}); Fx.flash(self, Vector3(q.x, g + 3, q.z), Color(.8, .85, 1), 20., 60., .35)
+	Fx.burst(self, Vector3(q.x, g + .3, q.z), {n = 60, col = Color(4, 2.4, .9), size = .06, speed = 15., spread = 60., life = 1.3, glow = true}); Fx.flash(self, Vector3(q.x, g + 3, q.z), Color(.8, .85, 1), 20., 60., .35)
 	var f := Fx.burst(self, Vector3(q.x, g + .3, q.z), {n = 40, col = Color(3.2, 1.3, .35, .8), col2 = Color(1.4, .25, .05, .5), size = .9, speed = 2.2, spread = 18., grav = Vector3(0, 1.8, 0), life = .9, glow = true, loop = true, box = Vector3(1.2, .1, 1.2), grow = .1}); var l := OmniLight3D.new(); l.light_color = Color(1, .5, .2); l.light_energy = 3.; l.omni_range = 11; f.add_child(l); l.position.y = 1.
 	var s := Fx.burst(self, Vector3(q.x, g + 1., q.z), {n = 26, col = Color(.32, .32, .34, .35), size = 2.6, speed = 2.2, spread = 20., grav = Vector3(.6, 1.2, .3), life = 4., loop = true, grow = 2.4}); var tm := 7. if env.cur[2] > .3 else 22.; get_tree().create_timer(tm).timeout.connect(func(): f.emitting = false; l.queue_free()); get_tree().create_timer(tm + 6.).timeout.connect(func(): f.queue_free(); s.queue_free())
 
@@ -87,6 +87,7 @@ func place(o: Dictionary) -> void:
 	else: pl.global_position = v + Vector3(0, -400, 0)
 	ui.visible = o.get("ui", false); if o.get("ui", false): ui.open(""); ui.region.text = o.get("title", ""); ui.sub.text = UI.SUBT.get(ui.region.text, ""); ui.region.modulate.a = 1; ui.sub.modulate.a = 1; ui.seen = env.region_at(v)
 	if o.has("panel"): ui.open(o.panel)
+	if o.has("bolt"): _struck(Vector3(o.bolt[0], world.height(o.bolt[0], o.bolt[1]), o.bolt[1]))
 	world.focus = v; world.stream(true); world.last_cell = Vector2i(99999, 9); env.snap(pl.cam, v)
 	for i in 12: world.update(v, .3)
 	if o.has("hero"):

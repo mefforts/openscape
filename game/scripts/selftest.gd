@@ -50,6 +50,8 @@ func run(main) -> void:
 	mb.call(MOUSE_BUTTON_LEFT, true); var q0 := P.global_position; await secs(.8); check("both buttons run forward", q0.distance_to(P.global_position) > 3.); mb.call(MOUSE_BUTTON_LEFT, false); mb.call(MOUSE_BUTTON_RIGHT, false)
 	# swimming keeps you afloat; griffin wings move smoothly
 	P.warp(Vector3(-90, .5, -390)); await secs(2.); check("swims at the surface", P.swim and absf(P.global_position.y + 1.18) < .4, "y %.2f" % P.global_position.y)
+	P.warp(Vector3(944, -1, 1200)); await secs(.5); P.rmb = true; P.cpitch = -.9; P.auto_in = Vector2(0, 1); await secs(1.6); var dy := P.global_position.y; check("dives where you look", P.diving and dy < -3.4, "y %.2f" % dy); P.auto_in = Vector2.ZERO; P.rmb = false; await secs(1.); check("hovers underwater", absf(P.global_position.y - dy) < 1.2, "y %.2f" % P.global_position.y)
+	P.rmb = true; P.cpitch = .9; P.auto_in = Vector2(0, 1); await secs(3.); check("surfaces again", not P.diving and P.global_position.y > -1.6, "y %.2f" % P.global_position.y); P.rmb = false; P.auto_in = Vector2.ZERO; P.cpitch = -.2
 	P.set_mount("griffin"); P.warp(Vector3(0, 220, 300), 0.); P.auto_in = Vector2(0, 1); await secs(3.); var sk: Skeleton3D = P.grif.sk; var wb: int = P.grif.b["w0l"]; var pr := sk.get_bone_pose_rotation(wb); var mx := 0.; var tot := 0.
 	for i in 180: await m.get_tree().process_frame; var r := sk.get_bone_pose_rotation(wb); var a := pr.angle_to(r); mx = maxf(mx, a); tot += a; pr = r
 	check("wing motion has no jumps", mx < .06 and tot > .5, "largest step %.1f deg at 60 Hz" % rad_to_deg(mx)); P.auto_in = Vector2.ZERO

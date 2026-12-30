@@ -121,6 +121,34 @@ def lily():
         if i in(2,5):
             for k in range(8): x=k*.785;b.poly([c,c+[np.cos(x-.25)*.12,.07,np.sin(x-.25)*.12],c+[np.cos(x)*.2,.16,np.sin(x)*.2],c+[np.cos(x+.25)*.12,.07,np.sin(x+.25)*.12]],[(0,1,2,3),(3,2,1,0)],'paint','f6a8d0',orient=False,emit=.12)
     b.save('lily',0)
+def kelp():
+    b=B(90)
+    for i in range(7):
+        a=i*2.4;q=.35*i**.6;p=np.array([np.cos(a)*q,-.2,np.sin(a)*q]);H=4.2+4.*b.r.random();n=int(H/.55);c=hexc('8a9a34')*(.8+.5*b.r.random());ph=b.r.random()*6
+        for k in range(n):
+            f=k/n;e=p+[.16*np.sin(k*.6+ph),.55,.16*np.cos(k*.5+ph)];b.card(p,e-p,(np.cos(ph),0,np.sin(ph)),.07,.6,'bigleaf',c*.8,None,.6+.4*f,-(.15+1.5*f),0,1)
+            s_=1 if k%2 else -1;an=ph+k*.9;b.card(e,(np.cos(an)*s_,.55,np.sin(an)*s_),(-np.sin(an),.2,np.cos(an)),.26,.95-.35*f,'bigleaf',c*(.9+.3*b.r.random()),(np.cos(an),.6,np.sin(an)),.6+.4*f,-(.3+1.7*f),.5,2);p=e
+    b.save('kelp',0)
+def _branch(b,p,d,L_,r,n,c):
+    q=p+d*L_;b.loft([(p,r,r),(q,r*.75,r*.75)]+([(q+d*r*.9,r*.25,r*.25)] if n==0 else []),'plaster',c*(1+.14*(3-n)),5,cap=False)
+    if n>0:
+        for i in range(2+(b.r.random()<.55)): _branch(b,q-d*r,norm(d*.9+b.r.normal(size=3)*.62+[0,.32,0]),L_*(.66+.22*b.r.random()),r*.74,n-1,c)
+def coral_a():
+    b=B(91)
+    for i in range(5): a=i*2.4;_branch(b,np.array([np.cos(a)*.28*i**.5,-.15,np.sin(a)*.28*i**.5]),norm([np.cos(a)*.6,1,np.sin(a)*.6]),.5,.10,3,hexc('ff7a5c')*(.85+.3*b.r.random()))
+    b.save('coral_a',1.2)
+def coral_b():
+    b=B(92)
+    for i,(x,z,s) in enumerate(((0,0,.95),(1.15,.3,.6),(-.6,.95,.5),(-.95,-.5,.68),(.55,-.95,.42))): b.rock((x,s*.35,z),(s,s*.78,s),'ore',hexc(['e8c04a','d85a9a','e8c04a','8a6ae0','5ad0b0'][i])*1.05,3,rough=.10,cuts=0,smooth=True)
+    for i in range(16):
+        a=b.r.random()*6.28;q=.9+.7*b.r.random();h=.35+.75*b.r.random();r=.07+.07*b.r.random();p=np.array([np.cos(a)*q,-.1,np.sin(a)*q]);t=p+[.12*b.r.normal(),h,.12*b.r.normal()];b.loft([(p,r*.7,r*.7),((p+t)/2,r,r),(t,r*1.25,r*1.25),(t-[0,.10,0],r*.8,r*.8)],'plaster',hexc('b070e8' if i%2 else 'f0a040')*(.8+.4*b.r.random()),7,cap=False)
+    b.save('coral_b',1.4)
+def coral_c():
+    b=B(93)
+    for i in range(6):
+        a=i*2.4;q=.32*i**.6;p=np.array([np.cos(a)*q,-.1,np.sin(a)*q]);c=hexc(['e0408a','f0803a','8a50d8'][i%3])*(.9+.3*b.r.random());R=.7+.6*b.r.random();sd=np.array([-np.sin(a+.4),0,np.cos(a+.4)])
+        for k in range(9): t=(k-4)*.30;d=norm(sd*np.sin(t)+[0,np.cos(t),0]);b.card(p,d,norm(np.cross(d,[np.cos(a+.4),0,np.sin(a+.4)])),R*.34,R*(1.15-.04*abs(k-4)),'fern',c,(np.cos(a),.7,np.sin(a)),.8,-.12,.1,2)
+    b.save('coral_c',0)
 def rockset(name,seed,parts,layer,tint):
     b=B(seed)
     with b.collide():
@@ -224,4 +252,4 @@ def ring_shard():
         for i in range(5):
             with b.at((i*9-20,b.r.normal()*4,b.r.normal()*5),(b.r.random()*70,b.r.random()*360,b.r.random()*50)): b.rock((0,0,0),(11-i*1.2,7-i*.7,9-i),'ring','f0e4d0',2,cuts=11);b.box((0,1,5.6-i*.5),(9-i,.7,2),'paint','70e8ff',.15,emit=1.3)
     b.save('ring_shard',9,12,ground=False)
-if __name__=='__main__': run([oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard])
+if __name__=='__main__': run([oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,kelp,coral_a,coral_b,coral_c,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard])
