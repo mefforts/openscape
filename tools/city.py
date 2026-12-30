@@ -235,7 +235,7 @@ def grocery():
             x=-13.4+(i%2)*2.0;z=-6.5+(i//2)*3.1;b.colbox((x,.5,z),(1.5,1.,2.4));o=b.solid;b.solid=False
             with b.at((x,.85,z),(0,0,-8 if i%2 else 8)):
                 b.box((0,0,0),(1.5,.12,2.4),'planks','b88a5c',.02);[b.box((s*.74,.12,0),(.05,.2,2.4),'planks','a87850') for s in(-1,1)];c,q=cols[i]
-                for j in range(70): u,v=r.random(2);b.rock((-.62+1.24*u,.10+q*.7+.12*r.random()*(1-abs(2*u-1)),-1.1+2.2*v),(q,q*.94,q*(1.7 if i in(3,) else 1)),'paint',hexc(c)*(.8+.4*r.random()),1,.05,1,2)
+                for j in range(70): u,v=r.random(2);b.rock((-.62+1.24*u,.10+q*.7+.12*r.random()*(1-abs(2*u-1)),-1.1+2.2*v),(q,q*.94,q*(1.7 if i in(3,) else 1)),'paint',hexc(c)*(.8+.4*r.random()),1,.03,1,0,True)
             b.box((x,.4,z),(1.2,.75,2.0),'planks','8a6040');b.solid=o
         # checkouts
         for x in(6.,10.5):

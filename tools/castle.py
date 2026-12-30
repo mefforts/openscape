@@ -13,15 +13,23 @@ def chandelier(b,p,R=1.5,drop=4):
             if i%2==0: candle(b,(np.cos(a)*R,.05,np.sin(a)*R),.2)
             if i%3==0: b.cyl((np.cos(a)*R,0,np.sin(a)*R),(0,1.4,0),.02,.02,'brushed','3a363a',4)
         b.mark('warm',(0,-.5,0))
+MUTE={'8a2c34':'5e2226','8a2430':'561c22','2c4a6a':'28384a'}
+def ringmark(b,p,R,t,c='b89858',layer='gold',gap=(200,262),n=26,emit=0.):
+    """the broken ring: heraldry of the keep, struck in one line with a piece missing"""
+    A=[a for a in np.linspace(gap[1],gap[0]+360,n)];b.loft([((p[0]+np.cos(np.radians(a))*R,p[1]+np.sin(np.radians(a))*R,p[2]),t*(.35+.65*np.sin(np.pi*min(i,n-1-i)/(n-1))**.5),t*.5) for i,a in enumerate(A)],layer,c,5,emit=emit)
 def banner(b,p,yaw,w,h,c1,c2):
+    """heavy cloth in folds, a trim, and a hem that has been through a war"""
+    c1=MUTE.get(c1,c1);r=np.random.default_rng(int(abs(p[0]*7+p[1]*3+p[2]*11)))
     with b.at(p,(0,yaw,0)):
-        b.cyl((-w/2-.15,0,.12),(w/2+.15,0,.12),.04,.04,'gold','ffffff',6);n=5;V=[]
-        for i in range(n+1): y=-h*i/n;z=.12+.05*np.sin(i*1.7);V+=[(-w/2,y,z),(w/2,y,z)]
-        F=[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n)];b.poly(V,F,'fabric',c1,orient=False);b.poly(V,[f[::-1] for f in F],'fabric',c1,orient=False)
-        z=.12+.05*np.sin(n*1.7);b.poly([(-w/2,-h,z),(0,-h-w*.5,z),(w/2,-h,z)],[(0,1,2),(2,1,0)],'fabric',c1,orient=False)
-        # the broken ring, heraldry of the keep
-        for i in range(9):
-            a=np.radians(-60+i*30);b.box((np.cos(a)*w*.27,-h*.42+np.sin(a)*w*.27,.20),(w*.10,w*.10,.02),'gold',c2,.01)
+        b.cyl((-w/2-.15,0,.12),(w/2+.15,0,.12),.04,.04,'gold','a08858',6);nx,ny=8,7;V=[];ph=r.random()*6
+        for i in range(ny+1):
+            for j in range(nx+1):
+                u=j/nx-.5;v=i/ny;y=-h*v
+                if i==ny: y-=w*(.42-abs(u)*.8)+r.random()*.28*w-(.55*w if r.random()<.22 else 0)
+                V.append((u*w*(1-.05*np.sin(v*3)),y,.14+.055*np.sin(u*15+ph+v*1.5)*(.25+.75*v)+.03*np.sin(v*5+ph)))
+        F=[(i*(nx+1)+j,(i+1)*(nx+1)+j,(i+1)*(nx+1)+j+1,i*(nx+1)+j+1) for i in range(ny) for j in range(nx)];b.poly(V,F,'fabric',c1,orient=False);b.poly(V,[f[::-1] for f in F],'fabric',c1,orient=False)
+        for s in(-1,1): b.poly([(s*(w/2-q*w),-h*k,.215) for q in(.03,.075) for k in(.01,.92)],[(0,1,3,2),(2,3,1,0)],'gold','8a7448',orient=False)
+        ringmark(b,(0,-h*.40,.23),w*.29,w*.035,'b09458');b.box((0,-h*.40-w*.06,.23),(w*.035,w*.62,.02),'gold','b09458')
 def book(b,p,h,d,t,c,lean=0,layer='leather'):
     """spine, boards and page block: only the faces a reader can see"""
     with b.at(p,(0,0,lean)):
@@ -162,15 +170,31 @@ def castle_hall():
                 b.box((0,F+19.6,z),(11,.45,.45),WD,'7a5034',.05)
             for z in(-9.5,-18.5,-27.5): chandelier(b,(0,F+8.5,z),2.1,11)
             for sx in(-1,1): table(b,(sx*4.6,F,-17),0,20,1.25,feast=True)
-            b.box((0,F+.02,-17),(3,.03,34),'fabric','8a2430')
-            for x in(-1.38,1.38): b.box((x,F+.035,-17),(.12,.03,34),'gold','ffffff')
+            r_=b.r;[b.box(((r_.random()-.5)*.06,F+.02+.002*(i%2),-.6-i*1.55),(2.6-(.25*r_.random() if i%4==1 else 0),.03,1.56),'fabric',hexc('5a1e22')*(.82+.36*r_.random())) for i in range(22)]
+            for x in(-1.16,1.16): b.box((x,F+.035,-17),(.09,.03,33.6),'gold','7a6640')
             for i in range(4): b.box((0,F+.15+.3*i,-40.5-i*.5),(16-i*1.2,.3,10-i),FL,'f4f0e8',.03)
             # throne: a shard of the ring, claimed as a seat
             with b.at((0,F+1.2,-42.5)):
                 b.colbox((0,.8,0),(2,1.6,1.4));b.box((0,.35,0),(2.1,.7,1.5),'ring','ffffff',.08);b.box((0,.75,.1),(1.5,.14,1.2),'fabric','8a2430',.05)
                 for i in range(9): x=-1.2+i*.3;h=3.0+2.6*np.cos((i-4)*.33)+.3*(-1)**i;b.box((x,h/2+.2,-.72+.03*abs(i-4)),(.27,h,.22),'ring','f4ecdc',.05,taper=.55);i%2==0 and b.box((x,h*.6,-.60),(.05,h*.6,.04),'paint','70e8ff',emit=1.8)
                 for x in(-1,1): b.box((x*.95,1.05,.1),(.26,.24,1.35),'ring','f4ecdc',.05);b.rock((x*.95,1.25,.7),(.17,.17,.17),'gold','ffffff',1,0,3,3)
-            b.mark('cool',(0,F+4,-41));banner(b,(-6.5,F+13,HZ+.9),0,3,8,'2c4a6a','ffffff');banner(b,(6.5,F+13,HZ+.9),0,3,8,'2c4a6a','ffffff')
+            # behind the throne: three receding arches, the ring itself in relief, and two who never stopped kneeling
+            from ruins import archtrim,mourner
+            for k,(w_,h_,t_,z_) in enumerate(((10.6,17.5,.62,1.1),(9.0,15.8,.46,.95),(7.6,14.2,.34,.8))): archtrim(b,(0,F+1.2,HZ+z_),w_,h_,t_,ST,['cfc6b6','b8b0a2','a49c90'][k])
+            b.box((0,F+8.4,HZ+.82),(7.2,14.5,.10),ST,'6a645c');ringmark(b,(0,F+9.4,HZ+1.1),2.7,.34,'c8aa6a');ringmark(b,(0,F+9.4,HZ+1.22),2.7,.07,'ffe0a0','paint',n=30,emit=1.5)
+            for i in range(22):
+                a=np.radians(-70+i*320/21);q=3.35+.5*(i%2);b.cyl((np.cos(a)*q,F+9.4+np.sin(a)*q,HZ+.95),(np.cos(a)*(q+.55+.5*(i%3)),F+9.4+np.sin(a)*(q+.55+.5*(i%3)),HZ+.95),.07,.015,'gold','a08a58',4)
+            for s in(-1,1): mourner(b,(s*7.2,F+.2,HZ+3.0),-s*18,1.72,False);b.colbox((s*7.2,F+3,HZ+3.0),(3.6,6,3.6))
+            q_=np.random.default_rng(5)
+            for s in(-1,1):
+                for i in range(46): # banked candles, all burned to different heights
+                    a=q_.random();x=s*(1.9+q_.random()*3.6);st=int(q_.integers(0,4));zc=-40.5-st*.5+(5-st*.5)-.25-.35*q_.random();candle(b,(x,F+.30*(st+1),zc),.10+.42*q_.random()**2)
+                b.mark('warm',(s*3.8,F+2.2,-35.2))
+            for sx in(-1,1): # string courses and pilasters break up the long walls
+                b.box((sx*(HX-.95),F+8.7,-22.5),(.45,.42,46),ST,'c4baa8',.06);b.box((sx*(HX-.95),F+.45,-22.5),(.4,.9,46),ST,'a89e90',.05) if 0 else None
+                for z in(-4,-14,-26,-36): b.box((sx*(HX-.98),F+4.3,z),(.42,8.4,.62),ST,'b8ae9e',.08)
+                for z in(-8.2,-16.2,-22.8,-31,-41): b.box((sx*(HX-.98),F+13.2,z),(.42,8.6,.5),ST,'b8ae9e',.08)
+            b.mark('cool',(0,F+4,-41));banner(b,(-9.4,F+15,HZ+1.),0,3,9.5,'8a2c34','ffffff');banner(b,(9.4,F+15,HZ+1.),0,3,9.5,'8a2c34','ffffff')
             for sx in(-1,1): # hearths
                 for z in(-20.5,):
                     with b.at((sx*(HX-1.1),F,z),(0,-90*sx,0)): b.box((-1.7,1.4,0),(.7,2.8,1.1),ST,'d8d0c4',.06);b.box((1.7,1.4,0),(.7,2.8,1.1),ST,'d8d0c4',.06);b.box((0,3.1,0),(4.4,.7,1.3),ST,'e8e0d4',.08);b.box((0,1.4,-.4),(2.8,2.8,.1),ST,'3a3432');[b.cyl((-.8+.3*i,.18+.1*(i%2),-.1),(.6-.2*i,.3,.25),.1,.09,'bark','ffffff',6) for i in range(4)];[b.loft([((x,.3,.1),.2,.16),((x,.6+.2*h_,.1),.22,.15),((x+.05,1.1+.5*h_,.05),.01,.01)],'paint','ff8a30',6,emit=2.8) for x,h_ in((-.5,.4),(0,1),(.45,.6))];b.mark('fire',(0,1.2,1.0));[candle(b,(-1.6+.4*i,3.46,.2),.12+.05*(i%3)) for i in range(9)]
@@ -212,6 +236,10 @@ def castle_library():
                 for x in(-1.2,.3,1.4): b.box((cx+x,F+.95,z+.2),(.42,.03,.30),'plaster','f4ead0',.004);b.box((cx+x,F+.935,z+.2),(.46,.02,.34),'leather',BK[int(x*3)%9]);b.lathe([(.05,0),(.09,.02),(.015,.05),(.015,.2)],'gold','ffffff',7,(cx+x-.45,F+.92,z));candle(b,(cx+x-.45,F+1.12,z));[b.box((cx+x+.5,F+.95+.05*k,z-.2),(.3-.02*k,.05,.22),'leather',BK[(k*3+int(z))%10],.005) for k in range(3)]
             # globe
             c=(cx-7.0,F+.05,-36);b.lathe([(.5,0),(.45,.1),(.08,.2),(.08,.7)],WD,'7a4e30',9,c);b.rock((c[0],F+1.35,c[2]),(.62,.62,.62),'paint','4a8ab0',2,0,3,0);[b.rock((c[0]+d[0]*.60,F+1.35+d[1]*.60,c[2]+d[2]*.60),(.16,.12,.16),'grass','c8d898',1,.4,3,2) for d in norm(np.random.default_rng(3).normal(size=(9,3)))];b.loft([((c[0]+np.cos(a)*.74,F+1.35+np.sin(a)*.74,c[2]),.03,.03) for a in np.linspace(-1.6,1.6,10)],'gold','ffffff',5)
+            b.box((cx,H-.12,cz),(W,.12,D),WD,'6a4a32')
+            for x in np.arange(x0+2.6,x1-1,3.05): b.box((x,H-.34,cz),(.30,.42,D),WD,'5a3c28',.04)
+            for z in np.arange(z0+2.4,z1-1,3.0): b.box((cx,H-.30,z),(W,.32,.24),WD,'5a3c28',.03)
+            for x in(x0+1+8.6,x0+1+17.2): b.box((x,H-.62,cz),(.55,.75,D),WD,'4c3222',.06)
             for z in(-12,-30): chandelier(b,(cx,F+9.2,z),1.7,3.6)
             b.box((cx,F+.10,(z0+z1)/2),(6,.02,26),'fabric','2c4a5a')
             with b.at((x1-1.9,F,-14),(0,0,9)): [b.box((0,1.9,s*.24),(.06,3.8,.06),WD,'b88858') for s in(-1,1)];[b.box((0,.4+.4*i,0),(.05,.05,.46),WD,'b88858') for i in range(9)]
