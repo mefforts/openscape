@@ -76,6 +76,63 @@ def sluice():
     b.save('cw_sluice',3.,12,split=10.)
 # ---- the green
 WH='planks'
+def duckpond():
+    """a spring-fed pond on the green: stone lip half swallowed by turf, reeds, a landing stage and a rowing boat nobody uses"""
+    b=B(812);r=b.r;n=28;R=lambda a:8.2+1.1*np.sin(a*2+.6)+.6*np.sin(a*3+2.)
+    A=np.arange(n)*2*np.pi/n;P=lambda k,q,y:(np.cos(A[k%n])*R(A[k%n])*q,y,np.sin(A[k%n])*R(A[k%n])*q)
+    b.mark('pond',(0,.14,0))
+    V=[];F=[] # the bank
+    for q,y in((.97,.10),(1.04,.34),(1.12,.36),(1.26,-.10)): V+=[P(k,q,y) for k in range(n)]
+    for j in range(3): F+=[(j*n+k,j*n+(k+1)%n,(j+1)*n+(k+1)%n,(j+1)*n+k) for k in range(n)]
+    b.poly(V,F,'mossrock','8f9478')
+    with b.collide():
+        for k in range(46):
+            a=k*2*np.pi/46+r.normal()*.04
+            if abs(a-1.2)<.16: continue
+            q=R(a)*(1.03+r.random()*.05);b.rock((np.cos(a)*q,.26+.08*r.random(),np.sin(a)*q),(.55+.3*r.random(),.26+.18*r.random(),.42+.2*r.random()),'mossrock' if k%3 else 'cliff',hexc('a8a894')*(.8+.35*r.random()),1,.25,k,1)
+        with b.at((np.cos(1.2)*8.4,0,np.sin(1.2)*8.4),(0,90-np.degrees(1.2),0)): # landing stage, running out over the water
+            for i in range(11): b.box((r.normal()*.03,.52+r.normal()*.01,1.6-i*.42),(1.5,.07,.36),'planks',hexc('8a7a66')*(.8+.35*r.random()),.02)
+            for s_ in(-1,1): b.box((s_*.62,.44,-.45),(.12,.10,4.6),'planks','6a5846');[b.cyl((s_*.7,-.1,z),(s_*.7,.98,z),.085,.075,'bark','8a7a68',7) for z in(1.2,-.9,-2.6)]
+    with b.at((np.cos(1.2)*3.6+1.9,.10,np.sin(1.2)*3.6-.3),(0,24,3)): # rowing boat
+        S=[(-1.7,.10,.42),(-1.3,.42,.30),(-.5,.62,.24),(.5,.64,.24),(1.2,.48,.28),(1.85,.06,.46)];V=[];F=[]
+        for z,w,y in S: V+=[(-w,y+.18,z),(-w*.72,y-.12,z),(0,y-.24,z),(w*.72,y-.12,z),(w,y+.18,z)]
+        for i in range(5): F+=[(i*5+j,i*5+j+1,(i+1)*5+j+1,(i+1)*5+j) for j in range(4)];F+=[((i+1)*5+j,(i+1)*5+j+1,i*5+j+1,i*5+j) for j in range(4)]
+        b.poly(V,F,'planks','5c7a78');[b.box((0,.36,z),(1.05,.05,.24),'planks','a08a6a',.01) for z in(-.8,.2,1.0)];b.cyl((-.9,.44,-.6),(.5,.50,1.5),.03,.03,'planks','b09a78',5)
+    for k in range(120): # reeds in drifts, never evenly
+        a=[2.4,3.3,5.3][k%3]+r.normal()*.22;q=R(a)*(.82+.16*r.random());p=np.array([np.cos(a)*q,.0,np.sin(a)*q]);h=1.1+1.0*r.random();o=p+[r.normal()*.22,h,r.normal()*.22]
+        if k%4: t=r.random()*3.14;w_=.022;m=(p+o)/2+[0,h*.12,0];s_=np.array([np.cos(t),0,np.sin(t)])*w_;b.poly([p-s_,p+s_,m-s_*1.2,m+s_*1.2,o+(o-p)*.0+[r.normal()*.12,-.1,r.normal()*.12]],[(0,1,3,2),(2,3,4),(2,3,1,0),(4,3,2)],'junglebark',hexc('8a9450')*(.65+.5*r.random()))
+        else: b.cyl(p,o,.013,.008,'junglebark','9a9a5c',3,cap=False);b.cyl(o-[0,.06,0],o+[0,.18,0],.036,.032,'fur','5a4030',6)
+    for k in range(26):
+        a=[3.0,4.2,.2][k%3]+r.normal()*.3;q=R(a)*(.35+.42*r.random());s_=.20+.16*r.random();c=(np.cos(a)*q,.15+.004*(k%5),np.sin(a)*q);n_=9;o=r.random()*6.28
+        b.poly([c]+[(c[0]+np.cos(o+i*5.9/n_)*s_,c[1],c[2]+np.sin(o+i*5.9/n_)*s_) for i in range(n_+1)],[(0,2+i,1+i) for i in range(n_)],'junglebark',hexc('5a7a48')*(.8+.4*r.random()));k%5==0 and b.rock((c[0],c[1]+.06,c[2]),(.11,.08,.11),'paint','e8d8dc',1,.2,k,0)
+    b.save('duckpond',2.,12)
+def ringfall():
+    """a rib of the great ring, driven into the village green like a thrown spear: ivory plate, gilt collars, a seam that is still warm"""
+    b=B(813);r=b.r;RA=17.;arc=lambda t,o=0.,z=0.:np.array([-7+(RA+o)*np.sin(t)*.0+ (RA+o)*(1-np.cos(t))*1.0,(RA+o)*np.sin(t)*.92-2.0,z])
+    T=np.linspace(.0,.98,15);prof=[(-1.0,-1.7),(-1.0,1.7),(-.1,2.2),(1.0,1.5),(1.0,-1.5),(-.1,-2.2)] # (outward, across)
+    def sweep(ts,pf,layer,tint,jag=0.,emit=0.):
+        V=[];F=[];m=len(pf)
+        for i,t in enumerate(ts):
+            for j,(o,z) in enumerate(pf): V.append(arc(t+(jag*(r.random()-.3) if i==len(ts)-1 else 0),o*(1-.12*t),z*(1-.12*t)))
+        for i in range(len(ts)-1): # one convex piece at a time, so every face knows which way is out
+            S=V[i*m:(i+2)*m];F=[(j,(j+1)%m,m+(j+1)%m,m+j) for j in range(m)]
+            if i==len(ts)-2: F.append(tuple(m+j for j in range(m)))
+            b.poly(S,F,layer,tint,emit=emit)
+    with b.collide():
+        sweep(T,prof,'ring','d8ceb8',.16)
+        for c in(.20,.46,.74): sweep([c-.028,c+.028],[(o*1.16,z*1.12) for o,z in prof],'gold','b8965c')
+        for k in range(15): # shattered plate where it struck
+            a=r.random()*6.28;q=2.6+3.6*r.random();b.rock((-7+np.cos(a)*q,.1,np.sin(a)*q),(.5+.8*r.random()**2*1.6,.3+.5*r.random(),.45+.6*r.random()),'ring' if k%3 else 'mossrock',hexc('c8bfa8')*(.75+.3*r.random()),1,.35,k,2)
+    for z in(-.95,.95): sweep(np.linspace(.06,.93,12),[(-1.06,z-.07),(-1.06,z+.07),(-.98,z+.07),(-.98,z-.07)],'paint','ff9a3a',emit=1.5)
+    for c in(.33,.60): sweep([c-.06,c+.06],[(1.02,-.7),(1.02,.7),(1.10,.6),(1.10,-.6)],'glassdark','3a5a60')
+    V=[(-7+0*k,0,0) for k in range(1)] # churned lip of earth, long since grassed over
+    n=18;W=[];F=[]
+    for q,y in((1.9,.55),(3.0,.62),(5.4,-.12)): W+=[(-7+np.cos(k*2*np.pi/n)*q*(1+.12*np.sin(k*1.7)),y*(1+.25*np.sin(k*2.3)) if y>0 else y,np.sin(k*2*np.pi/n)*q*1.15*(1+.12*np.cos(k*2.1))) for k in range(n)]
+    for j in range(2): F+=[(j*n+k,j*n+(k+1)%n,(j+1)*n+(k+1)%n,(j+1)*n+k) for k in range(n)]
+    b.poly(W,F,'grass','a8b078')
+    for k in range(34): a=r.random()*6.28;q=2.4+3.2*r.random();t=r.random()*6.28;b.card((-7+np.cos(a)*q,.35*max(0,1-(q-2.4)/3)+.0,np.sin(a)*q*1.1),(np.cos(t)*.2,1,np.sin(t)*.2),(-np.sin(t),0,np.cos(t)),.5,.45+.4*r.random(),'flower' if k%3 else 'fern',hexc(['7a8a4a','e8dcc0','d8a8b0'][k%3]),(0,1,0),1.,.3)
+    for k in range(16): t=.08+.5*r.random();s_=1 if k%2 else -1;p=arc(t,-.2,s_*2.2);b.card(p,(r.normal()*.2,-1,s_*.12),(1,0,0),.8,1.0+1.5*r.random(),'vine',hexc('5a6a3c')*(.8+.4*r.random()),(0,.4,s_),.9,.3,.0,3)
+    b.save('ringfall',2.4,12)
 def green():
     b=B(340);n=8;P=[(np.cos(a)*3.6,np.sin(a)*3.6) for a in np.arange(n)*np.pi/4+np.pi/8]
     with b.collide(): b.loft([((0,-.6,0),4.5,4.5),((0,.75,0),4.4,4.4)],'castle','c8c0b0',8,smooth=False,phase=np.pi/8);b.loft([((0,.75,0),4.55,4.55),((0,.9,0),4.55,4.55)],WH,'b8926a',8,smooth=False,phase=np.pi/8);[b.box((0,.15+.25*i-.12,5.3-.4*i),(1.9,.26,.45),'castle','c8c0b0',.03) for i in range(3)];[b.cyl((x,.9,z),(x,3.9,z),.10,.08,WH,'f0ece0',8) for x,z in P]
@@ -139,4 +196,4 @@ def lanecorner():
         with b.at((0,y,0),(0,a,0)): b.poly([(x,yy,z) for z in(-.02,.02) for x,yy in((-.12,-.085),(L_,-.085),(L_+.12,0),(L_,.085),(-.12,.085))],[(0,1,2,3,4),(5,6,7,8,9),*[(i,(i+1)%5,(i+1)%5+5,i+5) for i in range(5)]],'planks','3c5a4c');[b.box((.10+i*.13,0,z),(.075,.05+.03*(i%2),.008),'paint','f0ead8') for i in range(int(L_/.15)) for z in(-.024,.024)]
     for i in range(16): a=i*2.4;q=.95*np.sqrt((i+.5)/16);b.card((np.cos(a)*q,.22,np.sin(a)*q),(r.normal()*.2,1,r.normal()*.2),(np.cos(a*3),0,np.sin(a*3)),.55,.55+.2*r.random(),'flower',['e0a8b0','f0e4c8','c88098','d8b060'][i%4],(0,1,0),1.,.25)
     b.save('lanecorner',1)
-if __name__=='__main__': run([lanecorner,bay,corner,gate,sluice,green])
+if __name__=='__main__': run([ringfall,duckpond,lanecorner,bay,corner,gate,sluice,green])

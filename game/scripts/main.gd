@@ -78,8 +78,10 @@ func _fountain() -> void: # still water in the basin, and a stream from every pa
 	var pm := ShaderMaterial.new(); pm.shader = load("res://shaders/pool.gdshader"); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/falls.gdshader"); var hits: PackedVector2Array = []; var pool: MeshInstance3D
 	for q in world.waters:
 		if q[0] == "pool": pool = MeshInstance3D.new(); var pl_ := PlaneMesh.new(); pl_.size = Vector2(11.2, 11.2); pool.mesh = pl_; pool.material_override = pm; pool.position = q[1]; pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; pool.visibility_range_end = 220.; add_child(pool)
+		elif q[0] == "pond":
+			var dm := pm.duplicate() as ShaderMaterial; dm.set_shader_parameter("pond", 1.); dm.set_shader_parameter("hits", PackedVector2Array([Vector2(99, 99), Vector2(99, 99), Vector2(99, 99), Vector2(99, 99)])); var pd := MeshInstance3D.new(); var dp := PlaneMesh.new(); dp.size = Vector2(21, 21); pd.mesh = dp; pd.material_override = dm; pd.transform = Transform3D(q[2], q[1]); pd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; pd.visibility_range_end = 260.; add_child(pd)
 	for q in world.waters:
-		if q[0] != "pour": continue
+		if q[0] != "pour" or not pool: continue
 		var o: Vector3 = q[1]; var dir := Vector3(q[2].x, 0, q[2].z).normalized(); var side := Vector3(dir.z, 0, -dir.x); var drop := o.y - pool.position.y; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var N := 12; var foot := Vector3.ZERO
 		for blade in 2:
 			for i in N:

@@ -31,7 +31,7 @@ for n,v in dict(mourner=420,wayshrine=260,graves_a=240,graves_b=240,drywall=230,
 for n in('rampart','rampart_b'): asset(n,256,1500,col='mesh')
 for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,col='mesh' if n!='lanedash' else '',shadow=0)
 for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
-for n,v in dict(bandstand=600,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110,lanecorner=190,waking=260,oldpave_a=230,oldpave_b=210,oldpave_c=170,crown_a=95,crown_b=95).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping','oldpave_a','oldpave_b','oldpave_c','crown_a','crown_b') else '',shadow=int(n!='stepping' and n[:3] not in('old','cro')))
+for n,v in dict(bandstand=600,duckpond=420,ringfall=1400,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110,lanecorner=190,waking=260,oldpave_a=230,oldpave_b=210,oldpave_c=170,crown_a=95,crown_b=95).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping','oldpave_a','oldpave_b','oldpave_c','crown_a','crown_b') else '',shadow=int(n!='stepping' and n[:3] not in('old','cro')))
 for n in('bluff_red','bluff_red_b'): asset(n,256,2000,col='mesh')
 asset('elder',1,2600,160,520,1.7,'r');asset('gnarltree',96,900,70,0,.45,'r','wood')
 I={n:[] for n in A}
@@ -301,11 +301,18 @@ for idx in range(6,len(pts)-6,2):
     q=L(-5.4,-7.6);far_=lambda q:np.hypot(pts[:,0]-q[0],pts[:,1]-q[1]).min()>12;hi%2==0 and far_(q) and put('shed',*q,yw+hp);hi%3!=1 and far_(L(.6,-8.2)) and put('washline',*L(.6,-8.2),ty,.9)
 # the green: bandstand in the middle, paths out to the houses, a water tower to steer home by
 GR=np.array([512.,588.]);put('bandstand',*GR,.5);put('watertower',466.,566.,.9)
-for a in(.5,2.45,4.3): [put('stepping',GR[0]+np.sin(a)*q,GR[1]+np.cos(a)*q,a,1.,lean=1.) for q in np.arange(7,34,3.05)]
-put('playset',548,566,-.5);put('allotment',542,622,.35);put('allotment',530,628,.35);put('shed',553,616,.35)
-for x,z,a in((497,566,.4),(526,560,1.2),(486,600,.2)): put('picnic',x,z,a)
+put('duckpond',531.5,573.,1.9,1.)
+for a in(.5,2.45,4.3): [put('yardlamp',GR[0]+np.sin(a)*q+np.cos(a)*2.1*s,GR[1]+np.cos(a)*q-np.sin(a)*2.1*s,a) for q,s in((11,1),(20,-1),(27,1))]
+for k in range(15): # an avenue of trees round the walk, broken where the paths come in
+    a=k*2*np.pi/15+.25;q=34.6 if k%2 else 25.6
+    if min(abs((a-o+np.pi)%(2*np.pi)-np.pi) for o in(.5,2.45,4.3))<.15 or np.hypot(GR[0]+np.sin(a)*q-531.5,GR[1]+np.cos(a)*q-573)<13.5 or np.hypot(GR[0]+np.sin(a)*q-466,GR[1]+np.cos(a)*q-566)<11: continue
+    put(['oak_a','maple','birch','oak_b'][k%4],GR[0]+np.sin(a)*q,GR[1]+np.cos(a)*q,k*1.7,.72+.12*(k%3))
+for a in(1.0,3.0,3.75,5.0): put('bench',GR[0]+np.sin(a)*32.3,GR[1]+np.cos(a)*32.3,a+np.pi)
+put('ringfall',489.,602.,.9,1.) # a piece of the ring came down here long before the houses; they built round it
+put('playset',556,590,-.5);put('allotment',542,622,.35);put('allotment',530,628,.35);put('shed',553,616,.35)
+for x,z,a in((497,566,.4),(519,612,1.2),(480,590,.2)): put('picnic',x,z,a)
 for a in(1.4,3.4,5.3): put('bench',GR[0]+np.sin(a)*8.5,GR[1]+np.cos(a)*8.5,a+np.pi)
-for x,z,n_,s_ in((484,580,'oak_a',1.05),(530,604,'maple',1.),(500,626,'oak_b',.9),(538,548,'birch',1.),(476,612,'maple',.9),(560,590,'blossom',1.)): put(n_,x,z,x,s_)
+for x,z,n_,s_ in((484,580,'oak_a',1.05),(530,604,'maple',1.),(500,632,'oak_b',.9),(538,548,'birch',1.),(476,612,'maple',.9),(560,590,'blossom',1.)): put(n_,x,z,x,s_)
 for a in np.arange(16)*.3927+.2: put('flowers_'+'abc'[int(a*3)%3],GR[0]+np.sin(a)*5.6,GR[1]+np.cos(a)*5.6,a,.8)
 lp,ep=catmull(ROADS['lane'],2.),catmull(ROADS['east'],2.)
 def kerbs(p,other,keep):
