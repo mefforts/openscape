@@ -22,7 +22,7 @@ def norm(v): return v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-9)
 def frame(d):
     d=norm(np.asarray(d,float));u=np.array([1.,0,0]) if abs(d[1])>.9 else np.array([0,1.,0]);x=norm(np.cross(u,d));return x,np.cross(d,x),d
 class B:
-    def __init__(s,seed=0): s.k={};s.farv={};s.impv={};s.M=np.eye(4);s.r=np.random.default_rng(seed);s.col=[];s.cur=s.k;s.solid=False;s.inside=False;s.anchor={}
+    def __init__(s,seed=0): s.k={};s.detv={};s.det=False;s.farv={};s.impv={};s.M=np.eye(4);s.r=np.random.default_rng(seed);s.col=[];s.cur=s.k;s.solid=False;s.inside=False;s.anchor={}
     @contextlib.contextmanager
     def at(s,p=(0,0,0),r=(0,0,0),k=1.):
         o=s.M;m=np.eye(4);m[:3,:3]=rot(*r)*k if np.isscalar(k) else rot(*r)@np.diag(k);m[:3,3]=p;s.M=o@m;yield s;s.M=o
@@ -33,7 +33,9 @@ class B:
     @contextlib.contextmanager
     def collide(s,on=True): o=s.solid;s.solid=on;yield s;s.solid=o
     @contextlib.contextmanager
-    def indoor(s): o=s.inside;s.inside=True;yield s;s.inside=o
+    def indoor(s): o=s.inside,s.det;s.inside=s.det=True;yield s;s.inside,s.det=o
+    @contextlib.contextmanager
+    def detail(s): o=s.det;s.det=True;yield s;s.det=o # drawn only from close by, in a mesh of its own
     def mark(s,name,p): s.anchor[f'{name}#{len(s.anchor)}' if name in s.anchor else name]=[float(x) for x in (s.M@np.array([*p,1]))[:3]]
     def tri(s,P,N,UV,layer,tint,kind='s',emit=0.,ao=None,J=None,W=None):
         """P (n,3,3) local triangles"""
@@ -46,7 +48,7 @@ class B:
         a=np.ones((n,3)) if ao is None else np.broadcast_to(ao,(n,3))
         d=dict(p=p,n=nn,uv=np.broadcast_to(UV,(n,3,2)),u2=np.broadcast_to(np.array([L.get(layer,0) if isinstance(layer,str) else layer,-1. if s.inside and not emit and kind=='s' else emit],float),(n,3,2)),c=np.concatenate([t,a[...,None]],-1),j=np.zeros((n,3,4)) if J is None else J,w=np.tile([1.,0,0,0],(n,3,1)) if W is None else W)
         if fl: d={k:x[:,::-1] for k,x in d.items()}
-        s.cur.setdefault(kind,[]).append(d)
+        (s.detv if s.det and s.cur is s.k else s.cur).setdefault(kind,[]).append(d)
         if s.solid and kind!='l': s.col.append(d['p'])
     def poly(s,V,F,layer,tint='ffffff',kind='s',emit=0.,orient=True,uv=None):
         V=np.asarray(V,float);c=V.mean(0);T=[];U=[]
@@ -135,8 +137,8 @@ class B:
         for i in range(seg):
             a,b=P[i];e,f=P[i+1];v0,v1=1-i/seg,1-(i+1)/seg;x0,x1=(ci+.01)/8,(ci+.99)/8;q=[(a,x0,v0),(b,x1,v0),(f,x1,v1),(e,x0,v1)]
             for t in((0,1,2),(0,2,3)):T.append([q[g][0] for g in t]);U.append([(q[g][1],min(max(q[g][2],.004),.996)) for g in t]);A.append([wind*(1-q[g][2]) if wind>=0 else -wind for g in t])
-        T=np.array(T);nn=np.tile(fn if nrm is None else norm(np.array(nrm,float)),(len(T),3,1));n0=len(s.cur.get('l',[]));s.tri(T,nn,np.array(U),0,tint,'l',0,ao)
-        s.cur['l'][n0]['u2']=np.stack([np.full((len(T),3),s.r.random()),np.array(A)],-1)
+        T=np.array(T);nn=np.tile(fn if nrm is None else norm(np.array(nrm,float)),(len(T),3,1));cu=s.detv if s.det and s.cur is s.k else s.cur;n0=len(cu.get('l',[]));s.tri(T,nn,np.array(U),0,tint,'l',0,ao)
+        cu['l'][n0]['u2']=np.stack([np.full((len(T),3),s.r.random()),np.array(A)],-1)
     def refine(s,k,m):
         """conformal split of long edges so baked AO has enough vertices to land on"""
         for d in k.get('s',[]):
@@ -172,8 +174,9 @@ class B:
                 a[i]=v
             d['c'][...,3]*=a.reshape(-1,3)
     def save(s,name,ao=3.,rays=20,joints=None,ground=True,split=0):
-        if split: s.refine(s.k,split)
-        if ao: s.bake_ao(s.k,rays,ao,ground);s.bake_ao(s.farv,8,ao,ground)
+        al={q:s.k.get(q,[])+s.detv.get(q,[]) for q in(*s.k,*s.detv)} # detail shares the light bake with its shell
+        if split: s.refine(al,split)
+        if ao: s.bake_ao(al,rays,ao,ground);s.bake_ao(s.farv,8,ao,ground)
         bin_=bytearray();js=dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],accessors=[],bufferViews=[],buffers=[]);cnt=0
         def acc(a,ct,ty,mm=False,tgt=34962,norm_=False):
             while len(bin_)%4: bin_.append(0)
@@ -191,6 +194,7 @@ class B:
                 js['materials'].append(dict(name=kind,doubleSided=kind=='l'));pr.append(dict(attributes=a,indices=acc(inv.astype('u4'),5125,'SCALAR',tgt=34963),material=len(js['materials'])-1))
             js['meshes'].append(dict(name=name+'_'+nm,primitives=pr));js['nodes'].append(dict(name=nm,mesh=len(js['meshes'])-1));js['scenes'][0]['nodes'].append(len(js['nodes'])-1)
         mesh(s.k,'mesh')
+        if s.detv: mesh(s.detv,'det')
         if s.farv: mesh(s.farv,'far')
         if s.impv: mesh(s.impv,'imp')
         if s.col:

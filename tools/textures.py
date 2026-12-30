@@ -63,8 +63,8 @@ def make(name):
         w=.5+.5*np.sin((V*14+(f-.5)*3.2+U*2)*2*np.pi);h=w*.4+fi*.35+g*.25;c=ramp(w*.2+g*.3+fi*.5,(158,142,112),(190,174,142),(212,200,170));ns=2.4;rough=.92
     elif name=='dirt':
         d,e,i=vor(34,sd);st=sm(.34,.20,d*(1+.9*(1-i))+(fi-.5)*.2)*(i>.70);d3,_,i3=vor(80,sd+4);gv=sm(.40,.2,d3)*(i3>.55);h=g*.35+fi*.2+st*.5+gv*.22;c=ramp(g*.5+fi*.5,(76,64,50),(108,92,72),(134,118,94));c=c*(1-st[...,None])+ramp(np.mod(i*13.7,1),(96,88,78),(120,112,100),(144,136,122))*st[...,None];c=c*(1-.35*gv[...,None])+np.array((134,126,112))*.35*gv[...,None];ns=5
-    elif name=='pavers':
-        d,e,i=vor(11,sd,U+(g-.5)*.02,V+(fb(16,sd+77,4)-.5)*.02,11);m=sm(.03,.20,e+(fi-.5)*.10);dome=sm(.0,.5,e);h=m*(.45+.22*i+.3*dome)+fi*.10;c=ramp(i*.55+g*.25+fi*.2,(92,90,88),(122,119,114),(150,146,138))*(.66+.34*m[...,None]);dt=(1-m)[...,None]*.55;c=c*(1-dt)+np.array((84,76,62))*dt;rough=.88-.22*dome*m;ns=5
+    elif name=='pavers': # sawn granite slabs, running bond, city grime in the joints and old chewing gum
+        m,i,e,tl=ashlar(5,3,sd,.0045,.004,.10,.0015);d,_,gi=vor(26,sd+5);gum=sm(.17,.12,d)*(gi>.80);st=sm(.52,.78,f*.55+g*.45);cr=sm(.95,.995,rdg(4,sd+31,4));h=m*(.62+.05*i+.10*tl)+fi*.10-cr*.12*m+gum*.05;c=ramp(i*.62+g*.12+fi*.26,(96,97,101),(116,117,120),(138,138,139));c=mu(c,1-m,.52);c=mu(c,st*m,.20);c=mu(c,cr,.35);c=mu(c,gum*m,.45);rough=.80-.22*i+.10*st;ns=3.6
     elif name=='flagstone':
         m,i,e,tl=ashlar(4,3,sd,.007,.012,.5,.005);cr=sm(.90,.99,rdg(5,sd+31,4));pit=sm(.62,.8,fb(40,sd+33,3));h=m*(.55+.16*i+.16*tl)+fi*.10+g*.10-cr*.22*m-pit*.06;c=ramp(i*.45+g*.25+fi*.3,(104,100,94),(130,125,116),(154,148,136));c=mu(c,1-m,.30);c=mu(c,cr*m,.28);rough=.86-.12*i;ns=6
     elif name=='castle':

@@ -24,30 +24,84 @@ def roofkit(b,y,w,d,seed):
             elif k==2: b.cyl((0,0,0),(0,7,0),.06,.03,'brushed','888c94',4);b.rock((0,7.1,0),(.13,.13,.13),'paint','ff3030',1,0,2,0,emit=3.);[b.cyl((-1+.1*j,2+j,0),(1-.1*j,2+j,0),.025,.025,'brushed','888c94',3) for j in range(4)]
             elif k==3: b.cyl((-2,.35,0),(2,.35,0),.22,.22,'brushed','b87848',7);b.cyl((2,.35,0),(2,-.1,0),.22,.22,'brushed','b87848',7);b.cyl((-2,.35,0),(-2,1.7,0),.22,.22,'brushed','b87848',7);b.lathe([(.35,0),(.4,.14),(.02,.4)],'brushed','808488',8,(-2,1.7,0))
             else: b.box((0,1.4,0),(3,2.8,2.6),CC,'ffffff',.06);b.box((0,1.1,1.32),(1,2.1,.06),'paint','9a3a30',.02);b.box((0,2.4,1.4),(.3,.16,.2),'paint','ffd890',emit=2.5)
+PAL=['d8404a','3a5ac8','e8c040','e8e8f0','2a8a6a','8a4aa8','d87838','40404c']
+def stock(b,k,w,seed,r,c,ch,cols):
+    if k==0: # apothecary: walls of coloured bottles
+        for X in cols:
+            b.box((X,1.45,-2.32),(1.0,2.6,.06),'planks','4a3020');[b.box((X+s*.49,1.45,-2.1),(.05,2.6,.46),'planks','5a3a26') for s in(-1,1)]
+            for lv in range(5):
+                b.box((X,.42+.50*lv,-2.1),(.98,.04,.44),'planks','6a4630')
+                for q in range(5): f=.7+.6*r.random();b.lathe([(.05*f,0),(.085*f,.03),(.075*f,.20*f),(.028,.27*f),(.03,.33*f)],'paint',ch(NE+['e8f0d8','2c5a3a']),5,(X-.37+q*.185,.44+.50*lv,-2.08),emit=.30)
+    elif k==1: # tailor: dressed forms on plinths, bolts of cloth behind
+        for n_,X in enumerate(cols):
+            [b.cyl((X-.45,.45+.24*q,-2.2),(X+.45,.45+.24*q,-2.2),.10,.10,'fabric',ch(PAL),7) for q in range(9)]
+            if n_%2==0:
+                t=ch(PAL);b.lathe([(.32,0),(.30,.10),(.04,.12),(.04,.85)],'brushed','a0a8b4',9,(X,.2,-1.15));tw=r.normal()*.05;b.loft([((X,.62,-1.15),.30,.24),((X,1.02,-1.15),.17,.13),((X,1.22,-1.15),.13,.10),((X+tw,1.50,-1.15),.20,.13),((X+tw,1.62,-1.15),.17,.09),((X+tw,1.68,-1.15),.055,.05),((X+tw,1.78,-1.15),.05,.05)],'fabric',t,9);b.rock((X+tw,1.90,-1.15),(.085,.12,.10),'plaster','f0ece8',1,0,2,0,smooth=True)
+                [b.loft([((X+tw+s*.17,1.58,-1.15),.055,.055),((X+tw+s*.26,1.26,-1.12),.045,.045),((X+tw+s*(.16 if n_%4 else .28),1.0,-1.02),.03,.03)],'fabric',t,6) for s in(-1,1)]
+    elif k==2: # bakery
+        for X in cols:
+            b.box((X,.62,-1.35),(1.0,.84,.60),'planks','8a5a36',.02);b.box((X,1.07,-1.35),(1.02,.05,.66),'plaster','f0e4d0',.01)
+            [b.box((X,1.35+.42*q,-2.15),(1.0,.04,.42),'planks','a87850') for q in range(4)]
+            for q in range(4):
+                kind=r.integers(3)
+                for o in range(4 if kind else 2): p=(X-.36+(.24 if kind else .44)*o,1.37+.42*q,-2.12);b.rock((p[0]+(0 if kind else .08),p[1]+.07,p[2]),((.10,.08,.12) if kind else (.20,.09,.10)),'leather',ch(['c88a48','a8683a','e0b070','8a5230']),1,.08,2,2,smooth=True)
+            [b.rock((X-.33+.22*o,1.13,-1.32),(.085,.06,.085),'leather',ch(['d89a58','f0c890','c87050','f4d8e0']),1,.05,2,2,smooth=True) for o in range(4)]
+    elif k==3: # screens
+        for X in cols:
+            for q,(hh,ww) in enumerate(((.52,.86),(.62,.94),(.44,.70))):
+                y=[.72,1.45,2.20][q];b.box((X,y,-2.2),(ww,hh,.10),'glassdark','ffffff',.02);cc=ch(NE);b.box((X,y,-2.14),(ww-.08,hh-.08,.01),'paint',cc,emit=.55);b.box((X+.1*ww*r.normal(),y-.10,-2.13),(ww*.5,hh*.26,.01),'paint','fff4d8',emit=.9);b.rock((X-.2*ww,y+.08,-2.13),(.08,.08,.012),'paint','fffaf0',1,0,2,0,emit=1.2)
+            b.box((X,.55,-1.2),(.8,.7,.45),'paint','e8eaf0',.03);b.box((X,.94,-1.2),(.36,.05,.24),'glassdark','ffffff',.01);b.box((X+.05,1.06,-1.24),(.24,.17,.02),'paint',ch(NE),emit=.8)
+    elif k==4: # arcade
+        for X in cols:
+            cc,c2=ch(PAL),ch(NE)
+            with b.at((X,.2,-1.75),(0,r.normal()*5,0)):
+                b.poly([(s*.36,y_,z_) for s in(-1,1) for y_,z_ in((0,-.38),(0,.34),(.92,.40),(1.02,.16),(1.62,.02),(1.72,.28),(1.98,.28),(1.98,-.38))],[(0,1,2,3,4,5,6,7),(8,9,10,11,12,13,14,15)]+[(q,(q+1)%8,(q+1)%8+8,q+8) for q in range(8)],'paint',cc)
+                b.poly([(-.30,1.08,.155),(.30,1.08,.155),(.30,1.56,.045),(-.30,1.56,.045)],[(0,1,2,3)],'paint',c2,emit=1.1,orient=False);b.box((0,1.85,.285),(.64,.20,.02),'paint',ch(NE),emit=1.6);glyph(b,(-.1,1.85,.30),0,.10,'ffffff',seed+int(X*9),2.);glyph(b,(.1,1.85,.30),0,.10,'ffffff',seed+int(X*7),2.)
+                b.cyl((-.16,.96,.30),(-.16,1.08,.30),.014,.014,'brushed','303030',4);b.rock((-.16,1.10,.30),(.035,.035,.035),'paint','ff3040',1,0,2,0);[b.box((.02+.09*q,.98,.29),(.05,.03,.05),'paint',NE[q],emit=.8) for q in range(3)];b.box((0,.42,.375),(.26,.34,.02),'brushed','202028',.01)
+    elif k==5: # noodle bar: counter, stools, paper lanterns, steam pans
+        b.box((-.3,.68,-1.1),(w-1.4,.96,.12),'planks','6a3a24',.01);b.box((-.3,1.18,-1.0),(w-1.2,.07,.52),'planks','a8683c',.02);b.box((0,1.0,-2.1),(w-.4,.9,.5),'brushed','a8b0b8',.02)
+        for X in cols:
+            b.lathe([(.18,0),(.16,.03),(.03,.04),(.03,.58),(.17,.62),(.17,.68)],'leather','a83028',9,(X,.2,-.52));b.lathe([(.03,0),(.05,.02),(.12,.10),(.13,.12)],'paint','f4f0e8',9,(X,1.22,-.98));b.lathe([(.11,0),(.0,.01)],'paint','d89a48',9,(X,1.325,-.98),emit=.2);[b.cyl((X+.03+.02*q,1.30,-.98),(X+.18+.02*q,1.42,-.90),.006,.006,'planks','d8b888',3) for q in range(2)]
+            b.lathe([(.20,0),(.22,.24),(.19,.26)],'brushed','c0c4c8',9,(X,1.45,-2.1));b.lathe([(.04,0),(.15,.05),(.19,.16),(.15,.28),(.04,.33)],'paint','ff6a3c',9,(X,2.38,-.85),emit=1.5);b.cyl((X,2.7,-.85),(X,3.1,-.85),.01,.01,'fabric','202020',3)
+    elif k==6: # books
+        for X in cols:
+            b.box((X,1.5,-2.33),(1.0,2.7,.05),'planks','3a2618');[b.box((X+s*.49,1.5,-2.15),(.05,2.7,.36),'planks','4a3020') for s in(-1,1)]
+            for lv in range(6):
+                b.box((X,.42+.42*lv,-2.15),(.96,.035,.34),'planks','5a3a26');u=-.44
+                while u<.40: q=.05+.06*r.random();hh=.24+.10*r.random();b.box((X+u+q/2,.44+.42*lv+hh/2,-2.12),(q*.92,hh,.22),'leather',ch(PAL+['6a4a30','a89060']));u+=q+(.10 if r.random()<.12 else 0)
+            b.box((X,.62,-1.1),(.9,.06,.6),'planks','6a4630',.01);b.box((X,.4,-1.1),(.7,.4,.45),'planks','4a3020');[b.box((X-.3+.3*q,.68+.03*o,-1.1),(.20,.05,.28),'leather',ch(PAL)) for q in range(3) for o in range(1+int(r.integers(4)))]
+    else: # florist
+        for n_,X in enumerate(cols):
+            for q in range(3):
+                z_,y=-2.05+.48*q,.95-.36*q;b.box((X,y-.05,z_),(1.02,.06,.46),'planks','8a7a60')
+                for o in range(3): X_=X-.33+.33*o;b.lathe([(.085,0),(.115,.22),(.105,.22)],'brushed' if (o+q)%2 else 'rooftile','b0b8b8' if (o+q)%2 else 'd89878',7,(X_,y-.02,z_));cc=ch(['f0a0b0','fff0d8','e8b048','b088d8','e05060','f4f4f8']);[b.card((X_,y+.18,z_),(.25*np.cos(a),1,.25*np.sin(a)),(-np.sin(a),0,np.cos(a)),.40,.46,'flower',cc,(0,.6,1),1.,.05) for a in(r.random()*3,1.6+r.random())]
+            if n_%2: b.lathe([(.02,0),(.13,.05),(.15,.16)],'rooftile','c87850',8,(X,2.35,-1.0));b.cyl((X,2.5,-1.0),(X,3.1,-1.0),.01,.01,'fabric','303020',3);[b.card((X,2.52,-1.0),(np.cos(a)*.9,-1,np.sin(a)*.9),(-np.sin(a),0,np.cos(a)),.35,.75,'vine','6a8a4a',(np.cos(a),.4,np.sin(a)),.9,.2) for a in(0,1.6,3.1,4.7)]
 def shopfront(b,x,z,w,yaw,seed):
-    """one ground-floor shop bay: recessed display with stock, sign, awning"""
-    r=np.random.default_rng(seed);c=NE[r.integers(6)]
+    """one ground-floor shop bay. Nine trades, each with its own fittings and stock, and some that have pulled the shutter down"""
+    r=np.random.default_rng(seed);k=(seed//7)%9;c=NE[(seed//7*5+seed%5)%6];ch=lambda a:a[r.integers(len(a))]
     with b.at((x,0,z),(0,yaw,0)):
-        b.box((0,3.65,-.1),(w,.9,.7),CC,'707684',.04);sign(b,(0,3.65,.42),0,max(2,int(w/1.5)),.40,c,seed)
-        for s in(-1,1): b.box((s*(w/2-.15),1.6,0),(.3,3.2,.6),'brushed','50586a',.03)
-        warm=['ffe0b0','d8ecff','ffd0e0'][r.integers(3)];b.box((0,1.6,-2.4),(w,3.2,.1),'plaster',warm,emit=.42);b.box((0,3.16,-1.2),(w,.1,2.4),'plaster',warm,emit=.8);b.box((0,.1,-1.2),(w,.2,2.4),'pavers','c8c8d0')
-        [b.box((s*(w/2-.02),1.6,-1.2),(.06,3.2,2.4),'plaster',warm) for s in(-1,1)]
-        k=r.integers(4)
-        for i in range(int(w/1.1)):
-            X=-w/2+.75+i*1.05
-            if k==0: # bottles and jars
-                for lv in range(3): b.box((X,.8+.75*lv,-2.05),(.98,.05,.5),'brushed','a0a8b4');[b.lathe([(.05,0),(.09,.04),(.08,.22),(.03,.28),(.03,.36)],'paint',NE[r.integers(6)],6,(X-.36+j*.18,.83+.75*lv,-2.05),emit=.35) for j in range(5)]
-            elif k==1: b.lathe([(.18,0),(.05,.04),(.05,.9)],'brushed','a0a8b4',7,(X,.2,-1.5));b.loft([((X,1.05,-1.5),.13,.10),((X,1.3,-1.5),.11,.09),((X,1.62,-1.5),.20,.12),((X,1.72,-1.5),.06,.05)],'fabric',['d8404a','3a5ac8','e8c040','e8e8f0'][r.integers(4)],8);b.rock((X,1.92,-1.5),(.10,.13,.11),'plaster','f0ece8',1,0,2,0)
-            elif k==2: b.box((X,1.0,-1.9),(.9,.1,.7),'planks','c89860');[b.rock((X-.3+.3*j,1.14,-1.9),(.12,.09,.12),'leather',['d8a058','a8603a','f0c880'][r.integers(3)],1,.1,2,2) for j in range(3)];b.box((X,.6,-1.9),(.9,.7,.7),'planks','a87850',.02)
-            else: b.box((X,1.35,-2.1),(.86,.9,.1),'glassdark','ffffff',.03);b.box((X,1.35,-2.04),(.76,.78,.02),'paint',NE[r.integers(6)],emit=.9)
-        b.box((0,1.65,.02),(w-.6,2.8,.03),'glassdark','a0c0d0',kind='g')
+        b.box((0,3.65,-.1),(w,.9,.7),CC,ch(['707684','5c5048','44505c','6a5a62']),.04);b.box((0,4.16,.10),(w,.14,1.0),CC,'8a8e98',.04);b.box((0,3.18,.20),(w,.07,.22),'brushed','30343e',.01);sign(b,(0,3.65,.42),0,max(2,int(w/1.5)),.40,c,seed)
+        for s in(-1,1): b.box((s*(w/2-.15),1.6,0),(.3,3.2,.6),'brushed','50586a',.03);b.box((s*(w/2-.15),.22,.02),(.36,.44,.66),CC,'5a5e68',.03)
+        if k==8: # closed: ribbed shutter, tagged, letters through a slot, a camp bed's worth of rubbish
+            b.box((0,1.6,-.05),(w-.5,3.1,.1),'brushed','6a7078');[b.box((0,.14+.17*i,.015),(w-.6,.05,.05),'brushed','8a9098') for i in range(18)];b.box((0,.08,.06),(w-.6,.14,.1),'brushed','3c4048',.01)
+            for i in range(3): glyph(b,(-w*.24+i*w*.21,1.55+r.normal()*.12,.05),0,.62+.2*r.random(),ch(NE),seed+i,.22)
+            for i in range(4): p=(-w/2+.8+.5*i+r.random()*.2,.0,.45+.15*r.random());b.rock((p[0],.22,p[2]),(.26,.24,.22),'leather',ch(['20222a','2a3438','3a2c2c']),1,.2,2,2,smooth=True)
+            b.box((w/2-1.2,.24,.5),(.6,.46,.45),'planks','a08058',.01);b.box((w/2-1.15,.60,.48),(.44,.26,.38),'planks','b89468',.01);return
+        warm=['ffd8a0','cfe6ff','ffc8d8','fff0d0','c8ffe8'][(seed//7*3)%5];b.box((0,1.6,-2.4),(w,3.2,.1),'plaster',hexc(warm)*.72,emit=.15);b.box((0,3.16,-1.2),(w,.1,2.4),'plaster',warm,emit=.5);b.box((0,.1,-1.2),(w,.2,2.4),ch(['pavers','planks']),'b0a8a0')
+        [b.box((s*(w/2-.02),1.6,-1.2),(.06,3.2,2.4),'plaster',hexc(warm)*.7,emit=.07) for s in(-1,1)];b.box((-.25*w+.2,.32,-.1),(w*.5,.44,.3),'planks' if k in(2,5,6) else CC,ch(['5a4030','303844','6a2c2c','2c4a44']),.02)
+        cols=[-w/2+.62+i*1.02 for i in range(int((w-.3)/1.02))]
+        with b.detail(): stock(b,k,w,seed,r,c,ch,cols)
+        b.box((0,1.65,.02),(w-.6,2.8,.03),'glassdark','a0c0d0',kind='g');[b.box((X,1.62,.05),(.05,2.9,.07),'brushed','303848') for X in(-w*.22,w*.08)];b.box((-w*.12,2.62,.05),(w*.76,.05,.07),'brushed','303848')
         dx=w*.28;[b.box((dx+q*.54,1.35,.06),(.09,2.5,.09),'brushed','303848',.015) for q in(-1,1)];[b.box((dx,y,.06),(1.0,hh,.08),'brushed','303848',.015) for y,hh in((2.56,.10),(.20,.18),(1.15,.06))]
         b.box((dx-.38,1.25,.13),(.035,.75,.05),'gold','ffffff',.01);b.box((dx+.12,1.85,.075),(.42,.17,.02),'paint','14141c');glyph(b,(dx+.12,1.85,.09),0,.10,c,seed+7,1.6);b.box((dx,.115,.55),(1.3,.03,.9),'fabric','3a2c30',.01)
-        [b.cyl((X,3.10,-1.0),(X,2.72,-1.0),.012,.012,'brushed','303848',4) or b.lathe([(.05,.16),(.16,0),(.14,0),(.03,.14)],'paint',c,8,(X,2.56,-1.0)) or b.rock((X,2.58,-1.0),(.06,.06,.06),'paint',warm,1,0,2,0,emit=2.2) for X in np.linspace(-w/2+1,w/2-1,max(2,int(w/2)))]
-        if r.random()<.55:
-            n=6;cc=['c8404a','2c6a8a','d8a040','3a7a5a'][r.integers(4)]
+        if k not in(5,7): [b.cyl((X,3.10,-1.0),(X,2.72,-1.0),.012,.012,'brushed','303848',4) or b.lathe([(.05,.16),(.16,0),(.14,0),(.03,.14)],'paint',c,8,(X,2.56,-1.0)) or b.rock((X,2.58,-1.0),(.06,.06,.06),'paint',warm,1,0,2,0,emit=2.2) for X in np.linspace(-w/2+1,w/2-1,max(2,int(w/2)))]
+        if k in(2,5,6,7) or r.random()<.25: # awning, faded, with a scalloped valance
+            n=int(w/.8);cc,c2=ch([('8a2c34','d8ccb8'),('24505e','ccd0c4'),('a87830','e0d4b8'),('2c5a46','d0d0b8'),('4a3458','c8b8c8')]);y0,y1=3.08,2.62
             for i in range(n):
-                with b.at((-w/2+w*(i+.5)/n,2.95,.9),(18,0,0)): b.box((0,0,0),(w/n,.05,1.5),'fabric',cc if i%2 else 'f0ece4')
+                X0=-w/2+w*i/n;X1=X0+w/n;t=cc if i%2 else c2;Q=[(X0,y0,.28),(X1,y0,.28),(X1,y1,1.55),(X0,y1,1.55)];b.tri([[Q[0],Q[3],Q[2]],[Q[0],Q[2],Q[1]],[Q[0],Q[2],Q[3]],[Q[0],Q[1],Q[2]]],None,None,'fabric',t);m=((X0+X1)/2,y1-.30,1.56);b.tri([[(X0,y1,1.55),(X0,y1-.17,1.56),m],[(X0,y1,1.55),m,(X1,y1,1.55)],[(X1,y1,1.55),m,(X1,y1-.17,1.56)],[(X0,y1,1.55),m,(X0,y1-.17,1.56)],[(X0,y1,1.55),(X1,y1,1.55),m],[(X1,y1,1.55),(X1,y1-.17,1.56),m]],None,None,'fabric',t)
+            [b.cyl((s*(w/2-.1),2.3,.3),(s*(w/2-.1),y1,1.5),.018,.018,'brushed','40444c',4) for s in(-1,1)]
+        elif r.random()<.6: # blade sign over the pavement
+            b.cyl((-w/2+.5,3.95,.2),(-w/2+.5,3.95,1.35),.03,.03,'brushed','30343e',5);[sign(b,(-w/2+.5+q*.16,3.42,.86),90*q,1,.42,ch(['a83060','2890b0','b07820','5a3ab0']),seed+q+3) for q in(-1,1)]
 def podium(b,w,d,seed,h=4.8):
     """solid core + shops on all four sides"""
     b.box((0,h/2,0),(w-6.4,h,d-6.4),CC,'7a8090');b.box((0,h-.25,0),(w,.9,d),CC,'9aa0b0',.08)

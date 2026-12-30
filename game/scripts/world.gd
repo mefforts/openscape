@@ -69,9 +69,10 @@ func _tick(n: String) -> void: print("  %-10s %d ms" % [n, Time.get_ticks_msec()
 var _refs: Array = []
 func _keep(t: Texture2D) -> Texture2D: _refs.append(t); return t
 
+const DET := {castle_library = 34., castle_hall = 75., castle_west = 45., castle_tower = 45., grocery = 60.}
 func load_asset(n: String) -> Dictionary:
 	if lib.has(n): return lib[n]
-	var e := {mesh = null, far = null, imp = null, shapes = [], anchors = []}
+	var e := {mesh = null, det = null, far = null, imp = null, shapes = [], anchors = []}
 	var ps: PackedScene = load("res://models/%s.glb" % n)
 	var s := ps.instantiate(); if s.has_meta("shape"): e.shapes.append(s.get_meta("shape"))
 	for c in s.get_children():
@@ -141,7 +142,8 @@ func _show(gi: int) -> void:
 	elif a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]]
 	var tw: bool = a.name.begins_with("tw_") and e.far != null; if tw: lods.append([e.far, 0.0, float(a.far)]) # plain massing casts the shadow of a detailed tower
 	var box := _gbox(gi)
-	var rids := []; var mms := []; var pad: float = 0.0 if a.cell <= 1 else minf(a.cell * .5, 60.)
+	var rids := []; var mms := []; if e.det: _detail(e.det, a, g, buf, o, rids, mms)
+	var pad: float = 0.0 if a.cell <= 1 else minf(a.cell * .5, 60.)
 	for l in lods:
 		var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D); RenderingServer.multimesh_set_mesh(mm, l[0].get_rid()); RenderingServer.multimesh_set_buffer(mm, buf)
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o))
@@ -152,6 +154,16 @@ func _show(gi: int) -> void:
 		if a.cell >= 4096 or a.name.begins_with("tw_"): RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
 		rids.append(r); mms.append(mm)
 	live[gi] = rids; gmm[gi] = mms
+
+func _detail(m: Mesh, a: Dictionary, g: Array, buf: PackedFloat32Array, o: Vector3, rids: Array, mms: Array) -> void: # interiors, shop stock: exists only for whoever is close enough to see it
+	var reach := minf(DET.get(a.name, 85. if a.name.begins_with("tw_") else 60.), a.view); var ma := m.get_aabb(); var ct := int(g[2]); var mm := RenderingServer.multimesh_create(); var bb := AABB()
+	RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D); RenderingServer.multimesh_set_mesh(mm, m.get_rid()); RenderingServer.multimesh_set_buffer(mm, buf)
+	for k in ct: var q := xform(int(g[1]) + k) * ma; bb = q if k == 0 else bb.merge(q)
+	var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(bb.position - o, bb.size))
+	RenderingServer.instance_geometry_set_visibility_range(r, 0., Vector2(bb.size.x, bb.size.z).length() * .5 + reach, 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+	if a.name.begins_with("tw_"): RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	if a.cell >= 4096: RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
+	rids.append(r); mms.append(mm)
 
 func _gbox(gi: int) -> AABB: # shared by every LOD of a group so that they all switch at exactly the same distance
 	var g: Array = groups[gi]; var st := int(g[1]); var m: AABB = lib[assets[int(g[0])].name].mesh.get_aabb(); var ext := maxf(m.position.length(), m.end.length()); var b := AABB()
