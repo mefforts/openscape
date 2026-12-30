@@ -169,12 +169,26 @@ def tower(name,seed,w,d,H,st,tint,shape):
             if m.any(): b.farv.setdefault('s',[]).append({k:x[m].copy() for k,x in ds.items()})
     b.save(name,5,12,split=9.)
 T=[('tw_a',1,30,30,150,0,'b8bcc8','setback'),('tw_b',2,24,18,96,4,'c8b8a8','slab'),('tw_c',3,40,20,128,2,'8a9cb8','twin'),('tw_d',4,30,24,84,3,'98a8c0','wedge'),('tw_e',5,28,28,190,2,'a0b0c8','round'),('tw_f',6,34,34,240,1,'a8a8b8','setback'),('tw_g',7,20,20,62,4,'c89a80','slab'),('tw_h',8,30,18,46,0,'b0a898','slab'),('tw_i',9,26,26,120,3,'7888a8','round'),('tw_j',10,36,24,72,1,'c0a898','setback')]
-def mk(t):
-    def f(): tower(*t)
-    f.__name__=t[0];return f
-TW=[mk(t) for t in T]
-import sys
-for f in TW: f.__qualname__=f.__name__;setattr(sys.modules[__name__],f.__name__,f)
+# understudies: layout.py casts these in place of a first tower, so each must fit inside its footprint once fsnap has had its say (k:d, l m:g, n o:h, p q:j, r:b)
+T+=[('tw_k',11,30,21,88,0,'b4a894','setback'),('tw_l',12,18,18,58,1,'98a4a8','setback'),('tw_m',13,18,18,66,4,'a8b4c0','round'),('tw_n',14,26,18,48,3,'8c98a8','slab'),('tw_o',15,26,18,44,4,'b88c78','wedge'),('tw_p',16,36,20.5,76,3,'9c94a0','slab'),('tw_q',17,36,20,70,0,'c4bcae','twin'),('tw_r',18,24,18,102,1,'8fa0a4','wedge')]
+def tw_a(): tower(*T[0])
+def tw_b(): tower(*T[1])
+def tw_c(): tower(*T[2])
+def tw_d(): tower(*T[3])
+def tw_e(): tower(*T[4])
+def tw_f(): tower(*T[5])
+def tw_g(): tower(*T[6])
+def tw_h(): tower(*T[7])
+def tw_i(): tower(*T[8])
+def tw_j(): tower(*T[9])
+def tw_k(): tower(*T[10])
+def tw_l(): tower(*T[11])
+def tw_m(): tower(*T[12])
+def tw_n(): tower(*T[13])
+def tw_o(): tower(*T[14])
+def tw_p(): tower(*T[15])
+def tw_q(): tower(*T[16])
+def tw_r(): tower(*T[17])
 def block():
     b=B(1)
     with b.collide(): b.box((0,.0,0),(84,.36,84),'pavers','c8ccd8',.10)
@@ -364,6 +378,17 @@ def house(name,seed,wc,rc,flip):
             if seed==1: b.cyl((0,1.35,.02),(0,1.35,.10),.52,.52,'plaster',TR,14);b.cyl((0,1.35,.08),(0,1.35,.12),.40,.40,'glassdark','a8c0c8',14);b.box((0,1.35,.13),(.05,.8,.02),'plaster',TR);b.box((0,1.35,.13),(.8,.05,.02),'plaster',TR)
             elif seed==2: b.box((0,1.05,.05),(1.35,1.45,.12),'plaster',TR,.01);b.box((0,1.05,.10),(1.08,1.18,.06),'glassdark','a8c0c8');b.box((0,1.05,.14),(.05,1.2,.02),'plaster',TR);b.box((0,1.05,.14),(1.1,.05,.02),'plaster',TR);b.box((0,1.88,.12),(1.6,.12,.24),'plaster',TR,.01)
             else: b.box((0,1.2,.05),(.95,1.1,.10),'plaster',TR,.01);[b.box((0,.78+k*.14,.12),(.74,.03,.10),'plaster',hexc(ac)*(.8+.05*k)) for k in range(7)]
+    def gab(x,w,y0,rise,z0,z1,wall_): # a small roof of its own across the big one
+        q=lambda w,y,h,z:[(x-w/2,y,z),(x+w/2,y,z),(x,y+h,z)];F5=[(0,1,2),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)]
+        b.poly(q(w+.5,y0,rise+.12,z0)+q(w+.5,y0,rise+.12,z1+.30),F5,rc,'f0ece8');b.poly(q(w,y0-.04,rise-.06,z1-.3)+q(w,y0-.04,rise-.06,z1+.34),F5,'plaster',wall_)
+        for s2 in(-1,1): b.loft([((x+s2*(w/2+.28),y0-.06,z1+.36),.05,.09),((x,y0+rise+.10,z1+.36),.05,.09)],'plaster',TR,4,smooth=False,phase=.785)
+    def dormer(x,z1,w=1.5):
+        y=F+H;b.box((x,y+1.35,(z1+.5)/2),(w,1.9,abs(z1-.5)),'plaster',wh*.95);gab(x,w,y+2.28,.72,z1*.1,z1,wh) if z1>0 else None
+        s2=1 if z1>0 else -1;b.box((x,y+1.62,z1+s2*.03),(w*.70,1.12,.10),'plaster',TR,.01);b.box((x,y+1.62,z1+s2*.07),(w*.58,.96,.06),'glassdark','a8c0c8');b.box((x,y+1.62,z1+s2*.11),(.05,.96,.02),'plaster',TR);b.box((x,y+1.62,z1+s2*.11),(w*.58,.05,.02),'plaster',TR);b.box((x,y+1.02,z1+s2*.10),(w*.8,.08,.22),'plaster',TR,.01)
+    if seed==4: # a cross gable over the front rooms, with a round window
+        gab(-2.75,4.3,F+H+.22,2.35,.3,D/2+.62,wh);b.cyl((-2.75,F+H+1.12,D/2+.92),(-2.75,F+H+1.12,D/2+1.02),.50,.50,'plaster',TR,14);b.cyl((-2.75,F+H+1.12,D/2+1.0),(-2.75,F+H+1.12,D/2+1.05),.38,.38,'glassdark','a8c0c8',14);dormer(2.5,3.35)
+    elif seed==5: [dormer(x,3.35) for x in(-2.9,0.,2.9)]
+    elif seed==6: dormer(0.,3.45,3.4);b.box((-3.6,F+H+2.7,1.3),(.9,3.0,.8),'castle','ffffff',.06);b.box((-3.6,F+H+4.25,1.3),(1.12,.2,1.0),CC,'ffffff',.04)
     for sg in(-1,1): # gutters and downspouts
         z=sg*(D/2+.78);b.box((0,F+H-.10,z),(W+1.3,.13,.13),'plaster',TR,.02);b.loft([((W/2+.30,F+H-.12,z),.05,.05),((W/2+.26,F+H-.40,sg*(D/2+.24)),.05,.05),((W/2+.26,.35,sg*(D/2+.24)),.05,.05),((W/2+.42,.16,sg*(D/2+.42)),.05,.05)],'plaster',TR,6,smooth=False)
     # lived-in side walls: meter, tap and hose, a leaning ladder, bins, a trellis that has got away from someone
@@ -384,6 +409,9 @@ def r01(b): return b.r.random()
 def house_a(): house('house_a',1,'e8d8b8','rooftile',0)
 def house_b(): house('house_b',2,'a8c0c8','slate',0)
 def house_c(): house('house_c',3,'d8a890','slate',0)
+def house_d(): house('house_d',4,'b8c4a4','slate',0)
+def house_e(): house('house_e',5,'ece4d4','rooftile',0)
+def house_f(): house('house_f',6,'98a8a8','slate',0)
 def yard():
     b=B(1)
     with b.collide(): [b.box((-1.9+i*.2,.5,0),(.13,1.0,.03),'planks','fffaf0') for i in range(20)];[b.box((0,y,-.04),(4,.08,.05),'planks','f0e8dc') for y in(.3,.75)]
@@ -437,4 +465,4 @@ def clutter():
         if c is not None:
             for i in range(1,14): p=P[i];b.lathe([(.04,.0),(.17,-.08),(.20,-.24),(.17,-.40),(.05,-.46)][::-1],'paint',(['ff5a3a','ffb040'][i%2] if c==0 else ['40d8ff','ff4a9a'][i%2]),7,(p[0],p[1]-.05,p[2]),emit=1.5)
     b.save('cables',0,ground=False)
-if __name__=='__main__': run(TW+[block,quay,canalbridge,lamp,signal,clutter,pavement,car_a,car_b,car_c,car_d,fly_a,fly_b,street,mono,koi,grocery,house_a,house_b,house_c,yard])
+if __name__=='__main__': run([tw_a,tw_b,tw_c,tw_d,tw_e,tw_f,tw_g,tw_h,tw_i,tw_j,tw_k,tw_l,tw_m,tw_n,tw_o,tw_p,tw_q,tw_r,block,quay,canalbridge,lamp,signal,clutter,pavement,car_a,car_b,car_c,car_d,fly_a,fly_b,street,mono,koi,grocery,house_a,house_b,house_c,house_d,house_e,house_f,yard])

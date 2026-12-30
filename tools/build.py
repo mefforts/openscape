@@ -89,8 +89,10 @@ def windows(todo): # no fork and no bpy outside Blender: several quiet Blenders 
     for k in range(n):
         json.dump([j for _,j in todo[k::n]],open(f'{d}/{k}.in','w'));P.append(subprocess.Popen([blender(),'-b','--factory-startup','--python-exit-code','3','-P',os.path.abspath(__file__),'--','--worker',f'{d}/{k}'],env=dict(os.environ,PYTHONUTF8='1',PYTHONPATH=HERE),stdout=subprocess.DEVNULL,stderr=open(f'{d}/{k}.err','w')))
     for k,p in enumerate(P):
-        p.wait()
-        for l in open(f'{d}/{k}.out'): yield json.loads(l)
+        p.wait();done=set()
+        for l in open(f'{d}/{k}.out') if os.path.exists(f'{d}/{k}.out') else (): r=json.loads(l);done.add(r[0]['id']);yield r
+        for _,j in todo[k::n]: # a worker that died took its remaining jobs with it: say so
+            if j['id'] not in done: yield j,None,f'worker {k} ended early (exit {p.returncode}) '+open(f'{d}/{k}.err').read()[-300:]
 def worker(d):
     with open(d+'.out','w') as f:
         for j in json.load(open(d+'.in')):

@@ -393,11 +393,12 @@ if os.path.exists(GAME+'/world/tour.json'):
     print('cleared for the camera',_cut)
 # casting: one role, several actors. Neighbours never get the same one
 CAST=dict(oak_a=('oak_a','oak_c','oak_d'),oak_b=('oak_b','oak_e'),maple=('maple','maple_b','maple_c'),birch=('birch','birch_b','birch_c'),pine_a=('pine_a','pine_e'),pine_b=('pine_b','pine_d','pine_f'),pine_c=('pine_c','pine_g'),kapok=('kapok','kapok_b','kapok_c'),
-    bush=('bush','bush_b','bush_c'),rock_a=('rock_a','rock_d','rock_e'),rock_b=('rock_b','rock_f'),rock_c=('rock_c','rock_g'),rock_red=('rock_red','rock_red_b','rock_red_c'),crag_a=('crag_a','crag_c'),crag_b=('crag_b','crag_d'),crag_red=('crag_red','crag_red_b'))
+    bush=('bush','bush_b','bush_c'),rock_a=('rock_a','rock_d','rock_e'),rock_b=('rock_b','rock_f'),rock_c=('rock_c','rock_g'),rock_red=('rock_red','rock_red_b','rock_red_c'),crag_a=('crag_a','crag_c'),crag_b=('crag_b','crag_d'),crag_red=('crag_red','crag_red_b'),
+    tw_d=('tw_d','tw_k'),tw_g=('tw_g','tw_l','tw_m'),tw_h=('tw_h','tw_n','tw_o'),tw_j=('tw_j','tw_p','tw_q'),tw_b=('tw_b','tw_r'),house_a=('house_a','house_d'),house_b=('house_b','house_e'),house_c=('house_c','house_f'))
 _c5=np.random.default_rng(515)
 for n,V in CAST.items():
     if not I[n]: continue
-    a=np.vstack(I[n]);R_=dict(oak=14,map=14,bir=11,pin=12,kap=26,cra=60).get(n[:3],20.);W_=np.empty(len(a),int);G_={}
+    a=np.vstack(I[n]);R_=dict(oak=14,map=14,bir=11,pin=12,kap=26,cra=60,tw_=70,hou=45).get(n[:3],20.);W_=np.empty(len(a),int);G_={}
     for i in np.lexsort((a[:,2],np.floor(a[:,0]/R_))):
         x,z=a[i,0],a[i,2];cx,cz=int(x//R_),int(z//R_);sc=_c5.random(len(V))*.45
         for p in(-1,0,1):
@@ -425,7 +426,7 @@ def foot(x,z,yaw,w,d,fill,line=None): c,s=np.cos(yaw),np.sin(yaw);dr.polygon([(m
 ink=(44,32,24);cz_=D['city'];_cm=np.array(Image.fromarray((np.clip(cz_,0,1)*255).astype('u1')).resize((MW*2,MW*2),Image.BICUBIC))>128;_a=np.array(_b);_sea=(_a[...,2].astype(int)-np.maximum(_a[...,0],_a[...,1]))>18;_a[_cm&~_sea]=(150,140,132);_b=Image.fromarray(_a);dr=ImageDraw.Draw(_b)
 for k_ in ROADS: P_=catmull(ROADS[k_],6.);dr.line([(mp(x,0),mp(z,0)) for x,z in P_],fill=ink,width=int(12*ml));dr.line([(mp(x,0),mp(z,0)) for x,z in P_],fill=(206,182,140),width=int(7*ml))
 yaws=lambda a:2*np.arctan2(a[:,4],a[:,6])
-for n,w_,d_,f_ in [('block',42,42,(172,160,146)),('grocery',17,13,(150,60,48)),('house_a',7.5,6,(140,70,52)),('house_b',7.5,6,(120,64,54)),('house_c',7.5,6,(150,84,58))]+[('tw_'+q,14,13,(74,66,72)) for q in 'abcdefghij']+[('cw_a',25,3,ink),('cw_b',25,3,ink),('cw_c',25,3,ink),('cw_tower',9,9,ink),('cw_gate',25,5,ink),('cw_sluice',25,4,ink),('mono_track',25,1.6,(186,92,60)),('rampart',14,2.6,ink),('rampart_b',14,2.6,ink),('ring_seg',11,3.4,(214,170,84)),('aq_full',9,2.4,ink),('aq_stub',9,2.4,ink),('rn_chapel',8,14,ink),('rn_tower',7,7,ink),('rn_arcade',12,3,ink),('rn_gate',8,3,ink),('temple',26,26,ink),('ice_shrine',14,14,ink),('watertower',6,6,ink),('bandstand',5,5,ink)]:
+for n,w_,d_,f_ in [('block',42,42,(172,160,146)),('grocery',17,13,(150,60,48)),('house_a',7.5,6,(140,70,52)),('house_b',7.5,6,(120,64,54)),('house_c',7.5,6,(150,84,58))]+[('house_d',7.5,6,(112,118,96)),('house_e',7.5,6,(146,84,62)),('house_f',7.5,6,(104,110,112))]+[('tw_'+q,14,13,(74,66,72)) for q in 'abcdefghijklmnopqr']+[('cw_a',25,3,ink),('cw_b',25,3,ink),('cw_c',25,3,ink),('cw_tower',9,9,ink),('cw_gate',25,5,ink),('cw_sluice',25,4,ink),('mono_track',25,1.6,(186,92,60)),('rampart',14,2.6,ink),('rampart_b',14,2.6,ink),('ring_seg',11,3.4,(214,170,84)),('aq_full',9,2.4,ink),('aq_stub',9,2.4,ink),('rn_chapel',8,14,ink),('rn_tower',7,7,ink),('rn_arcade',12,3,ink),('rn_gate',8,3,ink),('temple',26,26,ink),('ice_shrine',14,14,ink),('watertower',6,6,ink),('bandstand',5,5,ink)]:
     if I.get(n):
         a=np.vstack(I[n])
         for r_,yw in zip(a,yaws(a)): foot(r_[0],r_[2],yw,w_*r_[7],d_*r_[7],f_)
