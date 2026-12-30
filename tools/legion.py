@@ -251,4 +251,14 @@ def trees_(i):
         if k%2: b.rock(o+d*l*1.1+[0,l*.8,0],(.3,.5,.3),PT,GLOW,1,.2,.95,4,emit=1.5)
     for k in range(5): a=k*1.26;d=np.array([np.cos(a),0,np.sin(a)]);tube(b,[d*.4+[0,.9,0],d*2+[0,.5,0],d*3.6-[0,.6,0]],[.5,.32,.05],'junglebark','5a5256',5,2)
     b.save(f'vl_tree_{i}',4,12)
-if __name__=='__main__': run([pylon,brazier_,banner,gate,throne,beam,forge,engine])
+def vl_stele():
+    """a leaning stone with something cut into it that somebody wanted remembered"""
+    b=B(91);r=b.r
+    with b.collide(): b.loft([((0,-.5,0),.62,.20),((.02,.9,.03),.58,.17),((-.03,1.9,.09),.50,.15),((.10,2.45,.13),.30,.11),((.22,2.72,.15),.05,.04)],OB,DARK,7,smooth=False,sq=.8);[b.rock((np.cos(a)*.7,.05,np.sin(a)*.45),(.30+.1*r.random(),.22,.26),OB,DARK,2,.2,.6,5) for a in np.arange(5)*1.257]
+    for i in range(7): # lines of a hand that pressed hard
+        y=2.02-i*.205;w=.40-.02*abs(i-3)-(.10 if i==0 else 0);x=-w
+        while x<w-.03:
+            q=.035+.075*r.random();z=.235-.028*(y-.9)*0+.02;b.box((x+q/2,y,z),(q,.018 if r.random()<.6 else .075,.03),PT,GLOW,0,emit=1.9);r.random()<.4 and b.box((x+q/2,y-.045,z),(.016,.075,.03),PT,GLOW,0,emit=1.9);x+=q+.03+(.07 if r.random()<.22 else 0)
+    b.mark('tale',(0,1.3,.3));b.save('vl_stele',.8,16)
+def ore_fel(): __import__('nature').ore('ore_fel',74,'8cff3c',1.1)
+if __name__=='__main__': run([pylon,brazier_,banner,gate,throne,beam,forge,engine,vl_stele,ore_fel])

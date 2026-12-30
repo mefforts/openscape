@@ -8,6 +8,8 @@ var ui := UI.new()
 var life := Life.new()
 var ready_ := false
 var reads: Array = []
+var tales: Array = [] # [key, x, z] of the stones on the second island
+var tale := ""
 var near_book := false
 var flyers: Array = []
 var train: MeshInstance3D
@@ -38,6 +40,7 @@ func _ready() -> void:
 	if not shot_mode and not benching and DisplayServer.get_name() != "headless": ui.open("help")
 
 func _reads() -> void:
+	tales = JSON.parse_string(FileAccess.get_file_as_string("res://world/tales.json"))
 	for gi in world.groups.size(): var g: Array = world.groups[gi]; for an in world.lib[world.assets[int(g[0])].name].anchors: if an[0] == "read": for k in int(g[2]): reads.append(world.xform(int(g[1]) + k) * an[1])
 
 var cars: Array = []
@@ -151,7 +154,8 @@ func _process(d: float) -> void:
 	env.indoor = lerpf(env.indoor, get_meta("ind", 0.), 1. - exp(-d * 5.)) if not shot_mode else get_meta("ind", 0.)
 	env.update(d, pl.cam, p); _graze(d, pl.cam.global_position); fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); life.update(p if not pl.cam_free else pl.cam.global_position); world.update(pl.cam.global_position, d); ga.update(d); ui.update(d); near_book = false
 	if ga.state == "" and pl.mount == "":
-		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; break
+		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; tale = ""; break
+		for r in tales: if Vector2(p.x - r[1], p.z - r[2]).length_squared() < 12.: near_book = true; tale = r[0]; ui.prompt.text = "E   Read the stone"; break
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
 	for c in cars: (c[0] as Node3D).visible = city
 	if city:
@@ -164,7 +168,7 @@ func _process(d: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	if ready_ and not benching and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_T: tour.play(); get_viewport().set_input_as_handled(); return
-	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open: ui.read(); get_viewport().set_input_as_handled()
+	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open: ui.read(tale); get_viewport().set_input_as_handled()
 
 func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; rain turns the fire to steam
 	var g := world.height(q.x, q.z)

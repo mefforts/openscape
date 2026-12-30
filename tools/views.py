@@ -12,7 +12,10 @@ def godot():
     return g
 def shoot(j,size):
     if os.name!='nt': return subprocess.run([R+'/tools/shoot.sh',j,size],capture_output=True,text=True).stdout
-    p=subprocess.run([godot(),'--path',R+'/game','--audio-driver','Dummy','--resolution',size,'--','--shots='+j],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=400)
+    q=subprocess.Popen([godot(),'--path',R+'/game','--audio-driver','Dummy','--resolution',size,'--','--shots='+j],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
+    try: out,_=q.communicate(timeout=int(os.environ.get('LIMIT','140')))
+    except subprocess.TimeoutExpired: subprocess.run(['taskkill','/F','/T','/PID',str(q.pid)],capture_output=True);out,_=q.communicate();out+='\nNOT RENDERED: stopped after the time limit' # a script error leaves the game waiting for ever
+    p=subprocess.CompletedProcess(q.args,q.returncode,out,'')
     seen=dict.fromkeys(l for l in (p.stdout+p.stderr).splitlines() if any(k in l for k in('shot ','prof ','cost ','ERROR','error','NVIDIA','Intel','at: '))and 'leaked' not in l and 'Pages in use' not in l)
     return '\n'.join(list(seen)[:40])
 def main():

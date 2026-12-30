@@ -98,17 +98,17 @@ Tried, and not worth repeating:
 - Fel turns to fire where `x + 4096 + .22 z < -300`. The same test is in `env.gd`, `terrain.gdshader`, `flame.gdshader` and `life.gd`.
 - Roads are graded to about 1 in 4. `world/roads.json` is written only for the checks, which ride them.
 - Material kind `e` (`energy.gdshader`) is flowing light; UV.y runs along the flow.
-- Creatures (`fiends.py`, `fiends.gd`, poses in `rig.gd`): 22 wardens, hounds and slags patrol the roads, stop within 14 m and watch. Nothing attacks. Five drakes fly fixed rings on the griffin's skeleton. The lord of the Unmade Throne is loose plates until someone is inside with him.
+- Creatures (`fiends.py`, `fiends.gd`, poses in `rig.gd`): 22 wardens, hounds and slags patrol the roads, stop within 14 m and watch. Nothing attacks. Five drakes fly fixed rings on the griffin's skeleton. The lord of the Unmade Throne is loose plates until someone is inside with him; the lord of the lava lake (`cinder`, `LAKE` in `fiends.gd`) rises when someone comes within 105 m.
+- Story stones: placed in `west.py`, positions in `world/tales.json`, words in `TALES` in `ui.gd`. Gathering there: `ore_fel`, `ore_heart`, `fish_vile`.
 - Loose stones (`pebble.gdshader`, `stones` in `world.gd`) and the west branch of `grass.gdshader` cover the ground; 0.3 to 1.5 ms.
 - After changing only this half: `west.py`, then an import. After reshaping its land: `vile.py --reshape`, `layout.py`, both `farlight.py` runs, `flight.py`.
 
 ## Known problems, in order
 1. Speed, above. The largest lever left is geometry: fewer draws, and shadow casters.
-2. A faint line where the far sea meets the sky, clearest from the air towards the sun.
-3. Larger snow patches on the mountain repeat a little.
-4. Houses repeat, at 6 models for 65.
-5. Produce in the grocery and some street props are plainly low-poly close up.
-6. `tools/impostors.py` and `game/tools/bake_impostors.gd` have never been run. The far tree models do the job for now.
+2. Larger snow patches on the mountain repeat a little.
+3. Houses still repeat a little, at 12 models for 65.
+4. Produce in the grocery and some street props are plainly low-poly close up.
+5. `tools/impostors.py` and `game/tools/bake_impostors.gd` have never been run. The far tree models do the job for now.
 
 ## Traps
 - **Do not pass `--reshape` to `terrain.py` casually.** Another compiler grows slightly different land (up to 21.75 m), and everything is placed on it. Without the flag the committed height map is kept.

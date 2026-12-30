@@ -151,4 +151,14 @@ def shrine():
     b.rock((0,15.5,0),(3.2,5.2,3.2),PT,'ff9430',2,.12,.95,6,emit=1.6);b.loft([((0,8.4,0),.02,.02),((0,15.5,0),4.4,4.4),((0,22.6,0),.02,.02)],PT,FIRE,8,smooth=False,kind='e',emit=1.0,cap=False);b.mark('lava',(0,15,0));b.mark('lava',(0,8,6));b.flame((0,5.2,0),3.4,6.5)
     with b.far(): ring8(b,25,20,-3,4.6,BA,BST,6);[tube(b,[(np.cos(a)*15,1,np.sin(a)*15),(np.cos(a)*17,14,np.sin(a)*17),(np.cos(a)*12.5,27,np.sin(a)*12.5),(np.cos(a)*4,35,np.sin(a)*4)],[2.,1.9,1.2,.05],OB,'e0d4d8',4,smooth=False) for a in np.arange(6)*np.pi/3+.3];b.rock((0,15.5,0),(3.4,5.6,3.4),PT,'ff9430',1,.12,.95,4,emit=1.6)
     b.save('kn_shrine',5,14,split=5.)
-if __name__=='__main__': run([bowl_,vent,fgate,hall,smith,anvil,circle,shrine])
+def kn_stele():
+    """a leaning stone with something cut into it that somebody wanted remembered"""
+    b=B(92);r=b.r
+    with b.collide(): b.loft([((0,-.5,0),.62,.20),((.02,.9,.03),.58,.17),((-.03,1.9,.09),.50,.15),((.10,2.45,.13),.30,.11),((.22,2.72,.15),.05,.04)],BA,BST,7,smooth=False,sq=.8);[b.rock((np.cos(a)*.7,.05,np.sin(a)*.45),(.30+.1*r.random(),.22,.26),BA,BST,2,.2,.6,5) for a in np.arange(5)*1.257]
+    for i in range(7): # lines of a hand that pressed hard
+        y=2.02-i*.205;w=.40-.02*abs(i-3)-(.10 if i==0 else 0);x=-w
+        while x<w-.03:
+            q=.035+.075*r.random();z=.235-.028*(y-.9)*0+.02;b.box((x+q/2,y,z),(q,.018 if r.random()<.6 else .075,.03),PT,HOT,0,emit=1.9);r.random()<.4 and b.box((x+q/2,y-.045,z),(.016,.075,.03),PT,HOT,0,emit=1.9);x+=q+.03+(.07 if r.random()<.22 else 0)
+    b.mark('tale',(0,1.3,.3));b.save('kn_stele',.8,16)
+def ore_heart(): __import__('nature').ore('ore_heart',75,'ffb030',1.5)
+if __name__=='__main__': run([bowl_,vent,fgate,hall,smith,anvil,circle,shrine,kn_stele,ore_heart])

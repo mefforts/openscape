@@ -74,6 +74,13 @@ def place(asset,I):
             v=c[j-2:j+3,i-2:i+3].mean()-np.hypot(x-S['kilnhall'][0],z-S['kilnhall'][1])*.0006
             if best is None or v>best[0]: best=(v,x,z)
     x,z=best[1:];sx,sz=x,z;print('the smith sits at',round(x),round(z),round(best[0],2));at('kn_smith',x,z,face_(S["kilnhall"][0]-x,S["kilnhall"][1]-z),1.25,y=1.)
+    # stones that tell it: beside a road, a little before the place each one is about
+    add(['vl_stele','kn_stele'],1,500,120);T_=[]
+    for key,rd_,s_,sd in(('gate','pilgrim',52,1),('watch','pilgrim',420,-1),('throne','pilgrim',1190,1),('forge','forge',210,-1),('cells','south',620,1),('beast','south',1010,1),('doors','south',1330,-1),('border','west',560,1),('hall','west',930,-1),('smith','west',1050,1),('circle','coastw',330,1),('anvil','anvil',330,-1)):
+        p=catmull(ROADS2[rd_],2.);d=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];i=int(np.clip(np.searchsorted(d,min(s_,d[-1]-30)),1,len(p)-2));t=p[i+1]-p[i-1];t=t/np.hypot(*t);n=np.array([-t[1],t[0]])*sd;q=p[i]+n*5.2;k='kn_stele' if rd_ in('coastw','anvil') or (rd_=='west' and s_>600) else 'vl_stele'
+        at(k,*q,face_(*(-n-.55*t)),1.12,y=low(*q,.8)-.05);T_.append([key,round(float(q[0])+X2,1),round(float(q[1]),1)])
+    json.dump(T_,open(GAME+'/world/tales.json','w'))
+    add('ore_fel',96,280,g='ore');add('ore_heart',96,280,g='ore')
     # what grows, stands and lies about
     rd=(V['road']>.02).astype('f4')
     for q in(1,2,4): rd=np.maximum.reduce([rd]+[np.roll(rd,(a*q,b*q),(0,1)) for a in(-1,0,1) for b in(-1,0,1)])
@@ -95,6 +102,7 @@ def place(asset,I):
     scat(['kn_column_0','kn_column_1','kn_column_2','kn_column_3'],46,lambda X,Z,h,sl,K,A_,B_: (K>.6)*(.10+.34*(vn(X,Z,110)>.62))*(sl<1.)*(np.hypot(X-KILN[0],Z-KILN[1])>620),.7,1.35,.3,p=[.34,.26,.28,.12])
     scat(fam('kn_shard',3),40,lambda X,Z,h,sl,K,A_,B_: (K>.5)*dry(B_)*(.09+.2*(vn(X+300,Z,80)>.75))*(sl<.9),.6,1.5,.2,p=[.4,.2,.4])
     scat(['kn_vent'],70,lambda X,Z,h,sl,K,A_,B_: (K>.6)*dry(B_)*(.12+.25*(nearl(X,Z,1,24)>.4))*(sl<.35),.6,1.3,.1)
+    scat(['ore_fel'],58,lambda X,Z,h,sl,K,A_,B_: (K<.4)*dry(B_)*(sl<.8)*(.05+.22*(nearl(X,Z,0,30)>.3)),.9,1.5,.1);scat(['ore_heart','ore_ember'],58,lambda X,Z,h,sl,K,A_,B_: (K>.6)*dry(B_)*(sl<.8)*(.06+.18*(nearl(X,Z,1,30)>.3)),.9,1.5,.1)
     g_=S['grove'];scat(fam('kn_tree',3),17,lambda X,Z,h,sl,K,A_,B_: dry(B_)*(sl<.6)*(.55*(np.hypot(X-g_[0],Z-g_[1])<230)+.05*(K>.5)*(vn(X,Z+200,100)>.6)),.8,1.35,.1)
     print()
 

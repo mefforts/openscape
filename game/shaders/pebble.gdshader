@@ -13,4 +13,4 @@ void vertex(){vec2 p=MODEL_MATRIX[3].xz;float d=distance(p,CAMERA_POSITION_WORLD
    lp=VERTEX*2.+vec3(r*9.,0.);wq=p+v.xz;VERTEX=(inverse(MODEL_MATRIX)*vec4(vec3(p.x,hy,p.y)+v,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*q);col*=.8+.5*r.y;col*=mix(.55,1.,smoothstep(-.2,.6,v.y/s));}}
  if(!live)VERTEX=vec3(0.,-9999.,0.);}
 void fragment(){vec4 t=texture(noise_tex,lp.xy*.31+lp.zz*.17);vec3 a=col*(.65+.7*t.r);float up=(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y;a=mix(a,vec3(.60,.66,.74),snowfall*smoothstep(.3,.8,up));ALBEDO=a*mix(1.,.6,wetness);ROUGHNESS=mix(.88,.35,wetness);SPECULAR=.3;AO=.75;
- if(hot>.5){float c=smoothstep(.10,.02,abs(t.g-.36));EMISSION=c*(wq.x<-4096.-300.-.22*wq.y?vec3(1.,.30,.03):vec3(.30,1.,.07))*1.3;}}
+ if(hot>.5){float k=texture(noise_tex,lp.xz*.045+lp.yy*.03,1.).r;float c=smoothstep(.022,.006,abs(k-.5));EMISSION=c*(wq.x<-4096.-300.-.22*wq.y?vec3(1.,.30,.03):vec3(.30,1.,.07))*1.3;}}

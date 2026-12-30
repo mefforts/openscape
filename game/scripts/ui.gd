@@ -31,6 +31,19 @@ const LAND := [ # places that announce themselves once, and are inked on the map
 	["The Quarrel of Four", "stone, sea, storm and flame, still not speaking", -5386, 190, 52], ["The Kept Flame", "small, and older than the mountain", -4516, -1180, 46], ["The Ember Orchard", "the fruit is warm, and it is not fruit", -4656, 1090, 170]]
 var found := {}
 const SUBT := {"Hearthwood": "where the fallen arch lies in the grass", "Hollowcrown Keep": "a throne cut from the sky", "Larkspur": "porch lights, always on", "Vantage City": "it never learned to sleep", "Embermesa": "the ground remembers fire", "The Frostspine": "the wind keeps its own counsel", "The Verdance": "green all the way down", "Mirrormere": "the lake that kept the ring's reflection", "The Shallow Sea": "nothing past here but weather", "The Forsworn Span": "it was a promise at one end", "The Vilemarch": "something was invited here", "The Everkiln": "the fire that lit all the others"}
+const TALES := {
+	"gate": ["Cut Neatly, by the First Gate", "WE BUILT THE BRIDGE FROM OUR SIDE. We asked for nothing but someone to meet us in the middle. Someone did."],
+	"watch": ["Scratched at Knee Height", "Forty of us walked this road singing. The road learned the song. If you hear it, do not take the harmony."],
+	"throne": ["The Order of Arrival", "First the chair. Then the light. Then the hands, the sword, the crown. The face was to come last, and we ran before it did. He is patient. He only holds together while someone is looking."],
+	"forge": ["Tally of the Warforge", "Nine hundred blades. Nine hundred and one. Nobody has come for them. Nine hundred and two."],
+	"cells": ["From Inside a Cage", "They never asked me anything. I think that is the part I would complain about, if there were a desk."],
+	"beast": ["For the First Thing They Killed", "It had come to see what the noise was. It was older than our word for old. On the ninth day it stopped singing, and that night we found out how quiet the world is."],
+	"doors": ["Instructions, Partly Burned", "Of the five doors, four lead out. We marked the other one. We marked it very clearly, in chalk, the week before the rain."],
+	"border": ["The Last Green Stone", "Here the invited stop. They will not say why. They stand at the edge with their hounds and look at the smoke, and they lower their voices."],
+	"hall": ["Over the Hall Road, in Bronze", "The ring was poured here, in one pour, out of a single day's sunlight. We have been short a day ever since."],
+	"smith": ["Left Beside the Smith", "Do not wake him to thank him. Do not wake him to ask. If the ring is ever to be mended he will smell the metal, and wake himself."],
+	"circle": ["What the Four Agreed On", "Stone said: it will fall. Storm said: let it. Sea said: on me, then. Flame said nothing, and went home, and has kept the kiln hot since."],
+	"anvil": ["To Whoever Holds the Hammer Next", "There is one blow left in it. The lord of the lake knows this, and practises. He misses on purpose. Be kind to him."]}
 const BOOKS := [["On the Ring, and Its Falling", "It did not fall all at once. My grandmother's grandmother heard it for nine winters: one long note, dropping. When the note stopped, the lake was there, and the lake was warm."], ["A Mason's Complaint", "They ask me to match the pale stone. It cannot be matched. It cannot be cut either, except along lines it has already chosen. I built the king's chair by asking politely and waiting."], ["Letters to the Lit City", "You write that you have no stars. We have plenty. I am sending a jar of them, by which I mean fireflies. Please do not put them on a sign."], ["Field Notes: The Verdance", "Day 12. Found the same tree again. Day 13. Found the same tree again. Day 14. I believe the tree is finding me."], ["Husbandry of Griffins", "Never approach from above; that is an insult. Never approach from below; that is a request. Approach from the side, with fish."], ["The Frostspine Almanac", "Green lights over the northern range on clear nights. The shepherds say it is the ring dreaming. The astronomers say it is the ring dreaming, but with diagrams."], ["Larkspur Residents' Newsletter", "REMINDER: the hedges are not to exceed the fence. The storm on Tuesday was not organised by the committee. Lost: one cat, orange, previously a different colour."], ["A Short Theory of Doors", "Every age that washed ashore here brought its own doors. None of them agree on which way is in. This is why we are such good neighbours."]]
 
 func lab(l: Label, sz: int, c := Color(1, .97, .9), al := HORIZONTAL_ALIGNMENT_CENTER) -> Label: l.add_theme_font_size_override("font_size", sz); l.add_theme_color_override("font_color", c); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .75)); l.add_theme_constant_override("shadow_offset_y", 2); l.add_theme_constant_override("shadow_outline_size", 6); l.horizontal_alignment = al; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
@@ -126,8 +139,8 @@ func _fill() -> void:
 	head(bagl, "Charms: click to enable or disable")
 	for n in pl.charms: var b := CheckButton.new(); b.text = "%s   -   %s" % [n, {"Skyhop Boots": "a second jump in mid-air", "Featherfall Mantle": "fall slowly", "Blink Stone": "step fifteen metres through the world"}[n]]; b.button_pressed = pl.charms[n]; b.focus_mode = Control.FOCUS_NONE; bagl.add_child(b); b.pressed.connect(func(): pl.toggle(n))
 	head(bagl, "Gathered"); var l := lab(Label.new(), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); l.text = "Nothing yet." if ga.bag.is_empty() else "\n".join(ga.bag.keys().map(func(k): return "%d   %s" % [ga.bag[k], k])); bagl.add_child(l)
-func read() -> void:
-	var b: Array = BOOKS.pick_random()
+func read(tale := "") -> void:
+	var b: Array = TALES[tale] if tale != "" else BOOKS.pick_random()
 	if panels.has("book"): panels.book.queue_free(); panels.erase("book")
 	var v := panel("book", b[0], 540); var l := lab(Label.new(), 24, Color(.93, .88, .78)); l.text = b[1]; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 500; v.add_child(l); head(v, "E or Esc to close"); open("book")
 func _unhandled_input(e: InputEvent) -> void:

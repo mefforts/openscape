@@ -35,6 +35,7 @@ func _spots() -> void:
 	for i in 7: c.append([Vector2(-90, -390), TAU * i / 7. + .5, 230.])
 	for i in 5: c.append([Vector2(-1180, 640), TAU * i / 5. + 1.1, 170.])
 	for p in [Vector2(110, -60), Vector2(130, 40), Vector2(140, 170), Vector2(90, 300), Vector2(-30, 480), Vector2(-60, 700), Vector2(40, 920), Vector2(1230, 300), Vector2(1230, 480), Vector2(1230, 660), Vector2(1230, 840)]: for s in [0., PI]: c.append([p, s, 80.])
+	for q in [[-2688, -1017, 7.34], [-2216, -729, 3.34], [-2456, 552, 3.84], [-2624, 637, 4.24], [-3253, 1439, 4.54], [-2913, -1092, 3.54], [-5661, 568, 5.34], [-4471, 1453, 4.24]]: c.append([Vector2(q[0], q[1]), q[2], 110.]) # the second island: from out at sea, looking for its shore
 	for q in c:
 		# find a bank you can stand on with water deep enough within a cast of it; swing round the shore until there is one
 		var o := Vector2.INF
@@ -45,7 +46,7 @@ func _spots() -> void:
 			for back in [7., 9., 11.]: if k > back and world.height(q[0].x + d.x * (k - back), q[0].y + d.y * (k - back)) < -.9: o = q[0] + d * (k - back); break
 			if o != Vector2.INF: break
 		if o == Vector2.INF: continue
-		var n := Node3D.new(); n.position = Vector3(o.x, 0, o.y); add_child(n); n.visible = false; var fish: Array = []; var nm: String = ["fish_trout", "fish_koi", "fish_trout"][r.randi() % 3] if q[0].x < 900 else "fish_glow"
+		var n := Node3D.new(); n.position = Vector3(o.x, 0, o.y); add_child(n); n.visible = false; var fish: Array = []; var nm: String = ["fish_trout", "fish_koi", "fish_trout"][r.randi() % 3] if q[0].x < 900 else "fish_glow"; if q[0].x < -2048.: nm = "fish_vile"
 		for i in 6: var f := MeshInstance3D.new(); f.mesh = world.load_asset(nm).mesh; f.scale = Vector3.ONE * r.randf_range(1.2, 2.); n.add_child(f); fish.append([f, r.randf() * TAU, r.randf_range(.6, 1.7), r.randf_range(.7, 1.4) * (1 if r.randf() < .5 else -1), r.randf_range(-.75, -.3)])
 		spots.append({pos = n.position, node = n, fish = fish, name = nm, next = r.randf() * 5., cool = 0.})
 
@@ -131,7 +132,7 @@ func update(d: float) -> void:
 			if t > 1.9: cancel()
 
 const KIND := {"oak": "Oak", "maple": "Ember Maple", "birch": "Birch", "pine": "Pine", "fig": "Strangler Fig"}
-func _nice(s: String) -> String: return {"oak_d": "Field Oak", "pine_f": "Old Pine", "pine_g": "Young Pine", "oak_a": "Oak", "oak_b": "Old Oak", "maple": "Ember Maple", "birch": "Birch", "blossom": "Blossom Tree", "pine_a": "Pine", "pine_b": "Tall Pine", "pine_c": "Young Pine", "palm_a": "Palm", "palm_b": "Tall Palm", "deadtree": "Deadwood", "ore_gold": "Sunvein Ore", "ore_azure": "Azure Geode", "ore_ember": "Ember Geode", "fish_trout": "Brook Trout", "fish_koi": "Lantern Koi", "fish_glow": "Canal Glowfin"}.get(s, KIND.get(s.get_slice("_", 0), s))
+func _nice(s: String) -> String: return {"oak_d": "Field Oak", "pine_f": "Old Pine", "pine_g": "Young Pine", "oak_a": "Oak", "oak_b": "Old Oak", "maple": "Ember Maple", "birch": "Birch", "blossom": "Blossom Tree", "pine_a": "Pine", "pine_b": "Tall Pine", "pine_c": "Young Pine", "palm_a": "Palm", "palm_b": "Tall Palm", "deadtree": "Deadwood", "ore_gold": "Sunvein Ore", "ore_azure": "Azure Geode", "ore_ember": "Ember Geode", "fish_trout": "Brook Trout", "fish_koi": "Lantern Koi", "fish_glow": "Canal Glowfin", "fish_vile": "Blind Vilefin", "ore_fel": "Riftglass", "ore_heart": "Kiln Heartstone"}.get(s, KIND.get(s.get_slice("_", 0), s))
 func _mk(id: int, only := "") -> Node3D:
 	var n := MeshInstance3D.new(); n.mesh = world.lib[world.assets[world.inst_asset[id]].name].mesh; add_child(n); n.global_transform = world.xform(id); return n
 
@@ -162,7 +163,7 @@ func _finish(wood: bool) -> void:
 		tw.tween_callback(func(): pl.shake = 1.3; Fx.sound(self, "chop", 2, .5, o); for i in 4: var q := o + away * (2.5 + i * 2.) * s; q.y = world.height(q.x, q.z) + .3; Fx.burst(self, q, {n = 9, col = Color(.55, .49, .38, .45), size = 1.8, speed = 2.6, spread = 85., grav = Vector3(0, .3, 0), life = 1.6, grow = 1.8}); Fx.burst(self, q + Vector3.UP, {n = 22, kind = "leaf", col = _leafcol(a.name), size = .18, speed = 4., spread = 75., grav = Vector3(0, -3, 0), damp = 1., life = 2.6, grow = .9}))
 		tw.tween_method(func(u: float): n.basis = Basis(ax, lim * (1. - .035 * absf(sin(u * PI * 2)) * (1. - u))) * bas, 0., 1., .6); tw.tween_interval(5.); tw.tween_property(n, "position:y", n.position.y - 3.5, 2.5); tw.tween_callback(n.queue_free); _regrow(id, stump)
 	else:
-		var c: Color = {"ore_azure": Color(.4, 1.6, 2.6), "ore_ember": Color(2.8, .9, .3)}.get(a.name, Color(2.4, 1.7, .6)); Fx.sound(self, "mine", 3, .6, o); Fx.flash(self, o + Vector3.UP, c, 6., 10., .4); pl.shake = 1.
+		var c: Color = {"ore_azure": Color(.4, 1.6, 2.6), "ore_ember": Color(2.8, .9, .3), "ore_fel": Color(.8, 2.8, .4), "ore_heart": Color(3., 1.6, .4)}.get(a.name, Color(2.4, 1.7, .6)); Fx.sound(self, "mine", 3, .6, o); Fx.flash(self, o + Vector3.UP, c, 6., 10., .4); pl.shake = 1.
 		Fx.burst(self, o + Vector3.UP * .7, {n = 40, col = c, size = .16, speed = 7., spread = 80., life = 1.1, glow = true}); Fx.burst(self, o + Vector3.UP * .5, {n = 14, col = Color(.55, .52, .56, .5), size = 1.7, speed = 2.4, spread = 90., grav = Vector3(0, .4, 0), life = 1.5, grow = 1.9})
 		for i in 9:
 			var r := RigidBody3D.new(); var m := MeshInstance3D.new(); m.mesh = world.lib["rock_b"].mesh; var k := randf_range(.10, .24) * s; m.scale = Vector3.ONE * k; r.add_child(m); var cs := CollisionShape3D.new(); var sp := SphereShape3D.new(); sp.radius = k * .8; cs.shape = sp; r.add_child(cs); r.collision_layer = 2; r.collision_mask = 1; add_child(r); r.global_position = o + Vector3(randf() - .5, .5 + randf(), randf() - .5); r.linear_velocity = Vector3(randf() - .5, .9 + randf() * .5, randf() - .5) * 5.5; r.angular_velocity = Vector3(randf() - .5, randf() - .5, randf() - .5) * 14; var tw := r.create_tween(); tw.tween_interval(4. + randf()); tw.tween_property(m, "scale", Vector3.ONE * .001, .6); tw.tween_callback(r.queue_free)
