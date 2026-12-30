@@ -149,6 +149,21 @@ func seeker(d: float, s: Dictionary) -> void: # the horse's gait on shorter legs
 	horse(d, {speed = s.speed, vy = 0., turn = -s.look * .8 * at, graze = (.22 + .16 * sin(t * .5)) * (1. - at) + .10 * at})
 	p("jaw", -.12 - .30 * at * (.6 + .4 * sin(t * 7.)) - .10 * maxf(sin(t * 5.), 0.) * clampf(spd * .3, 0., 1.)); flush(d, 10.)
 
+var loose := []
+func regent(d: float, s: Dictionary) -> void: # a = 0: a cloud of plates turning about the light. a = 1: somebody
+	var t := Time.get_ticks_msec() * .001
+	if loose.is_empty():
+		var r := RandomNumberGenerator.new(); r.seed = 12
+		for i in sk.get_bone_count(): loose.append([r.randf() * TAU, r.randf_range(4.5, 9.5), r.randf_range(5., 25.), r.randf_range(.10, .22) * (1. if i % 3 else -1.), Vector3(r.randf() - .5, r.randf() - .5, r.randf() - .5).normalized(), sk.get_bone_rest(i).origin])
+	for i in range(1, sk.get_bone_count()):
+		var l: Array = loose[i]; var k := smoothstep(0., 1., clampf(s.a * 1.7 - .7 * float(i) / sk.get_bone_count(), 0., 1.)); k = k * k * (3. - 2. * k); var an: float = l[0] + t * l[3]; var out := Vector3(cos(an) * l[1], l[2] + sin(t * .4 + l[0]) * 1.2, sin(an) * l[1])
+		var home: Vector3 = l[5]; var n := sk.get_bone_name(i); var rot := Quaternion.IDENTITY; var br := sin(t * .9) * .06
+		if n in ["chest", "sh_l", "sh_r", "head", "crown", "wa_l", "wa_r", "wb_l", "wb_r"]: home.y += br * (1.6 if n in ["head", "crown"] else 1.)
+		if n == "head": rot = Quaternion.from_euler(Vector3(-.16 + .05 * sin(t * .5), s.look * .8, 0))
+		elif n == "crown": rot = Quaternion(Vector3.UP, t * .35)
+		elif n.begins_with("w"): rot = Quaternion(Vector3.RIGHT, .05 * sin(t * .8 + i))
+		var mid := home.lerp(out, .5) + Vector3(-sin(an), 0, cos(an)) * 3.; var p0 := out.lerp(mid, k); var p1 := mid.lerp(home, k); sk.set_bone_pose_position(i, p0.lerp(p1, k)); sk.set_bone_pose_rotation(i, Quaternion(l[4], t * .35 + l[0]).slerp(rot, k))
+
 func slag(d: float, s: Dictionary) -> void: # it does not walk: it leans, and the fire under it follows
 	var t := Time.get_ticks_msec() * .001 + seed_t; spd = lerpf(spd, s.speed, 1. - exp(-d * 3.)); var r := clampf(spd / 1.6, 0., 1.5); var at: float = s.a; var br := sin(t * 1.5)
 	p("root", -.16 * r + .03 * br, 0, .03 * sin(t * .8)); p("chest", -.06 * r + .05 * br + .08 * at, s.look * .35 * at + .05 * sin(t * .6)); p("head", .14 * r - .04 * br, s.look * .5 + sin(t * .43) * .25 * (1. - at))

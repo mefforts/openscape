@@ -45,6 +45,10 @@ static func _beside(l: Image, r: Image) -> Image:
 static func _join(l: String, r: String, n: int, f: Image.Format, b: int) -> Image: # two islands' tiles, west and east, as one picture
 	return _beside(Image.create_from_data(n, n, false, f, zread("res://world/%s.bin" % l, n * n * b)), Image.create_from_data(n, n, false, f, zread("res://world/%s.bin" % r, n * n * b)))
 
+func first(n: String) -> Transform3D: # where the first of a kind stands
+	for g in groups: if assets[int(g[0])].name == n: return xform(int(g[1]))
+	return Transform3D()
+
 func mat(sh: String) -> ShaderMaterial:
 	if not mats.has(sh):
 		var tr := "res://materials/%s.tres" % sh

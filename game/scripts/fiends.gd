@@ -21,6 +21,33 @@ func setup(w: World) -> void:
 			for mi in r.meshes: (mi as MeshInstance3D).visibility_range_end = 230.
 			all.append({rig = r, kind = m[0], pts = pts, at = at, L = L, s = s, dir = 1., side = m[1], pace = b[2], a = 0., yaw = 0., body = body, col = cs, v = b[2]}); _place(all[-1], 0., Vector3(1e9, 0, 0))
 
+const RINGS := [[0, Vector3(-4956, 58, 690), 125., 95., 1., 0.], [0, Vector3(-4970, 88, 640), 210., 170., -1., 2.], [0, Vector3(-5250, 90, 900), 240., 170., 1., 4.], [1, Vector3(-3796, 135, 150), 120., 110., -1., 1.], [1, Vector3(-3300, 120, -520), 260., 180., 1., 3.]] # which drake, centre, half-widths, way round, start
+var drakes: Array = []
+func _fly(d: float, eye: Vector3) -> void:
+	if drakes.is_empty():
+		for q in RINGS: var r := Rig.make("drake_%d" % q[0], world); r.scale = Vector3.ONE * (4.4 + .6 * sin(q[5] * 3.)); add_child(r); r.flap = q[5]; drakes.append([r, q, q[5] * 1.7, 0.])
+	for k in drakes:
+		var r: Rig = k[0]; var q: Array = k[1]; var c: Vector3 = q[1]; var sp := 15.; k[2] += d * sp / ((q[2] + q[3]) * .5); var a: float = k[2] * q[4]; var at := func(u: float) -> Vector3: return c + Vector3(cos(u) * q[2], sin(u * 2.3 + q[5]) * 16., sin(u) * q[3])
+		var p: Vector3 = at.call(a); p.y = maxf(p.y, world.height(p.x, p.z) + 26.); var f: Vector3 = (at.call(a + .02 * q[4]) - at.call(a)).normalized(); r.visible = p.distance_squared_to(eye) < 1100. * 1100.; if not r.visible: continue
+		r.position = p; r.rotation = Vector3(asin(clampf(f.y, -1., 1.)) * .8, atan2(-f.x, -f.z), .34 * q[4]); r.griffin(d, {speed = sp, ground = false, vy = f.y * sp, turn = -.6 * q[4]}); k[3] -= d
+		if k[3] < 0. and p.distance_squared_to(eye) < 85. * 85.: k[3] = randf_range(14., 30.); Fx.sound(self, "growl", 14., .42, p)
+
+var lord: Rig
+var lamp: SpotLight3D
+var lord_a := 0.
+var lord_said := false
+func _lord(d: float, eye: Vector3, who: Vector3) -> void: # the one on the Unmade Throne: no more than drifting plates until you are inside with him
+	if not lord:
+		lord = Rig.make("regent", world); add_child(lord); var g := world.first("vl_throne"); lord.position = g.origin + Vector3(0, 14, 0); lord.rotation.y = g.basis.get_euler().y + PI
+		var body := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(7., 12., 5.); cs.shape = bx; cs.position = Vector3(0, 6.5, -1.); body.add_child(cs); lord.add_child(body)
+		lamp = SpotLight3D.new(); lamp.position = Vector3(3.5, 9., -17.); lamp.spot_range = 34.; lamp.spot_angle = 32.; lamp.light_color = Color(1., .90, .82); lamp.shadow_enabled = false; lamp.light_volumetric_fog_energy = 0.; lord.add_child(lamp); lamp.look_at_from_position(lord.global_transform * lamp.position, lord.global_transform * Vector3(0, 8., 0))
+	lord.visible = lord.position.distance_squared_to(eye) < 420. * 420.; if not lord.visible: return
+	var v := who - lord.position; var inside := Vector2(v.x, v.z).length() < 24. and v.y > -3. and v.y < 30.; lord_a = move_toward(lord_a, 1. if inside else 0., d * (.42 if inside else .22))
+	if lord_a > .25 and inside and not lord_said: lord_said = true; Fx.sound(self, "snort", 6., .36, lord.position + Vector3.UP * 11.); Fx.sound(self, "stomp", 2., .5, lord.position + Vector3.UP * 3.)
+	elif lord_a < .02: lord_said = false
+	lamp.light_energy = 2. + 26. * lord_a; lamp.visible = lord.visible
+	var l := lord.global_basis.inverse() * v; lord.regent(d, {a = lord_a, look = clampf(atan2(-l.x, -l.z), -1.1, 1.1) * lord_a})
+
 func _on(f: Dictionary, s: float) -> Vector2:
 	var i: int = clampi((f.at as PackedFloat32Array).bsearch(s), 1, f.pts.size() - 1); return (f.pts[i - 1] as Vector2).lerp(f.pts[i], clampf((s - f.at[i - 1]) / maxf(f.at[i] - f.at[i - 1], .01), 0., 1.))
 
@@ -37,7 +64,7 @@ func update(d: float, eye: Vector3, who: Vector3) -> void:
 	if eye.x > -2200.: 
 		if visible: visible = false; for f in all: f.col.disabled = true
 		return
-	visible = true
+	visible = true; _lord(d, eye, who); _fly(d, eye)
 	for f in all:
 		var r: Rig = f.rig; var q: float = r.position.distance_squared_to(eye); r.visible = q < 230. * 230.; _place(f, d, who); f.col.disabled = q > 50. * 50.; f.body.position = r.position
 		if not r.visible: continue

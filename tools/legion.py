@@ -215,8 +215,8 @@ def throne():
     b.save('vl_throne',7,14,split=8.)
 def beam(): # the light that goes up through the throne: a model of its own, because of its height
     b=B(14);Y=14.
-    H=1650.;YS=(Y+13,Y+20,Y+34,60,120,260,600,1100,H);b.loft([((0,y,0),q,q) for y,q in zip(YS,(.05,1.2,2.8,3.4,3.4,3.4,3.6,4.,4.4))],PT,FEL,12,kind='e',emit=.8,cap=False);b.loft([((0,y,0),q,q) for y,q in zip(YS,(.05,.7,1.3,1.5,1.5,1.5,1.6,1.8,2.))],PT,(.75,1.,.45),8,kind='e',emit=1.3,cap=False)
-    for k in range(3): rr=lambda y:min(1.,(y-Y+2)/34)*6.4+y*.016;b.loft([((np.cos(y*.05+k*2.09)*rr(y),y,np.sin(y*.05+k*2.09)*rr(y)),q,q) for y in np.arange(Y+2,420,6.) for q in [.08+.47*min(1,(y-Y)/40)]],PT,FEL,6,kind='e',emit=1.2,cap=False)
+    H=1650.;YS=(Y+16.4,Y+23,Y+36,60,120,260,600,1100,H);b.loft([((0,y,0),q,q) for y,q in zip(YS,(.05,1.2,2.8,3.4,3.4,3.4,3.6,4.,4.4))],PT,FEL,12,kind='e',emit=.8,cap=False);b.loft([((0,y,0),q,q) for y,q in zip(YS,(.05,.7,1.3,1.5,1.5,1.5,1.6,1.8,2.))],PT,(.75,1.,.45),8,kind='e',emit=1.3,cap=False)
+    for k in range(3): rr=lambda y:min(1.,(y-Y-16)/30)*6.4+(y-Y-16)*.016;b.loft([((np.cos(y*.05+k*2.09)*rr(y),y,np.sin(y*.05+k*2.09)*rr(y)),q,q) for y in np.arange(Y+16.4,420,6.) for q in [.05+.50*min(1,(y-Y-16)/34)]],PT,FEL,6,kind='e',emit=1.2,cap=False)
     b.save('vl_beam',0)
 def forge():
     b=B(12)

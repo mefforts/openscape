@@ -227,6 +227,12 @@ func _shots(path: String) -> void:
 				for r in hit: RenderingServer.instance_set_layer_mask(r, 1)
 				env.sun.shadow_caster_mask = ml; env.moonl.shadow_caster_mask = ml; row += "  %s %.2f (%d)" % [k, a - b, hit.size()]
 			env.lock = false; print("cost %s shadows:%s" % [o.out.get_file(), row])
+		if o.has("lord"): fiends.lord_a = o.lord; fiends._lord(0., pl.cam.global_position, pl.cam.global_position)
+		if o.has("fly"): # [which drake, x, height above ground, z, face]
+			for c in get_tree().get_nodes_in_group("cast"): c.free()
+			for c in o.fly:
+				var r := Rig.make("drake_%d" % c[0], world); add_child(r); r.add_to_group("cast"); r.scale = Vector3.ONE * 2.4; r.position = Vector3(c[1], world.height(c[1], c[3]) + c[2], c[3]); r.rotation = Vector3(0, deg_to_rad(c[4]), .25); r.flap = c[1]
+				for k in 90: r.griffin(.03, {speed = 14., ground = false, vy = 1., turn = 0.})
 		if o.has("cast"): # [kind, x, z, face, speed, attention]: stand creatures in front of the camera
 			for c in get_tree().get_nodes_in_group("cast"): c.free()
 			for c in o.cast:
