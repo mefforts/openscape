@@ -313,6 +313,71 @@ def sleeper():
         for z in(-.9,.6): b.box((0,.58,z),(1.35,.06,.28),'planks','9a8060',.01)
         b.cyl((-.5,.75,-1.9),(.35,.85,1.9),.035,.035,'planks','a08a68',5);b.cyl((0,.3,2.1),(0,1.9,2.3),.03,.03,'planks','5a4a38',5);b.box((0,1.75,2.55),(.20,.28,.20),'paint','ffc878',.02,emit=2.4);b.mark('lantern',(0,1.75,2.6))
     b.save('sleeper',6.,14,split=8.)
+def seagate():
+    """a gate on the lip of the deep: its arch clears the waves, its sill is nine metres down. The ring shard hung in it still burns. Sea floor is y=0"""
+    b=B(331);r=b.r;MT=['b4bcb0','a4b0a4','c0c4b4']
+    with b.collide():
+        for s in(-1,1):
+            for y0,y1,w in((-2,1.6,7.2),(1.6,2.4,6.4),(2.4,9.6,5.),(9.6,10.4,5.8),(10.4,17.2,4.3),(17.2,18.,5.)): b.box((s*8.6,(y0+y1)/2,0),(w,y1-y0,w*.92),ST if y0>9 else MR,MT[int(y0)%3],.14)
+            top=[27.,21.4][s>0];b.loft([((s*8.6,18,0),2.1,2.1),((s*8.6,19.6,0),2.2,2.2),((s*8.6,top-3 if s<0 else top-1.2,0),1.0,1.0)]+([((s*8.6,top,0),.08,.08)] if s<0 else [((s*8.5,top-.4,.2),.5,.4)]),ST,'c4c0b0',4,smooth=False,phase=.785)
+            for q in(-1,1): b.loft([((s*8.6+q*2.9,-1,2.9),.9,.9),((s*8.6+q*2.7,7.4,2.6),.7,.7),((s*8.6+q*2.4,9.2,2.2),.1,.1)],MR,MT[1],4,smooth=False,phase=.785)
+            with b.at((s*8.6,3.6,2.5),(0,0,0)): visage(b,1.35,20+s,MR,'b4bcb0')
+            P=[(s*6.4,8.2),(s*6.2,11.),(s*5.,13.8),(s*3.,16.),(s*.0,17.7)] # pointed arch, three orders deep
+            for k,(o,t,z) in enumerate(((0,.95,0),(.95,.75,1.3),(.95,.75,-1.3))): b.loft([((x+s*o*.75,y+o*.9,z),t,t+.25) for x,y in P],ST,['c8c8b8','d4d0c0','d4d0c0'][k],4,smooth=False,phase=.785)
+            broken(b,(s*11,0),(s*27,-2.*s),lambda u,s=s:(13. if s<0 else 9.)*(1-u)**.7+1.4*np.sin(u*15)*.5+.6,1.8,[(5.,2.,4.,5.)],layer=MR,y0=-1.5)
+        b.box((0,.1,0),(12.6,.7,6.4),MR,'a4b0a4',.12);b.box((0,-.2,4.6),(14.6,.6,3.4),MR,'98a498',.12)
+        # one bronze leaf still hung, thrown open; the other lies where it dropped
+        for p,ro,sg in(((-6.2,.5,-.6),(0,68,0),1),((3.4,.9,9.6),(-84,24,3),1)):
+            with b.at(p,ro):
+                b.box((2.9,4.6,0),(5.8,9.2,.42),'brushed','4c6a60',.06);[b.box((2.9,1.1+q*2.3,.26),(5.2,.34,.16),'brushed','6c8a74',.04) for q in range(4)];[b.lathe([(.05,.0),(.8,.0),(.62,.18),(.1,.26)],'gold','6a7858',8,(2.9,0,0)) if 0 else b.cyl((1.4+(q%2)*3.,2.2+(q//2)*2.3,.2),(1.4+(q%2)*3.,2.2+(q//2)*2.3,.5),.62,.40,'brushed','7c9a80',8) for q in range(6)]
+        rubble(b,(9,0,7),6,34,.4,1.7,MR);rubble(b,(-12,0,5),5,18,.4,1.3,MR)
+    with b.at((0,8.4,0),(0,0,16)): # the shard: a hoop of the ring itself, hung on chains
+        b.loft([((np.cos(a)*2.7,np.sin(a)*2.7,0),.34,.50) for a in np.linspace(.5,5.9,22)],'ring','e8b060',5,smooth=False,emit=.55);b.loft([((np.cos(a)*2.32,np.sin(a)*2.32,0),.08,.16) for a in np.linspace(.55,5.85,22)],'paint','ff9a38',4,emit=5.)
+    for s in(-1,1): b.cyl((s*1.6,10.6,0),(s*2.9,15.8,0),.09,.09,'brushed','3c4a44',4)
+    b.mark('deep',(0,8.4,3.2));b.mark('deep',(0,7.4,-4))
+    for i in range(70): # weed on every ledge below the tide
+        s=(-1)**i;y=[1.7,2.5,.3][i%3];b.card((s*(5.4+6.*r.random()),y,2.4+1.2*r.random()),(r.normal()*.2,1,r.normal()*.2),(1,0,.3*r.normal()),.8+.7*r.random(),.9+1.1*r.random(),['fern','vine'][i%2],hexc('587c50')*(.7+.5*r.random()),None,.8,.9)
+    b.save('seagate',5.,14,split=6.)
+def wreck():
+    """a pilgrim ship on her side on the sea floor, back broken, mast still clear of the waves. Floor is y=0, bow at +z"""
+    b=B(332);r=b.r;L_=15.;st=np.linspace(-1,1,21);W_='7c6c54'
+    hw=lambda t:3.7*max(0.,1-abs(t)**2.6)**.62+.10;ky=lambda t:3.0*max(0,abs(t)-.45)**2*2.2;dy=lambda t:4.3+1.7*t*t+(.5 if t<-.6 else 0)
+    P=lambda t,s,sg:np.array([sg*hw(t)*np.sin(s*np.pi/2)**.75,ky(t)+(dy(t)-ky(t))*(1-np.cos(s*np.pi/2)),t*L_])
+    hole=lambda t,s,sg:(sg>0 and np.hypot((t-.12)/.24,(s-.62)/.42)<1+.25*np.sin(t*40+s*9)) or (abs(t+.33)<.055+.03*np.sin(s*17)) or (s>.78+.12*np.sin(t*13+sg) and sg<0 and t>.1)
+    def half(t0,t1):
+        for sg in(-1,1):
+            for i in range(20):
+                a,c=st[i],st[i+1];m=(a+c)/2
+                if not(t0<=m<=t1): continue
+                for j in range(9):
+                    u,v=j/9,(j+1)/9
+                    if hole(m,(u+v)/2,sg) or r.random()<.05: continue
+                    o=np.array([sg*.05*(j%2),0,0]);q=[P(a,u,sg)+o,P(c,u,sg)+o,P(c,v,sg)+o,P(a,v,sg)+o];b.poly(q,[(0,1,2,3),(3,2,1,0)],'planks',hexc(W_)*(.72+.45*r.random())*np.array([.86,1.02,.92]),orient=False)
+            for i in range(0,21): # frames stand on where the planking has gone
+                if t0-.02<=st[i]<=t1+.02 and abs(st[i])<.97: b.loft([(P(st[i],s,sg)*np.array([.965,1,1])+np.array([0,.06,0]),.15,.20) for s in(0,.25,.5,.72,.88,1.0+.05*r.random())],'planks','5c5444',4,smooth=False)
+            b.loft([(P(t,1.0,sg)+np.array([0,.1,0]),.17,.14) for t in st if t0<=t<=t1 and not(sg<0 and t>.1)],'planks','6c6450',4,smooth=False) if any(t0<=t<=t1 and not(sg<0 and t>.1) for t in st) else None
+        b.loft([((0,ky(t)-.12,t*L_),.24,.32) for t in st if t0-.02<=t<=t1+.02],'planks','50483a',4,smooth=False)
+        for i in range(1,20):
+            t=st[i]
+            if t0<=t<=t1 and i%2 and abs(t)<.8 and not .0<t<.3: b.box((0,dy(t)-.55,t*L_),(hw(t)*1.94,.24,.28),'planks','5c5444',.03);r.random()<.8 and b.box((hw(t)*.35*(-1)**i,dy(t)-.40,t*L_+.75),(hw(t)*1.1,.08,1.45),'planks',hexc(W_)*(.8+.3*r.random()))
+    with b.collide():
+        with b.at((0,.2,0),(0,0,-24)):
+            half(-.30,1.)
+            b.loft([((0,3.2,1.6),.42,.42),((.1,12.,1.9),.36,.36),((.3,21.5,2.6),.22,.22)],'planks','6c6048',8);b.cyl((-5.2,15.6,1.7),(5.4,17.0,2.7),.17,.13,'planks','5c5444',6)
+            b.loft([((0,5.9,14.6),.24,.24),((0,8.6,19.2),.13,.13)],'planks','5c5444',6);b.loft([((0,5.2,15.2),.5,.6),((0,6.6,16.2),.42,.5),((0,7.6,16.0),.36,.44),((0,8.1,16.8),.12,.16)],'planks','74684e',6,smooth=False) # bowsprit, and a hooded figurehead
+        with b.at((1.6,.1,-1.6),(5,13,16)): half(-1.,-.36);b.box((0,5.9,-12.6),(3.6,.16,3.6),'planks','6c6048',.03);[b.box((s*1.9,6.4,-12.4),(.12,1.0,4.),'planks','5c5444',.02) for s in(-1,1)]
+        for x,z,k,a in((5.6,2.4,.9,20),(6.8,4.0,.7,50),(5.0,5.2,.8,-10),(7.4,.4,.6,5),(-4.8,-7,.8,35)): b.box((x,k*.42,z),(k*1.2,k,k),'planks','74684e',.04) if 0 else None;[None]
+        for i,(x,z,k,a) in enumerate(((5.6,2.4,.95,20),(6.9,4.2,.75,50),(4.9,5.6,.85,-12),(7.7,.2,.65,5),(-5.,-7,.85,35))):
+            with b.at((x,k*.38,z),(r.normal()*14,a,r.normal()*12)): b.box((0,0,0),(k*1.25,k,k),'planks','74684e',.03);[b.box((q*k*.42,0,0),(.08,k*1.05,k*1.05),'brushed','4c5a50',.01) for q in(-1,1)]
+        for i in range(9): a=r.random()*6.28;c=(6.2+r.normal()*1.6,.22,-1.5+r.normal()*2.4);d=np.array([np.cos(a),.15,np.sin(a)]);b.loft([(np.array(c)-d*.55,.08,.08),(np.array(c)-d*.3,.26,.26),(np.array(c)+d*.15,.30,.30),(np.array(c)+d*.42,.13,.13),(np.array(c)+d*.62,.16,.16)],'plaster','b07c58',8)
+    with b.at((0,.2,0),(0,0,-24)): # what the tide has left of the sail
+        for i in range(7):
+            x0=-4.6+i*1.4;n=[5,3,6,2,4,1,3][i];b_=lambda x,k:np.array([x,15.7+(x+5.2)*.132-k*1.35-(.3 if k else 0),1.75+(x+5)*.09+.28*np.sin(k*.9+x)*k*.5])
+            for k in range(n): t=.12*k if k==n-1 else 0;q=[b_(x0,k),b_(x0+1.36,k),b_(x0+1.36-t*3,k+1),b_(x0+t*2,k+1)];b.poly(q,[(0,1,2,3),(3,2,1,0)],'fabric',hexc('a89c84')*(.75+.3*r.random()),orient=False)
+        for s in(-1,1): b.cyl((s*3.4,4.4,1.5),(.25,20.4,2.5),.03,.03,'planks','6c6450',3)
+        b.cyl((0,8.4,19),(.3,21,2.6),.03,.03,'planks','6c6450',3)
+    for i in range(46): t=-.9+1.8*r.random();sg=(-1)**i;q=P(t,.75+.25*r.random(),sg);c,s_=np.cos(np.radians(-24)),np.sin(np.radians(-24));t>-.3 and b.card((q[0]*c-q[1]*s_,q[0]*s_+q[1]*c+.2,q[2]),(r.normal()*.2,1,r.normal()*.2),(0,0,1),.7+.6*r.random(),.8+.9*r.random(),['fern','vine'][i%2],hexc('587c50')*(.7+.5*r.random()),None,.8,.9)
+    b.mark('lantern',(5.8,1.6,3.2));b.save('wreck',4.,14,split=6.)
 def kingtomb():
     """rock-cut tomb at the end of the red road: a sleeping face inside a broken sun, two colossal mourners, and a hall you can walk into. Origin on the facade line, front is +z."""
     b=B(260);r=b.r;RR='redrock';C='f2d8bc';D='d8b494';F=1.2;box=lambda x0,x1,y0,y1,z0,z1,l=RR,t=D,bv=0.:b.box(((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),(x1-x0,y1-y0,z1-z0),l,t,bv)
@@ -486,4 +551,4 @@ def crown():
             for q in range(3): s=np.array([np.cos(a+q*2.1),0,np.sin(a+q*2.1)]);p=np.array([x,-.02,z])+s*.05;t=p+[s[0]*.12+r.normal()*.05,h,s[2]*.12+r.normal()*.05];w=np.array([-s[2],0,s[0]])*.022;T=[[p-w,p+w,t],[p+w,p-w,t]];b.tri(T,np.tile([0,1.,0],(2,3,1)),None,'fabric',np.array([[c*.35,c*.35,c]]*2))
         for i in range(9): sd_=(-1)**i;b.rock((sd_*(1.35+.35*r.random()),.0,-2+4*r.random()),(.05+.07*r.random(),.045,.05+.06*r.random()),'cliff',hexc('b8b0a0')*(.6+.4*r.random()),1,.15,.8,3)
         b.save(nm,0)
-if __name__=='__main__': run([sleeper,kingtomb,waking,oldpave,crown,chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])
+if __name__=='__main__': run([seagate,wreck,sleeper,kingtomb,waking,oldpave,crown,chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])

@@ -144,8 +144,8 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	# below the surface: thick teal water, light that dies with depth, a slow lens wobble and muffled sound
 	var cp := cam.global_position; under = 1. if cp.y < -.10 and cp.y > world.height(cp.x, cp.z) else 0.; lens.visible = under > 0.; AudioServer.set_bus_effect_enabled(0, 0, under > 0.)
 	if under > 0.:
-		var dk := exp(cp.y * .055) * lerpf(1., .07, night) * lerpf(1., .5, cur[1]); var wc := (Color(.10, .52, .58) if cp.x > -900 else Color(.10, .56, .48)) * dk; env.fog_light_color = wc; env.fog_density = .034; env.fog_sky_affect = 1.; env.fog_light_energy = 1.; env.fog_sun_scatter = .5; env.fog_height_density = 0.; env.volumetric_fog_density = .02; env.volumetric_fog_albedo = Color(.3, .8, .85); for q in [rain, snowp, dustp]: q.visible = false
-	else: env.fog_sun_scatter = .38
+		var dk := exp(cp.y * .055) * lerpf(1., .07, night) * lerpf(1., .5, cur[1]); var wc := (Color(.10, .52, .58) if cp.x > -900 else Color(.10, .56, .48)) * dk; env.fog_light_color = wc; sky_mat.set_shader_parameter("murk", Vector4(wc.r, wc.g, wc.b, 1.) * Vector4(.9, .9, .9, 1.)); env.fog_density = .025; env.fog_sky_affect = 1.; env.fog_light_energy = 1.; env.fog_sun_scatter = .5; env.fog_height_density = 0.; env.volumetric_fog_density = .02; env.volumetric_fog_albedo = Color(.3, .8, .85); for q in [rain, snowp, dustp]: q.visible = false
+	else: env.fog_sun_scatter = .38; sky_mat.set_shader_parameter("murk", Vector4.ZERO)
 	flash = maxf(0., flash - delta * 3.4); bolt_l.light_energy = flash * 26.
 	if cur[1] > .8 and delta > .001:
 		bolt_t -= delta

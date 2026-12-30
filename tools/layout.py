@@ -12,7 +12,7 @@ for n,r in dict(oak_a=.42,oak_b=.55,maple=.42,birch=.25,blossom=.34,pine_a=.42,p
 asset('arch_red',1,2400,col='mesh');asset('hoodoo_a',256,1300,col='mesh');asset('hoodoo_b',256,900,col='mesh')
 for n,v in dict(kelp=95,coral_a=60,coral_b=80,coral_c=60).items(): asset(n,48,v,shadow=int(n=='kelp'))
 asset('banana',64,380,38,0,.2,'r');asset('heliconia',48,95);asset('orchids',48,75,shadow=0);asset('giantroot',96,700,col='mesh')
-asset('temple',4096,2600,col='mesh');asset('kingtomb',4096,2800,col='mesh');asset('sleeper',4096,2600,col='mesh');asset('ice_shrine',4096,2600,col='mesh');asset('ice_a',256,1100,col='mesh');asset('ice_b',256,600,col='mesh')
+asset('temple',4096,2600,col='mesh');asset('kingtomb',4096,2800,col='mesh');asset('sleeper',4096,2600,col='mesh');asset('seagate',4096,1500,col='mesh');asset('wreck',4096,1200,col='mesh');asset('ice_shrine',4096,2600,col='mesh');asset('ice_a',256,1100,col='mesh');asset('ice_b',256,600,col='mesh')
 asset('kapok',128,2600,110,320,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
 for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
 for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,col='mesh')
@@ -138,6 +138,17 @@ def sea(step,names,lo,hi,sc,sd,t0,pr,smin,smax,p=None,sink=.05,lean=.8):
     g=np.arange(-2000,2000,step);x,z=[a.ravel() for a in np.meshgrid(g,g)];x=x+_r2.random(x.size)*step;z=z+_r2.random(x.size)*step;h=H(x,z);m=(h>lo)&(h<hi);x,z=x[m],z[m];m=(vn(x,z,sc,sd)>t0)&(_r2.random(x.size)<pr)&(smp(D['city'],x,z)<.01)&(np.hypot(x-LAKE[0],z-LAKE[1])>230)&(np.minimum(H(x+9,z),np.minimum(H(x-9,z),np.minimum(H(x,z+9),H(x,z-9))))<lo+9);x,z=x[m],z[m];w=_r2.choice(len(names),x.size,p=p)
     for i,n in enumerate(names): q=w==i;q.any() and put(n,x[q],z[q],_r2.random(q.sum())*6.283,smin+(smax-smin)*_r2.random(q.sum()),sink=sink,lean=lean)
 sea(4.2,['coral_a','coral_b','coral_c'],-9,-2.1,30,81,.50,.72,.6,1.7,[.38,.27,.35]);sea(5.6,['kelp'],-14,-6.2,38,82,.52,.8,.65,1.15,lean=.1);sea(21,['rock_a','rock_b','rock_c'],-14,-1.6,50,83,.40,.45,.8,2.6,sink=.25)
+# the Drowned Road: a court walked into the sea by lantern light, and the reef has kept their places
+RD=950.;GZ=1262.;_r7=np.random.default_rng(78);_sx=lambda z:RD+3.2*np.sin((z-1118)*.030)
+for n in('coral_a','coral_b','coral_c','kelp','rock_a','rock_b','rock_c'):
+    I[n]=[a[~(((np.abs(a[:,0]-_sx(a[:,2]))<(4.6 if n[0]!='r' else 9))&(a[:,2]>1105)&(a[:,2]<1290))|(np.hypot(a[:,0]-908,a[:,2]-1206)<(9 if n[0]!='r' else 19))|((np.abs(a[:,0]-RD)<30)&(np.abs(a[:,2]-GZ)<(5 if n[0]!='r' else 14))))] for a in I[n]]
+for i,z_ in enumerate(np.arange(1112.,1256.,4.)): x_=_sx(z_);put(['oldpave_a','oldpave_b','oldpave_c'][i%3],x_,z_,np.arctan(.096*np.cos((z_-1118)*.030)),1.25,sink=.02) if _r7.random()<.86 else None
+for i,z_ in enumerate(np.arange(1121.,1252.,11.5)):
+    for s_ in(-1,1):
+        x_=_sx(z_)+s_*6.4
+        if (i,s_) in((3,1),(8,-1)): put('graves_b',x_,z_,s_*1.5,.9,sink=.2);continue # someone turned back
+        put('mourner',x_,z_,.12*_r7.normal(),1.05+.30*_r7.random(),sink=.25+.35*_r7.random());[put(['coral_a','coral_c','coral_b'][(i+q)%3],x_+s_*(1.6+1.1*_r7.random()),z_+_r7.normal()*1.8,_r7.random()*6.28,.7+.8*_r7.random(),sink=.05) for q in range(3)]
+put('seagate',RD+3.2*np.sin(144*.03),GZ,np.pi,1.,y=-9.1);put('wreck',908.,1206.,.55,1.,y=float(H(908.,1206.))-.5)
 # road furniture: ruins, camp
 [put('ruin_ring',a,b,rng.random()*6.28,1.) for a,b in RUINS];put('camp',CAMP[0],CAMP[1],.4)
 put('ore_gold',-150,160,1.,1.2);put('ore_azure',-148,170,2.,1.2)
