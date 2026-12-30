@@ -12,7 +12,7 @@ for n,r in dict(oak_a=.42,oak_b=.55,maple=.42,birch=.25,blossom=.34,pine_a=.42,p
 asset('arch_red',1,2400,col='mesh');asset('hoodoo_a',256,1300,col='mesh');asset('hoodoo_b',256,900,col='mesh')
 for n,v in dict(kelp=95,coral_a=60,coral_b=80,coral_c=60).items(): asset(n,48,v,shadow=int(n=='kelp'))
 asset('banana',64,380,38,0,.2,'r');asset('heliconia',48,95);asset('orchids',48,75,shadow=0);asset('giantroot',96,700,col='mesh')
-asset('temple',4096,2600,col='mesh');asset('kingtomb',4096,2800,col='mesh');asset('sleeper',4096,2600,col='mesh');asset('seagate',4096,1500,col='mesh');asset('wreck',4096,1200,col='mesh');asset('ice_shrine',4096,2600,col='mesh');asset('ice_a',256,1100,col='mesh');asset('ice_b',256,600,col='mesh')
+asset('temple',4096,2600,col='mesh');asset('kingtomb',4096,2800,col='mesh');asset('sleeper',4096,2600,col='mesh');asset('seagate',4096,1500,col='mesh');asset('wreck',4096,1200,col='mesh');asset('ice_shrine',4096,2600,col='mesh');asset('ice_a',256,1100,col='mesh');[asset('watch_'+q,4096,1000,col='mesh') for q in 'abcd'];asset('ice_b',256,600,col='mesh')
 asset('kapok',128,2600,110,320,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
 for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
 for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,col='mesh')
@@ -349,12 +349,21 @@ for i in _cr: # where the two lanes meet, every corner of grass gets a flower be
 print('corners',len(_cn),[tuple(np.round(c)) for c in _cn])
 # landmarks away from the beaten track: the drowned-green temple, the frozen shrine and its icefields
 put('kingtomb',*TOMB,TOMB_YAW,1.,y=TOMB_Y+.05);SLP=(-95.,-400.);put('sleeper',*SLP,.12,1.,y=0.);put('mourner',SLP[0]+30.,SLP[1]+4.,.9,.8,y=.55);put('gnarltree',SLP[0]+23.,SLP[1]-4.,.7,1.05,y=.9);TEMPLE=(-1140.,380.);SHRINE=(-728.,-1202.);put('temple',*TEMPLE,.35,1.,y=float(H(*TEMPLE)));put('ice_shrine',*SHRINE,.6,1.,y=float(H(*SHRINE))+1.6)
+# the watch itself: a ring of them facing out, an avenue facing in, one place empty
+_w=0;WA=.555
+for i in range(14):
+    a_=WA+(i+.5)*2*np.pi/14
+    if i in(0,13): continue
+    x_,z_=SHRINE[0]+np.sin(a_)*20.5,SHRINE[1]+np.cos(a_)*20.5;put('watch_'+('d' if i==4 else 'abacb'[_w%5]),x_,z_,a_,1.,y=float(min(H(x_+u,z_+v) for u in(-1.2,0,1.2) for v in(-1.2,0,1.2)))+.25);_w+=1
+for i in range(5):
+    for s_ in(-1,1): q_=26+i*9.5;x_,z_=SHRINE[0]+np.sin(WA)*q_+np.cos(WA)*7.2*s_,SHRINE[1]+np.cos(WA)*q_-np.sin(WA)*7.2*s_;put('watch_'+'babac'[(i+(s_>0)*2)%5],x_,z_,WA-np.pi/2*s_,.92,y=float(min(H(x_+u,z_+v) for u in(-1.2,0,1.2) for v in(-1.2,0,1.2)))+.25)
+
 for i,(a,q,s_) in enumerate(((2.2,33,.8),(4.0,36,.95),(5.4,38,.85),(1.2,42,.9))): put('kapok',TEMPLE[0]+np.cos(a)*q,TEMPLE[1]+np.sin(a)*q,a,s_)
-_r4=np.random.default_rng(41);x=_r4.uniform(-1050,420,9000);z=_r4.uniform(-1700,-960,9000);h=H(x,z);sl=smp(D['slope'],x,z);m=(h>205)&(sl<.75)&(vn(x,z,60,91)>.56)&(np.hypot(x-SHRINE[0],z-SHRINE[1])>14);x,z=x[m],z[m];ia=_r4.random(x.size)<.4
+_r4=np.random.default_rng(41);x=_r4.uniform(-1050,420,9000);z=_r4.uniform(-1700,-960,9000);h=H(x,z);sl=smp(D['slope'],x,z);m=(h>205)&(sl<.75)&(vn(x,z,60,91)>.56)&(np.hypot(x-SHRINE[0],z-SHRINE[1])>32)&~((abs(x-SHRINE[0]-.62*(z-SHRINE[1]))<15)&(z>SHRINE[1])&(z<SHRINE[1]+90));x,z=x[m],z[m];ia=_r4.random(x.size)<.4
 put('ice_a',x[ia],z[ia],_r4.random(ia.sum())*6.28,.6+1.1*_r4.random(ia.sum()),sink=.5);put('ice_b',x[~ia],z[~ia],_r4.random((~ia).sum())*6.28,.5+1.1*_r4.random((~ia).sum()),sink=.4)
 NAT=[n for n in A if A[n]['r']>0 or n in('fern','bigleaf','bush','berry','heliconia','orchids','giantroot','flowers_a','flowers_b','flowers_c','mushrooms','log','stump','rock_a','rock_b','rock_c','crag_a','crag_b','deadtree','gnarltree','ore_gold','ore_azure','ore_ember')]
 for n in NAT: # built after planting, so clear what already grew there
-    if I[n]: a=np.vstack(I[n]);kp='kapok'==n;q=np.hypot(a[:,0]-TEMPLE[0],a[:,2]-TEMPLE[1]);k=(q>(32 if kp else 30+6*(A[n]['r']>0)))&(np.hypot(a[:,0]-SHRINE[0],a[:,2]-SHRINE[1])>(27 if A[n]['r']>0 else 13))&~((abs(a[:,0]-SHRINE[0]-.62*(a[:,2]-SHRINE[1]))<9)&(a[:,2]>SHRINE[1])&(a[:,2]<SHRINE[1]+75));cs,sn=np.cos(.35),np.sin(.35);lx=(a[:,0]-TEMPLE[0])*cs-(a[:,2]-TEMPLE[1])*sn;lz=(a[:,0]-TEMPLE[0])*sn+(a[:,2]-TEMPLE[1])*cs;k&=~((abs(lx)<16+4*kp)&(lz>0)&(lz<72));I[n]=[a[k]]
+    if I[n]: a=np.vstack(I[n]);kp='kapok'==n;q=np.hypot(a[:,0]-TEMPLE[0],a[:,2]-TEMPLE[1]);k=(q>(32 if kp else 30+6*(A[n]['r']>0)))&(n[:5]=='watch' or (np.hypot(a[:,0]-SHRINE[0],a[:,2]-SHRINE[1])>(31 if A[n]['r']>0 else 23)))&~((n[:5]!='watch')&(abs(a[:,0]-SHRINE[0]-.62*(a[:,2]-SHRINE[1]))<11)&(a[:,2]>SHRINE[1])&(a[:,2]<SHRINE[1]+75));cs,sn=np.cos(.35),np.sin(.35);lx=(a[:,0]-TEMPLE[0])*cs-(a[:,2]-TEMPLE[1])*sn;lz=(a[:,0]-TEMPLE[0])*sn+(a[:,2]-TEMPLE[1])*cs;k&=~((abs(lx)<16+4*kp)&(lz>0)&(lz<72));I[n]=[a[k]]
 for n in NAT: I[n]=[a[~((np.abs(a[:,0]+1180)<(27 if A[n]['r']>0 or n=='giantroot' else 12))&(a[:,2]>524)&(a[:,2]<650))] for a in I[n]] # nothing stands between the falls and whoever is looking
 for n in('fern','mushrooms','berry','flowers_a','flowers_b','flowers_c','crag_a','crag_b','rock_a','rock_b','bigleaf'): I[n]=[a[me(a[:,0],a[:,2])<.42] for a in I[n]] # nothing green or grey strays into canyon country
 for n in('flowers_a','flowers_b','flowers_c','fern','berry'): I[n]=[a[smp(D['B'][...,3],a[:,0],a[:,2])<.35] for a in I[n]]

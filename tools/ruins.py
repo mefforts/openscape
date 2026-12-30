@@ -313,6 +313,56 @@ def sleeper():
         for z in(-.9,.6): b.box((0,.58,z),(1.35,.06,.28),'planks','9a8060',.01)
         b.cyl((-.5,.75,-1.9),(.35,.85,1.9),.035,.035,'planks','a08a68',5);b.cyl((0,.3,2.1),(0,1.9,2.3),.03,.03,'planks','5a4a38',5);b.box((0,1.75,2.55),(.20,.28,.20),'paint','ffc878',.02,emit=2.4);b.mark('lantern',(0,1.75,2.6))
     b.save('sleeper',6.,14,split=8.)
+def watch():
+    """the Frozen Vigil: knights in plate, twice the height of a man, who were told to stand here and were never told to stop. a: sword grounded, b: spear and tower shield, c: on one knee, d: a plinth whose knight has gone"""
+    AR=['8c98a6','a2adb8','76828f'];IC=['a8dcf4','c4ecff','8cc8ec'];ME='brushed'
+    ice=lambda c:np.r_[hexc(c)[:2]*.8,1.]
+    for nm,sd in(('watch_a',341),('watch_b',342),('watch_c',343),('watch_d',344)):
+        b=B(sd);r=b.r
+        with b.collide():
+            b.lathe([(1.75,-2.6),(1.62,-.05),(1.62,.18),(1.42,.20),(1.42,.52),(.01,.54)],ST,'c8d0dc',10,smooth=False)
+            for i in range(5 if nm!='watch_d' else 8): # ice has climbed them from the feet
+                a=i*2.4+r.random();q=1.0+.5*r.random();d=norm(np.array([np.cos(a)*.42,1,np.sin(a)*.42]));L_=(.9+1.5*r.random())*(1.35 if nm=='watch_c' else 1.);p=np.array([np.cos(a)*q,.3,np.sin(a)*q]);b.loft([(p-d*.4,.24,.20),(p+d*L_*.45,.20,.17),(p+d*L_,.01,.01)],'glassdark',ice(IC[i%3]),6,smooth=False,emit=.10,phase=a)
+            if nm=='watch_d':
+                for q in(-1,1): b.loft([((q*.34,.55,-.24),.15,.17),((q*.34,.57,.30),.15,.13)],'cliff','5c6470',7);b.box((q*.34,.50,.02),(.34,.10,.72),'cliff','4c5460',.03) # two dark prints where the stone never took the frost
+                b.cyl((.95,.62,.2),(1.9,.05,1.5),.05,.05,'planks','6c6458',6);b.loft([((1.9,.05,1.5),.10,.03),((2.02,-.01,1.67),.12,.03),((2.25,-.12,1.98),.005,.005)],ME,AR[1],4,smooth=False)
+                b.save(nm,1.4,14);continue
+            kn=nm=='watch_c';k=1.62
+            with b.at((0,.54,0),(0,0,0),k):
+                P=(lambda *a:tuple(a));lift=-.52 if kn else 0.
+                if not kn:
+                    for q in(-1,1): b.loft([((q*.20,0,.16),.09,.07),((q*.20,.05,.02),.12,.15),((q*.20,.14,-.03),.09,.10),((q*.19,.44,-.02),.115,.13),((q*.17,.56,.01),.10,.11),((q*.15,.95,0),.15,.16)],ME,AR[0],8);b.rock((q*.19,.56,.09),(.10,.09,.07),ME,AR[1],1,0,.6,2)
+                else:
+                    b.loft([((-.20,0,.44),.10,.13),((-.20,.10,.36),.10,.11),((-.19,.44,.32),.12,.12),((-.17,.52,.24),.13,.13),((-.12,.46,-.05),.17,.17)],ME,AR[0],8);b.loft([((.22,.06,-.52),.08,.10),((.21,.09,-.15),.11,.10),((.20,.12,.10),.13,.12),((.14,.44,-.02),.17,.17)],ME,AR[0],8);b.rock((-.19,.53,.38),(.11,.10,.08),ME,AR[1],1,0,.6,2)
+                with b.at((0,lift,0),(16 if kn else 0,0,0)):
+                    for i in range(9): a=i*.7+.35;b.box((np.sin(a)*.29,.86,np.cos(a)*.25),(.19,.34,.05),ME,AR[i%3],.01,taper=.9) if 0 else b.loft([((np.sin(a)*.24,1.06,np.cos(a)*.20),.09,.03),((np.sin(a)*.33,.70,np.cos(a)*.29),.11,.03)],ME,AR[i%3],4,smooth=False)
+                    b.loft([((0,1.02,0),.24,.19),((0,1.14,0),.22,.17),((0,1.32,.02),.30,.22),((0,1.52,.03),.34,.24),((0,1.66,0),.26,.18),((0,1.76,0),.13,.12)],ME,AR[1],12);b.cyl((0,1.04,0),(0,1.10,0),.26,.25,'leather','4a3c30',10)
+                    for q in(-1,1):
+                        for j in range(3): b.loft([((q*(.33+.05*j),1.66-.09*j,-.0),.20-.02*j,.18-.015*j),((q*(.42+.05*j),1.54-.10*j,0),.17-.02*j,.17-.015*j)],ME,AR[(j+1)%3],8,smooth=False)
+                    bow=np.radians(20 if kn else 10) # great helm, bowed; something still faintly lit behind the slit
+                    with b.at((0,1.78,.02),(np.degrees(bow),0,0)):
+                        b.loft([((0,-.04,0),.17,.18),((0,.10,.01),.175,.19),((0,.26,0),.165,.175),((0,.36,-.01),.10,.11),((0,.39,-.01),.01,.01)],ME,AR[2],10,smooth=False);b.box((0,.17,.165),(.25,.035,.06),'paint','80d8ff',emit=.8);b.box((0,.08,.19),(.035,.26,.05),ME,AR[1],.01);b.loft([((0,.10,-.20),.02,.03),((0,.34,-.17),.02,.07),((0,.50,-.02),.02,.08),((0,.45,.14),.02,.04)],ME,AR[1],4,smooth=False)
+                    n=9;C=[] # the cloak, frozen stiff in the last wind
+                    for j in range(6):
+                        v=j/5;y=1.66-(1.52+lift*.72)*v;w=.30+.34*v;C.append([np.array([(u*2-1)*w+.22*v*v,y+.05*np.sin(u*9)*v,-.21-.40*v*(1-.35*abs(u*2-1))-.07*np.sin(u*15+1)*v]) for u in np.linspace(0,1,n)])
+                    for j in range(5):
+                        for i in range(n-1):
+                            if j==4 and (i*7+sd)%3==0: continue
+                            q=[C[j][i],C[j][i+1],C[j+1][i+1],C[j+1][i]];b.poly(q,[(0,1,2,3),(3,2,1,0)],'fabric',hexc(['4a5a74','5a4650','4c5866'][sd%3])*(.8+.25*((i*3+j)%4)/3),orient=False)
+                    arm=lambda pts,t=AR[0]:b.loft([(np.array(p),w,w) for p,w in pts],ME,t,7)
+                    if nm=='watch_a': # both hands on the pommel
+                        for q in(-1,1): arm([((q*.42,1.52,0),.10),((q*.44,1.24,.12),.085),((q*.40,1.16,.17),.10),((q*.16,1.14,.40),.075),((q*.05,1.16,.44),.085),((0,1.17,.45),.05)])
+                        b.loft([((0,1.05,.46),.09,.026),((0,.20,.47),.075,.022),((0,-.02,.47),.01,.005)],ME,AR[1],4,smooth=False);b.box((0,1.06,.46),(.46,.05,.06),ME,'a09468',.01);b.cyl((0,1.06,.46),(0,1.30,.455),.026,.026,'leather','4a3c30',6);b.rock((0,1.33,.455),(.05,.05,.05),ME,'a09468',1,0,2,0)
+                    elif nm=='watch_b':
+                        arm([((.42,1.52,0),.10),((.50,1.28,.10),.085),((.52,1.22,.16),.10),((.54,1.30,.38),.075),((.54,1.32,.42),.085)]);b.cyl((.55,.0,.40),(.53,2.62,.44),.026,.022,'planks','6c6458',6);b.loft([((.53,2.60,.44),.03,.02),((.53,2.70,.44),.09,.025),((.53,3.05,.445),.005,.005)],ME,AR[1],4,smooth=False)
+                        arm([((-.42,1.52,0),.10),((-.50,1.22,.08),.085),((-.44,1.06,.24),.08)])
+                        S_=[(-.30,.10),(.30,.10),(.33,.75),(.30,1.38),(0,1.56),(-.30,1.38),(-.33,.75)];b.poly([(x-.42,y,.40-.12*abs(x)) for x,y in S_]+[(x-.42,y,.34-.12*abs(x)) for x,y in S_],[(0,1,2),(0,2,6),(6,2,3),(6,3,5),(5,3,4),(9,8,7),(13,9,7),(10,9,13),(12,10,13),(11,10,12)]+[(i,(i+1)%7,(i+1)%7+7,i+7) for i in range(7)],ME,AR[2]);b.loft([((np.cos(a)*.17-.42,.92+np.sin(a)*.17,.40),.022,.022) for a in np.linspace(.6,5.7,12)],'gold','a09468',4)
+                    else: # sword driven into the ice, weight on it
+                        for q in(-1,1): arm([((q*.42,1.52,0),.10),((q*.42,1.22,.24),.085),((q*.34,1.16,.34),.10),((q*.10,1.20,.58),.075),((0,1.22,.62),.06)])
+                        with b.at((0,0,0),(-16,0,0)): b.loft([((0,1.42,.24),.09,.026),((0,.62,.26),.075,.022)],ME,AR[1],4,smooth=False);b.box((0,1.42,.24),(.46,.05,.06),ME,'a09468',.01);b.cyl((0,1.42,.24),(0,1.66,.235),.026,.026,'leather','4a3c30',6)
+                    for q in(-1,1):
+                        for j in range(4): x=q*(.36+.05*j);L_=.12+.22*r.random();b.loft([((x,1.36-.03*j,-.12+.08*j),.022,.022),((x,1.36-.03*j-L_,-.12+.08*j),.002,.002)],'glassdark',ice(IC[1]),4,emit=.10)
+        b.save(nm,2.,14)
 def seagate():
     """a gate on the lip of the deep: its arch clears the waves, its sill is nine metres down. The ring shard hung in it still burns. Sea floor is y=0"""
     b=B(331);r=b.r;MT=['b4bcb0','a4b0a4','c0c4b4']
@@ -551,4 +601,4 @@ def crown():
             for q in range(3): s=np.array([np.cos(a+q*2.1),0,np.sin(a+q*2.1)]);p=np.array([x,-.02,z])+s*.05;t=p+[s[0]*.12+r.normal()*.05,h,s[2]*.12+r.normal()*.05];w=np.array([-s[2],0,s[0]])*.022;T=[[p-w,p+w,t],[p+w,p-w,t]];b.tri(T,np.tile([0,1.,0],(2,3,1)),None,'fabric',np.array([[c*.35,c*.35,c]]*2))
         for i in range(9): sd_=(-1)**i;b.rock((sd_*(1.35+.35*r.random()),.0,-2+4*r.random()),(.05+.07*r.random(),.045,.05+.06*r.random()),'cliff',hexc('b8b0a0')*(.6+.4*r.random()),1,.15,.8,3)
         b.save(nm,0)
-if __name__=='__main__': run([seagate,wreck,sleeper,kingtomb,waking,oldpave,crown,chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])
+if __name__=='__main__': run([watch,seagate,wreck,sleeper,kingtomb,waking,oldpave,crown,chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])
