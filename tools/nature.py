@@ -145,6 +145,28 @@ def crag(name,seed,layer,tint,n=9):
 def crag_a(): crag('crag_a',61,'cliff','f2f0f0')
 def crag_b(): crag('crag_b',62,'mossrock','e8ece0',7)
 def crag_red(): crag('crag_red',63,'redrock','ffffff',8)
+def arch_red():
+    b=B(64);n=22
+    with b.collide():
+        P=[]
+        for i in range(n+1):
+            a=np.pi*i/n;k=1+.10*np.sin(i*2.1)+.07*b.r.normal();x=-np.cos(a)*21*(1+.05*np.sin(i*1.3));y=np.sin(a)**.8*23-3;t=(2.6+3.6*abs(np.cos(a))**2.2+1.3*np.exp(-((i-13)/3.)**2))*k;P.append(((x,y,1.6*np.sin(i*.7)),t,t*.82))
+        b.loft(P,'redrock','ffffff',9,smooth=False,vs=.6)
+        for sx in(-1,1):
+            for j in range(7): a=j*.9+b.r.random();b.rock((sx*21+np.cos(a)*(5+b.r.random()*4),.4,np.sin(a)*(5+b.r.random()*3)),(2.4,2.0,2.2)*np.array(.5+.7*b.r.random()),'redrock',hexc('ffffff')*(.8+.3*b.r.random()),2,cuts=9)
+        for i in range(7): b.rock((-8+i*2.7,19.6+1.4*np.sin(i*1.9),b.r.normal()*.8),(2.1,1.0,2.6),'redrock',hexc('ffe8d8')*(.85+.2*b.r.random()),2,cuts=8)
+    b.save('arch_red',6,14,split=3.)
+def hoodoo(name,seed,H):
+    b=B(seed)
+    with b.collide():
+        for i in range(3):
+            q=np.array([(0,0),(3.6,1.4),(-2.2,3.2)][i],float);h=H*(1,.68,.52)[i];P=[];y=-2.;j=0
+            while y<h:
+                r=(1.75-.9*(max(y,0)/h)**.8)*(1.18 if j%2 else .80)*(.9+.25*b.r.random())*(.7+.3*(i==0));P.append(((q[0]+.12*b.r.normal(),y,q[1]+.12*b.r.normal()),r,r));y+=h*(.05+.07*b.r.random());j+=1
+            b.loft(P,'redrock',hexc('ffffff')*(.88+.2*b.r.random()),8,smooth=False);b.rock((q[0]+.2,h+.5,q[1]),(1.75-.4*i,1.15,1.6-.35*i),'redrock',hexc('ffd8bc')*(.72+.12*i),2,cuts=11)
+    b.save(name,4,14)
+def hoodoo_a(): hoodoo('hoodoo_a',65,15)
+def hoodoo_b(): hoodoo('hoodoo_b',66,9)
 def ore(name,seed,tint,em):
     b=B(seed);
     with b.collide():
@@ -202,4 +224,4 @@ def ring_shard():
         for i in range(5):
             with b.at((i*9-20,b.r.normal()*4,b.r.normal()*5),(b.r.random()*70,b.r.random()*360,b.r.random()*50)): b.rock((0,0,0),(11-i*1.2,7-i*.7,9-i),'ring','f0e4d0',2,cuts=11);b.box((0,1,5.6-i*.5),(9-i,.7,2),'paint','70e8ff',.15,emit=1.3)
     b.save('ring_shard',9,12,ground=False)
-if __name__=='__main__': run([oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard])
+if __name__=='__main__': run([oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard])

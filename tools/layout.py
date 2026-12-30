@@ -9,6 +9,7 @@ H=lambda x,z:smp(D['h'],x,z)
 A={}
 def asset(n,cell,view,far=0,imp=0,r=0,col='',g='',shadow=1): A[n]=dict(cell=cell,view=view,far=far,imp=imp,r=r,col=col,g=g,shadow=shadow)
 for n,r in dict(oak_a=.42,oak_b=.55,maple=.42,birch=.25,blossom=.34,pine_a=.42,pine_b=.55,pine_c=.3).items(): asset(n,96,2600,75,240,r,'r','wood')
+asset('arch_red',1,2400,col='mesh');asset('hoodoo_a',256,1300,col='mesh');asset('hoodoo_b',256,900,col='mesh')
 asset('kapok',128,2600,110,320,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
 for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
 for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,col='mesh')
@@ -59,9 +60,9 @@ for sx in(-1,1):
             if tier in(1,2) and i%2: put('palm_a',x+_r.normal()*3,z-2,_r.random()*6.28,.8+.4*_r.random())
 for k in range(16): a=_r.random()*3.14;put('rock_%s'%'abc'[k%3],-1180+np.cos(a)*(8+_r.random()*10),float(566+_r.random()*14),_r.random()*6.28,1.+2.2*_r.random(),sink=.3)
 # woods: thick hearts, ragged edges, real clearings
-scatter(8.2,['oak_a','oak_b','birch','maple'],lambda x,z,h,s:fo(x,z)*flat(s)*(1-cold(x,z,h))*S(.30,.50,vn(x,z,34,1))*.95,.75,1.3,p=[.42,.26,.2,.12],sink=.1)
+scatter(8.2,['oak_a','oak_b','birch','maple'],lambda x,z,h,s:fo(x,z)*flat(s)*(1-cold(x,z,h))*S(.30,.50,vn(x,z,34,1))*.95*S(.4,.12,me(x,z)),.75,1.3,p=[.42,.26,.2,.12],sink=.1)
 scatter(7.6,['pine_a','pine_b','pine_c'],lambda x,z,h,s:np.clip(fo(x,z)*.7+gr(x,z)*.35+.25*(h>70),0,1)*(s<1.0)*cold(x,z,h)*(h<330)*S(.28,.52,vn(x,z,40,2)),.75,1.35,p=[.4,.35,.25],sink=.15)
-scatter(26,['oak_a','birch','maple','blossom'],lambda x,z,h,s:gr(x,z)*flat(s,.5)*(1-cold(x,z,h))*.32,.8,1.35,p=[.35,.25,.2,.2],sink=.1,pad=6)
+scatter(26,['oak_a','birch','maple','blossom'],lambda x,z,h,s:gr(x,z)*flat(s,.5)*(1-cold(x,z,h))*.32*S(.35,.1,me(x,z))*S(-2,2,np.hypot(x-1050,(z+900)*.9)-560+60*vn(x,z,60,33)),.8,1.35,p=[.35,.25,.2,.2],sink=.1,pad=6)
 scatter(17,['kapok'],lambda x,z,h,s:ju(x,z)*flat(s,.8)*.75,.7,1.25,sink=.2);scatter(11,['palm_a','palm_b'],lambda x,z,h,s:np.clip(ju(x,z)*.35+snd(x,z)*(z>200)*.5,0,1)*flat(s),.8,1.25,sink=.1)
 scatter(4.2,['bigleaf','fern'],lambda x,z,h,s:ju(x,z)*flat(s,.9)*S(.25,.55,vn(x,z,13,3))*.8,.8,1.7,lean=.6);scatter(6.5,['fern','bush','mushrooms'],lambda x,z,h,s:fo(x,z)*flat(s)*.65,.7,1.3,lean=.7,p=[.62,.3,.08])
 scatter(11,['bush','berry'],lambda x,z,h,s:gr(x,z)*flat(s)*S(.5,.7,vn(x,z,22,4))*.7,.7,1.3,p=[.75,.25],lean=.5)
@@ -73,6 +74,12 @@ scatter(58,['ore_gold','ore_azure','ore_ember'],lambda x,z,h,s:np.clip(.10+.6*S(
 # shorelines
 x,z=jit(3.2);h=H(x,z);rv=np.minimum(D['river'].min()*0+smp(D['river'],x,z),np.minimum(np.hypot(x-LAKE[0],z-LAKE[1])-130,np.hypot(x-LAGOON[0],z-LAGOON[1])-70));m=(h>-.55)&(h<.35)&(rv<120)&(vn(x,z,12,9)>.45)&(rng.random(x.size)<.7)&(smp(D['city'],x,z)<.01)&(np.hypot(x-BRIDGE[0],z-BRIDGE[1])>14);put('reeds',x[m],z[m],rng.random(m.sum())*6.28,.8+.5*rng.random(m.sum()))
 m=(h>-2.6)&(h<-.6)&(rv<90)&(vn(x,z,15,10)>.60)&(rng.random(x.size)<.35);put('lily',x[m],z[m],rng.random(m.sum())*6.28,.8+.8*rng.random(m.sum()),y=0.)
+# Embermesa: arches and hoodoo gardens on the red basin
+for x,z,yw,s_ in((860,-560,.5,1.15),(720,-640,1.5,.8),(1000,-505,-.35,.7),(790,-520,2.3,.55),(1392,-690,.9,1.0),(1205,-985,1.15,1.5)): put('arch_red',x,z,yw,s_,y=float(min(H(x+np.cos(yw)*21*s_,z-np.sin(yw)*21*s_),H(x-np.cos(yw)*21*s_,z+np.sin(yw)*21*s_)))-.4)
+_h=np.random.default_rng(5);_n=0
+while _n<120:
+    x=620+_h.random()*860;z=-1100+_h.random()*640
+    if me(x,z)>.6 and smp(D['slope'],x,z)<.45 and vn(np.array([x]),np.array([z]),46,71)[0]>.52 and clear(np.array([x]),np.array([z]),4)[0]>.9: put('hoodoo_a' if _h.random()<.55 else 'hoodoo_b',x,z,_h.random()*6.28,.7+.9*_h.random(),sink=.8);_n+=1
 # road furniture: ruins, camp
 [put('ruin_ring',a,b,rng.random()*6.28,1.) for a,b in RUINS];[put('ruin_wall',a,b,rng.random()*6.28,1.,sink=.2) for a,b in WALLS];put('camp',CAMP[0],CAMP[1],.4)
 put('ore_gold',-176,128,1.,1.2);put('ore_azure',-172,120,2.,1.2);put('oak_a',-216,158,0,1.);put('birch',-170,168,1.,1.);put('blossom',-226,120,2.,1.25)

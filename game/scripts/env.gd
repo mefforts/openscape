@@ -22,6 +22,7 @@ var flash := 0.0
 var bolt_t := 6.0
 var rain: MultiMeshInstance3D
 var snowp: MultiMeshInstance3D
+var eye := 1.25
 var dustp: MultiMeshInstance3D
 var region := ""
 var mood := {fog = Color(.6, .7, .8), dens = .0, sat = 1.05, con = 1.04, bri = 1.0, vol = .0, tint = Color(1, 1, 1)}
@@ -118,6 +119,8 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	var m: Array = MOOD[region]; var fk := k if delta > .001 else 1.
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	var fc: Color = mood.fog * lerpf(1., .055, night); fc = fc.lerp(Color(1., .62, .40) * .8, gold * .45 * (1. - night)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])
+	eye = lerpf(eye, 1.02 if region == "The Frostspine" and night < .5 else 1.25, k if delta > .001 else 1.); env.tonemap_exposure = eye # eyes adapt to glare
+	env.fog_sky_affect = clampf(cur[5] * .94 + smoothstep(.6, 1.5, cur[4]) * (.35 + .55 * cur[3]), 0., .95)
 	env.fog_light_color = fc; env.fog_density = mood.dens + cur[4] * .0022 + cur[5] * .006 + cur[2] * .0010; env.fog_light_energy = .9 + flash * .8; env.fog_height = 14.; env.fog_height_density = .0015 + cur[4] * .012 if p.y < 60 else 0.
 	env.volumetric_fog_density = mood.vol * (.05 + gold * .16 + night * .12) + cur[4] * .012 + cur[2] * .008; env.volumetric_fog_albedo = fc.lerp(Color(1, 1, 1), .55)
 	env.adjustment_saturation = mood.sat * lerpf(1., .82, cur[1]); env.adjustment_contrast = mood.con; env.adjustment_brightness = mood.bri

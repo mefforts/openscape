@@ -29,6 +29,10 @@ void fragment(){
  // hue drift, meadow gold and forest shade at landscape scale
  float ve=(ca.r+ca.g*.6+ca.b*.6)*base*(1.-cov);alb*=mix(vec3(1.),mix(vec3(.78,.90,.72),vec3(1.30,1.12,.78),nz.r),ve*.85);alb*=.82+.36*n2;alb*=mix(vec3(1.),vec3(.62,.86,.62),ca.g*base*(1.-cov));alb*=mix(vec3(1.),vec3(.86,.96,.98),cb.g*(1.-cb.b));
  float ex=1.;weather(wp,g,ex,A.a,alb,rough,metal,nx,TIME);
+ // wind-carved ridges and glitter on settled snow
+ float sw=max(snowfall,snowline(wp))*smoothstep(.55,.85,g.y);if(sw>.02){vec2 q=wp.xz*mat2(vec2(.83,.55),vec2(-.55,.83));q.y+=2.2*sin(q.x*.09);vec2 e=vec2(.004,0.);vec2 u=q*vec2(.012,.055);float f1=1.-smoothstep(60.,420.,dist);
+  float r0=texture(noise_tex,u).r,rx=texture(noise_tex,u+e).r,ry=texture(noise_tex,u+e.yx).r;vec2 rd=vec2(rx-r0,(ry-r0)*3.2)*9.;rd=rd*mat2(vec2(.83,-.55),vec2(.55,.83));nx+=vec2(-rd.x,rd.y)*sw*f1;alb*=mix(1.,.80+.40*r0,sw*f1);
+  if(dist<34.){vec2 gc=floor(wp.xz*26.);vec2 gr=h22(gc);float gl=step(.985,gr.x)*step(.72,fract(gr.y+dot(normalize(CAMERA_POSITION_WORLD-wp),vec3(7.,5.,9.))));alb+=gl*sw*(1.-dist/34.)*1.6;}}
  // wet sand near the tide line
  float tide=smoothstep(1.3,.2,wp.y)*(1.-cb.b);alb*=mix(1.,.55,tide);rough=mix(rough,.22,tide*.8);
  // caustics under shallow water
