@@ -40,4 +40,17 @@ func run(main) -> void:
 	P.warp(C + Vector3(16.6, 14.8, -31.0), 0.); await secs(.4); P.auto_in = Vector2(0, 1); for i in 8: await secs(.4); print("   at ", P.global_position - C)
 	P.auto_in = Vector2.ZERO; check("library stairs climb", P.global_position.y > 122.4, "y %.1f" % P.global_position.y)
 	P.warp(C + Vector3(0, .6, 42), 0.); await secs(.4); P.auto_in = Vector2(0, 1); await secs(9.); P.auto_in = Vector2.ZERO; check("walk through the front door", P.global_position.z < -803., "z %.1f" % (P.global_position.z + 800))
+	P.warp(Vector3(-480, 104. + 12.4 + 67.5, -800 - 58 + 6.)); await secs(1.); check("stand on the observatory", P.global_position.y > 104 + 12.4 + 65., "y %.1f" % (P.global_position.y - 116.4))
+	P.warp(C + Vector3(62, 1.5, 44)); await secs(.6); check("stand in the chapel", absf(P.global_position.y - 104.1) < .4, "y %.2f" % P.global_position.y)
+	# mouse: right turns camera and character, left turns camera only
+	P.warp(Vector3(700, W.height(700, 370) + .1, 370), 0.); await secs(.3); var mb := func(b: int, on: bool): var e := InputEventMouseButton.new(); e.button_index = b; e.pressed = on; e.position = Vector2(600, 300); m.get_viewport().push_input(e)
+	var mv := func(x: float, y: float): var e := InputEventMouseMotion.new(); e.relative = Vector2(x, y); e.position = Vector2(600, 300); m.get_viewport().push_input(e)
+	mb.call(MOUSE_BUTTON_LEFT, true); mv.call(-200, 0); await secs(.2); check("left drag turns the camera only", absf(P.cyaw) > .5 and absf(P.yaw) < .01, "cam %.2f body %.2f" % [P.cyaw, P.yaw]); mb.call(MOUSE_BUTTON_LEFT, false)
+	mb.call(MOUSE_BUTTON_RIGHT, true); mv.call(100, 0); await secs(.2); check("right drag turns both", absf(P.cyaw - P.yaw) < .01 and absf(P.yaw) > .2, "cam %.2f body %.2f" % [P.cyaw, P.yaw])
+	mb.call(MOUSE_BUTTON_LEFT, true); var q0 := P.global_position; await secs(.8); check("both buttons run forward", q0.distance_to(P.global_position) > 3.); mb.call(MOUSE_BUTTON_LEFT, false); mb.call(MOUSE_BUTTON_RIGHT, false)
+	# swimming keeps you afloat; griffin wings move smoothly
+	P.warp(Vector3(-90, .5, -390)); await secs(2.); check("swims at the surface", P.swim and absf(P.global_position.y + 1.18) < .4, "y %.2f" % P.global_position.y)
+	P.set_mount("griffin"); P.warp(Vector3(0, 220, 300), 0.); P.auto_in = Vector2(0, 1); await secs(3.); var sk: Skeleton3D = P.grif.sk; var wb: int = P.grif.b["w0l"]; var pr := sk.get_bone_pose_rotation(wb); var mx := 0.; var tot := 0.
+	for i in 180: await m.get_tree().process_frame; var r := sk.get_bone_pose_rotation(wb); var a := pr.angle_to(r); mx = maxf(mx, a); tot += a; pr = r
+	check("wing motion has no jumps", mx < .06 and tot > .5, "largest step %.1f deg at 60 Hz" % rad_to_deg(mx)); P.auto_in = Vector2.ZERO
 	print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1)

@@ -15,6 +15,7 @@ var falls: Node3D
 var ind_t := 0.
 var shot_mode := false
 var benching := false
+var wtime := 0.
 
 func _ready() -> void:
 	var load_l := CanvasLayer.new(); var c := ColorRect.new(); c.color = Color(.03, .04, .07); c.set_anchors_preset(Control.PRESET_FULL_RECT); var l := Label.new(); l.text = "OPENSCAPE\n\nraising the land..."; l.set_anchors_preset(Control.PRESET_FULL_RECT); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size", 30); c.add_child(l); load_l.add_child(c); add_child(load_l)
@@ -51,7 +52,7 @@ func _cliff(y: float, z0: float) -> float:
 
 func _process(d: float) -> void:
 	if not ready_: return
-	var p := pl.global_position; world.focus = p if not pl.cam_free else pl.cam.global_position; ind_t -= d
+	var w0 := Time.get_ticks_usec(); var p := pl.global_position; world.focus = p if not pl.cam_free else pl.cam.global_position; ind_t -= d
 	if ind_t < 0:
 		ind_t = .15; var o := pl.cam.global_position; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3.UP * 26., 1, [pl.get_rid()])); set_meta("ind", 1. if h else 0.)
 	env.indoor = lerpf(env.indoor, get_meta("ind", 0.), 1. - exp(-d * 5.)) if not shot_mode else get_meta("ind", 0.)
@@ -64,6 +65,7 @@ func _process(d: float) -> void:
 		var s := fposmod(t * 24., 1600.); var e := int(s / 400.); var v := s - e * 400. - 200.; train.position = [Vector3(1180 + v, 20, 130), Vector3(1380, 20, 330 + v), Vector3(1180 - v, 20, 530), Vector3(980, 20, 330 - v)][e]; train.rotation.y = [0., -PI / 2, PI, PI / 2][e]
 		for i in 3: var a: float = t * [.045, -.06, .07][i] + i * 2.1; var r: float = [118., 200., 290.][i]; koi[i].position = Vector3(1180 + cos(a) * r, [150., 96., 66.][i] + sin(t * .3 + i) * 7., 330 + sin(a) * r); koi[i].rotation.y = -a + (PI if i != 1 else 0.)
 	for n in koi + [train]: n.visible = city
+	wtime = (Time.get_ticks_usec() - w0) / 1000.
 
 func _input(e: InputEvent) -> void:
 	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open: ui.read(); get_viewport().set_input_as_handled()
@@ -102,7 +104,7 @@ func _shots(path: String) -> void:
 		if o.has("q"): env.set_quality(int(o.q))
 		if o.has("lod"): get_viewport().mesh_lod_threshold = o.lod
 		place(o); var tt := Time.get_ticks_msec(); for i in int(o.get("n", 6)): await get_tree().process_frame; print("   frame ", Time.get_ticks_msec() - tt); tt = Time.get_ticks_msec()
-		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(o.out); print("shot %s tris=%.2fM draws=%d" % [o.out.get_file(), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(o.out); print("shot %s cpu=%.2f setup=%.2f world=%.2f tris=%.2fM draws=%d" % [o.out.get_file(), RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), RenderingServer.get_frame_setup_time_cpu(), wtime, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()
 
 func bench() -> void: # fixed flight through every region; writes numbers you can compare between machines

@@ -1,7 +1,7 @@
 """Places everything. Output: instances.bin (x y z qx qy qz qw scale) grouped by asset+cell, world.json."""
 from common import *
 import json,zlib
-D=np.load(CACHE+'/terrain.npz');rng=np.random.default_rng(11)
+D=dict(np.load(CACHE+'/terrain.npz'));rng=np.random.default_rng(11)
 def smp(a,x,z):
     u=np.clip((np.asarray(x)+SIZE/2)/CELL-.5,0,N-1.001);v=np.clip((np.asarray(z)+SIZE/2)/CELL-.5,0,N-1.001);i=u.astype(int);j=v.astype(int);fx=u-i;fz=v-j;return (a[j,i]*(1-fx)+a[j,i+1]*fx)*(1-fz)+(a[j+1,i]*(1-fx)+a[j+1,i+1]*fx)*fz
 H=lambda x,z:smp(D['h'],x,z)
@@ -16,8 +16,8 @@ for n in('ore_gold','ore_azure','ore_ember'): asset(n,96,260,col='mesh',g='ore')
 for n in('ring_seg','ring_shard'): asset(n,4096,9000,col='mesh')
 for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace'): asset(n,4096,3200,col='mesh')
 for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
-for i in 'abcdefghij': asset('tw_'+i,1,4500,230,0,0,'mesh')
-for n,v in dict(block=900,quay=500,canalbridge=900,grocery=500,mono_track=1300,house_a=480,house_b=480,house_c=480).items(): asset(n,1 if n not in('block',) else 256,v,col='mesh')
+for i in 'abcdefghij': asset('tw_'+i,1,4500,150,0,0,'mesh')
+for n,v in dict(block=900,quay=500,canalbridge=900,grocery=190,mono_track=1300,house_a=480,house_b=480,house_c=480).items(): asset(n,1 if n not in('block',) else 256,v,col='mesh')
 for n,v in dict(lamp=330,signal=200,vending=110,stall=150,bench=110,bin=80,hydrant=70,streettree=300,holo_0=350,holo_1=350,holo_2=350,holo_3=350,car_a=240,car_b=240,car_c=240,car_d=240,fence=170,mailbox=100,swing=140,hedge=170,yardlamp=240).items(): asset(n,100,v,col='mesh' if n in('lamp','vending','stall','bench','streettree','car_a','car_b','car_c','car_d','hedge') else '')
 I={n:[] for n in A}
 def quat(yaw,ux=0,uz=0): # yaw then lean toward surface normal

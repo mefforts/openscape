@@ -58,7 +58,7 @@ func _ready() -> void:
 	_tick("instances")
 	for a in assets: load_asset(a.name)
 	_tick("assets")
-	_index()
+	_index(); _forest()
 	_tick("index")
 	_clipmaps(); _grass(); _tick("ground")
 	for i in 30:
@@ -118,7 +118,7 @@ func _index() -> void:
 				gather_cells[gc].append(id)
 			for an in e.anchors: if an[0] != "seat" and an[0] != "read": add_light(xform(id) * an[1], an[0])
 		var sc := Vector2i(floori(c.x / SC), floori(c.z / SC))
-		if a.view > 1000: _show(gi)
+		if a.view > 1000 and a.imp <= 0: _show(gi)
 		else:
 			if not stream_cells.has(sc): stream_cells[sc] = []
 			stream_cells[sc].append(gi)
@@ -137,18 +137,56 @@ func _show(gi: int) -> void:
 		if hidden.has(st + k): b = Basis.from_scale(Vector3.ZERO)
 		buf[w] = b.x.x; buf[w + 1] = b.y.x; buf[w + 2] = b.z.x; buf[w + 3] = q.x; buf[w + 4] = b.x.y; buf[w + 5] = b.y.y; buf[w + 6] = b.z.y; buf[w + 7] = q.y; buf[w + 8] = b.x.z; buf[w + 9] = b.y.z; buf[w + 10] = b.z.z; buf[w + 11] = q.z
 	var lods: Array = [[e.mesh, 0.0, float(a.view)]]
-	if a.imp > 0 and e.imp: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.imp], [e.imp, a.imp, a.view]]
+	if a.imp > 0 and e.imp: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.imp]] # beyond that, _forest() draws merged billboards
 	elif a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]]
+	var box := _gbox(gi)
 	var rids := []; var mms := []; var pad: float = 0.0 if a.cell <= 1 else minf(a.cell * .5, 60.)
 	for l in lods:
 		var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D); RenderingServer.multimesh_set_mesh(mm, l[0].get_rid()); RenderingServer.multimesh_set_buffer(mm, buf)
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o))
-		var near: float = l[1]; var fr: float = l[2]
+		RenderingServer.instance_set_custom_aabb(r, AABB(box.position - o, box.size)); var near: float = l[1]; var fr: float = l[2]
 		RenderingServer.instance_geometry_set_visibility_range(r, near, fr + (pad if near == 0.0 and lods.size() == 1 else 0.0), 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		if a.shadow == 0 or (l[0] == e.imp): RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		if a.cell >= 4096 or a.name.begins_with("tw_"): RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
 		rids.append(r); mms.append(mm)
 	live[gi] = rids; gmm[gi] = mms
+
+func _gbox(gi: int) -> AABB: # shared by every LOD of a group so that they all switch at exactly the same distance
+	var g: Array = groups[gi]; var st := int(g[1]); var m: AABB = lib[assets[int(g[0])].name].mesh.get_aabb(); var ext := maxf(m.position.length(), m.end.length()); var b := AABB()
+	for k in int(g[2]):
+		var o := (st + k) * 8; var e := ext * inst[o + 7]; var q := AABB(Vector3(inst[o] - e, inst[o + 1] - e * .3, inst[o + 2] - e), Vector3(e * 2, e * 1.3, e * 2)); b = q if k == 0 else b.merge(q)
+	return b
+
+func _far_mesh(m: Mesh, dist: float) -> Mesh:
+	var r: Mesh = m.duplicate()
+	for i in r.get_surface_count():
+		var src := r.surface_get_material(i) as ShaderMaterial; var key := "far_%s_%d" % [src.shader.resource_path.get_file(), int(dist)]
+		if not mats.has(key):
+			var sh := Shader.new(); sh.code = src.shader.code.replace("void vertex(){", "uniform float near_d=240.;\nvoid vertex(){").replace("/*END*/", "if(distance(INSTANCE_CUSTOM.xyz,CAMERA_POSITION_WORLD)<near_d)VERTEX=vec3(0.);"); var nm := ShaderMaterial.new(); nm.shader = sh; nm.set_shader_parameter("near_d", dist); mats[key] = nm
+		r.surface_set_material(i, mats[key])
+	return r
+
+var far_ref := {}
+func _forest() -> void:
+	var cells := {}
+	for gi in groups.size():
+		var ai := int(groups[gi][0]); var a: Dictionary = assets[ai]
+		if a.imp <= 0 or not lib[a.name].imp: continue
+		var o := int(groups[gi][1]) * 8; var key := Vector3i(ai, floori(inst[o] / 512.), floori(inst[o + 2] / 512.)); if not cells.has(key): cells[key] = []
+		cells[key].append(gi)
+	var fm := {}
+	for key in cells:
+		var a: Dictionary = assets[key.x]; if not fm.has(key.x): fm[key.x] = _far_mesh(lib[a.name].imp, a.imp)
+		var ct := 0
+		for gi in cells[key]: ct += int(groups[gi][2])
+		var buf := PackedFloat32Array(); buf.resize(ct * 16); var w := 0; var o := Vector3((key.y + .5) * 512., 0, (key.z + .5) * 512.); var bb := AABB(); var first := true; var mm := RenderingServer.multimesh_create()
+		for gi in cells[key]:
+			var gb := _gbox(gi); far_ref[gi] = [mm, w / 16, o]; var c := gb.get_center(); bb = gb if first else bb.merge(gb); first = false; var st := int(groups[gi][1])
+			for k in int(groups[gi][2]):
+				var t := xform(st + k); var b := t.basis; var q := t.origin - o
+				buf[w] = b.x.x; buf[w + 1] = b.y.x; buf[w + 2] = b.z.x; buf[w + 3] = q.x; buf[w + 4] = b.x.y; buf[w + 5] = b.y.y; buf[w + 6] = b.z.y; buf[w + 7] = q.y; buf[w + 8] = b.x.z; buf[w + 9] = b.y.z; buf[w + 10] = b.z.z; buf[w + 11] = q.z; buf[w + 12] = c.x; buf[w + 13] = c.y; buf[w + 14] = c.z; w += 16
+		RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, (fm[key.x] as Mesh).get_rid()); RenderingServer.multimesh_set_buffer(mm, buf); _refs.append(fm[key.x])
+		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(bb.position - o, bb.size)); RenderingServer.instance_geometry_set_visibility_range(r, 0., a.view + 260., 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 
 func _hide(gi: int) -> void:
 	for r in live[gi]: RenderingServer.free_rid(r)
@@ -163,6 +201,9 @@ func set_hidden(id: int, h: bool) -> void:
 		var st := int(groups[gi][1]); var t := xform(id); t.origin -= Vector3(inst[st * 8], inst[st * 8 + 1], inst[st * 8 + 2])
 		if h: t.basis = Basis.from_scale(Vector3.ZERO)
 		for m in gmm[gi]: RenderingServer.multimesh_instance_set_transform(m, id - st, t)
+	if far_ref.has(gi):
+		var fr: Array = far_ref[gi]; var t := xform(id); t.origin -= fr[2]; if h: t.basis = Basis.from_scale(Vector3.ZERO)
+		RenderingServer.multimesh_instance_set_transform(fr[0], int(fr[1]) + id - int(groups[gi][1]), t)
 
 func _body(id: int, space: RID) -> RID:
 	var a: Dictionary = assets[inst_asset[id]]; var e: Dictionary = lib[a.name]; var t := xform(id); var s := t.basis.get_scale().x
@@ -203,9 +244,9 @@ func stream(force := false) -> void:
 				var k := s + Vector2i(x, y)
 				if stream_cells.has(k):
 					for gi in stream_cells[k]:
-						var reach: float = assets[int(groups[gi][0])].view + 190.0
+						var ga: Dictionary = assets[int(groups[gi][0])]; var reach: float = (ga.imp if ga.imp > 0 else ga.view) + 190.0
 						if Vector2(x, y).length() * SC < reach: sw[gi] = true
-		for gi in live.keys(): if not sw.has(gi) and assets[int(groups[gi][0])].view <= 1000: _hide(gi)
+		for gi in live.keys(): if not sw.has(gi) and (assets[int(groups[gi][0])].view <= 1000 or assets[int(groups[gi][0])].imp > 0): _hide(gi)
 		for gi in sw: if not live.has(gi): stream_q.append([2, 1, gi])
 		stream_q.sort_custom(func(a, b): return a[0] < b[0])
 	var t0 := Time.get_ticks_usec()
