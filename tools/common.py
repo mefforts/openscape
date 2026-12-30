@@ -10,13 +10,47 @@ RING_A=(-700.,-1080.); RING_B=(1080.,-330.)
 RIVER=[(-90,-390),(10,-210),(110,-60),(150,110),(90,300),(-30,480),(-60,700),(40,920),(110,1180),(120,1500),(120,1900)]
 BRIDGE=(150.,95.)
 ROADS={'castle':[(-190,150),(-250,40),(-330,-110),(-400,-250),(-440,-390),(-420,-500),(-480,-590),(-480,-664)],
- 'east':[(-190,150),(-90,130),(20,95),(150,95),(280,100),(370,190),(400,330),(430,440),(520,470),(620,450),(720,380),(800,330)],
+ 'east':[(-190,150),(-90,130),(20,95),(150,95),(280,100),(370,190),(400,330),(430,440),(508,496),(592,526),(674,530)],
  'jungle':[(-190,150),(-330,230),(-470,330),(-620,390),(-780,450),(-930,560),(-1060,600)],
- 'lane':[(430,440),(425,530),(470,620),(560,655),(635,600),(645,510),(620,450)],
+ 'lane':[(430,440),(414,530),(444,628),(520,678),(592,640),(612,582),(592,526)],
  'mesa':[(280,100),(420,-60),(560,-260),(720,-480),(860,-680),(980,-840)]}
 # hand-placed landmarks: name -> x, z, yaw, radius of levelled ground
 SITES=dict(gate=(-217,101,-2.64,0),colossus=(-420,-148,.70,26),chapel=(-42,232,-2.07,24),towerA=(-548,-416,.6,10),towerB=(74,-566,2.2,10),towerC=(182,818,0.,10),arcade=(-84,-232,.12,18),sword=(-506,262,.9,12),elder=(330,-190,0.,24),gate2=(-640,397,-1.27,0),
  field1=(-352,-206,0.,0),field2=(-300,-70,0.,0),bridgeward=(262,86,0.,0))
+def city_cells(): # the street grid: (i,j) of every built block
+    return [(i,j) for i in range(-7,7) for j in range(-7,7) if np.hypot(i*100+50,j*100+50)<=585 and CITY[1]+j*100+50<=1000 and (i,j)!=(-6,1)]
+def city_dist(X,Z): # distance outside the built grid (0 inside); the wall stands 15 m out
+    d=np.full(np.broadcast(X,Z).shape,1e9,'f4');C=city_cells()
+    for j in {c[1] for c in C}:
+        I=[c[0] for c in C if c[1]==j];x0=CITY[0]+min(I)*100;x1=CITY[0]+(max(I)+1)*100;z0=CITY[1]+j*100;d=np.minimum(d,np.hypot(np.maximum(np.maximum(x0-X,X-x1),0),np.maximum(np.maximum(z0-Z,Z-z0-100),0)))
+    return d
+def city_wall(): # -> bays and corners following the grid: [(kind,x,z,yaw)]; +z faces out
+    C=set(city_cells());E=[];O=15.
+    for i,j in C:
+        for dx,dz in((1,0),(-1,0),(0,1),(0,-1)):
+            if (i+dx,j+dz) not in C: E.append((dx,dz,i,j))
+    out=[];seen=set()
+    for dx,dz,i,j in E:
+        if (dx,dz,i,j) in seen: continue
+        ax=(0,1) if dx else (1,0);a=(i,j)
+        while (dx,dz,a[0]-ax[0],a[1]-ax[1]) in E: a=(a[0]-ax[0],a[1]-ax[1])
+        n=0;b=a
+        while (dx,dz,*b) in E: seen.add((dx,dz,*b));n+=1;b=(b[0]+ax[0],b[1]+ax[1])
+        w=lambda c:np.array([CITY[0]+c[0]*100+(100 if dx>0 else 0),CITY[1]+c[1]*100+(100 if dz>0 else 0)],float)+np.array([dx,dz])*O
+        p0=w(a);t=np.array(ax,float);L=n*100.
+        e0=O if (a[0]-ax[0]+dx,a[1]-ax[1]+dz) not in C else -O; e1=O if (b[0]+dx,b[1]+dz) not in C else -O
+        yaw=np.arctan2(dx,dz);
+        for c in(p0-t*e0,p0+t*(L+e1)): out.append(('cw_tower',*c,yaw))
+        gates=[k*100. for k in range(1,n) if (dx,dz,round((p0+t*k*100)[0]),round((p0+t*k*100)[1])) in GATES]
+        sl=[k for k in np.arange(0,L,1.) if dz>0 and abs((p0+t*k)[0]-CITY[0]-50)<.5]
+        N_=int(np.ceil((L+e0+e1-30)/20)) or 1;st=(L+e0+e1)/2-e0-(N_-1)*10
+        for k in range(N_):
+            u=st+k*20;q=p0+t*u
+            if any(abs(u-g)<19 for g in gates) or any(abs(u-g)<29 for g in sl): continue
+            out.append(('cw_bay',*q,yaw))
+        out+= [('cw_gate',*(p0+t*g),yaw) for g in gates]+[('cw_sluice',*(p0+t*g),yaw) for g in sl]
+    return out
+GATES={(-1,0,565,330),(-1,0,665,530),(0,1,1080,895),(0,-1,1180,-285),(1,0,1795,330)}
 def smooth(a,b,x):
     t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def catmull(pts,step=2.0):

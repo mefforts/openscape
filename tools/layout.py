@@ -30,6 +30,8 @@ for n,v in dict(bluff_a=1300,bluff_b=1700,bluff_c=700).items(): asset(n,256,v,co
 for n,v in dict(mourner=420,wayshrine=260,graves_a=240,graves_b=240,drywall=230,drywall_b=230,battlefield=200).items(): asset(n,96,v,col='mesh' if n!='battlefield' else '')
 for n in('rampart','rampart_b'): asset(n,256,1500,col='mesh')
 for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,col='mesh' if n!='lanedash' else '',shadow=0)
+for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
+for n,v in dict(bandstand=600,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping') else '',shadow=int(n!='stepping'))
 asset('elder',1,2600,160,520,1.7,'r');asset('gnarltree',96,900,70,0,.45,'r','wood')
 I={n:[] for n in A}
 def quat(yaw,ux=0,uz=0): # yaw then lean toward surface normal
@@ -42,7 +44,7 @@ def jit(step,x0=-2000,x1=2000,z0=-2040,z1=2000):
     gx,gz=np.meshgrid(np.arange(x0,x1,step),np.arange(z0,z1,step));gx=gx.ravel()+rng.random(gx.size)*step*.95;gz=gz.ravel()+rng.random(gz.size)*step*.95;return gx,gz
 def vn(x,z,sc,seed):
     g=np.random.default_rng(seed).random((128,128));u=(x/sc)%128;v=(z/sc)%128;i=u.astype(int);j=v.astype(int);f=u-i;h=v-j;f=f*f*(3-2*f);h=h*h*(3-2*h);a=lambda p,q:g[(j+q)%128,(i+p)%128];return (a(0,0)*(1-f)+a(1,0)*f)*(1-h)+(a(0,1)*(1-f)+a(1,1)*f)*h
-KEEP=[(SPAWN[0],SPAWN[1],15),(BRIDGE[0],BRIDGE[1],62),(CASTLE[0],CASTLE[1],152),(SUBURB[0],SUBURB[1],140)]+[(x,z,dict(colossus=58,elder=46,chapel=40,arcade=34,sword=24,gate=16,gate2=16,field1=26,field2=26).get(k,18)) for k,(x,z,_,_) in SITES.items()]
+KEEP=[(SPAWN[0],SPAWN[1],15),(BRIDGE[0],BRIDGE[1],62),(CASTLE[0],CASTLE[1],152),(512,585,72)]+[(x,z,33) for x,z in catmull(ROADS['lane'],9.)]+[(x,z,31) for x,z in catmull(ROADS['east'],9.) if x>415]+[(x,z,dict(colossus=58,elder=46,chapel=40,arcade=34,sword=24,gate=16,gate2=16,field1=26,field2=26).get(k,18)) for k,(x,z,_,_) in SITES.items()]
 CW=catmull(ROADS['castle'],9.);KEEP+=[(x,z,9.5) for x,z in CW]+[(-1172,508,24),(-1142,476,24),(-1116,450,20),(-1180,592,31),(-92,-196,12),(-100,-180,12)] # nothing grows across the king's road
 CAMP=(-178.,172.);RUINS=[(-820,-180),(620,-420),(-700,900)];WALLS=[]
 FALLEN=[(-60,395,14,-.5,1.),(-930,-420,10,.9,.9),(360,-420,6,2.1,1.),(-360,860,5,1.2,1.)]
@@ -224,8 +226,13 @@ for x,z,n_ in((-30,30,'blossom'),(30,30,'blossom'),(-34,48,'oak_a'),(34,54,'mapl
 # ---- Vantage City
 rng=np.random.default_rng(2077) # own seed: planting changes must not reshuffle the city
 hgt=dict(tw_a=150,tw_b=96,tw_c=128,tw_d=84,tw_e=190,tw_f=240,tw_g=62,tw_h=46,tw_i=120,tw_j=72);GY=CITY_Y;y0=GY+.18;holo=0;hp=np.pi/2
+_cut={}
 for i in range(-7,7):
     for j in range(-7,7):
+        if _cut: # a block outside the wall: planned with the rest so the dice fall the same, then taken away
+            for n_ in I: I[n_]=I[n_][:_cut[n_]]
+            _cut={}
+        if (i,j)==(-6,1): _cut={n_:len(I[n_]) for n_ in I}
         cx,cz=CITY[0]+i*100+50,CITY[1]+j*100+50;r=np.hypot(cx-CITY[0],cz-CITY[1])
         if r>585 or cz>1000: continue
         canal=i==0 and cz>180
@@ -262,6 +269,13 @@ for i in range(-7,7):
 for q in range(8):
     u=-200+25+q*50
     for s in(-1,1): put('mono_track',CITY[0]+u,CITY[1]+s*200,0,1.,y=GY+14);put('mono_track',CITY[0]+s*200,CITY[1]+u,hp,1.,y=GY+14)
+# the containment wall: it follows the street grid, with a gate wherever a road wants through
+_w=np.random.default_rng(9);_sn=set()
+for kd_,x,z,yw in city_wall():
+    if kd_=='cw_tower':
+        if (round(x),round(z)) in _sn: continue
+        _sn.add((round(x),round(z)))
+    put({'cw_bay':'cw_'+'aabcac'[_w.integers(6)]}.get(kd_,kd_),x,z,yw,1.,y=CITY_Y)
 # ---- Larkspur suburb
 used=[];hi=0;pts=np.vstack([catmull(ROADS['lane'],2.),catmull(ROADS['east'],2.)]);nl=len(catmull(ROADS['lane'],2.))
 for idx in range(6,len(pts)-6,2):
@@ -271,15 +285,24 @@ for idx in range(6,len(pts)-6,2):
     t=pts[idx+2]-pts[idx-2];t/=np.hypot(*t);nn=np.array([-t[1],t[0]])
     for s in(-1,1):
         c=p+nn*s*16.5
-        if np.hypot(pts[:,0]-c[0],pts[:,1]-c[1]).min()<13.5 or any(np.hypot(*(c-u))<18.5 for u in used) or smp(D['city'],*c)>.93: continue
+        if np.hypot(pts[:,0]-c[0],pts[:,1]-c[1]).min()<13.5 or any(np.hypot(*(c-u))<18.5 for u in used) or smp(D['cdist'],*c)<42: continue
         used.append(c);f=-nn*s;yw=np.arctan2(f[0],f[1]);y=float(H(*c));L=lambda a,b_:c+t*a+f*b_;put('house_'+'abc'[hi%3],*c,yw,1.,y=y+.02);hi+=1;ty=np.arctan2(-t[1],t[0])
         q=L(7.6,9.2);put('mailbox',*q,yw);q=L(6.9,6.6);put('driveway',*q,yw);q=L(6.9,3.0);put('car_'+'abcd'[hi%4],*q,yw+np.pi,.95) if hi%3 else put('blossom',*q,0,.6);q=L(-6.6,7.);put('yardlamp',*q,0);[put('hedge',*L(a,8.6),ty,1.) for a in(-5.6,)];[put('fence',*L(a,-9.5),ty,1.) for a in(-6,-2,2,6)];[put('fence',*L(s2*8.1,b_),ty+hp,1.) for s2 in(-1,1) for b_ in(-7.5,-3.5)];hi%2 and put('swing',*L(-3.5,-7),ty);put(['oak_a','maple','birch'][hi%3],*L(5,-7.4),hi,.62);[put('flowers_'+'abc'[(hi+k)%3],*L(-3+k*1.2,6.4),k,.8) for k in range(3)]
+    q=L(-5.4,-7.6);far_=lambda q:np.hypot(pts[:,0]-q[0],pts[:,1]-q[1]).min()>12;hi%2==0 and far_(q) and put('shed',*q,yw+hp);hi%3!=1 and far_(L(.6,-8.2)) and put('washline',*L(.6,-8.2),ty,.9)
+# the green: bandstand in the middle, paths out to the houses, a water tower to steer home by
+GR=np.array([512.,588.]);put('bandstand',*GR,.5);put('watertower',466.,566.,.9)
+for a in(.5,2.45,4.3): [put('stepping',GR[0]+np.sin(a)*q,GR[1]+np.cos(a)*q,a,1.,lean=1.) for q in np.arange(7,34,3.05)]
+put('playset',548,566,-.5);put('allotment',542,622,.35);put('allotment',530,628,.35);put('shed',553,616,.35)
+for x,z,a in((497,566,.4),(526,560,1.2),(486,600,.2)): put('picnic',x,z,a)
+for a in(1.4,3.4,5.3): put('bench',GR[0]+np.sin(a)*8.5,GR[1]+np.cos(a)*8.5,a+np.pi)
+for x,z,n_,s_ in((484,580,'oak_a',1.05),(530,604,'maple',1.),(500,626,'oak_b',.9),(538,548,'birch',1.),(476,612,'maple',.9),(560,590,'blossom',1.)): put(n_,x,z,x,s_)
+for a in np.arange(16)*.3927+.2: put('flowers_'+'abc'[int(a*3)%3],GR[0]+np.sin(a)*5.6,GR[1]+np.cos(a)*5.6,a,.8)
 lp,ep=catmull(ROADS['lane'],2.),catmull(ROADS['east'],2.)
 def kerbs(p,other,keep):
     L_=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
     for d in np.arange(3.,L_[-1]-2,4.):
         i=int(np.searchsorted(L_,d));t=p[min(i+2,len(p)-1)]-p[max(i-2,0)];t=t/np.hypot(*t);nn=np.array([-t[1],t[0]])
-        if not keep(p[i]) or smp(D['city'],*p[i])>.9: continue
+        if not keep(p[i]) or smp(D['cdist'],*p[i])<24: continue
         for s in(-1,1):
             e=p[i]+nn*s*4.15
             if np.hypot(other[:,0]-e[0],other[:,1]-e[1]).min()>7.4: put('sidewalk',e[0],e[1],np.arctan2(-nn[0]*s,-nn[1]*s),1.,lean=1.)

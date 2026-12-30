@@ -53,8 +53,8 @@ h=np.maximum(h,h0-9-70*mm-14*me-20*jm)
 def flat(cx,cz,y,inner,outer,sq=False,nz=0):
     global h
     d=(np.maximum(np.abs(X-cx),np.abs(Z-cz)) if sq else dist((cx,cz)))+nz; m=smooth(outer,inner,d); h=h*(1-m)+y*m; return m
-citym=flat(*CITY,CITY_Y,CITY_R+15,CITY_R+170,nz=(fbm(180,3,70)-.5)*60)
-subm=flat(*SUBURB,SUBURB_Y,165,260); 
+subm=flat(*SUBURB,SUBURB_Y,165,260)
+cdist=city_dist(X[::4,::4],Z[::4,::4]);cdist=np.asarray(Image.fromarray(cdist.astype('f4')).resize((N,N),Image.BILINEAR)); citym=smooth(26+90*smooth(1200,700,X)+70*smooth(1000,1300,X),25,cdist-1); h=h*(1-citym)+CITY_Y*citym; subm=subm*(1-citym)
 # castle crag: sheer sides, flat crown
 cd=np.maximum(np.abs(X-CASTLE[0]),np.abs(Z-CASTLE[1]-0)) ; cd=cd*.6+dist(CASTLE)*.4+(fbm(60,4,80)-.5)*26
 h=np.where(cd<260,np.maximum(h,(CASTLE_Y-14)*smooth(250,142,cd)),h); m=smooth(142,128,cd); h=h*(1-m)+CASTLE_Y*m; castm=m
@@ -89,7 +89,7 @@ for name,pts in ROADS.items():
     y=prof[i]; mk=smooth(26,5,d)
     if name=='castle': wd_=smooth(3.,9.,prof[i]-h); mk=mk*(1-wd_)+smooth(9.5,7.,d)*wd_ # where the road stands proud of the land it is a walled causeway, not a bank
     if name=='east': mk=mk*smooth(24,44,np.abs(X-BRIDGE[0])+ (np.abs(Z-BRIDGE[1])>60)*99) if True else mk
-    mk*=1-citym; h=h*(1-mk)+y*mk; road=np.maximum(road,smooth(5.5,2.6,d+(fbm(9,3,120)-.5)*2.5*(1-subm))*(1-citym))
+    mk*=1-citym; h=h*(1-mk)+y*mk; road=np.maximum(road,smooth(5.5,2.6,d+(fbm(9,3,120)-.5)*2.5*(1-subm))*smooth(10,14,cdist))
 for sx_,sz_,_,sr_ in SITES.values():
     if sr_: d_=dist((sx_,sz_));y_=np.median(h[d_<sr_]);m=smooth(sr_*1.7,sr_*.85,d_)*(1-road);h=h*(1-m)+y_*m
 h=h+(fbm(16,3,130)-.5)*.7*(1-np.maximum.reduce([citym,castm,subm,road]))
@@ -101,7 +101,7 @@ forest=smooth(.47,.56,n1+.10*smooth(900,300,dist((-330,-120))))*(1-jm)
 snow=smooth(105,200,h+(n1-.5)*130+(n2-.5)*50+np.clip(-900-Z,0,400)*.12)*smooth(1.7,1.0,slope)*(1-castm)*(1-me*.9)*(1-jm)
 sand=np.maximum(smooth(3.6,1.4,h+(n2-.5)*2.4),0); redr=me
 path=np.maximum(road,smooth(.66,.74,n2)*.55*smooth(.25,.7,slope))
-A=np.stack([np.ones_like(h),forest,jm,redr],-1); B=np.stack([sand*(1-citym),path,np.maximum(citym>0.985,castm>.9).astype('f4'),snow],-1)
+A=np.stack([np.ones_like(h),forest,jm,redr],-1); B=np.stack([sand*(cdist>15),path,np.maximum(cdist<15,castm>.9).astype('f4'),snow],-1)
 A[...,0]=np.clip(1-forest-jm-redr,0,1)
 _c,_s=np.cos(.35),np.sin(.35);_x,_z=X+1140.,Z-380.;_lx,_lz=_x*_c-_z*_s,_x*_s+_z*_c # temple floor and forecourt
 B[...,2]=np.maximum(B[...,2],np.clip((25.5-np.maximum(abs(_lx),abs(_lz)))/2,0,1));B[...,1]=np.maximum(B[...,1],.85*np.clip((7-abs(_lx))/3,0,1)*np.clip((_lz-24)/3,0,1)*np.clip((74-_lz)/8,0,1))
@@ -109,7 +109,7 @@ os.makedirs(GAME+'/world',exist_ok=True)
 def save(name,a): open(f'{GAME}/world/{name}.bin','wb').write(zlib.compress(a.tobytes(),9))
 save('height',h); q=lambda a:(np.clip(a,0,1)*255+.5).astype('u1'); save('cover_a',q(A)); save('cover_b',q(B))
 _d=((A[...,0]+A[...,1]+A[...,2]+A[...,3]*.3)*(1-B.max(-1).clip(0,1))>.06)&(h>.5);_m=_d.reshape(512,4,512,4).any((1,3));_m=_m|np.roll(_m,1,0)|np.roll(_m,1,1);save('grassmap',(_m*255).astype('u1'))
-np.savez(CACHE+'/terrain.npz',h=h,slope=slope,A=A.astype('f4'),B=B.astype('f4'),flow=flow,road=road,city=citym,sub=subm,cast=castm,jungle=jm,mesa=me,river=rd)
+np.savez(CACHE+'/terrain.npz',h=h,slope=slope,A=A.astype('f4'),B=B.astype('f4'),flow=flow,road=road,city=citym,sub=subm,cast=castm,jungle=jm,mesa=me,river=rd,cdist=cdist)
 # map
 lx=np.clip(.55+(-gx*.6-gz*.6)*.45,.15,1.15)[...,None]; C=lambda *c:np.array(c,'f4')
 col=A[...,:1]*C(118,142,72)+A[...,1:2]*C(66,98,56)+A[...,2:3]*C(38,104,62)+A[...,3:4]*C(178,98,62)

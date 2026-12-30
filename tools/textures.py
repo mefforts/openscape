@@ -83,7 +83,7 @@ def make(name):
         m=sm(.55,.72,f*.6+g*.4)*(.35 if k else .75);c=c*(1-m[...,None])+ramp(fi,(62,68,38),(98,102,58))*m[...,None]
     elif name in('slate','rooftile'):
         m,i,fx,fy=bricks(9,12,sd,.02,.008);cv=np.sin(fx*np.pi)**.5 if name=='rooftile' else 1;chip_=sm(.60,.76,fb(18,sd+40,3))*sm(.55,1.,fy);h=(.25+.55*fy)*m*cv+.16*i-chip_*.2+fi*.06;pal=((66,70,76),(88,92,98),(112,115,118)) if name=='slate' else ((104,64,48),(134,84,62),(158,108,82));c=ramp(i*.55+g*.25+fi*.2,*pal)*((.62+.38*m)*(.78+.22*fy))[...,None];ms=sm(.60,.75,f*.6+g*.4);c=c*(1-ms[...,None]*.5)+np.array((86,88,58))*ms[...,None]*.5;rough=.75+.2*g;ns=6
-    elif name=='plaster': cr=sm(.90,.99,rdg(4,sd+3,5));dm=sm(.56,.70,f*.5+g*.5);h=f*.2+fi*.3+g*.2-cr*.25-dm*.12;c=ramp(g*.5+fi*.5,(176,166,146),(202,192,172),(220,211,192));c=mu(c,cr,.28);c=mu(c,dm,.16);ns=2.6;rough=.93
+    elif name=='plaster': cr=sm(.90,.99,rdg(4,sd+3,5));dm=sm(.56,.70,f*.5+g*.5);h=f*.2+fi*.3+g*.2-cr*.25-dm*.12;c=ramp(g*.6+fi*.4,(188,179,160),(202,193,174),(214,205,187));c=mu(c,cr,.18);c=mu(c,dm,.05);ns=2.6;rough=.93
     elif name=='concrete':
         jx=np.minimum(U%.5,.5-U%.5);jy=np.minimum(V%.5,.5-V%.5);j=sm(0,.006,np.minimum(jx,jy));streak=fb(24,sd+7,4,U,V,2);cr=sm(.93,.995,rdg(4,sd+9,5));h=g*.2+fi*.25+j*.35-cr*.2;c=ramp(g*.25+fi*.2+streak*.55,(108,109,112),(142,143,144),(172,171,168))*(.72+.28*j[...,None]);c=mu(c,cr,.3);ns=3;rough=.84
     elif name=='asphalt': h=fi*.7+g*.3;cr=sm(.90,.985,rdg(3,sd+4,5));c=ramp(fi*.6+g*.4,(48,48,51),(70,70,74),(92,92,94));c=mu(c,cr,.4);h=h-cr*.4;rough=.84-.2*sm(.5,.7,f);ns=2.8
