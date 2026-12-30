@@ -3,7 +3,7 @@
 Where the work stands, for whoever (person or agent) picks it up. `README.md` explains the game and the pipeline; this file covers what is in flight.
 
 ## State
-- All 54 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
+- All 62 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
 - Work happens on `claude/optimistic-goodall-juxxge`. No pull request has been opened.
 - Developed on Windows with the graphics card since 2026-12-30; the Linux scripts are kept but have not been run since.
 
@@ -12,6 +12,7 @@ Where the work stands, for whoever (person or agent) picks it up. `README.md` ex
 - Look right **from every distance**, not only near the player.
 - Far fewer repeated models.
 - 300+ fps. **Not reached.** See below.
+- The owner likes how close the look sits to Overwatch: clean chunky shapes, bold readable colour, a slightly painted finish. Keep that finish; Elden Ring still sets mood and scale.
 
 ## Speed
 Tour benchmark, 1920x1009, quality 2 (High). Always name the graphics card with a figure.
@@ -37,6 +38,27 @@ RTX 4050 Laptop GPU, 2026-12-30, start of the day and end:
 
 Hollowcrown's 99th percentile moves between 10.0 and 11.3 ms from run to run, so it is level with the start. About one frame in some chapters still takes 25-37 ms with nothing loading, no shaders being built and little script time; the cause is not known, and Windows itself has not been ruled out. `-- --bench=keep,wake` lists the slowest frames of the chapters named.
 
+After the second island and the city and castle variety, same card and settings but a slightly taller window (1920x1061, 5% more pixels, so not a like-for-like comparison with the table):
+
+| Chapter | fps | 99th percentile |
+|---|---|---|
+| Hearthwood | 121 | 10.2 ms |
+| The Kneeling King | 141 | 9.9 ms |
+| Hollowcrown Keep | 143 | 10.5 ms |
+| The Long Hall | 117 | 11.1 ms |
+| Mirrormere | 115 | 10.2 ms |
+| Chapel of the Last Lantern | 185 | 8.3 ms |
+| Larkspur | 153 | 9.7 ms |
+| Vantage City | 122 | 12.0 ms |
+| Embermesa | 152 | 8.5 ms |
+| The Verdance | 103 | 12.0 ms |
+| The Frozen Vigil | 122 | 10.1 ms |
+| The Shallow Sea | 141 | 8.5 ms |
+| The Forsworn Span | 162 | 9.8 ms |
+| The Vilemarch | 224 | 5.8 ms |
+| The Everkiln | 225 | 5.8 ms |
+| Openscape | 137 | 9.1 ms |
+
 The RTX 4060 Ti figure (219 fps overall) is older than all of this and has not been taken again.
 
 Where a frame goes on the 4050, measured by switching parts off (`costs=` in `tools/views.py`): sun shadows 1.6-4.4 ms, multisampling 0.6-1.0, grass 0.3-1.3, bloom 0.5, water 0.3-0.6. Halving the resolution saves only about 3 of 8-11 ms, so the rest is mostly geometry: about 2 million triangles and 1,500-2,200 draws in the heavy views.
@@ -54,11 +76,23 @@ Tried, and not worth repeating:
 - **Steady frames**: crossing into a new area cost 23-29 ms in one frame. The world is now rescanned and released a little at a time (`stream()` in `world.gd`), and reflection shaders, once an 83 ms stall at the castle door, are built while loading.
 - **Variety**: `CAST` in `layout.py` gives one placed role several models and keeps neighbours different. New: trees, shrubs, stones, 8 towers, 3 houses, 10 cars in 7 body types. Arches, hoodoos, crags and bluffs were rebuilt from layered stone (`weathered`, `wear` in `nature.py`).
 
+- **City and castle pieces**: `street.py` builds 13 kinds of city lot; walls, ramparts, wayshrines, mourners and paving come in several versions each.
+- **Second island**: see below.
+
+## The second island
+- World x runs from -6144 to 2048. The second tile is centred on x = -4096 and joined to the first at load into one 2:1 map (`NW`, `X0` in `world.gd`; `muv()` in the shaders).
+- Its own coordinates (x + 4096) are used throughout `common.py` (`SITES2`, `ROADS2`), `vile.py` and `west.py`.
+- The bridge line is `span(s)` in `common.py`, copied as three short tables into `selftest.gd`; change both together.
+- Fel turns to fire where `x + 4096 + .22 z < -300`. The same test is in `env.gd`, `terrain.gdshader`, `flame.gdshader` and `life.gd`.
+- Roads are graded to about 1 in 4. `world/roads.json` is written only for the checks, which ride them.
+- Material kind `e` (`energy.gdshader`) is flowing light; UV.y runs along the flow.
+- After changing only this half: `west.py`, then an import. After reshaping its land: `vile.py --reshape`, `layout.py`, both `farlight.py` runs, `flight.py`.
+
 ## Known problems, in order
 1. Speed, above. The largest lever left is geometry: fewer draws, and shadow casters.
 2. A faint line where the far sea meets the sky, clearest from the air towards the sun.
 3. Larger snow patches on the mountain repeat a little.
-4. City blocks, shop fronts and castle pieces still repeat; so do houses, at 6 models for 65.
+4. Houses repeat, at 6 models for 65. Some corner shop fronts have blank panels, and the back wall of the pods lot is bare.
 5. Produce in the grocery and some street props are plainly low-poly close up.
 6. `tools/impostors.py` and `game/tools/bake_impostors.gd` have never been run. The far tree models do the job for now.
 
@@ -68,6 +102,7 @@ Tried, and not worth repeating:
 - A tower variant must fit the footprint of the one it stands in for, or it blocks the street; the +300% horse check catches this.
 - Glass (`glassdark`) tinted full white is drawn as glacier ice.
 - In `water.gdshader`, never blend a texture scale by depth or distance: coordinates are hundreds of metres long and the pattern curls.
+- Anything drawn as one mesh over the whole world needs a bounding box that covers both islands, or it vanishes when the first is out of view.
 - Comments in `env.gd` one-liners swallow the rest of the line.
 
 ## Engine question
