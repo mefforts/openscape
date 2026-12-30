@@ -76,7 +76,7 @@ def make(name):
     elif name=='leather': d,e,i=vor(34,sd);h=sm(0,.2,e)*.5+f*.5;c=ramp(h*.6+f*.4,(168,168,168),(226,226,226));rough=.6+.2*f;ns=2.5
     elif name in('feather','fur'):
         b,i=blades(sd,900 if name=='feather' else 5000,.13 if name=='feather' else .08,8 if name=='feather' else 1,.22,.15);h=b;c=ramp(b*.6+i*.4,(150,150,150),(214,214,214),(246,246,246));ns=4;rough=.8
-    elif name=='skin': h=fi*.3+f*.4;c=ramp(f*.7+fi*.3,(228,222,218),(248,244,240));rough=.55;ns=.6
+    elif name=='skin': h=.5+.04*f;c=ramp(f*.7+fi*.3,(240,235,231),(248,244,240));rough=.55;ns=.15
     elif name=='glassdark': h=f*.05;c=ramp(f,(34,42,54),(48,58,72));rough=.06+.05*f;ns=.2
     h=(h-h.min())/(np.ptp(h)+1e-6);gx=(np.roll(h,-1,1)-np.roll(h,1,1))*ns;gy=(np.roll(h,-1,0)-np.roll(h,1,0))*ns;l=np.sqrt(gx*gx+gy*gy+1)
     bl=sum(np.roll(np.roll(h,a,0),b,1) for a in(-6,0,6) for b in(-6,0,6))/9;ao=np.clip(1-(bl-h)*1.6,.35,1);R=np.clip(np.broadcast_to(rough,h.shape)+(1-h)*.06,.04,1)
