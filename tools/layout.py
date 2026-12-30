@@ -13,7 +13,7 @@ asset('arch_red',1,2400,190,col='mesh');asset('hoodoo_a',256,1300,95,col='mesh')
 for n,v in dict(kelp=95,coral_a=60,coral_b=80,coral_c=60).items(): asset(n,48,v,shadow=int(n=='kelp'))
 asset('banana',64,380,38,0,.2,'r');asset('heliconia',48,95);asset('orchids',48,75,shadow=0);asset('giantroot',96,700,col='mesh')
 asset('temple',4096,2600,col='mesh');asset('kingtomb',4096,2800,col='mesh');asset('sleeper',4096,2600,col='mesh');asset('seagate',4096,1500,col='mesh');asset('wreck',4096,1200,col='mesh');asset('ice_shrine',4096,2600,col='mesh');asset('ice_a',256,1100,col='mesh');[asset('watch_'+q,4096,1000,col='mesh') for q in 'abcd'];asset('ice_b',256,600,col='mesh')
-asset('kapok',128,2600,110,320,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
+asset('kapok',128,2600,66,240,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
 for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
 for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,95 if n[:4]=='crag' else 0,col='mesh')
 for n in('ore_gold','ore_azure','ore_ember'): asset(n,96,260,col='mesh',g='ore')
@@ -34,7 +34,7 @@ for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,co
 for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
 for n,v in dict(bandstand=600,duckpond=420,ringfall=1400,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110,lanecorner=190,waking=260,oldpave_a=230,oldpave_b=210,oldpave_c=170,crown_a=95,crown_b=95).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping','oldpave_a','oldpave_b','oldpave_c','crown_a','crown_b') else '',shadow=int(n!='stepping' and n[:3] not in('old','cro')))
 for n in('bluff_red','bluff_red_b'): asset(n,256,2000,200,col='mesh')
-for n in('fig_a','fig_b'): asset(n,128,2600,85,260,.55 if n=='fig_a' else .4,'r','wood')
+for n in('fig_a','fig_b'): asset(n,128,2600,51,195,.55 if n=='fig_a' else .4,'r','wood')
 asset('elder',1,2600,160,520,1.7,'r');asset('gnarltree',96,900,70,0,.45,'r','wood')
 I={n:[] for n in A}
 def quat(yaw,ux=0,uz=0): # yaw then lean toward surface normal

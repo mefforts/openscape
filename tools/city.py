@@ -354,7 +354,7 @@ def grocery():
             elif k==1: h=.22+.12*r.random();b.box((x,y+h/2,z),(.17,h,.07),'plaster',c);b.box((x,y+h*.6,z+.036),(.11,h*.35,.004),'plaster','fff4dc')
             elif k==2: b.lathe([(.045,0),(.05,.03),(.05,.18),(.02,.25),(.02,.29)],'paint',c,7,p);b.lathe([(.024,.28),(.024,.31)],'paint','ffffff',6,p)
             elif k==3: b.lathe([(.05,0),(.055,.02),(.05,.11),(.052,.12)],'glassdark','d0a060',7,p);b.lathe([(.056,.115),(.056,.145)],'gold','ffffff',7,p)
-            elif k==4: b.rock((x,y+.08,z),(.10,.08,.06),'fabric',c,1,.1,2,2)
+            elif k==4: b.loft([((x,y,z),.080,.004),((x,y+.025,z),.076,.022),((x,y+.10,z),.082,.040),((x,y+.175,z),.076,.022),((x,y+.20,z),.080,.004)],'paint',c,8);b.box((x,y+.105,z+.040),(.075,.06,.004),'plaster','fff4dc') # a bag of crisps
             elif k==5: b.box((x,y+.11,z),(.10,.22,.10),'plaster','f4f4f0');b.poly([(x-.05,y+.22,z-.05),(x+.05,y+.22,z-.05),(x+.05,y+.22,z+.05),(x-.05,y+.22,z+.05),(x-.05,y+.28,z),(x+.05,y+.28,z)],[(0,1,5,4),(3,2,5,4),(0,3,4),(1,2,5)],'plaster',c);b.box((x,y+.1,z+.051),(.1,.08,.002),'plaster',c)
         for a,x in enumerate((-9.5,-4.8,0,4.8,9.5)): # aisles
             b.colbox((x,1.0,-1.5),(1.1,2.0,10));o=b.solid;b.solid=False;b.box((x,1.0,-1.5),(.06,1.9,10),'brushed','d8dce4');b.box((x,.2,-1.5),(1.05,.18,10),'brushed','a8b0bc')

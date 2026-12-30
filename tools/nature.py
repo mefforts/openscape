@@ -263,20 +263,25 @@ def noise3(seed):
                 for k in(0,1): o=o+G[(q[...,0]+i)%24,(q[...,1]+j)%24,(q[...,2]+k)%24]*(t[...,0] if i else 1-t[...,0])*(t[...,1] if j else 1-t[...,1])*(t[...,2] if k else 1-t[...,2])
         return o
     return f
-def weathered(b,path,rad,n,m,seed,layer='redrock',tint='ffffff',bed=1.1,cut=.17,lump=.26,sq=1.,solid=True):
+def weathered(b,path,rad,n,m,seed,layer='redrock',tint='ffffff',bed=1.1,cut=.17,lump=.26,sq=1.,solid=True,joints=0,tilt=0.,soft=.72):
     """a mass of layered stone round a curved spine: hard beds stand out, soft ones are eaten back, wind rounds what is left. path(t),rad(t) -> centre, (rx,rz)"""
+    jr=np.random.default_rng(seed+3);ja=[np.sort(jr.random(max(joints,1)))*.55+np.arange(max(joints,1)) for _ in range(5)];jd=[.80+.30*jr.random(max(joints,1)) for _ in range(5)];tg=jr.random()*6.28
+    def poly(a,t): # joint planes cut the section into a rough polygon that changes a little from block to block
+        f=t*4;i=min(int(f),3);u=np.clip((f-i-.35)/.3,0,1);o=[]
+        for k in(i,i+1): c=np.cos(a[:,None]-ja[k]*2*np.pi/joints);o.append(np.where(c>.12,jd[k]/np.maximum(c,.12),9).min(1))
+        return np.minimum(o[0]*(1-u)+o[1]*u,1.28)
     ns=noise3(seed);bd=np.random.default_rng(seed+1).random(400);bt=bed*(.55+.9*np.random.default_rng(seed+2).random(400));by=np.cumsum(bt)-60*bed
     def skin(n,m):
         t=np.linspace(0,1,m+1);C=np.array([path(x) for x in t],float);R=np.array([rad(x) for x in t],float);D=norm(np.gradient(C,axis=0));a=np.arange(n)/n*2*np.pi;ca,sa=np.cos(a),np.sin(a);ca,sa=np.sign(ca)*abs(ca)**sq,np.sign(sa)*abs(sa)**sq;V=np.empty((m+1,n,3));x=np.array([1.,0,0]) if abs(D[0][0])<.9 else np.array([0,0,-1.])
-        for i in range(m+1): x=norm(x-D[i]*(x@D[i]));z=np.cross(x,D[i]);V[i]=np.outer(ca*R[i,0],x)+np.outer(sa*R[i,1],z)
+        for i in range(m+1): x=norm(x-D[i]*(x@D[i]));z=np.cross(x,D[i]);q=poly(a,t[i]) if joints else 1.;V[i]=np.outer((np.cos(a) if joints else ca)*q*R[i,0],x)+np.outer((np.sin(a) if joints else sa)*q*R[i,1],z)
         P=V+C[:,None];sc=max(R.max(),.5);w=ns(P/sc*1.15+3)*.62+ns(P/sc*2.7+9)*.28+ns(P/sc*6.1)*.10;yy=P[...,1]+ns(P/sc*.5+20)*bed*.8;k=np.clip(np.searchsorted(by,yy),1,398);u=(yy-by[k-1])/(by[k]-by[k-1]);e=np.clip(np.minimum(u,1-u)*5,0,1);h=bd[k]*e+(bd[k]*.35)*(1-e);up=np.abs(D[:,None,1])
-        V=V*(1+lump*w+cut*(h-.5)*2*(.35+.65*up))[...,None]+C[:,None];return V,.80+.34*h-.10*(1-e)+.10*w
+        V=V*(1+lump*w+cut*(h-.5)*2*(.35+.65*up))[...,None]+C[:,None];V[...,1]+=tilt*np.clip((t-.45)/.55,0,1)[:,None]*((V[...,0]-C[:,None,0])*np.cos(tg)+(V[...,2]-C[:,None,2])*np.sin(tg));return V,.80+.34*h-.10*(1-e)+.10*w
     def draw(n,m):
         V,T=skin(n,m);ix=np.arange((m+1)*n).reshape(m+1,n);q=np.stack([ix[:-1],np.roll(ix,-1,1)[:-1],np.roll(ix,-1,1)[1:],ix[1:]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);p=V.reshape(-1,3);c=T.reshape(-1);ce=np.repeat(V.mean(1),n,0)
         N=np.zeros_like(p);fn=np.cross(p[F[:,1]]-p[F[:,0]],p[F[:,2]]-p[F[:,0]])
         if (fn*(p[F].mean(1)-ce[F].mean(1))).sum()<0: F=F[:,::-1];fn=-fn
         for k in range(3): np.add.at(N,F[:,k],fn)
-        fl=norm(fn);nn=norm(norm(N)[F]*.72+fl[:,None]*.28);b.tri(p[F],nn,None,layer,hexc(tint)[None,None]*c[F][...,None])
+        fl=norm(fn);nn=norm(norm(N)[F]*soft+fl[:,None]*(1-soft));b.tri(p[F],nn,None,layer,hexc(tint)[None,None]*c[F][...,None])
     o,b.solid=b.solid,False;draw(n,m)
     with b.far(): draw(max(7,n//2),max(6,m//2))
     b.solid=o
@@ -297,8 +302,8 @@ def wear(b,amp,scale,seed,edge):
 def cragset(name,seed,n,layer='redrock',tint='ffffff',bed=1.25,cut=.085,sq=.50,slim=1.):
     b=B(seed);r=b.r
     for i in range(n):
-        a=i*2.4;q=.62*i**.75*1.35;h=(10.4-.95*i)*(.72+.45*r.random());w=(1.75+.95*r.random())*slim;x,z=np.cos(a)*q,np.sin(a)*q;lx,lz=r.normal()*.5,r.normal()*.5
-        weathered(b,lambda t:(x+lx*t,-3+(h+3)*t,z+lz*t),lambda t:(w*(1.16-.26*t)*(1-max(0,(t-.955)/.045)**2.6*.97),w*.82*(1.16-.26*t)*(1-max(0,(t-.955)/.045)**2.6*.97)),15,26,seed*31+i,layer=layer,tint=hexc(tint)*(.86+.24*r.random()),bed=bed,sq=sq,lump=.17,cut=cut)
+        a=i*2.4;q=.62*i**.75*1.35;h=(10.4-.95*i)*(.55+.70*r.random());w=(1.75+.95*r.random())*slim;x,z=np.cos(a)*q,np.sin(a)*q;lx,lz=r.normal()*.9,r.normal()*.9
+        weathered(b,lambda t:(x+lx*t,-3+(h+3)*t,z+lz*t),lambda t:(w*(1.16-.26*t)*(1-max(0,(t-.955)/.045)**2.6*.97),w*.82*(1.16-.26*t)*(1-max(0,(t-.955)/.045)**2.6*.97)),15,26,seed*31+i,layer=layer,tint=hexc(tint)*(.86+.24*r.random()),bed=bed,lump=.20,cut=cut,joints=5+int(r.integers(3)),tilt=.25+.55*r.random(),soft=.30 if layer!='redrock' else .45)
     for i in range(7): a=i*.9+r.random();boulder(b,(np.cos(a)*(3.4+2*r.random()),.1,np.sin(a)*(3.2+2*r.random())),np.array((1.1,.8,.95))*(.5+.8*r.random()),layer,hexc(tint)*(.8+.3*r.random()),cuts=8)
     b.save(name,4,12)
 def crag_red(): cragset('crag_red',63,6)
