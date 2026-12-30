@@ -97,6 +97,16 @@ func horse(d: float, s: Dictionary) -> void:
 	for i in 3: p("tail%d" % i, -(.45 * r) * (1. if i == 0 else .35) + sin(t * 2.2 - i * .9 + phase * .5) * (.05 + .06 * r), 0, sin(t * 1.4 - i * .8) * .16)
 	root_y((g * .10 * gal + absf(sin(phase)) * .035 * (1. - gal)) * m); flush(d, 20.)
 
+var fold := {}
+func _make_fold() -> void:
+	var X := [Vector3(.32, .46, .74), Vector3(.02, -.46, -.84), Vector3(-.12, .40, .90), Vector3(-.15, .12, .98)]; var Z := Vector3(.08, -.60, .80)
+	for side in [["l", -1.], ["r", 1.]]:
+		var par := Basis()
+		for i in 4:
+			var ax: Vector3 = X[i].normalized(); var az := (Z - ax * Z.dot(ax)).normalized(); var ay := az.cross(ax); var bs := Basis(ax, ay, az)
+			if side[1] < 0: var mr := Basis.from_scale(Vector3(-1, 1, 1)); bs = mr * bs * mr
+			fold["w%d%s" % [i, side[0]]] = (par.inverse() * bs).get_rotation_quaternion(); par = bs
+
 func griffin(d: float, s: Dictionary) -> void:
 	var t := Time.get_ticks_msec() * .001; spd = lerpf(spd, s.speed, 1. - exp(-d * 5.)); var r := clampf(spd / 16.8, 0., 1.2); air = move_toward(air, 0. if s.ground else 1., d * 2.2); var e := smoothstep(0., 1., air)
 	# flap effort follows climb rate; it eases into a soar when gliding level or diving
@@ -107,6 +117,10 @@ func griffin(d: float, s: Dictionary) -> void:
 		var up := maxf(cos(flap), 0.) * E; var bank: float = s.turn * .16 * k
 		p("w0" + x[0], lerpf(0., -.10 + .12 * u * E, e), lerpf(-1.02, -.06 - .10 * up, e) * k, lerpf(.62, f[0] + bank, e) * k)
 		p("w1" + x[0], 0, lerpf(1.05, .10 + .22 * up, e) * k, lerpf(-.25, f[1] - .16 * up, e) * k); p("w2" + x[0], 0, lerpf(-1.75, -.10 - .42 * up, e) * k, lerpf(.05, f[2] - .20 * up, e) * k); p("w3" + x[0], 0, lerpf(-.35, -.04 - .20 * up, e) * k, lerpf(0., f[3] + .12 * gl, e) * k)
+	if e < 1.: # folded wings, solved from where each bone should point: pleated flat along the flanks like a resting bird
+		if fold.is_empty(): _make_fold()
+		for n in fold: tgt[b[n]] = (fold[n] as Quaternion).slerp(tgt[b[n]], e)
+		for x in [["l", -1.], ["r", 1.]]: tgt[b["w0" + x[0]]] = (tgt[b["w0" + x[0]]] as Quaternion) * Quaternion(Vector3(0, 0, 1), (sin(t * 1.5) * .018 + sin(phase * 2.) * .03 * minf(spd / 4., 1.)) * x[1] * (1. - e))
 	var ph := phase; var m := minf(spd / 4., 1.) * (1. - e)
 	for q_ in [["f", "l", 0.], ["f", "r", PI], ["h", "l", PI], ["h", "r", 0.]]:
 		var a: float = ph + q_[2]; var li := maxf(cos(a), 0.); var n: String = q_[1]
