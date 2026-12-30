@@ -1,6 +1,6 @@
 """Places everything. Output: instances.bin (x y z qx qy qz qw scale) grouped by asset+cell, world.json."""
 from common import *
-import json,zlib
+import json,zlib,os
 D=dict(np.load(CACHE+'/terrain.npz'));rng=np.random.default_rng(11)
 def smp(a,x,z):
     u=np.clip((np.asarray(x)+SIZE/2)/CELL-.5,0,N-1.001);v=np.clip((np.asarray(z)+SIZE/2)/CELL-.5,0,N-1.001);i=u.astype(int);j=v.astype(int);fx=u-i;fz=v-j;return (a[j,i]*(1-fx)+a[j,i+1]*fx)*(1-fz)+(a[j+1,i]*(1-fx)+a[j+1,i+1]*fx)*fz
@@ -46,7 +46,7 @@ def jit(step,x0=-2000,x1=2000,z0=-2040,z1=2000):
 def vn(x,z,sc,seed):
     g=np.random.default_rng(seed).random((128,128));u=(x/sc)%128;v=(z/sc)%128;i=u.astype(int);j=v.astype(int);f=u-i;h=v-j;f=f*f*(3-2*f);h=h*h*(3-2*h);a=lambda p,q:g[(j+q)%128,(i+p)%128];return (a(0,0)*(1-f)+a(1,0)*f)*(1-h)+(a(0,1)*(1-f)+a(1,1)*f)*h
 KEEP=[(SPAWN[0],SPAWN[1],15),(BRIDGE[0],BRIDGE[1],62),(CASTLE[0],CASTLE[1],152),(512,585,72)]+[(x,z,33) for x,z in catmull(ROADS['lane'],9.)]+[(x,z,31) for x,z in catmull(ROADS['east'],9.) if x>415]+[(x,z,dict(colossus=58,elder=46,chapel=40,arcade=34,sword=24,gate=16,gate2=16,field1=26,field2=26).get(k,18)) for k,(x,z,_,_) in SITES.items()]
-CW=catmull(ROADS['castle'],9.);KEEP+=[(x,z,9.5) for x,z in CW]+[(-1172,508,24),(-1142,476,24),(-1116,450,20),(-1180,592,31),(-92,-196,12),(-100,-180,12)] # nothing grows across the king's road
+CW=catmull(ROADS['castle'],9.);KEEP+=[(x,z,9.5) for x,z in CW]+[(-379,-97,9),(-385,-105,8),(-1172,508,24),(-1142,476,24),(-1116,450,20),(-1180,592,31),(-92,-196,12),(-100,-180,12)] # nothing grows across the king's road
 CAMP=(-178.,172.);RUINS=[(-820,-180),(620,-420),(-700,900)];WALLS=[]
 FALLEN=[(-60,395,14,-.5,1.),(-930,-420,10,.9,.9),(360,-420,6,2.1,1.),(-360,860,5,1.2,1.)]
 def clear(x,z,pad=0):
@@ -352,6 +352,15 @@ for name,pv in(('castle',1.),('east',.55),('jungle',.42),('mesa',.25)): # the ol
         if n_: put(n_,q[0],q[1],yw+np.pi*int(_r6.integers(2)),1.,lean=1.,sink=-.015);_nc+=1
         if n_ in('','oldpave_c'): put('crown_a' if _r6.random()<.5 else 'crown_b',q[0]+_r6.normal()*.1,q[1],yw,1.+.15*_r6.random(),lean=1.)
 put('waking',SPAWN[0],SPAWN[1],0.,1.,sink=.02);print('paving',_nc)
+# the film path has right of way: loose trees and stones step aside for the camera, set pieces do not
+if os.path.exists(GAME+'/world/tour.json'):
+    _tp=np.vstack([np.array(c['path'])[:,:3] for c in json.load(open(GAME+'/world/tour.json'))]);_cut=0
+    for n,rad,top in [(n,3.4,24) for n in A if A[n]['r']>0]+[('crag_a',9,14),('crag_b',7,9),('crag_red',9,14),('rock_a',2.6,3),('rock_b',2.6,3),('rock_c',2.8,3),('rock_red',2.8,3),('bush',2.2,2.4),('hoodoo_a',5,20),('hoodoo_b',4,14)]:
+        for k,a in enumerate(I[n]):
+            d=np.full(len(a),1e9)
+            for s_ in range(0,len(_tp),400): q=_tp[s_:s_+400];dd=np.hypot(a[:,0:1]-q[:,0],a[:,2:3]-q[:,2]);dd[(q[:,1]-a[:,1:2])>top*a[:,7:8]]=1e9;d=np.minimum(d,dd.min(1))
+            m=d>(rad if A[n]['r']>0 else rad*a[:,7]);_cut+=int((~m).sum());I[n][k]=a[m]
+    print('cleared for the camera',_cut)
 # write
 out=[];groups=[];names=list(A);st=0
 for ai,n in enumerate(names):
