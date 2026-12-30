@@ -157,7 +157,13 @@ def tower(name,seed,w,d,H,st,tint,shape):
     for i in range(3): yaw=[0,90,180,-90][r.integers(4)];p=rot(0,yaw)@np.array([(r.random()-.5)*w*.6,9+r.random()*9,(d if yaw%180==0 else w)/2+1.2]);sign(b,p,yaw+90,int(r.integers(3,6)),1.15,NE[r.integers(6)],seed*7+i,True)
     with b.far(): 
         for ds in b.k.get('f',[]): b.farv.setdefault('f',[]).append({k:x.copy() for k,x in ds.items()})
-        b.box((0,2.4,0),(w+3,4.8,d+3),'paint','c89a78',emit=.35)
+        b.box((0,2.4,0),(w+2.6,4.8,d+2.6),'glassdark','2c3040');b.box((0,4.55,0),(w+3,.5,d+3),CC,'8a90a0') # the shops, a street away: a dark arcade, lit bays and the odd sign
+        for yaw,L_,o in((0,w,d),(180,w,d),(90,d,w),(-90,d,w)):
+            n=max(2,int(L_/6.6));bw=L_/n
+            with b.at((0,0,0),(0,yaw,0)):
+                for i in range(n):
+                    x=-L_/2+bw*(i+.5);b.poly([(x-bw*.40,.5,o/2+1.42),(x+bw*.40,.5,o/2+1.42),(x+bw*.40,2.9,o/2+1.42),(x-bw*.40,2.9,o/2+1.42)],[(0,1,2,3)],'paint',['b07c4a','8a6a50','6a7a88','a05c48'][(seed+i*3)%4],emit=.5,orient=False)
+                    if (seed+i)%3!=1:b.poly([(x-bw*.32,3.2,o/2+1.6),(x+bw*.32,3.2,o/2+1.6),(x+bw*.32,3.85,o/2+1.6),(x-bw*.32,3.85,o/2+1.6)],[(0,1,2,3)],'paint',NE[(seed+i)%6],emit=1.7,orient=False)
         for ds in b.k['s']:
             e=np.linalg.norm(ds['p'][:,1]-ds['p'][:,0],axis=1)*np.linalg.norm(ds['p'][:,2]-ds['p'][:,0],axis=1);m=(e>14)|((ds['u2'][:,0,1]>1.5)&(e>2.));m&=ds['p'][...,1].mean(1)>5
             if m.any(): b.farv.setdefault('s',[]).append({k:x[m].copy() for k,x in ds.items()})
