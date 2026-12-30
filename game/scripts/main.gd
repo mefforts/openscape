@@ -74,8 +74,24 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	for i in prof.size() - 1:
 		for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]: var p: Vector2 = prof[i + q[1]]; var w := 5.5 + 2.5 * float(i + q[1]) / n; st.set_uv(Vector2(q[0], float(i + q[1]) / n)); st.set_normal(Vector3(0, .3, 1).normalized()); st.add_vertex(Vector3(-1180 + (q[0] * 2 - 1) * w, p.y, p.x))
 	var fm := MeshInstance3D.new(); fm.mesh = st.commit(); fm.material_override = smt; falls.add_child(fm); var fe: Vector2 = prof[-1]
-	_herd(); _cars()
+	_herd(); _cars(); _halo()
 	Fx.burst(falls, Vector3(-1180, 1.5, fe.x + 1), {n = 110, col = Color(.9, .97, 1, .22), size = 9., speed = 5., spread = 70., grav = Vector3(0, -.4, 0), life = 4., loop = true, box = Vector3(7, 1, 2), grow = 1.6}).visibility_aabb = AABB(Vector3(-40, -10, -40), Vector3(80, 60, 80))
+
+func _halo() -> void: # the ring as a beacon: air glowing round every span, embers falling from the broken end
+	var at := []; var tip := Vector3.ZERO; var n := 0
+	for g in world.groups:
+		var nm: String = world.assets[int(g[0])].name
+		if nm == "ring_seg" or nm == "ring_shard":
+			for i in int(g[2]):
+				var o := (int(g[1]) + i) * 8; var p := Vector3(world.inst[o], world.inst[o + 1], world.inst[o + 2])
+				if nm == "ring_seg" and world.inst[o + 7] > .8: at.append(p)
+				elif nm == "ring_shard" and p.y > 150.: tip += p; n += 1
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; var qm := QuadMesh.new(); qm.size = Vector2(2, 2); mm.mesh = qm; mm.instance_count = at.size() + 1
+	for i in at.size(): mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 330.), at[i])); mm.set_instance_color(i, Color(1., 0, 0))
+	if n: tip /= n
+	mm.set_instance_transform(at.size(), Transform3D(Basis.from_scale(Vector3.ONE * 620.), tip)); mm.set_instance_color(at.size(), Color(1.6 if n else 0., 0, 0))
+	var h := MultiMeshInstance3D.new(); h.multimesh = mm; h.material_override = ShaderMaterial.new(); h.material_override.shader = load("res://shaders/halo.gdshader"); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.custom_aabb = AABB(Vector3(-2600, -300, -2600), Vector3(5200, 2200, 5200)); add_child(h)
+	if n: var e := Fx.burst(self, tip, {n = 130, col = Color(4.2, 2.2, .7), col2 = Color(2.6, .7, .15), size = 3.4, speed = 5., spread = 180., grav = Vector3(1.2, -2.1, .6), life = 17., loop = true, glow = true, box = Vector3(75, 45, 75)}); e.visibility_aabb = AABB(Vector3(-500, -900, -500), Vector3(1000, 1100, 1000))
 
 func _cliff(y: float, z0: float) -> float:
 	var z := z0; while z < z0 + 40 and world.height(-1180, z) > y - .5: z += .5

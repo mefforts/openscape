@@ -285,12 +285,21 @@ def ring_seg():
     for i in range(5):
         x=-w/2+16.5+i*w/6;b.box((x,-7.2,0),(10.5,.8,3.0),'paint','70e8ff',.2,emit=1.6)
         for s_ in(-1,1): b.box((x,-7.3,s_*7),(9,.9,.5),'paint','ffc070',.1,emit=1.0)
+    for z,am,ph in((-11.4,.5,0.),(11.4,.5,2.),(-3.4,1.5,1.),(4.1,1.3,4.)): # what still runs in it: molten seams the length of the span
+        P=[(x,-7.35-(1.35 if min(abs((x+w/2-8)-k*w/6) for k in range(6))<2.6 else 0),z+am*np.sin(x*.0628*2+ph)+.35*am*np.sin(x*.0628*7+ph)) for x in np.linspace(-w/2,w/2,41)];b.loft([(p,.30+.16*np.sin(i*.9+ph),.42) for i,p in enumerate(P)],'paint','ff9a30',4,emit=2.3)
+    for i in range(16): x=-w/2+6*i+4;z=-10+20*b.r.random();b.loft([((x,-7.4,z),.05,.12),((x+2.2*b.r.normal(),-7.4,z+2+2*b.r.random()),.22,.3),((x+3*b.r.normal(),-7.4,z+5+3*b.r.random()),.04,.1)],'paint','ff8c28',4,emit=2.)
+    with b.far(): # beyond 700 m: same silhouette, seams fat enough to survive as light
+        with b.at(r=(0,90,0)): b.extr([(-13,-7),(13,-7),(17,0),(12,8),(-12,8),(-17,0)],w,'ring','f4ecdc')
+        for i in range(6):
+            with b.at((-w/2+8+i*w/6,0,0),(0,90,0)): b.extr([(-15,-8.6),(15,-8.6),(19.4,0),(13.6,9.8),(-13.6,9.8),(-19.4,0)],3.4,'gold','d8b070')
+        for z,q in((-10.5,2.1),(0,2.6),(10.5,2.1)): b.box((0,-8.9,z),(w+1,.5,q),'paint','ff9428',emit=2.4)
+        for s_ in(-1,1): b.box((0,0,s_*18.8),(w+1,2.0,1.4),'paint','ff9428',emit=2.)
     b.save('ring_seg',9,12,ground=False)
 def ring_shard():
     b=B(82)
     with b.collide():
         for i in range(5):
-            with b.at((i*9-20,b.r.normal()*4,b.r.normal()*5),(b.r.random()*70,b.r.random()*360,b.r.random()*50)): b.rock((0,0,0),(11-i*1.2,7-i*.7,9-i),'ring','f0e4d0',2,cuts=11);b.box((0,1,5.6-i*.5),(9-i,.7,2),'paint','70e8ff',.15,emit=1.3)
+            with b.at((i*9-20,b.r.normal()*4,b.r.normal()*5),(b.r.random()*70,b.r.random()*360,b.r.random()*50)): b.rock((0,0,0),(11-i*1.2,7-i*.7,9-i),'ring','f0e4d0',2,cuts=11);b.box((0,1,5.6-i*.5),(9-i,.7,2),'paint','70e8ff',.15,emit=1.3);[b.rock((b.r.normal()*4,b.r.normal()*3,-4.5+i*.3),(2.2,.35,.5),'paint','ffa840',1,.3,2,2,emit=3.4) for _ in range(2)]
     b.save('ring_shard',9,12,ground=False)
 def banana():
     """banana plant: sheathed stem, torn paddle leaves, a real bunch of fruit with its purple bud"""

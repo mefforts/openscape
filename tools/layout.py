@@ -19,7 +19,7 @@ for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,
 for n in('ore_gold','ore_azure','ore_ember'): asset(n,96,260,col='mesh',g='ore')
 for n,v in dict(shelter=170,scooters=110,terminal=130,roadworks=140,vent=120,rubbish=90,cables=300).items(): asset(n,100,v,col='mesh' if n!='cables' else '',shadow=int(n!='cables'))
 _r3=np.random.default_rng(31)
-for n in('ring_seg','ring_shard'): asset(n,4096,9000,col='mesh')
+asset('ring_seg',256,9000,700,col='mesh');asset('ring_shard',4096,9000,col='mesh')
 for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village'): asset(n,4096,3200,col='mesh')
 for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
 for i in 'abcdefghij': asset('tw_'+i,1,4500,150,0,0,'mesh')
