@@ -282,7 +282,8 @@
 "street:lot_shrine":{"hash":"47f040fad61de5cb","makes":["lot_shrine"],"sec":1.9},
 "street:lot_site":{"hash":"be4007827a9f7eb0","makes":["lot_site"],"sec":2.6},
 "street:lot_theatre":{"hash":"4b9db973381e9966","makes":["lot_theatre"],"sec":2.6},
-"street:paving":{"hash":"ee67e5d0896d4dbc","makes":["block_b","block_c"],"sec":0.2}
+"street:paving":{"hash":"ee67e5d0896d4dbc","makes":["block_b","block_c"],"sec":0.2},
+"wader:wader":{"hash":"aef89edb85622ce7","makes":["wader"],"sec":8.0}
 },"assets":{
 "allotment":{"tris":{"mesh":794,"det":0,"far":0,"imp":0,"col":132},"lo":[-4.1,-0.04,-3.0],"hi":[4.1,3.2,4.01],"kinds":"ls","marks":[],"job":"edge:green"},
 "aq_full":{"tris":{"mesh":2584,"det":0,"far":24,"imp":0,"col":1240},"lo":[-2.6,-26.0,-3.1],"hi":[18.0,31.55,3.1],"kinds":"s","marks":[],"job":"ruins:aqueduct"},
@@ -620,6 +621,7 @@
 "vl_tree_1":{"tris":{"mesh":1438,"det":0,"mid":0,"far":0,"imp":0,"col":208},"lo":[-8.2,-1.17,-6.26],"hi":[9.6,18.66,7.65],"kinds":"s","marks":[],"job":"legion:vl_tree_{:d}_01","family":"vl_tree_{:d}"},
 "vl_wall_0":{"tris":{"mesh":3504,"det":0,"mid":0,"far":172,"imp":0,"col":12},"lo":[-12.0,-3.0,-3.2],"hi":[12.0,14.61,3.2],"kinds":"s","marks":[],"job":"legion:vl_wall_{:d}_00","family":"vl_wall_{:d}"},
 "vl_wall_1":{"tris":{"mesh":3804,"det":0,"mid":0,"far":172,"imp":0,"col":12},"lo":[-12.0,-3.0,-3.2],"hi":[12.0,17.01,3.2],"kinds":"s","marks":[],"job":"legion:vl_wall_{:d}_01","family":"vl_wall_{:d}"},
+"wader":{"tris":{"mesh":36356,"det":0,"mid":0,"far":0,"imp":0,"col":0},"lo":[-48.97,0.0,-29.53],"hi":[49.03,156.78,23.77],"kinds":"ls","marks":[],"job":"wader:wader"},
 "waking":{"tris":{"mesh":2230,"det":0,"far":0,"imp":0,"col":60},"lo":[-4.05,-0.3,-4.05],"hi":[4.05,0.5,4.05],"kinds":"s","marks":["candle"],"job":"ruins:waking"},
 "warden":{"tris":{"mesh":6123,"det":0,"mid":0,"far":0,"imp":0,"col":0},"lo":[-1.21,-0.31,-0.71],"hi":[1.21,3.86,1.56],"kinds":"s","marks":[],"job":"fiends:warden"},
 "washline":{"tris":{"mesh":156,"det":0,"far":0,"imp":0,"col":0},"lo":[-2.45,0.0,-0.65],"hi":[2.45,2.13,0.65],"kinds":"s","marks":[],"job":"edge:green"},

@@ -169,7 +169,7 @@ func _process(d: float) -> void:
 		var q: Array = get_parent().motion.deck(global_position)
 		if q.size() and velocity.y < .6 and (global_position.y < q[1] + .03 or was and global_position.y < q[1] + 1.):
 			var up_ := deck_tf.basis.y; global_position += up_ * ((q[1] - global_position.y) / up_.y); velocity.y = maxf(velocity.y, 0.); on_deck = true; on_g = true
-			if not rode: rode = true; get_parent().ui.announce("The Eldest Swimmer" if deck == 0 else "One of the Pod", "it was already old when the arch broke" if deck == 0 else "it does not seem to mind", 60); get_parent().ui.look_t = 7.
+			if not rode: rode = true; get_parent().ui.announce(["The Eldest Swimmer", "One of the Pod", "One of the Pod", "One of the Pod", "The Sleepwalker"][deck], ["it was already old when the arch broke", "it does not seem to mind", "it does not seem to mind", "it does not seem to mind", "his brother in the lake never got up"][deck], 60); get_parent().ui.look_t = 7.
 	if on_g: jumps = 0; coyote = .12
 	else: coyote -= d
 	if on_g and not was and fv < -5: Fx.burst(get_parent(), global_position, {n = 14, col = Color(.62, .56, .46, .4), size = .7, speed = 2.2, spread = 85., grav = Vector3(0, .3, 0), life = .7, grow = 1.6}); Fx.sound(self, "step", -4, .8)
@@ -198,13 +198,13 @@ func _process(d: float) -> void:
 func _carry() -> void: # standing on a sky-whale, or just above one: go where it goes. Our own speed is then speed across its back.
 	var mo: Motion = get_parent().motion; if mo == null or mo.whales.is_empty(): return
 	if deck >= 0:
-		var now: Transform3D = mo.whales[deck][0].transform.orthonormalized(); var to := now * (deck_tf.affine_inverse() * global_position); var by := to - global_position
+		var now: Transform3D = mo.carrier(deck); var to := now * (deck_tf.affine_inverse() * global_position); var by := to - global_position
 		if by.length() < 12.: var a := wrapf(now.basis.get_euler().y - deck_tf.basis.get_euler().y, -PI, PI); global_position = to; eye += by; yaw += a; cyaw += a
 		deck_tf = now
 	var q := mo.deck(global_position); var k: int = q[0] if q.size() else -1
 	if k == deck: return
 	if deck >= 0: velocity += mo.drift(deck)
-	if k >= 0: velocity -= mo.drift(k); deck_tf = mo.whales[k][0].transform.orthonormalized()
+	if k >= 0: velocity -= mo.drift(k); deck_tf = mo.carrier(k)
 	else: rode = false
 	deck = k
 

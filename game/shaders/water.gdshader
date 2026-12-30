@@ -5,7 +5,10 @@ render_mode cull_disabled,depth_draw_opaque,specular_schlick_ggx,diffuse_burley;
 #include "res://shaders/far.gdshaderinc"
 uniform sampler2D scr : hint_screen_texture,filter_linear_mipmap,repeat_disable;
 uniform sampler2D dep : hint_depth_texture,filter_nearest,repeat_disable;
-uniform float ssr=1.;
+uniform float ssr=1.;uniform float wade=0.;uniform vec4 leg0;uniform vec4 leg1;uniform vec2 wade_dir; // the Sleepwalker's legs: x, z, how hard it is being pushed through, seconds since the foot came down
+float churn(vec2 p,vec4 l,float cell){vec2 v=p-l.xy;float d=length(v);if(d>190.)return 0.;float f=smoothstep(24.,9.,d)*(.45+.55*l.z)*smoothstep(.1,.6,cell+.35*smoothstep(18.,10.,d));
+ float b=dot(v,-wade_dir),s=abs(dot(v,vec2(-wade_dir.y,wade_dir.x)));f+=smoothstep(150.,10.,b)*smoothstep(-6.,8.,b)*smoothstep(9.+b*.16,4.+b*.05,s)*.55*smoothstep(.30,.85,cell);f+=l.z*smoothstep(7.,0.,abs(d-15.-s*.25))*smoothstep(4.,-8.,b)*.8;
+ float r=12.+11.*l.w;f+=smoothstep(3.+l.w,0.,abs(d-r))*exp(-l.w*.42)*smoothstep(.1,.7,cell+.3)*.8;return f;}
 varying vec3 wp; varying float crest; varying float sea;
 void gw(vec2 d,float L,float A,float Q,vec2 p,float t,inout vec3 o,inout float j){float k=6.2831/L;float w=sqrt(9.8*k);float f=k*dot(d,p)-w*t;float s=sin(f),c=cos(f);o+=vec3(Q*A*d.x*c,A*s,Q*A*d.y*c);j+=Q*A*k*s;}
 void vertex(){vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float dp=-textureLod(height_tex,muv(w.xz),5.).r;float e=max(abs(w.x+2048.)-2048.,abs(w.z));sea=max(smoothstep(9.,24.,dp),smoothstep(1980.,2040.,e));float loc=max(clamp(-gh(w.xz)*.25,0.,1.),sea);
@@ -40,7 +43,7 @@ void fragment(){
  // whatever the screen could not show comes from the map of the land; a calmer normal, because from afar each pixel holds many waves
  float keep=mix(1.,.45,ruf*smoothstep(80.,500.,vd));if(hit<.98&&FRONT_FACING&&ssr>.5&&worth>.0){vec3 cn=normalize(mix(wn,vec3(0.,1.,0.),.35+.45*smoothstep(20.,260.,vd)));vec3 rw=reflect(normalize(wp-CAMERA_POSITION_WORLD),cn);rw.y=max(rw.y,.012);vec4 sh=shore(wp+vec3(0.,.3,0.),normalize(rw),8.+vd*.015,CAMERA_POSITION_WORLD);float add=sh.a*(1.-hit);rc=(rc*hit+sh.rgb*add)/max(hit+add,.001);hit+=add;}hit*=keep*worth;
  // foam: shoreline swash, breaking crests, storm streaks
- float fn=texture(noise_tex,p*.09+wind.xz*t*.02).g;float f2=texture(noise_tex,p*.27-t*.02).g;float cell=1.-min(fn,f2)*1.6;float sw=down+sin(t*.8+texture(noise_tex,p*.01).r*14.)*.16;float foam=smoothstep(1.15,.0,sw)*smoothstep(.15,.75,cell+.45*smoothstep(.4,0.,sw));foam+=smoothstep(.10,.34,crest-.0)*sea*smoothstep(.25,.8,cell)*.95;foam+=smoothstep(.45,.05,rb-me)*.5*smoothstep(.3,.7,cell);float calm=(1.-sea)*(1.-.45*warm);foam*=mix(1.,mix(.16,.07,smoothstep(30.,160.,vd)),calm);foam=clamp(foam,0.,1.)*smoothstep(900.,250.,vd);
+ float fn=texture(noise_tex,p*.09+wind.xz*t*.02).g;float f2=texture(noise_tex,p*.27-t*.02).g;float cell=1.-min(fn,f2)*1.6;float sw=down+sin(t*.8+texture(noise_tex,p*.01).r*14.)*.16;float foam=smoothstep(1.15,.0,sw)*smoothstep(.15,.75,cell+.45*smoothstep(.4,0.,sw));foam+=smoothstep(.10,.34,crest-.0)*sea*smoothstep(.25,.8,cell)*.95;foam+=smoothstep(.45,.05,rb-me)*.5*smoothstep(.3,.7,cell);float calm=(1.-sea)*(1.-.45*warm);foam*=mix(1.,mix(.16,.07,smoothstep(30.,160.,vd)),calm);foam=clamp(foam,0.,1.)*smoothstep(900.,250.,vd);if(wade>.5)foam=clamp(foam+(churn(p,leg0,cell)+churn(p,leg1,cell))*smoothstep(3600.,1400.,vd),0.,1.);
  // from above, ruffled water shows the sky from thousands of small tilted faces and glassy water shows its own depth: that is what draws the lanes
  float hi_=clamp(dot(normalize(CAMERA_POSITION_WORLD-wp),vec3(0.,1.,0.)),0.,1.);vec3 sheen=(far_amb.rgb*.085+far_col.rgb*.010*max(far_sun_.y,0.))*ruf*smoothstep(25.,220.,vd)*smoothstep(.02,.22,hi_)*(1.-tr.g*.6);
  vec3 body=bg*tr*(1.-fr)+lit*(1.-tr)*mix(1.,.72,(1.-ruf)*(1.-sea)*smoothstep(25.,220.,vd))+sheen;if(!FRONT_FACING){body=bg*vec3(.35,.6,.62);foam*=.3;}

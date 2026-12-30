@@ -76,8 +76,9 @@ func hero(d: float, s: Dictionary) -> void:
 		var hr := sk.get_bone_global_pose(b["hand_r"]); var up := clampf(_swing(tp), 0., 1.) * .16 if s.tool != "drill" else 0.; _reach("l", hr * Vector3(0, -.07, -.30 - up) if s.tool != "drill" else hr * Vector3(-.10, .02, -.34), Vector3(-.8, -1, .3), grip)
 
 var grip := 0.
-func _reach(side: String, t: Vector3, pole: Vector3, w: float) -> void: # analytic two-bone IK
-	var a: int = b["arm_" + side]; var f: int = b["fore_" + side]; var h: int = b["hand_" + side]; var S := sk.get_bone_global_pose(a).origin; var r1 := sk.get_bone_rest(f).origin; var r2 := sk.get_bone_rest(h).origin; var l1 := r1.length(); var l2 := r2.length()
+func _reach(side: String, t: Vector3, pole: Vector3, w: float) -> void: reach("arm_" + side, "fore_" + side, "hand_" + side, t, pole, w)
+func reach(upper: String, lower: String, end: String, t: Vector3, pole: Vector3, w: float) -> void: # analytic two-bone IK
+	var a: int = b[upper]; var f: int = b[lower]; var h: int = b[end]; var S := sk.get_bone_global_pose(a).origin; var r1 := sk.get_bone_rest(f).origin; var r2 := sk.get_bone_rest(h).origin; var l1 := r1.length(); var l2 := r2.length()
 	var v := t - S; var D := clampf(v.length(), absf(l1 - l2) + .01, l1 + l2 - .005); v = v.normalized(); var ax := v.cross(pole.normalized()).normalized(); var al := acos(clampf((l1 * l1 + D * D - l2 * l2) / (2. * l1 * D), -1, 1)); var u := v.rotated(ax, al); var e := S + u * l1; var fd := (S + v * D - e).normalized()
 	var pg := sk.get_bone_global_pose(sk.get_bone_parent(a)).basis.get_rotation_quaternion(); var ga := Quaternion(r1.normalized(), u); var gf := Quaternion(r2.normalized(), fd)
 	sk.set_bone_pose_rotation(a, (q[a] as Quaternion).slerp(pg.inverse() * ga, w)); sk.set_bone_pose_rotation(f, (q[f] as Quaternion).slerp(ga.inverse() * gf, w))

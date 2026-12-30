@@ -99,6 +99,20 @@ func run(main) -> void:
 	var top := -99.; var shoal := -99.
 	for i in MO.DEEP.size(): shoal = maxf(shoal, W.height(MO.DEEP[i][0], MO.DEEP[i][1])); 
 	MO.leapt = -1.; for q in 640: MO.clock = q * .1; MO._leap(Vector3(-60, 3, 1800)); top = maxf(top, MO.leaper[0].position.y)
+	# the Sleepwalker: all the way round, feet that stay where they are put, legs that reach them, nothing in the way
+	var WK: Wader = MO.walker; var slip := 0.; var reach_ := 0.; var shallow := -99.; var put := [Vector3.ZERO, Vector3.ZERO]; var stood := [false, false]; var hits := {}; var big := []
+	for gi in W.inst_asset.size(): var gx: float = W.inst[gi * 8]; var gz: float = W.inst[gi * 8 + 2]; if gx > -2040. and W.height(gx, gz) < -3.: big.append([Vector2(gx, gz), W.assets[W.inst_asset[gi]].name])
+	for k in int(WK.length / 3.):
+		WK.pose(k * 3.); var on_way := Vector2(WK.rig.position.x, WK.rig.position.z)
+		for i in 2:
+			var fo: Array = WK.feet[i]; var sole: Vector3 = (WK.rig.transform * WK.rig.sk.get_bone_global_pose(WK.rig.b["foot_" + ["l", "r"][i]])).origin - Vector3.UP * 8.; var pl_: bool = fo[2] < 0.; shallow = maxf(shallow, fo[0].y)
+			if pl_ and stood[i]: slip = maxf(slip, sole.distance_to(put[i]))
+			if pl_: reach_ = maxf(reach_, sole.distance_to(fo[0]))
+			put[i] = sole; stood[i] = pl_
+		for e in big: if on_way.distance_squared_to(e[0]) < 1600.: hits[e[1]] = Vector2i(e[0])
+	check("the Sleepwalker walks his round without sliding or running aground", slip < .8 and reach_ < 2.5 and shallow < -7. and hits.is_empty(), "%.1f km, foot slides %.2f m, misses its place by %.2f, shallowest %.0f m, in the way: %s" % [WK.length * .001, slip, reach_, shallow, hits])
+	WK.ahead = 0.; MO.update(0., P.global_position); P.warp(WK.tf * Vector3(2, 122.5, 5)); P.deck = -1; await secs(5.); var up1: bool = P.on_deck; var g_a: Vector3 = WK.tf.affine_inverse() * P.global_position; var w_a := P.global_position; await secs(4.); var g_b: Vector3 = WK.tf.affine_inverse() * P.global_position
+	check("he will carry you too", up1 and P.on_deck and g_a.distance_to(g_b) < .4 and w_a.distance_to(P.global_position) > 25., "standing %s and %s, slid %.2f m on the grass, carried %.0f m" % [up1, P.on_deck, g_a.distance_to(g_b), w_a.distance_to(P.global_position)])
 	MO.clock = c0; MO.leapt = -1.; check("the sea-whale leaps where the water is deep", top > 9. and shoal < -20., "%.1f m up, shallowest %.0f m" % [top, shoal])
 	await west(P, W)
 	# finding a landmark names it and inks the map

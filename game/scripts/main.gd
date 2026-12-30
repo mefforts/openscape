@@ -218,6 +218,8 @@ func place(o: Dictionary) -> void:
 		for i in 50: pl.hero.hero(.03, S)
 
 func _aboard(q: Array) -> void: # [how far forward of its middle, camera right, up, behind]: standing on the big whale
+	if q.size() > 4: # on the shoulders of the Sleepwalker instead: [.., where in the garden x, z]
+		var gt := motion.walker.tf; var g0 := gt * Vector3(q[4], 121, q[5]); g0.y = motion.deck(g0)[1]; pl.global_position = g0; pl.body.rotation = Vector3(0, gt.basis.get_euler().y + float(q[0]), 0); pl.body.visible = true; pl.cam.global_position = g0 + pl.body.global_basis * Vector3(q[1], q[2], q[3]); pl.cam.look_at(g0 + pl.body.global_basis * Vector3(0, 1.4, -14.)); return
 	var rt: Transform3D = motion.whales[0][0].transform; var st_ := rt * Vector3(0, 16., -float(q[0])); var dq := motion.deck(st_, 60.); st_.y = dq[1]; pl.global_position = st_; pl.body.rotation = Vector3(0, rt.basis.get_euler().y, 0); pl.body.visible = true
 	pl.cam.global_position = st_ + rt.basis.orthonormalized() * Vector3(q[1], q[2], q[3]); pl.cam.look_at(st_ + rt.basis.orthonormalized() * Vector3(0, 1.2, -14.));
 
@@ -272,7 +274,7 @@ func _shots(path: String) -> void:
 			fiends._cinder(0., pl.cam.global_position, pl.cam.global_position); fiends.fire_a = o.fire[0]; fiends.beat = o.fire[1]; fiends.fire.rotation.y = atan2(-(pl.cam.global_position.x + 4935.), -(pl.cam.global_position.z - 561.))
 			for k in 60: fiends.fire.cinder(.1, {up = smoothstep(0., 1., float(o.fire[0])), beat = float(o.fire[1]), look = 0.})
 		people.clock = o.get("clock", 43.); people.last = Vector3(INF, 0, 0); people.update(0., pl.cam.global_position); if o.has("folk"): people.parade(Vector3(o.folk[0], o.folk[1], o.folk[2]), int(o.folk[3]), int(o.folk[4]) if o.folk.size() > 4 else 0, int(o.folk[5]) if o.folk.size() > 5 else 99)
-		motion.clock = o.get("clock", 43.); motion.leapt = -1.; if o.has("devil"): motion.dance(Vector3(o.devil[0], 0, o.devil[1]), o.devil[2])
+		motion.walker.ahead = o.get("walk", 0.); motion.walker.quiet = true; motion.clock = o.get("clock", 43.); motion.leapt = -1.; if o.has("devil"): motion.dance(Vector3(o.devil[0], 0, o.devil[1]), o.devil[2])
 		motion.update(0., pl.cam.global_position); motion.hold = o.has("fel"); if motion.hold: seed(int(o.fel)); motion.strike(pl.cam.global_position, true)
 		if o.has("say"): var sy := Talk.line(o.say, env.region_at(pl.global_position), pl.global_position, ui.LAND, {}, 0., 0.); ui.visible = true; ui.prompt.text = "E   Speak"; ui.speak(sy[0], sy[1])
 		if o.has("puffs"): # one of each kind of small effect in a row, to judge their sizes by
@@ -280,6 +282,8 @@ func _shots(path: String) -> void:
 		if o.has("ride"): _aboard(o.ride); world.focus = pl.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position)
 		if o.has("whale"): # [which, then where the camera is from it: right, up, ahead]
 			var wt: Transform3D = motion.whales[int(o.whale[0])][0].transform.orthonormalized(); pl.cam.global_position = wt * Vector3(o.whale[1], o.whale[2], -o.whale[3]); pl.cam.look_at(wt.origin); world.focus = pl.cam.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position)
+		if o.has("giant"): # where the camera is from the Sleepwalker, right, up and ahead of him, and how high on him it looks
+			var gw := motion.walker; var gb := Basis(gw.dir(gw.s).cross(Vector3.UP), Vector3.UP, gw.dir(gw.s)); pl.cam.global_position = gw.at(gw.s) + gb * Vector3(o.giant[0], o.giant[1], o.giant[2]); pl.cam.look_at(gw.at(gw.s) + Vector3.UP * o.giant[3]); world.focus = pl.cam.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position); motion.update(0., pl.cam.global_position); print("giant at ", gw.at(gw.s), " of ", gw.length)
 		if o.has("lord"): fiends.lord_a = o.lord; fiends._lord(0., pl.cam.global_position, pl.cam.global_position)
 		if o.has("fly"): # [which drake, x, height above ground, z, face]
 			for c in get_tree().get_nodes_in_group("cast"): c.free()

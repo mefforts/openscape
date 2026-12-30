@@ -24,6 +24,7 @@ const ROUND := [[190, 520, -705], [-43, 440, -153], [-330, 345, 330], [-120, 300
 const POD := [[2.3, 0., 0., 0., 0.], [1.15, 235., 125., 30., 2.1], [.74, 80., -118., -38., 4.4], [.60, 330., 28., -48., 1.2]] # size, how far behind, to the side, above, its own time
 var way: PackedVector3Array # the round, a point every 10 m
 var whales := []
+var walker: Wader
 var voice: AudioStreamPlayer3D
 var sing := 6.
 const DEEP := [[-60, 1950, 1.5], [720, 1790, 2.4], [950, 1415, 1.6], [-1190, 1370, .7], [-1900, 520, -.4], [1830, -420, 3.3]] # deep water in sight of a shore: x, z, which way it heads
@@ -36,7 +37,7 @@ func at_ring(t: float) -> Vector3: return MID - DIR * cos(t) * RAD + Vector3.UP 
 
 func setup(world: World, e) -> void:
 	w = world; env = e; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/current.gdshader")
-	_bolts(); _cone(); _wisps(); _pylons(); _drift(); _desert(); _pod(); _lone(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	walker = Wader.new(); add_child(walker); walker.setup(w); _bolts(); _cone(); _wisps(); _pylons(); _drift(); _desert(); _pod(); _lone(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5: # each stream winds round the ring from one foot to the other
 		var pts := PackedVector3Array(); var r0: float = [47., 58., 52., 72., 64.][k]; var turns: float = [5., -4., 7., 3., -6.][k]
 		for i in 321:
@@ -160,6 +161,7 @@ func place(k: int, at: float) -> Transform3D: # where whale k is at a given mome
 const HIDE := [[5.47, 3.09, -1.08, 0.0], [6.59, 3.95, -0.83, 0.0], [7.39, 4.66, -0.62, 0.04], [7.95, 5.25, -0.45, 0.08], [8.43, 5.8, -0.29, 0.12], [8.8, 6.27, -0.14, 0.17], [9.07, 6.66, -0.01, 0.21], [9.32, 7.04, 0.11, 0.25], [9.56, 7.39, 0.23, 0.29], [9.7, 7.64, 0.32, 0.33], [9.75, 7.79, 0.38, 0.38], [9.79, 7.92, 0.44, 0.42], [9.83, 8.05, 0.49, 0.46], [9.86, 8.17, 0.54, 0.5], [9.85, 8.24, 0.59, 0.53], [9.75, 8.21, 0.62, 0.55], [9.6, 8.13, 0.63, 0.58], [9.45, 8.05, 0.65, 0.61], [9.3, 7.97, 0.67, 0.63], [9.15, 7.88, 0.68, 0.66], [8.97, 7.77, 0.7, 0.69], [8.74, 7.6, 0.73, 0.71], [8.48, 7.4, 0.76, 0.74], [8.22, 7.2, 0.79, 0.77], [7.95, 7.0, 0.82, 0.79], [7.69, 6.8, 0.85, 0.82], [7.42, 6.59, 0.88, 0.85], [7.12, 6.36, 0.92, 0.87], [6.77, 6.1, 0.95, 0.9], [6.42, 5.83, 0.98, 0.86], [6.07, 5.57, 1.02, 0.82], [5.73, 5.3, 1.05, 0.78], [5.38, 5.03, 1.08, 0.74], [5.03, 4.77, 1.12, 0.7], [4.68, 4.52, 1.15, 0.66], [4.34, 4.26, 1.19, 0.62], [3.99, 4.01, 1.23, 0.58], [3.65, 3.75, 1.26, 0.54], [3.32, 3.5, 1.3, 0.5], [3.01, 3.26, 1.32, 0.46], [2.72, 3.01, 1.34, 0.42], [2.43, 2.77, 1.37, 0.38]] # every 2 units from 46 ahead of the middle: half width, half height, middle height, spine (from tools/leviathan.py)
 ## the back of the whale under p, if there is one: [which, how high its hide is there]. The same bending as shaders/leviathan.gdshader.
 func deck(p: Vector3, reach := 14.) -> Array:
+	var up := walker.ground(p); if up.size(): return [4, up[0]]
 	for k in whales.size():
 		var tf: Transform3D = whales[k][0].transform; if absf(p.y - tf.origin.y) > 60. or p.distance_squared_to(tf.origin) > 16000.: continue
 		var l := tf.affine_inverse() * p; var u := (l.z + 46.) * .5; if u < 0. or u > HIDE.size() - 1.01: continue
@@ -168,7 +170,8 @@ func deck(p: Vector3, reach := 14.) -> Array:
 		var y: float = (tf * Vector3(l.x, lerpf(a[2], b[2], u - i) + lerpf(a[1], b[1], u - i) * s + lerpf(a[3], b[3], u - i) * pow(s, 24.) + wave, l.z)).y
 		if p.y > y - 3. and p.y < y + reach: return [k, y]
 	return []
-func drift(k: int) -> Vector3: return (place(k, clock + .1).origin - place(k, clock - .1).origin) * 5. # metres a second
+func carrier(k: int) -> Transform3D: return walker.tf if k == 4 else whales[k][0].transform.orthonormalized() # whatever you are standing on
+func drift(k: int) -> Vector3: return walker.dir(walker.s) * Wader.PACE if k == 4 else (place(k, clock + .1).origin - place(k, clock - .1).origin) * 5. # metres a second
 func _swim(d: float) -> void:
 	for k in whales.size():
 		var g: float = POD[k][0]; var tf := place(k, clock); whales[k][0].transform = Transform3D(tf.basis.scaled(Vector3.ONE * g), tf.origin); whales[k][1].set_shader_parameter("clock", clock); whales[k][2] = clampf(lean * g, -.004, .004); whales[k][1].set_shader_parameter("turn", whales[k][2])
@@ -184,7 +187,7 @@ func _leap(eye: Vector3) -> void:
 	var t := fposmod(clock, ROUTINE); var was := leapt; leapt = t; var mi: MeshInstance3D = leaper[0]
 	if was < 0.: was = t
 	if t <= was: # a new round: the deep place nearest whoever is watching
-		var best := INF; for i in DEEP.size(): var e := Vector2(DEEP[i][0] - eye.x, DEEP[i][1] - eye.z).length(); if e < best: best = e; lair = i
+		var best := INF; for i in DEEP.size(): var e := Vector2(DEEP[i][0] - eye.x, DEEP[i][1] - eye.z).length(); if e < best and Vector2(DEEP[i][0] - walker.at(walker.s + 300.).x, DEEP[i][1] - walker.at(walker.s + 300.).z).length() > 420.: best = e; lair = i # not where the Sleepwalker is about to tread
 	var q: Array = DEEP[lair]; var mid := Vector3(q[0], 0, q[1]); var f := Vector3(sin(q[2]), 0, cos(q[2])).rotated(Vector3.UP, .5 * floorf(clock / ROUTINE)); mi.visible = Vector2(eye.x - q[0], eye.z - q[1]).length() < 1700.
 	if not mi.visible: return
 	var p := mid; var pitch := 0.; var roll := 0.; var hit := func(at: float) -> bool: return was < at and t >= at
@@ -243,7 +246,7 @@ func _turn(eye: Vector3) -> void:
 		h[0].buffer = buf
 
 func update(d: float, eye: Vector3) -> void:
-	clock += d; _swim(d); _leap(eye); _turn(eye); _erupt(eye); _roll(d, eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
+	clock += d; _swim(d); walker.update(d, clock, eye); _leap(eye); _turn(eye); _erupt(eye); _roll(d, eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
 	env.sky_mat.set_shader_parameter("crack", crack)
 	var far_ := Vector2(eye.x - EYE.x, eye.z - EYE.z).length(); if far_ > 3300.: return
 	next -= d
