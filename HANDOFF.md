@@ -3,7 +3,7 @@
 Where the work stands, for whoever (person or agent) picks it up. `README.md` explains the game and the pipeline; this file covers what is in flight.
 
 ## State
-- All 74 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
+- All 75 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
 - Work happens on `claude/optimistic-goodall-juxxge`. No pull request has been opened.
 - Developed on Windows with the graphics card since 2026-12-30; the Linux scripts are kept but have not been run since.
 
@@ -88,6 +88,7 @@ Tried, and not worth repeating:
 - **Steady frames**: crossing into a new area cost 23-29 ms in one frame. The world is now rescanned and released a little at a time (`stream()` in `world.gd`), and reflection shaders, once an 83 ms stall at the castle door, are built while loading.
 - **Variety**: `CAST` in `layout.py` gives one placed role several models and keeps neighbours different. New: trees, shrubs, stones, 8 towers, 3 houses, 10 cars in 7 body types. Arches, hoodoos, crags and bluffs were rebuilt from layered stone (`weathered`, `wear` in `nature.py`).
 
+- **Rooms you can enter**: `rooms.py` builds one lot (`lot_rooms`) with four open shops round a yard. `ROOMS` in `layout.py` says which lots it replaces; `indoors()` in `crowd.py` holds the seats, in the lot's own coordinates, so move furniture in both. `hall()` takes one band of wall at a time: openings above each other need two calls.
 - **City and castle pieces**: `street.py` builds 13 kinds of city lot; walls, ramparts, wayshrines, mourners and paving come in several versions each.
 - **Great things move** (`motion.gd`): light, sparks and rubble round the ring; the storm over the throne turns, flashes and strikes; the great cone erupts every 40 s; lights rise round the Elder and the ward of ice; sparks between pylons. Floating rocks drift by shader (`drift.gdshaderinc`) and hold still within 45 m, because their collision does not move.
 - **The pod**: four sky-whales (`tools/leviathan.py`, 230 m the largest) swim a 6 km round in about six minutes, through the arch. `leviathan.gdshader` bends them; `Motion.place()` says where each is at any moment. `Motion.deck()` repeats the same bending on the processor so that the player can land, walk and be carried (`Player._carry()`): change one and change the other. They have a chapter in the film, whose camera path is worked out when it starts.

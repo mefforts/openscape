@@ -23,8 +23,9 @@ asset('larkwalk',4096,520,col='mesh',shadow=0);asset('ring_seg',256,9000,700,col
 for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village','castle_market'): asset(n,4096,3200,col='mesh')
 for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
 for i in 'abcdefghij': asset('tw_'+i,1,4500,150,0,0,'mesh')
+ROOMS={(-1,0):(1,-1),(-4,-1):(1,1),(1,-4):(-1,-1),(2,3):(1,1),(-2,4):(1,1),(4,2):(-1,1),(-5,0):(1,-1),(2,1):(-1,1)} # the lots with doors that open, each in place of a row of old houses
 LOTS=['lot_row_a','lot_row_b','lot_row_c','lot_garage','lot_market','lot_theatre','lot_shrine','lot_court','lot_site','lot_clock','lot_park','lot_plaza','lot_pods']
-for n in LOTS: asset(n,1,3000 if n in('lot_site','lot_clock','lot_pods') else 1500,150,col='mesh')
+for n in LOTS+["lot_rooms"]: asset(n,1,3000 if n in('lot_site','lot_clock','lot_pods') else 1500,150,col='mesh')
 for n,v in dict(block=900,block_b=900,block_c=900,quay=500,canalbridge=900,grocery=190,mono_track=1300,house_a=480,house_b=480,house_c=480).items(): asset(n,1 if n[:5]!='block' else 256,v,col='mesh')
 for n,v in dict(lamp=330,signal=200,vending=110,stall=150,bench=110,bin=80,hydrant=70,streettree=300,holo_0=350,holo_1=350,holo_2=350,holo_3=350,fence=170,mailbox=100,swing=140,hedge=170,yardlamp=240).items(): asset(n,100,v,col='mesh' if n in('lamp','vending','stall','bench','streettree','hedge') else '')
 for n in 'abcd': asset('car_'+n,100,260,38,col='mesh')
@@ -266,7 +267,7 @@ def lots(i,j,k): # k: 1 in the middle of town, 0 at the wall
     _lt[i,j]=L;slot=[(1,1),(1,-1),(-1,-1),(-1,1)];_r9.shuffle(slot);return dict(zip(map(tuple,slot),L)),t
 def dress(n,x,z,yw): # living things and loose things, which have models and distances of their own
     c_,s_=np.cos(yw),np.sin(yw);at_=lambda a,b_:(x+a*c_+b_*s_,z-a*s_+b_*c_);y=CITY_Y+.32
-    T=dict(lot_park=[('maple',-13,-1,.8),('oak_a',4,13.6,.75),('birch',14,7,.8),('blossom',-6,-13,.9),('birch',-15.5,10.5,.7),('blossom',15,-3,.85),('maple',-4.5,14.,.7)],lot_plaza=[('maple',14.6,14.6,.62),('birch',-7.6,14.8,.6),('birch',-4.4,14.8,.55),('blossom',14.8,3,.62)],lot_shrine=[('blossom',12.6,-13.4,1.),('pine_c',-14.4,-14.,.7),('maple',13.6,13.4,.7),('blossom',-14.2,14.2,.75)],lot_row_a=[('birch',-8,-12.,.7)],lot_row_b=[('maple',-9,-13.,.75)],lot_row_c=[('blossom',-9,-5.,.8)],lot_clock=[('maple',12.6,14.6,.6),('maple',-12.6,14.6,.6)],lot_theatre=[],lot_court=[])
+    T=dict(lot_park=[('maple',-13,-1,.8),('oak_a',4,13.6,.75),('birch',14,7,.8),('blossom',-6,-13,.9),('birch',-15.5,10.5,.7),('blossom',15,-3,.85),('maple',-4.5,14.,.7)],lot_plaza=[('maple',14.6,14.6,.62),('birch',-7.6,14.8,.6),('birch',-4.4,14.8,.55),('blossom',14.8,3,.62)],lot_shrine=[('blossom',12.6,-13.4,1.),('pine_c',-14.4,-14.,.7),('maple',13.6,13.4,.7),('blossom',-14.2,14.2,.75)],lot_row_a=[('birch',-8,-12.,.7)],lot_row_b=[('maple',-9,-13.,.75)],lot_row_c=[('blossom',-9,-5.,.8)],lot_clock=[('maple',12.6,14.6,.6),('maple',-12.6,14.6,.6)],lot_theatre=[],lot_court=[],lot_rooms=[('maple',-7.,.4,.8)])
     for t,a,b_,s in T.get(n,()): put(t,*at_(a,b_),_r9.random()*6.28,s,y=y-.1)
     if n=='lot_garage':
         for k in range(6):
@@ -292,6 +293,7 @@ for i in range(-7,7):
         elif shop: put('grocery',cx,cz-24,np.pi,1.,y=y0);put('tw_h',cx-20,cz+24,0,1.,y=y0);put('tw_g',cx+22,cz+22,hp,1.,y=y0)
         else:
             k=np.exp(-(r/300)**2);LT,_t9=lots(i,j,k)
+            if (i,j) in ROOMS: LT[ROOMS[i,j]]='lot_rooms'
             for u in(-1,1):
                 for v in(-1,1):
                     tgt=36+215*k*rng.random()**.6+30*rng.random();names=[q for q in hgt];w=np.array([np.exp(-((hgt[q]-tgt)/22)**2)+1e-4 for q in names]);q=names[rng.choice(len(names),p=w/w.sum())];sz=dict(tw_c=(43,24),tw_f=(38,38),tw_j=(39,27),tw_a=(34,34)).get(q,(33,30))
@@ -467,7 +469,7 @@ def foot(x,z,yaw,w,d,fill,line=None): c,s=np.cos(yaw),np.sin(yaw);dr.polygon([(m
 ink=(44,32,24);cz_=D['city'];_cm=np.array(Image.fromarray((np.clip(cz_,0,1)*255).astype('u1')).resize((MW*2,MW*2),Image.BICUBIC))>128;_a=np.array(_b);_sea=(_a[...,2].astype(int)-np.maximum(_a[...,0],_a[...,1]))>18;_a[_cm&~_sea]=(150,140,132);_b=Image.fromarray(_a);dr=ImageDraw.Draw(_b)
 for k_ in ROADS: P_=catmull(ROADS[k_],6.);dr.line([(mp(x,0),mp(z,0)) for x,z in P_],fill=ink,width=int(12*ml));dr.line([(mp(x,0),mp(z,0)) for x,z in P_],fill=(206,182,140),width=int(7*ml))
 yaws=lambda a:2*np.arctan2(a[:,4],a[:,6])
-for n,w_,d_,f_ in [(q,42,42,(172,160,146)) for q in('block','block_b','block_c')]+[('lot_park',18,18,(128,140,96)),('lot_shrine',18,18,(166,150,118)),('lot_court',15,9,(160,96,72)),('lot_plaza',18,18,(196,186,166)),('lot_garage',17,17,(120,112,108)),('lot_market',12,17,(96,120,112)),('lot_theatre',15,15,(132,70,62)),('lot_clock',15,11,(140,92,72)),('lot_site',12,12,(190,140,80)),('lot_pods',14,10,(150,130,118))]+[('lot_row_'+q,18,18,(140,88,70)) for q in 'abc']+[('grocery',17,13,(150,60,48)),('house_a',7.5,6,(140,70,52)),('house_b',7.5,6,(120,64,54)),('house_c',7.5,6,(150,84,58))]+[('house_d',7.5,6,(112,118,96)),('house_e',7.5,6,(146,84,62)),('house_f',7.5,6,(104,110,112))]+[('tw_'+q,14,13,(74,66,72)) for q in 'abcdefghijklmnopqr']+[('cw_a',25,3,ink),('cw_b',25,3,ink),('cw_c',25,3,ink),('cw_tower',9,9,ink),('cw_gate',25,5,ink),('cw_sluice',25,4,ink),('mono_track',25,1.6,(186,92,60)),('rampart',14,2.6,ink),('rampart_b',14,2.6,ink),('ring_seg',11,3.4,(214,170,84)),('aq_full',9,2.4,ink),('aq_stub',9,2.4,ink),('rn_chapel',8,14,ink),('rn_tower',7,7,ink),('rn_arcade',12,3,ink),('rn_gate',8,3,ink),('temple',26,26,ink),('ice_shrine',14,14,ink),('watertower',6,6,ink),('bandstand',5,5,ink)]:
+for n,w_,d_,f_ in [(q,42,42,(172,160,146)) for q in('block','block_b','block_c')]+[('lot_park',18,18,(128,140,96)),('lot_shrine',18,18,(166,150,118)),('lot_court',15,9,(160,96,72)),('lot_plaza',18,18,(196,186,166)),('lot_garage',17,17,(120,112,108)),('lot_market',12,17,(96,120,112)),('lot_theatre',15,15,(132,70,62)),('lot_clock',15,11,(140,92,72)),('lot_site',12,12,(190,140,80)),('lot_pods',14,10,(150,130,118)),('lot_rooms',18,18,(168,112,72))]+[('lot_row_'+q,18,18,(140,88,70)) for q in 'abc']+[('grocery',17,13,(150,60,48)),('house_a',7.5,6,(140,70,52)),('house_b',7.5,6,(120,64,54)),('house_c',7.5,6,(150,84,58))]+[('house_d',7.5,6,(112,118,96)),('house_e',7.5,6,(146,84,62)),('house_f',7.5,6,(104,110,112))]+[('tw_'+q,14,13,(74,66,72)) for q in 'abcdefghijklmnopqr']+[('cw_a',25,3,ink),('cw_b',25,3,ink),('cw_c',25,3,ink),('cw_tower',9,9,ink),('cw_gate',25,5,ink),('cw_sluice',25,4,ink),('mono_track',25,1.6,(186,92,60)),('rampart',14,2.6,ink),('rampart_b',14,2.6,ink),('ring_seg',11,3.4,(214,170,84)),('aq_full',9,2.4,ink),('aq_stub',9,2.4,ink),('rn_chapel',8,14,ink),('rn_tower',7,7,ink),('rn_arcade',12,3,ink),('rn_gate',8,3,ink),('temple',26,26,ink),('ice_shrine',14,14,ink),('watertower',6,6,ink),('bandstand',5,5,ink)]:
     if I.get(n):
         a=np.vstack(I[n])
         for r_,yw in zip(a,yaws(a)): foot(r_[0],r_[2],yw,w_*r_[7],d_*r_[7],f_)

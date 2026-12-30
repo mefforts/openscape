@@ -54,6 +54,12 @@ func run(main) -> void:
 	for q in [["tomb of the last king", Vector3(1074.68, 105.9, -900.02), 105.25], ["great hall", C + Vector3(0, 15., -20), 118.4], ["library", C + Vector3(30.1, 15., -20), 118.4], ["library side bay", C + Vector3(23.1, 15., -16.), 118.4], ["kitchen", C + Vector3(-27, 15., -9), 118.4], ["library gallery", C + Vector3(39, 20.2, -20), 123.6], ["bedchamber", C + Vector3(-33, 21., -12), 124.4], ["grocery", Vector3(828, 7, 350), 6.36]]: P.warp(q[1]); await secs(.7); check("stand in " + q[0], absf(P.global_position.y - q[2]) < .5, "y %.2f want %.2f" % [P.global_position.y, q[2]])
 	P.warp(C + Vector3(16.6, 14.8, -31.0), 0.); await secs(.4); P.auto_in = Vector2(0, 1); for i in 8: await secs(.4); print("   at ", P.global_position - C)
 	P.auto_in = Vector2.ZERO; check("library stairs climb", P.global_position.y > 122.4, "y %.1f" % P.global_position.y)
+	# the lot with open doors (tools/rooms.py): in from the street, up the bookshop's stairs, and clean through the arcade to the yard
+	var lot := func(a: float, b: float, y := .5) -> Vector3: return Vector3(1151. + b, 6.32 + y, 359. - a)
+	P.warp(lot.call(7.4, 21.5), PI / 2); await secs(.4); P.auto_in = Vector2(0, 1); await secs(1.4); P.auto_in = Vector2.ZERO; var shop_x := P.global_position.x
+	P.warp(lot.call(10.2, 9.95), PI); await secs(.4); P.auto_in = Vector2(0, 1); await secs(2.4); P.auto_in = Vector2.ZERO; await secs(.2); var up_y := P.global_position.y - 6.32
+	P.warp(lot.call(18.4, -8.7), PI); await secs(.4); P.auto_in = Vector2(0, 1); await secs(3.); P.auto_in = Vector2.ZERO; var yard_at := 359. - P.global_position.z
+	check("shops you can walk into", shop_x < 1166.5 and up_y > 3.6 and up_y < 4.2 and yard_at < 4.6, "bookshop: %.1f m past the door, gallery %.2f m up; arcade: %.1f m past the back door" % [1168. - shop_x, up_y, 5.6 - yard_at])
 	P.warp(C + Vector3(0, .6, 42), 0.); await secs(.4); P.auto_in = Vector2(0, 1); await secs(9.); P.auto_in = Vector2.ZERO; check("walk through the front door", P.global_position.z < -803., "z %.1f" % (P.global_position.z + 800))
 	P.warp(Vector3(-480, 104. + 12.4 + 67.5, -800 - 58 + 6.)); await secs(1.); check("stand on the observatory", P.global_position.y > 104 + 12.4 + 65., "y %.1f" % (P.global_position.y - 116.4))
 	P.warp(C + Vector3(62, 1.5, 44)); await secs(.6); check("stand in the chapel", absf(P.global_position.y - 104.1) < .4, "y %.2f" % P.global_position.y)

@@ -132,7 +132,7 @@ class Crowd:
         return [c(OLDA if old else CLOTH) if k!=GUARD else hx('9a2c34'),c(OLDB) if old and k!=GUARD else hx('3a3a42') if k==GUARD else c(LEGS) if k not in(2,3) else c(CLOTH),hx(HAIR[hr]),hx(SKIN[sk])]
     def size(s,k): return float(np.clip(s.r.normal(.985 if k in(0,4,6,9,11,12) else .945,.035),.88,1.07))
     def one(s,x,y,z,yaw,pose,k=None,sz=None): # yaw: facing (-sin,-cos)
-        k=int(s.figs[s.r.integers(len(s.figs))]) if k is None else k;s.P.append([k,x,z,.6,-1.,0.,float(pose),x,1.,0.,yaw%(2*np.pi),y,0.,sz or s.size(k),s.r.random(),z,*s.dye(k),0,y,0,0,0])
+        k=int(s.figs[s.r.integers(len(s.figs))]) if k is None else k;s.P.append([k,x,z,.6,-1.,0.,float(pose),x,1.,0.,yaw%(2*np.pi),y,0.,sz or s.size(k),s.r.random()*(pose!=SERVE),z,*s.dye(k),0,y,0,0,0])
     def walkers(s,l,n,k=None,lane=.30):
         row=len(s.L);s.L.append(l);p=l['p'];c=(p[:,[0,2]].max(0)+p[:,[0,2]].min(0))/2;R=float(np.hypot(*(p[:,[0,2]]-c).T).max());tight=np.quantile(p[:,3],.08);lane=min(lane,max(.05,tight-.42));v=s.r.uniform(1.12,1.42)
         for d in(1,-1):
@@ -161,6 +161,19 @@ def furniture(q,P,I,x,z,R,busy=1.):
     for n,d,p in(('vending',1.05,.4),('terminal',.9,.4)):
         for b in near(I,n,x,z,R):
             if r.random()<p*busy: X,Z,y=local(b,r.uniform(-.2,.2),d);P.at(P.stop,X,Z) or (q.one(X,b[1],Z,y+r.normal()*.1,[STAND,PHONE][r.integers(2)]),P.disc(X,Z,.35))
+def indoors(q,P,I,x,z,R): # who is in the noodle bar, the bookshop, the arcade and the glasshouse; tools/rooms.py says where the seats are
+    r=q.r;pi=np.pi;F=.20;hp=pi/2
+    W=[(-16.9+i,11.18,F+.27,0,SIT,.55) for i in range(6)]+[(-10.22,7.5+i,F+.27,hp,SIT,.5) for i in range(3)]+[(-14.9,8.9,F,pi,SERVE,1)]
+    W+=[(X+s*.80,15.35+e,F+.07,s*hp,SIT,.55) for X in(-16.25,-9.2) for s in(-1,1) for e in(-.42,.42)]
+    W+=[(8.4,10.95,F,pi,SERVE,1),(-.9,13.2,F+.04,np.radians(240),SIT,.7),(1.,15.5,F+.04,np.radians(40),SIT,.5),(.2,15.,3.99,np.radians(330),SIT,.6),(15.4,7.,3.99,np.radians(60),SIT,.6),(3.5,5.75,F,0,PHONE,.8),(11.0,7.4,F,-hp,PHONE,.6),(14.,7.1,F,-hp,STAND,.5),(9.,5.85,3.95,0,PHONE,.7),(5.2,13.6,F,pi,PHONE,.5),(10.4,13.6,F,pi,STAND,.6)]
+    W+=[(7.30,-16.55+.98*i,F,hp,TALK,.45) for i in(1,3,5)]+[(7.30,-3.76,F,hp,TALK,.6),(9.05,-16.1,F,0,TALK,.6),(12.2,-16.1,F,0,TALK,.5)]+[(13.1,-13.5+i,F,hp,TALK,.45) for i in range(4)]+[(10.3,-13.5+i,F,-hp,TALK,.45) for i in range(4)]+[(14.85,-14.45,F,-hp,TALK,.8),(9.5,-.62,F,0,SERVE,1),(14.8,-2.7,F+.21,hp,TALK,.8),(13.1,-4.15,F,hp,TALK,.6)]
+    W+=[(-9.4,-15.25,F,pi,SERVE,1)]
+    x0,x1,z0,z1=-17.4,-4.2,-17.4,-6.;cx,cz=(x0+x1)/2,(z0+z1)/2
+    for i,(X,Z,c) in enumerate(((x0+4.4,z1-1.9,2),(x0+3.9,z0+5.0,3),(cx+.2,cz+.2,3),(x1-2.0,z1-2.0,2),(cx+2.9,cz+.9,2),(x0+5.0,z0+2.8,2))): W+=[(X+.70*np.cos(a),Z+.70*np.sin(a),F+.02,np.arctan2(-np.cos(a),-np.sin(a))+pi,SIT,.6) for a in np.arange(c)*2*pi/c+.5+i]
+    for X,Z,y in((-13.5,2.6,0),(-13.5,-2.6,pi),(.2,1.6,np.radians(-20))): W+=[(X+e*np.cos(y)+s*.72*np.sin(y),Z-e*np.sin(y)+s*.72*np.cos(y),F-.03,y+(0 if s>0 else pi),SIT,.45) for e in(-.45,.45) for s in(-1,1)]
+    for b in near(I,'lot_rooms',x,z,R):
+        for a,c,h,f,pose,p in W:
+            if r.random()<p: X,Z,y=local(b,a,c);q.one(X,b[1]+h,Z,y+f+r.normal()*.04,pose);q.P[-1][14]*=.45;pose!=SIT and P.disc(X,Z,.35)
 def talkers(q,P,n,ok): # little knots of people, where there is room to stand about
     J,I_=np.nonzero(ok);r=q.r;had=[]
     if not len(J): return
@@ -173,7 +186,7 @@ def talkers(q,P,n,ok): # little knots of people, where there is room to stand ab
         P.disc(x,z,R+.35)
 def block(job):
     i,j,I,A=job;cx,cz=CITY[0]+i*100+50,CITY[1]+j*100+50;g=CITY_Y+.18;P=Plan(cx-46,cz-46,92,92,lambda x,z:g,I,A);q=Crowd(7000+i*31+j*977,list(range(9)));k=np.exp(-(np.hypot(cx-CITY[0],cz-CITY[1])/360)**2)
-    zz,xx=np.mgrid[0:P.nz,0:P.nx];xx=xx*C-46+C/2;zz=zz*C-46+C/2;allow=(np.abs(xx)<41.7)&(np.abs(zz)<41.7);furniture(q,P,I,cx,cz,46);P.ready(allow);canal=i==0 and cz>180
+    zz,xx=np.mgrid[0:P.nz,0:P.nx];xx=xx*C-46+C/2;zz=zz*C-46+C/2;allow=(np.abs(xx)<41.7)&(np.abs(zz)<41.7);furniture(q,P,I,cx,cz,46);indoors(q,P,I,cx,cz,46);P.ready(allow);canal=i==0 and cz>180
     talkers(q,P,2+int(4*k),(P.cl>1.3)&(np.maximum(np.abs(xx),np.abs(zz))<40.5)&np.repeat(np.repeat(P.main,2,0),2,1)[:P.nz,:P.nx]);P.ready(allow)
     e=39.3;S=[[(e,-e),(e,0),(e,e),(0,e),(-e,e),(-e,0),(-e,-e),(0,-e)],[(e,-e),(e,0),(0,0),(0,-e)],[(-e,e),(-e,0),(0,0),(0,e)],[(e,e),(0,e),(0,0),(0,-e),(e,-e),(e,0)]]
     if canal: S=[[(s*39,-39),(s*39,0),(s*39,39),(s*22,39),(s*22,0),(s*22,-39)] for s in(-1,1)]
