@@ -19,8 +19,8 @@ void sky(){vec3 d=EYEDIR;vec3 c=atmos(d);
  else{
   if(!AT_CUBEMAP_PASS){float nf=nightf;if(nf>.02&&d.y>-.05){vec3 q=d*170.;vec3 id=floor(q);float h=fract(sin(dot(id,vec3(12.9,78.2,37.7)))*43758.5);float st=smoothstep(.9965,1.,h)*smoothstep(.5,.1,length(fract(q)-.5));float band=exp(-pow(dot(d,normalize(vec3(.5,.55,-.67)))*3.2,2.));float mw=band*pow(textureLod(nt,d.xz*.9+d.y,0.).r,2.)*.9;c+=(st*(1.2+h*2.)*vec3(.85,.92,1.)*3.+mw*vec3(.17,.16,.28))*nf*(1.-cover*.6);
     // aurora over the northern range
-    if(d.y>.03&&d.z<.25){vec2 p=d.xz/(d.y+.18);float w=textureLod(nt,vec2(p.x*.10+TIME*.004,p.y*.025),0.).r;float r=exp(-pow((w-.5)*17.,2.));float ry=.5+.5*textureLod(nt,vec2(p.x*1.5+TIME*.02,.3),1.).r;c+=mix(vec3(.08,.95,.55),vec3(.45,.18,.95),smoothstep(.15,.75,d.y))*r*ry*smoothstep(.03,.2,d.y)*smoothstep(.25,-.2,d.z)*.42*nf*(1.-cover*.9);}}
-   float sd=dot(d,sun);c+=vec3(1.,.82,.58)*smoothstep(.99955,.99975,sd)*26.*smoothstep(-.06,.0,d.y);
+    if(d.y>.03&&d.z<.25&&vile.x+vile.y<.98){vec2 p=d.xz/(d.y+.18);float w=textureLod(nt,vec2(p.x*.10+TIME*.004,p.y*.025),0.).r;float r=exp(-pow((w-.5)*17.,2.));float ry=.5+.5*textureLod(nt,vec2(p.x*1.5+TIME*.02,.3),1.).r;c+=mix(vec3(.08,.95,.55),vec3(.45,.18,.95),smoothstep(.15,.75,d.y))*r*ry*smoothstep(.03,.2,d.y)*smoothstep(.25,-.2,d.z)*.42*(1.-min(vile.x+vile.y,1.))*nf*(1.-cover*.9);}}
+   float sd=AT_CUBEMAP_PASS?0.:dot(d,sun);c+=vec3(1.,.82,.58)*smoothstep(.99955,.99975,sd)*26.*smoothstep(-.06,.0,d.y);
    float md=dot(d,moon);float mr=smoothstep(.99935,.99945,md);if(mr>0.){vec3 u=normalize(cross(moon,vec3(0.,1.,.01)));float cr=textureLod(nt,vec2(dot(d,u),dot(d,cross(moon,u)))*7.,0.).r;c=mix(c,vec3(1.15,1.2,1.3)*(.5+.75*cr),mr*nightf);}c+=vec3(.35,.45,.7)*pow(max(md,0.),240.)*.35*nightf;}
   vec4 k=AT_CUBEMAP_PASS?vec4(0.):HALF_RES_COLOR;if(AT_CUBEMAP_PASS){float a=cover*.55*smoothstep(0.,.2,d.y);float df=smoothstep(-.12,.2,sun.y);c=mix(c,vec3(.80,.84,.92)*mix(.03,.75,df)*mix(1.,.4,storm),a);}
   c=c*(1.-k.a)+k.rgb;
@@ -31,4 +31,5 @@ void sky(){vec3 d=EYEDIR;vec3 c=atmos(d);
     vec3 dk=mix(vec3(.030,.040,.030),vec3(.105,.120,.085),arm)*(.35+.65*(1.-nightf));c=mix(c,dk,m*smoothstep(3.2,1.2,r+(n-.5)*1.6)*.93);float lit=exp(-r*1.55);c+=(vec3(.10,.42,.03)*smoothstep(.56,.40,n)*lit*1.7+vec3(.45,1.15,.16)*pow(smoothstep(.09,.0,abs(n-.47)),2.)*lit*1.1)*m;
     float eye=smoothstep(.27,.10,r+(n-.5)*.22);c=mix(c,vec3(.55,1.45,.24)*(.95+.6*smoothstep(.2,.0,r)),eye*m);c+=vec3(.16,.52,.05)*exp(-r*r*7.)*.8*m;
     if(crack.z>0.){float cd=length(q-crack.xy)/520.;float fl=crack.z*(.55+.45*step(.35,fract(crack.z*5.3)));vec2 vq=(q+crack.w*3100.)*.00052;vq+=(vec2(textureLod(nt,vq*3.1,0.).r,textureLod(nt,vq*3.1+.4,0.).r)-.5)*.16;float v=abs(textureLod(nt,vq,0.).r-.5);c+=(vec3(.30,1.05,.16)*exp(-cd*cd*1.7)*(.22+arm)*1.1+vec3(1.1,2.6,.8)*pow(smoothstep(.030,.0,v),3.)*exp(-cd*1.7)*2.4)*fl*m;}}}
-c+=vec3(.5,.58,.8)*flash*.5;if(d.y<0.)c=mix(c,c*vec3(.55,.6,.66),smoothstep(0.,-.25,d.y));if(!AT_CUBEMAP_PASS){float hz=exp(-max(d.y,0.)*13.);c=mix(c,far_fog.rgb+far_col.rgb*pow(max(dot(d,far_sun_.xyz),0.),8.)*.38,.42*hz);c=mix(c,murk.rgb,murk.a);}COLOR=c;}}
+c+=vec3(.5,.58,.8)*flash*.5;if(d.y<0.)c=mix(c,c*vec3(.55,.6,.66),smoothstep(0.,-.25,d.y));if(!AT_CUBEMAP_PASS){float hz=exp(-max(d.y,0.)*13.);vec3 sc=far_col.rgb*pow(max(dot(d,far_sun_.xyz),0.),8.)*.22;c=mix(c,far_fog.rgb+sc,.42*hz);c+=sc*exp(-max(d.y,0.)*4.5)*(1.-.42*hz)*.9; // haze in front of a far mountain takes this much sun, so the air beside it must as well: without it the peaks outshine the sky
+c=mix(c,murk.rgb,murk.a);}COLOR=c;}}

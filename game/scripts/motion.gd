@@ -11,6 +11,10 @@ var env
 var rubble := [] # [multimesh, node, data, middle, reach]
 var next := 2.
 var clock := 0.
+const CONE := Vector3(-4996, 0, -560) # the great cone of the burning country (KILN in tools/common.py)
+const BEAT := 40. # seconds from one eruption to the next, also in ash.gdshader and fountain.gdshader
+var plume: Array[MultiMeshInstance3D] = []
+var blew := -1
 var bolts: Array[MeshInstance3D] = [] # drawn once, 1100 m tall, then stretched and turned: making one takes longer than a frame should
 var bolt_i := 0
 var hold := false # for pictures: the bolt stays
@@ -20,7 +24,7 @@ func at_ring(t: float) -> Vector3: return MID - DIR * cos(t) * RAD + Vector3.UP 
 
 func setup(world: World, e) -> void:
 	w = world; env = e; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/current.gdshader")
-	_bolts(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_bolts(); _cone(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5: # each stream winds round the ring from one foot to the other
 		var pts := PackedVector3Array(); var r0: float = [47., 58., 52., 72., 64.][k]; var turns: float = [5., -4., 7., 3., -6.][k]
 		for i in 321:
@@ -57,6 +61,35 @@ func _heap(model: String, d: Array, mid: Vector3, reach: float, box: AABB) -> vo
 	var e := w.load_asset(model); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = e.far if e.far else e.mesh; mm.instance_count = d.size()
 	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = box; add_child(n); rubble.append([mm, n, d, mid, reach])
 
+func _h(n: float) -> float: return fposmod(sin(n) * 43758.5453, 1.)
+func blast(t: float) -> float: var c := floorf(t / BEAT); var p := t - c * BEAT; return smoothstep(0., .7, p) * exp(-p * .17) * (.65 + .35 * _h(c * 7.1))
+
+func _cone() -> void:
+	var o := CONE; o.y = w.height(o.x, o.z)
+	for q in [["ash", 84, AABB(Vector3(-1500, -60, -700), Vector3(2300, 2000, 2000))], ["fountain", 320, AABB(Vector3(-300, -60, -300), Vector3(600, 900, 600))]]:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var qm := QuadMesh.new(); qm.size = Vector2(2, 2); mm.mesh = qm; mm.instance_count = q[1]
+		for i in int(q[1]): mm.set_instance_transform(i, Transform3D())
+		var n := MultiMeshInstance3D.new(); n.multimesh = mm; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/%s.gdshader" % q[0]); n.material_override = mt; n.custom_aabb = q[2]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); n.position = o; plume.append(n)
+	plume[1].sorting_offset = 400.
+
+func _erupt(eye: Vector3) -> void:
+	var far_ := eye.distance_to(plume[0].position); plume[1].visible = far_ < 3800.
+	for n in plume: n.material_override.set_shader_parameter("clock", clock)
+	var c := int(clock / BEAT)
+	if c == blew: return
+	var first := blew < 0; blew = c; if first or far_ > 2600.: return
+	get_tree().create_timer(clampf(far_ / 340., .05, 8.)).timeout.connect(func(): var v := clampf(far_ / 2600., 0., 1.); Fx.sound(self, "stomp", lerpf(8., -16., v), .22); Fx.sound(self, "thunder", lerpf(2., -20., v), .42))
+	if far_ > 1500.: return
+	for i in 9: _bomb(randf() * TAU, randf_range(19., 40.), randf_range(52., 78.), randf_range(.1, 2.6))
+
+func _bomb(a: float, out: float, up: float, wait: float) -> void: # a burning rock that comes down on the slopes
+	await get_tree().create_timer(wait).timeout
+	var v := Vector3(cos(a) * out, up, sin(a) * out); var p0 := plume[0].position; var t := 0.; var p := p0
+	while t < 24.: t += .1; p = p0 + v * t - Vector3(0, 4.9 * t * t, 0); if t > 2. and p.y < maxf(w.height(p.x, p.z), 0.): break
+	var hot := Color(5., 1.7, .3); var b := Fx.burst(self, p0, {n = 60, col = hot, col2 = Color(.5, .12, .05, .5), size = 11., speed = 1.2, spread = 180., life = 1.7, loop = true, glow = true, grow = .1}); b.visibility_aabb = AABB(Vector3(-160, -160, -160), Vector3(320, 320, 320))
+	var tw := create_tween(); tw.tween_method(func(x: float): b.global_position = p0 + v * x - Vector3(0, 4.9 * x * x, 0), 0., t, t); await tw.finished; b.emitting = false; get_tree().create_timer(2.5).timeout.connect(b.queue_free)
+	Fx.burst(self, p, {n = 46, col = hot, col2 = Color(1.6, .25, .04), size = 1.3, speed = 17., spread = 70., grav = Vector3(0, -12, 0), life = 2.2, glow = true}).visibility_aabb = AABB(Vector3(-40, -10, -40), Vector3(80, 50, 80)); Fx.flash(self, p + Vector3.UP * 4., Color(1., .45, .12), 12., 70., .8); Fx.sound(self, "stomp", 14., .5, p)
+
 func _turn(eye: Vector3) -> void:
 	var t := clock; var side := DIR.cross(Vector3.UP).normalized()
 	for h in rubble:
@@ -73,7 +106,7 @@ func _turn(eye: Vector3) -> void:
 		h[0].buffer = buf
 
 func update(d: float, eye: Vector3) -> void:
-	clock += d; _turn(eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
+	clock += d; _turn(eye); _erupt(eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
 	env.sky_mat.set_shader_parameter("crack", crack)
 	var far_ := Vector2(eye.x - EYE.x, eye.z - EYE.z).length(); if far_ > 3300.: return
 	next -= d

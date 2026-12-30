@@ -19,6 +19,8 @@ float gl_h(vec2 p){return textureLod(glow_h,muv(p),3.).r;}
 vec3 cityglow(vec3 w,vec3 n){if(w.x<-2100.){vec4 g=vglow(w.xz);float h=max(w.y-gl_h(w.xz),0.);return g.rgb*(3.2*exp(-h*.075)+.9*exp(-h*.016))*(.62-.38*n.y)*(.8+.4*night);}float r=night*smoothstep(690.,430.,length(w.xz-vec2(1180.,330.)));if(r<=.001)return vec3(0.);vec2 u=w.xz*.0052;float a=texture(noise_tex,u).r,b=texture(noise_tex,u*1.7+.37).r;vec3 c=mix(vec3(.92,.56,.32),vec3(.26,.62,.86),smoothstep(.30,.72,a));c=mix(c,vec3(.86,.30,.58),smoothstep(.40,.80,b)*.8);c*=.62+.76*texture(noise_tex,u*4.3+.11).r;float h=exp(-max(w.y-9.,0.)*.030);return c*r*h*(.52+.34*n.y+.5*wetness*n.y);}
 // raindrop rings on standing water
 vec2 ripples(vec2 p,float t){vec2 o=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*(1.6+float(i)*.7)+float(i)*7.3;vec2 c=floor(q);vec2 r=h22(c);float ph=fract(t*(.9+r.x*.5)+r.y);vec2 d=fract(q)-.25-r*.5;float l=length(d);float w=sin((l-ph*.42)*46.)*smoothstep(.10,.0,abs(l-ph*.42))*(1.-ph);o+=d/(l+.001)*w;}return o;}
+// snow on ledges, seen square to the face. Two looks at it are blended, never two sets of coordinates: that tore it into zebra stripes wherever a slope turned
+float ledge(vec2 q){return texture(noise_tex,q*vec2(.0021,.0058)).r*.40+texture(noise_tex,q*vec2(.0077,.027)+.3).r*.30+texture(noise_tex,q*vec2(.029,.083)+.6).r*.18+texture(noise_tex,q*vec2(.11,.27)+.1).r*.12;} // only the cloudy channel: the cellular one lies as ovals
 // rain darkening, puddles and settled snow for every surface in the game
 void weather(vec3 w,vec3 n,float exposed,float hgt,inout vec3 alb,inout float rough,inout float metal,inout vec2 nxy,float t){
  float up=clamp(n.y,0.,1.);float wet=wetness*exposed;float pn=texture(noise_tex,w.xz*.031).r;
@@ -26,6 +28,6 @@ void weather(vec3 w,vec3 n,float exposed,float hgt,inout vec3 alb,inout float ro
  alb*=mix(1.,.62,wet*(1.-metal)*.9);rough=mix(rough,rough*.38+.03,wet*(.55+.45*up));
  alb=mix(alb,alb*.55,pud);rough=mix(rough,.03,pud);nxy=mix(nxy,ripples(w.xz,t)*raining*.35,pud);
  float sl=snowline(w);float s=max(snowfall*exposed,sl*exposed);float br=(pn-.5)*.35;
- if(sl>.01&&up<.90){float bx=smoothstep(.35,.65,abs(n.x)/(abs(n.x)+abs(n.z)+1e-4));vec2 q=vec2(mix(w.x,w.z,bx)+w.y*.22,w.y);float l=texture(noise_tex,q*vec2(.0017,.0047)).r*.50+texture(noise_tex,q*vec2(.0083,.029)+.3).g*.50;br=mix(br,(l-.5)*1.25,sl*smoothstep(.90,.70,up));} // on a face, snow lies along ledges, not in columns
+ if(sl>.01&&up<.90){float bx=smoothstep(.35,.65,abs(n.x)/(abs(n.x)+abs(n.z)+1e-4));float l=mix(ledge(vec2(w.x+w.y*.22,w.y)),ledge(vec2(w.z+w.y*.22,w.y)),bx);br=mix(br,(l-.5)*mix(.55,1.35,smoothstep(.86,.60,up)),sl*smoothstep(.92,.74,up));} // on a face, snow lies along ledges, not in columns
  s*=smoothstep(.42,.72,n.y+br+hgt*.12+s*.12);s=smoothstep(.15,.6,s);
  alb=mix(alb,mix(vec3(.32,.39,.50),vec3(.54,.60,.68),smoothstep(.25,.75,pn)),s);rough=mix(rough,.72,s);metal*=1.-s;nxy*=1.-.75*s;}
