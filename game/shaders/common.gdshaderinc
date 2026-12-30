@@ -21,4 +21,4 @@ void weather(vec3 w,vec3 n,float exposed,float hgt,inout vec3 alb,inout float ro
  alb*=mix(1.,.62,wet*(1.-metal)*.9);rough=mix(rough,rough*.38+.03,wet*(.55+.45*up));
  alb=mix(alb,alb*.55,pud);rough=mix(rough,.03,pud);nxy=mix(nxy,ripples(w.xz,t)*raining*.35,pud);
  float s=max(snowfall*exposed,snowline(w)*exposed);s*=smoothstep(.42,.72,n.y+(pn-.5)*.35+hgt*.12+s*.12);s=smoothstep(.15,.6,s);
- alb=mix(alb,mix(vec3(.25,.33,.46),vec3(.46,.53,.63),smoothstep(.25,.75,pn)),s);rough=mix(rough,.72,s);metal*=1.-s;nxy*=1.-.75*s;}
+ alb=mix(alb,mix(vec3(.32,.39,.50),vec3(.54,.60,.68),smoothstep(.25,.75,pn)),s);rough=mix(rough,.72,s);metal*=1.-s;nxy*=1.-.75*s;}

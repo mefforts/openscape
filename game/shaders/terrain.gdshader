@@ -52,9 +52,11 @@ void fragment(){
   if(ca.a>.02){ // painted beds: cream, ochre, rust and maroon, level across the whole basin
    float yy=wp.y+(texture(noise_tex,wp.xz*.0016).r-.5)*9.+(n2-.5)*1.2+dot(wp.xz,vec2(.010,-.006));float b1=texture(noise_tex,vec2(.37,yy*.0065)).r,b2=texture(noise_tex,vec2(.71,yy*.024)).g;vec3 pb=mix(vec3(.62,.44,.40),vec3(1.05,.92,.84),smoothstep(.40,.50,b1));pb=mix(pb,vec3(1.30,1.62,1.85),smoothstep(.52,.57,b1)*.85);pb=mix(pb,vec3(.50,.38,.40),smoothstep(.53,.58,b2)*.65);alb*=mix(vec3(1.),pb,rk*ca.a);}
   float mo=smoothstep(.55,.75,n2+g.y*.35-.10)*cl*(1.-ca.a)*(1.-cb.a)*(1.-cb.b);alb=mix(alb,vec3(.052,.060,.028)*(.7+.6*n2),mo*.62);}
- float ex=1.;weather(wp,g,ex,A.a,alb,rough,metal,nx,TIME);
+ // high rock is dark and bare; from afar snow lies by the lie of the whole face, not by every gully in it
+ float alp=snowline(wp);vec3 gs=g;if(alp>.01){alb*=mix(1.,.40,alp*cl);float fa=alp*smoothstep(80.,500.,dist);gs=mix(g,gn(wp.xz,11.),fa*.78);gs=normalize(gs*vec3(1.+.50*fa,1.,1.+.50*fa));}
+ float ex=1.;weather(wp,gs,ex,A.a,alb,rough,metal,nx,TIME);
  // wind-carved ridges and glitter on settled snow
- float sw=max(snowfall,snowline(wp))*smoothstep(.55,.85,g.y);if(sw>.02){vec2 q=wp.xz*mat2(vec2(.83,.55),vec2(-.55,.83));q.y+=2.2*sin(q.x*.09);vec2 e=vec2(.004,0.);vec2 u=q*vec2(.012,.055);float f1=1.-smoothstep(60.,420.,dist);
+ float sw=max(snowfall,snowline(wp))*smoothstep(.55,.85,gs.y);if(sw>.02){vec2 q=wp.xz*mat2(vec2(.83,.55),vec2(-.55,.83));q.y+=2.2*sin(q.x*.09);vec2 e=vec2(.004,0.);vec2 u=q*vec2(.012,.055);float f1=1.-smoothstep(60.,420.,dist);
   float r0=texture(noise_tex,u).r,rx=texture(noise_tex,u+e).r,ry=texture(noise_tex,u+e.yx).r;vec2 rd=vec2(rx-r0,(ry-r0)*3.2)*15.;rd=rd*mat2(vec2(.83,-.55),vec2(.55,.83));nx+=vec2(-rd.x,rd.y)*sw*f1;alb*=mix(1.,.80+.40*r0,sw*f1);
   float bl=texture(noise_tex,q*vec2(.0045,.016)).r;alb*=mix(1.,mix(.66,1.12,smoothstep(.36,.62,bl)),sw); // long wind-packed drifts
   if(dist<70.){vec2 v=q*vec2(.11,.42);float w0=texture(noise_tex,v).g,wx=texture(noise_tex,v+e*2.).g,wy=texture(noise_tex,v+e.yx*2.).g;float fn=sw*(1.-dist/70.);vec2 rr=vec2(wx-w0,(wy-w0)*2.4)*mat2(vec2(.83,-.55),vec2(.55,.83));nx+=vec2(-rr.x,rr.y)*2.6*fn;alb*=mix(1.,.82+.36*w0,fn);} // scoured crust underfoot
