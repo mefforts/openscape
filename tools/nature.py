@@ -271,13 +271,22 @@ def weathered(b,path,rad,n,m,seed,layer='redrock',tint='ffffff',bed=1.1,cut=.17,
         for i in range(m+1): x=norm(x-D[i]*(x@D[i]));z=np.cross(x,D[i]);V[i]=np.outer(ca*R[i,0],x)+np.outer(sa*R[i,1],z)
         P=V+C[:,None];sc=max(R.max(),.5);w=ns(P/sc*1.15+3)*.62+ns(P/sc*2.7+9)*.28+ns(P/sc*6.1)*.10;yy=P[...,1]+ns(P/sc*.5+20)*bed*.8;k=np.clip(np.searchsorted(by,yy),1,398);u=(yy-by[k-1])/(by[k]-by[k-1]);e=np.clip(np.minimum(u,1-u)*5,0,1);h=bd[k]*e+(bd[k]*.35)*(1-e);up=np.abs(D[:,None,1])
         V=V*(1+lump*w+cut*(h-.5)*2*(.35+.65*up))[...,None]+C[:,None];return V,.80+.34*h-.10*(1-e)+.10*w
-    V,T=skin(n,m);ix=np.arange((m+1)*n).reshape(m+1,n);q=np.stack([ix[:-1],np.roll(ix,-1,1)[:-1],np.roll(ix,-1,1)[1:],ix[1:]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);p=V.reshape(-1,3);c=T.reshape(-1);ce=np.repeat(V.mean(1),n,0)
-    N=np.zeros_like(p);fn=np.cross(p[F[:,1]]-p[F[:,0]],p[F[:,2]]-p[F[:,0]])
-    if (fn*(p[F].mean(1)-ce[F].mean(1))).sum()<0: F=F[:,::-1];fn=-fn
-    for k in range(3): np.add.at(N,F[:,k],fn)
-    fl=norm(fn);nn=norm(norm(N)[F]*.72+fl[:,None]*.28);b.tri(p[F],nn,None,layer,hexc(tint)[None,None]*c[F][...,None]) if not b.solid else None
+    def draw(n,m):
+        V,T=skin(n,m);ix=np.arange((m+1)*n).reshape(m+1,n);q=np.stack([ix[:-1],np.roll(ix,-1,1)[:-1],np.roll(ix,-1,1)[1:],ix[1:]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);p=V.reshape(-1,3);c=T.reshape(-1);ce=np.repeat(V.mean(1),n,0)
+        N=np.zeros_like(p);fn=np.cross(p[F[:,1]]-p[F[:,0]],p[F[:,2]]-p[F[:,0]])
+        if (fn*(p[F].mean(1)-ce[F].mean(1))).sum()<0: F=F[:,::-1];fn=-fn
+        for k in range(3): np.add.at(N,F[:,k],fn)
+        fl=norm(fn);nn=norm(norm(N)[F]*.72+fl[:,None]*.28);b.tri(p[F],nn,None,layer,hexc(tint)[None,None]*c[F][...,None])
+    o,b.solid=b.solid,False;draw(n,m)
+    with b.far(): draw(max(7,n//2),max(6,m//2))
+    b.solid=o
     if solid:
         W,_=skin(max(7,n//2),max(4,m//3));mm,k=W.shape[0]-1,W.shape[1];ix=np.arange((mm+1)*k).reshape(mm+1,k);q=np.stack([ix[:-1],np.roll(ix,-1,1)[:-1],np.roll(ix,-1,1)[1:],ix[1:]],-1).reshape(-1,4);b.col.append((W.reshape(-1,3)[np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]])])@b.M[:3,:3].T+b.M[:3,3])
+def boulder(b,*a,**k):
+    """a rock with a plainer twin for the distant model: same cuts, a quarter of the faces"""
+    st=b.r.bit_generator.state
+    with b.far(): o,b.solid=b.solid,False;b.rock(*a,1,**k);b.solid=o
+    b.r.bit_generator.state=st;b.rock(*a,2,**k)
 def wear(b,amp,scale,seed,edge):
     """take the ruler out of a built shape: every face is split fine and moved by one smooth field, so edges wander, joints stay closed and corners stay sharp. The plain shape stays on as the distant model"""
     b.farv['s']=[{q:x.copy() for q,x in d.items()} for d in b.k['s']]+b.farv.get('s',[]);b.refine({'s':b.k['s']},edge);f=[noise3(seed+i) for i in range(3)]
@@ -290,7 +299,7 @@ def cragset(name,seed,n,layer='redrock',tint='ffffff',bed=1.25,cut=.085,sq=.50,s
     for i in range(n):
         a=i*2.4;q=.62*i**.75*1.35;h=(10.4-.95*i)*(.72+.45*r.random());w=(1.75+.95*r.random())*slim;x,z=np.cos(a)*q,np.sin(a)*q;lx,lz=r.normal()*.5,r.normal()*.5
         weathered(b,lambda t:(x+lx*t,-3+(h+3)*t,z+lz*t),lambda t:(w*(1.16-.26*t)*(1-max(0,(t-.955)/.045)**2.6*.97),w*.82*(1.16-.26*t)*(1-max(0,(t-.955)/.045)**2.6*.97)),15,26,seed*31+i,layer=layer,tint=hexc(tint)*(.86+.24*r.random()),bed=bed,sq=sq,lump=.17,cut=cut)
-    for i in range(7): a=i*.9+r.random();b.rock((np.cos(a)*(3.4+2*r.random()),.1,np.sin(a)*(3.2+2*r.random())),np.array((1.1,.8,.95))*(.5+.8*r.random()),layer,hexc(tint)*(.8+.3*r.random()),2,cuts=8)
+    for i in range(7): a=i*.9+r.random();boulder(b,(np.cos(a)*(3.4+2*r.random()),.1,np.sin(a)*(3.2+2*r.random())),np.array((1.1,.8,.95))*(.5+.8*r.random()),layer,hexc(tint)*(.8+.3*r.random()),cuts=8)
     b.save(name,4,12)
 def crag_red(): cragset('crag_red',63,6)
 def crag_red_b(): cragset('crag_red_b',163,8)
@@ -299,7 +308,7 @@ def arch_red():
     b=B(64);r=b.r;P=lambda t:(-np.cos(np.pi*t)*21*(1+.05*np.sin(t*28)),np.sin(np.pi*t)**.8*23-3,1.8*np.sin(t*15));R=lambda t:((2.7+4.2*abs(np.cos(np.pi*t))**2.0+1.5*np.exp(-((t-.60)/.14)**2))*1.0,(2.5+3.6*abs(np.cos(np.pi*t))**2.0+1.1*np.exp(-((t-.60)/.14)**2)))
     weathered(b,P,R,22,84,640,bed=1.5,cut=.13,lump=.30)
     for sx in(-1,1):
-        for j in range(9): a=j*.7+r.random();b.rock((sx*21+np.cos(a)*(6+r.random()*5),.3,np.sin(a)*(6+r.random()*4)),(2.4,1.8,2.1)*np.array(.35+.8*r.random()),'redrock',hexc('ffffff')*(.8+.3*r.random()),2,cuts=9)
+        for j in range(9): a=j*.7+r.random();boulder(b,(sx*21+np.cos(a)*(6+r.random()*5),.3,np.sin(a)*(6+r.random()*4)),(2.4,1.8,2.1)*np.array(.35+.8*r.random()),'redrock',hexc('ffffff')*(.8+.3*r.random()),cuts=9)
     b.save('arch_red',6,14,split=3.)
 def hoodoo(name,seed,H):
     b=B(seed);r=b.r
