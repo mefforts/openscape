@@ -1,8 +1,11 @@
-"""Bakes the island: height, ground-cover weights and a map image."""
+"""Bakes the island: height, ground-cover weights and a map image.
+Erosion amplifies the last bit of every float, so another compiler grows another island. The land in game/world is therefore kept as it is, and only what
+is derived from it gets rebuilt; pass --reshape to erode it anew (then rerun layout.py, farlight.py and flight.py, and read the test results closely)."""
 from common import *
-import ctypes,subprocess,zlib
+import ctypes,subprocess,zlib,sys
 from PIL import Image
-so=CACHE+'/erode.so'; subprocess.check_call(['gcc','-O3','-ffast-math','-shared','-fPIC','-o',so,ROOT+'/tools/erode.c','-lm']); lib=ctypes.CDLL(so)
+KEEP='--reshape' not in sys.argv and os.path.exists(GAME+'/world/height.bin')
+win=os.name=='nt';so=CACHE+('/erode.dll' if win else '/erode.so'); subprocess.check_call(([sys.executable,'-m','ziglang','cc'] if win else ['gcc'])+['-O3','-ffast-math','-shared',*([] if win else ['-fPIC']),'-o',so,ROOT+'/tools/erode.c',*([] if win else ['-lm'])]); lib=ctypes.CDLL(so)
 rng=np.random.default_rng(7)
 ax=(np.arange(N)+.5)*CELL-SIZE/2; X,Z=np.meshgrid(ax,ax); X=X.astype('f4');Z=Z.astype('f4')
 def vnoise(x,z,seed):
@@ -48,7 +51,7 @@ scm=np.clip(np.hypot(*np.gradient(sc))*.5,0,1)*lw
 mask=np.clip(mm+jm*.6+me*.45+scm*.55+.14,0,1).astype('f4'); flow=np.zeros_like(h)
 fp=ctypes.POINTER(ctypes.c_float); P=lambda a:a.ctypes.data_as(fp)
 h=np.ascontiguousarray(h,dtype='f4');mask=np.ascontiguousarray(mask,dtype='f4');h0=h.copy()
-lib.erode(P(h),P(mask),P(flow),N,900000,ctypes.c_float(CELL)); lib.thermal(P(h),P(mask),N,10,ctypes.c_float(CELL),ctypes.c_float(1.5))
+KEEP or lib.erode(P(h),P(mask),P(flow),N,900000,ctypes.c_float(CELL)); lib.thermal(P(h),P(mask),N,10,ctypes.c_float(CELL),ctypes.c_float(1.5))
 h=np.maximum(h,h0-9-70*mm-14*me-20*jm)
 def flat(cx,cz,y,inner,outer,sq=False,nz=0):
     global h
@@ -114,6 +117,7 @@ _cl=smooth(-36,-50,_u)*smooth(75,45,abs(_v))*smooth(-120,-95,_u);h=np.where(_nea
 _sd=smooth(33,42,abs(_v))*smooth(62,48,abs(_v))*smooth(6,-8,_u)*smooth(-70,-50,_u);h=np.maximum(h,h*(1-_sd)+(TOMB_Y+44+n0*22)*_sd)
 _ct=np.where(_u>-6,smooth(38+10*n0,27+10*n0,abs(_v))*smooth(92,68,_u),smooth(39,33,abs(_v))*smooth(-44,-38,_u));h=h*(1-_ct)+TOMB_Y*_ct
 h=np.round(h*128)/128; h=h.astype('f4')
+if KEEP: h=np.frombuffer(zlib.decompress(open(GAME+'/world/height.bin','rb').read()),'<f4').reshape(N,N).copy()
 gz,gx=np.gradient(h,CELL); slope=np.hypot(gx,gz)
 # ground cover: A = grass, forest, jungle, redrock ; B = sand, dirt path, paving, snow
 n1=fbm(150,4,140); n2=fbm(24,4,150)
@@ -137,7 +141,8 @@ for _a in(.5,2.45,4.3): _al=_x*np.sin(_a)+_z*np.cos(_a);_w=np.maximum(_w,smooth(
 B[...,1]=np.maximum(B[...,1],_w*.95*subm)
 B[...,1]=np.maximum(B[...,1],_ct*(_u>-2)*.35*(n2>.5));B[...,0]=np.maximum(B[...,0],_ct*.32*smooth(.45,.65,fbm(14,3,182)))
 os.makedirs(GAME+'/world',exist_ok=True)
-def save(name,a): open(f'{GAME}/world/{name}.bin','wb').write(zlib.compress(a.tobytes(),9))
+def save(name,a):
+  if not KEEP: open(f'{GAME}/world/{name}.bin','wb').write(zlib.compress(a.tobytes(),9))
 save('height',h); q=lambda a:(np.clip(a,0,1)*255+.5).astype('u1'); save('cover_a',q(A)); save('cover_b',q(B))
 _d=((A[...,0]+A[...,1]+A[...,2]+A[...,3]*.3)*(1-B.max(-1).clip(0,1))>.06)&(h>.5);_m=_d.reshape(512,4,512,4).any((1,3));_m=_m|np.roll(_m,1,0)|np.roll(_m,1,1);save('grassmap',(_m*255).astype('u1'))
 np.savez(CACHE+'/terrain.npz',h=h,slope=slope,A=A.astype('f4'),B=B.astype('f4'),flow=flow,road=road,city=citym,sub=subm,cast=castm,jungle=jm,mesa=me,river=rd,cdist=cdist)

@@ -2,6 +2,7 @@
 """build.py : the one way to build Openscape's models, and only the ones that need it.
 
   /opt/blender/bin/python build.py            rebuild every model whose generator changed
+  (Windows: run it with Blender's own python.exe and it finds the blender.exe beside it, or set BLENDER)
   /opt/blender/bin/python build.py house oak  only jobs whose name contains one of these
   ... --list    what would be built, and why     ... --force   build even if nothing changed
   ... --adopt   accept the models on disk as current without building (after a refactor that cannot change them)
@@ -78,6 +79,24 @@ def work(j):
         with contextlib.redirect_stdout(io.StringIO()): m=importlib.import_module(j['mod']);f=getattr(m,j['fn']);f(j['i']) if j['fam'] else f()
     finally: kit.B.save=save
     return j,out,time.time()-t
+def blender():
+    b=os.environ.get('BLENDER') or os.path.abspath(os.path.join(os.path.dirname(sys.executable),'..','..','..','blender.exe'))
+    if not os.path.exists(b): sys.exit('blender.exe not found: set BLENDER')
+    return b
+def windows(todo): # no fork and no bpy outside Blender: several quiet Blenders each take every n-th job, heaviest first
+    import subprocess,tempfile
+    n=min(len(todo),int(os.environ.get('JOBS','7')));d=tempfile.mkdtemp();P=[]
+    for k in range(n):
+        json.dump([j for _,j in todo[k::n]],open(f'{d}/{k}.in','w'));P.append(subprocess.Popen([blender(),'-b','--factory-startup','--python-exit-code','3','-P',os.path.abspath(__file__),'--','--worker',f'{d}/{k}'],env=dict(os.environ,PYTHONUTF8='1',PYTHONPATH=HERE),stdout=subprocess.DEVNULL,stderr=open(f'{d}/{k}.err','w')))
+    for k,p in enumerate(P):
+        p.wait()
+        for l in open(f'{d}/{k}.out'): yield json.loads(l)
+def worker(d):
+    with open(d+'.out','w') as f:
+        for j in json.load(open(d+'.in')):
+            try: r=work(j)
+            except BaseException as e: import traceback;r=(j,None,repr(e)[:200]+traceback.format_exc()[-500:])
+            f.write(json.dumps(r)+'\n');f.flush()
 def main():
     a=[x for x in sys.argv[1:] if x[:2]!='--'];o={x for x in sys.argv[1:] if x[:2]=='--'}
     C=json.load(open(CAT)) if os.path.exists(CAT) else dict(jobs={},assets={});J=jobs();todo=[]
@@ -97,7 +116,12 @@ def main():
     def write():
         live={j['id'] for j in J};C['jobs']={k:v for k,v in sorted(C['jobs'].items()) if k in live};own={n for v in C['jobs'].values() for n in v['makes']};C['assets']={k:v for k,v in sorted(C['assets'].items()) if k in own}
         open(CAT+'.tmp','w').write('{"jobs":{\n'+',\n'.join(json.dumps(k)+':'+json.dumps(v,separators=(',',':')) for k,v in C['jobs'].items())+'\n},"assets":{\n'+',\n'.join(json.dumps(k)+':'+json.dumps(v,separators=(',',':')) for k,v in C['assets'].items())+'\n}}\n');os.replace(CAT+'.tmp',CAT)
-    with ProcessPoolExecutor(int(os.environ.get('JOBS','4'))) as ex:
+    if os.name=='nt':
+        for j,out,sec in windows(todo) if todo else ():
+            if out is None: bad+=1;print('FAILED',j['id'],sec);continue
+            C['jobs'][j['id']]=dict(hash=j['hash'],makes=sorted(out),sec=round(sec,1));C['assets'].update({k:dict(v,job=j['id'],**({'family':j['fam']} if j['fam'] else {})) for k,v in out.items()})
+    else:
+      with ProcessPoolExecutor(int(os.environ.get('JOBS','4'))) as ex:
         F={ex.submit(work,j):j for _,j in todo}
         for n,f in enumerate(as_completed(F),1):
             try: j,out,sec=f.result()
@@ -105,4 +129,4 @@ def main():
             C['jobs'][j['id']]=dict(hash=j['hash'],makes=sorted(out),sec=round(sec,1));C['assets'].update({k:dict(v,job=j['id'],**({'family':j['fam']} if j['fam'] else {})) for k,v in out.items()})
             if n%20==0: write()
     write();print(f"{len(todo)-bad} built, {bad} failed, {len(J)-len(todo)} already current, {len(C['assets'])} models, {time.time()-t:.0f} s");sys.exit(bool(bad))
-if __name__=='__main__': main()
+if __name__=='__main__': worker(sys.argv[sys.argv.index('--worker')+1]) if '--worker' in sys.argv else main()
