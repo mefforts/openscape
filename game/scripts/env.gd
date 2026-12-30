@@ -122,8 +122,8 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	if sd.y > -.09: sun.look_at_from_position(sd * 10., Vector3.ZERO)
 	if md.y > -.05: moonl.look_at_from_position(md * 10., Vector3.ZERO)
 	sun.visible = sd.y > -.07; moonl.visible = sd.y <= -.07 and md.y > 0
-	sun.light_color = Color(1., .905, .755).lerp(Color(1., .69, .43), gold); sun.light_energy = 3.1 * sm(-.07, .12, sd.y) * maxf(occ, .10); moonl.light_energy = .38 * sm(0, .2, md.y) * maxf(occ, .2) * sm(-.07, -.16, sd.y)
-	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); env.ambient_light_energy = lerpf(1.18 + gold * .45, 1.9 + city * .9, night); env.ambient_light_sky_contribution = lerpf(1., .6, night); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.42, .30, .62), city)
+	sun.light_color = Color(1., .905, .755).lerp(Color(1., .69, .43), gold); sun.light_energy = 3.1 * sm(-.07, .12, sd.y) * maxf(occ, .10); moonl.light_energy = .85 * sm(0, .2, md.y) * maxf(occ, .2) * sm(-.07, -.16, sd.y)
+	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); var blue := sm(.17, .0, sd.y) * lerpf(1., .35, sm(-.10, -.30, sd.y)); env.ambient_light_energy = lerpf(1.18 + gold * .45, 2.9 + city * .3, night) + blue * 2.6; # blue hour: the sky still lights the land env.ambient_light_sky_contribution = lerpf(1., .45, maxf(night, blue * .9)); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.40, .36, .52), blue * .6).lerp(Color(.42, .30, .62), city)
 	var m: Array = MOOD[region]; var fk := k if delta > .001 else 1.
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	var fc: Color = mood.fog * lerpf(1., .055, night); fc = fc.lerp(Color(1., .70, .50) * .78, gold * .30 * (1. - night)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])
