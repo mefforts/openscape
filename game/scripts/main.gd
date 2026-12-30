@@ -1,4 +1,5 @@
 extends Node3D
+var fiends: Fiends
 var world := World.new()
 var env := Env.new()
 var pl := Player.new()
@@ -74,7 +75,7 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	# the main curtain and four thinner strands that leave the lip at other heights: [x, half width at the lip, spread, start height share, throw]
 	for q in [[-1180., 6.5, 3.4, 1., 7.], [-1191.5, 1.5, 1.2, .93, 4.5], [-1169.2, 2.1, 1.4, .90, 5.], [-1198., .9, .8, .80, 3.6], [-1161.5, 1.1, .9, .74, 3.8]]: _fall(q, smt)
 	_mist()
-	_herd(); _cars(); _halo(); _flames(); _fountain()
+	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); _herd(); _cars(); _halo(); _flames(); _fountain()
 
 func _fountain() -> void: # still water in the basin, and a stream from every pair of stone hands
 	if world.waters.is_empty(): return
@@ -148,7 +149,7 @@ func _process(d: float) -> void:
 	if ind_t < 0:
 		ind_t = .15; var o := pl.cam.global_position; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3.UP * 26., 1, [pl.get_rid()])); set_meta("ind", 1. if h else 0.)
 	env.indoor = lerpf(env.indoor, get_meta("ind", 0.), 1. - exp(-d * 5.)) if not shot_mode else get_meta("ind", 0.)
-	env.update(d, pl.cam, p); _graze(d, pl.cam.global_position); life.update(p if not pl.cam_free else pl.cam.global_position); world.update(pl.cam.global_position, d); ga.update(d); ui.update(d); near_book = false
+	env.update(d, pl.cam, p); _graze(d, pl.cam.global_position); fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); life.update(p if not pl.cam_free else pl.cam.global_position); world.update(pl.cam.global_position, d); ga.update(d); ui.update(d); near_book = false
 	if ga.state == "" and pl.mount == "":
 		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; break
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
@@ -216,6 +217,20 @@ func _shots(path: String) -> void:
 			for k in (["grass", "sun", "ssao", "volumetric_fog", "glow", "msaa", "smaa", "sky", "lamps", "terrain", "water", "adjust", "half"] if o.costs is not String else o.costs.split(",")):
 				var a: float = await tour._gpu(24); tour._fx(k, false); var b: float = await tour._gpu(30); tour._fx(k, true); var c: float = await tour._gpu(24); row += "  %s %.2f" % [k, (a + c) * .5 - b]
 			env.lock = false; print("cost %s parts:%s" % [o.out.get_file(), row])
+		if o.has("nosh"): # which kinds of thing the sun pays for: shadows off for each named group in turn
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); env.lock = true; await tour._gpu(60); var row := ""
+			for k in str(o.nosh).split(","):
+				var hit := []; for gi in world.live: for pre in k.split("+"): if (world.assets[int(world.groups[gi][0])].name as String).begins_with(pre): hit.append_array(world.live[gi]); break
+				var a: float = await tour._gpu(24); for r in hit: RenderingServer.instance_set_layer_mask(r, 2)
+				var ml: int = env.sun.shadow_caster_mask; env.sun.shadow_caster_mask = 0xFFFFFFFD; env.moonl.shadow_caster_mask = 0xFFFFFFFD; var b: float = await tour._gpu(30)
+				for r in hit: RenderingServer.instance_set_layer_mask(r, 1)
+				env.sun.shadow_caster_mask = ml; env.moonl.shadow_caster_mask = ml; row += "  %s %.2f (%d)" % [k, a - b, hit.size()]
+			env.lock = false; print("cost %s shadows:%s" % [o.out.get_file(), row])
+		if o.has("cast"): # [kind, x, z, face, speed, attention]: stand creatures in front of the camera
+			for c in get_tree().get_nodes_in_group("cast"): c.free()
+			for c in o.cast:
+				var r := Rig.make(c[0], world); add_child(r); r.add_to_group("cast"); r.position = Vector3(c[1], world.height(c[1], c[2]), c[2]); r.rotation.y = deg_to_rad(c[3])
+				for k in 60: r.call(c[0], .03, {speed = c[4], a = c[5], look = 0.})
 		if o.has("ms"): # what this view costs: the median is steady where an average is not
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var g: Array[float] = []; for i in 40 + int(o.ms): await get_tree().process_frame; if i >= 40: g.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
 			g.sort(); print("cost %s gpu=%.2f ms  p95=%.2f" % [o.out.get_file(), g[g.size() / 2], g[int(g.size() * .95)]])

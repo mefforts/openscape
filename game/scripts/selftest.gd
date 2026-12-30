@@ -96,6 +96,9 @@ func west(P: Player, W: World) -> void:
 			await m.get_tree().process_frame; var d2 := minf(m.get_process_delta_time(), .05); t2 += d2; idle += d2; var to := Vector2(R[k][0] - P.global_position.x, R[k][1] - P.global_position.z); P.yaw = atan2(-to.x, -to.y); P.cyaw = P.yaw
 			if to.length() < 5.: k += 1; idle = 0.
 		P.auto_in = Vector2.ZERO; P.stage.horse = 0; P.set_mount(""); check("ride the %s road" % rn, k >= R.size() - {"pilgrim": 4, "west": 5, "south": 1, "coastw": 3}[rn], "%d of %d points in %.0f s, stopped at %.0v" % [k, R.size(), t2, P.global_position])
+	var F: Fiends = m.fiends; var f: Dictionary = F.all[0]; var was: float = f.s; P.warp(f.rig.position + Vector3(40, 1.5, 0)); await secs(1.2); var walked: float = absf(f.s - was); var r: Rig = f.rig; var fw := -r.global_basis.z; P.warp(Vector3(r.position.x + fw.x * 9., W.height(r.position.x + fw.x * 9., r.position.z + fw.z * 9.) + .3, r.position.z + fw.z * 9.)); await secs(3.)
+	var tp := P.global_position - r.position; tp.y = 0.; var facing := (-r.global_basis.z).dot(tp.normalized()); check("a patrol walks its road, then stops and watches you", walked > .8 and f.a > .95 and f.v < .05 and facing > .9, "%d in all; walked %.1f m, attention %.1f, facing %.2f" % [F.all.size(), walked, f.a, facing])
+	P.yaw = r.rotation.y + PI; P.auto_in = Vector2(0, 1); await secs(2.5); P.auto_in = Vector2.ZERO; var gap := Vector2(P.global_position.x - r.position.x, P.global_position.z - r.position.z).length(); check("nobody walks through a warden", gap > .8, "stopped %.2f m from its middle" % gap)
 	for q in [["the Unmade Throne", Vector3(-3796, 0, 150), Vector3(.779, 0, -.627), 82., 60., 7.5], ["the Hall of the Everkiln", Vector3(-4956, 0, 700), Vector3(.481, 0, -.877), 88., 1.5, 5.]]:
 		var s0: Vector3 = q[1] + q[2] * q[3]; P.warp(Vector3(s0.x, W.height(s0.x, s0.z) + .4, s0.z), atan2(q[2].x, q[2].z)); await secs(.6); var from := P.global_position; P.auto_in = Vector2(0, 1); var nr := 99.
 		for i in 40:

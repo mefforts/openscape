@@ -14,6 +14,15 @@ def job(n):
     r=np.random.default_rng(sum(map(ord,n)));L=SR*12;t=T(12)
     def put(b,x,at):
         i=(int(at*SR)+np.arange(len(x)))%len(b);b[i]+=x
+    if n=='growl': # the hound: a slack throat, pulses that wander in pitch, breath over the top
+        q=T(1.6);e=np.clip(q/.18,0,1)*np.clip((1.6-q)/.5,0,1);f=np.cumsum(38+14*np.sin(q*5.1)+6*r.normal(size=len(q)).cumsum()/np.sqrt(len(q)))/SR;x=np.maximum(np.sin(2*np.pi*f),0)**6;m=len(q);x=np.convolve(x*(.6+.4*band(m,60,900,r)),np.sin(2*np.pi*210*T(.02))*np.exp(-T(.02)*160),'same');x/=np.abs(x).max();save(n,(x*.8+band(m,500,2600,r,.3)*.22*(1+x))*e,.7)
+    if n=='snort': # the warden: one heavy breath through a wide nose, a bass note under it
+        q=T(1.3);m=len(q);e=np.clip(q/.07,0,1)*np.exp(-q*3.4);save(n,band(m,120,1500,r,.5)*e+np.sin(2*np.pi*np.cumsum(74-22*q)/SR)*np.exp(-q*2.6)*np.clip(q/.05,0,1)*.7*(1+.5*np.sin(2*np.pi*27*q)),.75)
+    if n=='flare': # the slag: a furnace door opening
+        q=T(1.8);m=len(q);e=np.clip(q/.35,0,1)**2*np.exp(-np.maximum(q-.35,0)*2.6);x=band(m,45,900,r,.7)*e
+        for k in range(40): i=int((.1+1.5*r.random())*SR);z=T(.02);x[i:i+len(z)]+=(r.normal(size=len(z))*np.exp(-z*420)*.5*r.random())[:len(x)-i]
+        save(n,x,.75)
+    if n=='stomp': q=T(.5);save(n,np.sin(2*np.pi*np.cumsum(62*np.exp(-q*9)+26)/SR)*np.exp(-q*11)+band(len(q),200,2400,r,.4)*np.exp(-q*30)*.35,.8)
     if n=='wind': save(n,band(L,90,700,r,.6)*(.55+.4*lfo(L,5,r))+.25*band(L,700,1500,r)*np.clip(lfo(L,4,r),0,1)**2)
     if n=='rain': save(n,band(L,900,9000,r,.3)*.5+band(L,250,900,r)*.25)
     if n=='water': save(n,band(L,200,1600,r,.5)*(.7+.25*lfo(L,9,r)))
@@ -83,4 +92,4 @@ def job(n):
     dur=dict(thunder=5,fall=2.4,splash=.8,whoosh=.5,blink=.45,pick=.8,flap=.5)
     if n in one: save(n,one[n](T(dur.get(n,.35))))
 if __name__=='__main__':
-    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire chop mine step splash whoosh blink thunder fall pick flap hoof cast'.split()))
+    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire chop mine step splash whoosh blink thunder fall pick flap hoof cast growl snort flare stomp'.split()))

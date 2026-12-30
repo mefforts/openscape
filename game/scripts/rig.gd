@@ -130,3 +130,29 @@ func griffin(d: float, s: Dictionary) -> void:
 	p("hips", lerpf(0, .04 * u * E, e)); p("chest", lerpf(sin(ph) * .02 * m, -.05 * u * E, e)); p("neck1", lerpf(.05, -.55 + .06 * u * E, e), -s.turn * .16); p("neck2", lerpf(.0, -.35, e), -s.turn * .2); p("head", lerpf(sin(t * .8) * .06, .72, e), lerpf(sin(t * .5) * .3, -s.turn * .15, e)); p("jaw", maxf(sin(t * .31) - .96, 0.) * -7.)
 	for i in 3: p("tail%d" % i, lerpf(-.35 if i == 0 else .25, -.05 + s.vy * .012, e) + sin(t * 2. - i * .9) * .05, sin(t * 1.3 - i * .9) * .12 + s.turn * .10 * e, 0)
 	root_y(lerpf(0., -u * .20 * E, e)); flush(d, 22.)
+
+# ---- the second island. a = how much attention it is paying you (0..1), look = yaw from its chest to you
+func warden(d: float, s: Dictionary) -> void:
+	var t := Time.get_ticks_msec() * .001 + seed_t; spd = lerpf(spd, s.speed, 1. - exp(-d * 5.)); var r := clampf(spd / 1.9, 0., 1.6); phase += d * spd * 1.02; var br := sin(t * 1.25); var at: float = s.a; var sn := sin(phase); var cs := cos(phase)
+	p("root", -.05 * r, sn * .10 * r, cs * .05 * r); p("spine", -.05 - .04 * r + br * .012 + .06 * at, -sn * .10 * r); p("chest", -.05 + br * .022 - .05 * at, -sn * .14 * r + s.look * .25 * at, -cs * .03 * r); p("neck", .05 - .10 * at, s.look * .3); p("head", .10 + .05 * br * at - .05 * r, s.look * .35 + sin(t * .37) * .22 * (1. - at)); p("jaw", -.05 - .28 * at * maxf(sin(t * 1.9), 0.) - .03 * br)
+	for x in [["l", -1., 1.], ["r", 1., -1.]]:
+		var sw: float = sn * x[2]; var lift: float = maxf(cs * x[2], 0.); p("leg_" + x[0], sw * .46 * r + lift * .30 * r + .03, 0, .05 * x[1] * (1. + at)); p("shin_" + x[0], -lift * .55 * r - .02); p("foot_" + x[0], -sw * .22 * r + lift * .50 * r)
+	p("arm_l", -sn * .42 * r + br * .02 + .10 * at, 0, -.10 - .22 * at); p("fore_l", .22 + .20 * r + .55 * at); p("hand_l", .1, 0, .15)
+	var ar := sn * .10 * r + .10 + .16 * at; p("arm_r", ar, 0, .06 + .10 * at); p("fore_r", .30 + .1 * at); p("hand_r", -ar - .30 - .1 * at + .05 * r * cs, 0, -.06 - .10 * at)
+	for i in 3: p("tail%d" % i, -.10 + sin(t * 1.1 - i) * .06, sin(t * (.9 + .5 * r) - i * .8) * (.16 + .10 * at), 0)
+	p("cloth", clampf(sn * .25, -.05, .3) * r + .03 * sin(t * 1.7)); root_y((absf(cs) * .07 - .05) * r - .03 * at); flush(d, 9.)
+
+func seeker(d: float, s: Dictionary) -> void: # the horse's gait on shorter legs, and two feelers that sweep until they have you
+	var t := Time.get_ticks_msec() * .001 + seed_t; var at: float = s.a
+	for x in [["l", -1., 0.], ["r", 1., 2.1]]:
+		p("fe0" + x[0], .22 * sin(t * .9 + x[2]) - .45 * at, s.look * .3 * at, x[1] * (-.12 + .16 * sin(t * .7 + x[2]))); p("fe1" + x[0], .30 * sin(t * 1.3 + x[2] + .8) - .15 * at, s.look * .4 * at + .25 * sin(t * .8 + x[2]) * (1. - at)); p("fe2" + x[0], .35 * sin(t * 1.9 + x[2] + 1.6) + .25 * at + .06 * at * sin(t * 17.), .2 * sin(t * 1.1 + x[2]))
+	horse(d, {speed = s.speed, vy = 0., turn = -s.look * .8 * at, graze = (.22 + .16 * sin(t * .5)) * (1. - at) + .10 * at})
+	p("jaw", -.12 - .30 * at * (.6 + .4 * sin(t * 7.)) - .10 * maxf(sin(t * 5.), 0.) * clampf(spd * .3, 0., 1.)); flush(d, 10.)
+
+func slag(d: float, s: Dictionary) -> void: # it does not walk: it leans, and the fire under it follows
+	var t := Time.get_ticks_msec() * .001 + seed_t; spd = lerpf(spd, s.speed, 1. - exp(-d * 3.)); var r := clampf(spd / 1.6, 0., 1.5); var at: float = s.a; var br := sin(t * 1.5)
+	p("root", -.16 * r + .03 * br, 0, .03 * sin(t * .8)); p("chest", -.06 * r + .05 * br + .08 * at, s.look * .35 * at + .05 * sin(t * .6)); p("head", .14 * r - .04 * br, s.look * .5 + sin(t * .43) * .25 * (1. - at))
+	for i in 3: p("wisp%d" % i, .26 * r + sin(t * 3.1 - i * 1.1) * .10, 0, sin(t * 2.6 - i * 1.3) * .13)
+	for i in 2: p("cr%d" % i, .25 * r + sin(t * 6.1 - i) * .14, 0, sin(t * 4.7 - i * 1.2) * .16)
+	for x in [["l", -1., 0.], ["r", 1., 1.7]]: p("arm_" + x[0], .10 * sin(t * 1.1 + x[2]) - .15 * r + .35 * at, 0, x[1] * (.10 + .05 * br + .38 * at)); p("fore_" + x[0], .30 + .12 * sin(t * 1.3 + x[2]) + .45 * at, 0, 0); p("hand_" + x[0], .15 * sin(t * 1.7 + x[2]), 0, 0)
+	root_y(.10 + .09 * br); flush(d, 10.)
