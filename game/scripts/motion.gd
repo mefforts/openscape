@@ -24,7 +24,7 @@ func at_ring(t: float) -> Vector3: return MID - DIR * cos(t) * RAD + Vector3.UP 
 
 func setup(world: World, e) -> void:
 	w = world; env = e; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/current.gdshader")
-	_bolts(); _cone(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_bolts(); _cone(); _wisps(); _pylons(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5: # each stream winds round the ring from one foot to the other
 		var pts := PackedVector3Array(); var r0: float = [47., 58., 52., 72., 64.][k]; var turns: float = [5., -4., 7., 3., -6.][k]
 		for i in 321:
@@ -35,7 +35,7 @@ func setup(world: World, e) -> void:
 		for k in 5:
 			var a: Vector3 = at_ring(g[0]) + side * (k - 2) * 9.; var b: Vector3 = at_ring(g[1]) + side * (2 - k) * 7.; var m: Vector3 = at_ring((g[0] + g[1]) * .5) + Vector3.UP * (k % 3 - 1) * 26.; var pts := PackedVector3Array()
 			for i in 41: var u := i / 40.; pts.append(a * (1. - u) * (1. - u) + (m * 2. - (a + b) * .5) * 2. * u * (1. - u) + b * u * u)
-			_strip(st, pts, .9, k * .173 + g[0], Color(.55, .88, 1., 1.), 0.)
+			_strip(st, pts, 1., k * .173 + g[0], Color(.55, .88, 1., 1.), 0.)
 	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 60.; add_child(mi)
 	var r := RandomNumberGenerator.new(); r.seed = 7; var d := []
 	for i in 110: d.append([r.randf() * PI, r.randf_range(.0014, .006) * (1. if r.randf() < .5 else -1.), r.randf() * TAU, r.randf_range(.05, .16) * (1. if r.randf() < .8 else -1.), r.randf_range(52., 125.), .16 + .62 * pow(r.randf(), 2.6), Vector3(r.randfn(), r.randfn(), r.randfn()).normalized(), r.randf_range(-.35, .35)])
@@ -64,6 +64,26 @@ func _heap(model: String, d: Array, mid: Vector3, reach: float, box: AABB) -> vo
 func _h(n: float) -> float: return fposmod(sin(n) * 43758.5453, 1.)
 func blast(t: float) -> float: var c := floorf(t / BEAT); var p := t - c * BEAT; return smoothstep(0., .7, p) * exp(-p * .17) * (.65 + .35 * _h(c * 7.1))
 
+var wisps: Array[MultiMeshInstance3D] = []
+func _wisps() -> void:
+	for q in [["elder", 110, Vector4(5., 15., 34., 1.6), Color(1., .56, .16), .17, 20., 420., .7], ["ice_shrine", 80, Vector4(2.2, 7., 26., 2.6), Color(.16, .60, 1.), .13, 13., 300., 1.]]:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var qm := QuadMesh.new(); qm.size = Vector2(2, 2); mm.mesh = qm; mm.instance_count = q[1]; for i in int(q[1]): mm.set_instance_transform(i, Transform3D())
+		var n := MultiMeshInstance3D.new(); n.multimesh = mm; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/wisp.gdshader"); mt.set_shader_parameter("shape", q[2]); mt.set_shader_parameter("tint", Vector3(q[3].r, q[3].g, q[3].b)); mt.set_shader_parameter("size", q[4]); mt.set_shader_parameter("life", q[5]); mt.set_shader_parameter("reach", q[6]); mt.set_shader_parameter("day", q[7])
+		n.material_override = mt; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-24, -2, -24), Vector3(48, 44, 48)); n.visibility_range_end = q[6]; add_child(n); n.position = w.first(q[0]).origin + Vector3.UP * .6; wisps.append(n)
+
+func _pylons() -> void: # what they were told to hold leaps from each to the next
+	var at: Array[Vector3] = []
+	for g in w.groups:
+		if w.assets[int(g[0])].name == "vl_pylon": for i in int(g[2]): at.append(w.xform(int(g[1]) + i) * Vector3(0, 11.4, 0))
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 0
+	for i in at.size(): for j in range(i + 1, at.size()):
+		if at[i].distance_to(at[j]) > 40.: continue
+		for k in 2:
+			var pts := PackedVector3Array(); for c in 25: var u := c / 24.; pts.append(at[i].lerp(at[j], u) + Vector3.DOWN * sin(u * PI) * (1.5 + k))
+			_strip(st, pts, .07, n * .137 + k * .31, Color(.45, 1., .14, 1.), 0.); n += 1
+	if n == 0: return
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = ShaderMaterial.new(); mi.material_override.shader = load("res://shaders/current.gdshader"); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 8.; add_child(mi)
+
 func _cone() -> void:
 	var o := CONE; o.y = w.height(o.x, o.z)
 	for q in [["ash", 84, AABB(Vector3(-1500, -60, -700), Vector3(2300, 2000, 2000))], ["fountain", 320, AABB(Vector3(-300, -60, -300), Vector3(600, 900, 600))]]:
@@ -75,6 +95,7 @@ func _cone() -> void:
 func _erupt(eye: Vector3) -> void:
 	var far_ := eye.distance_to(plume[0].position); plume[1].visible = far_ < 3800.
 	for n in plume: n.material_override.set_shader_parameter("clock", clock)
+	for n in wisps: n.material_override.set_shader_parameter("clock", clock)
 	var c := int(clock / BEAT)
 	if c == blew: return
 	var first := blew < 0; blew = c; if first or far_ > 2600.: return

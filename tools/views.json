@@ -561,5 +561,10 @@
 "v_side":{"pos": [-4430, 120, -330], "yaw": 68, "pitch": 20, "h": 13, "fov": 75, "clock": 44},
 "v_top":{"pos": [-1500, 150, -300], "yaw": 88, "pitch": 6, "h": 18.5, "fov": 60},
 "snowbad":{"tour": "frost", "at": 0.5, "pos": [0, 0, 0]},
-"v_hall":{"tour": "kiln", "at": 0.5, "pos": [0, 0, 0], "clock": 45}
+"v_hall":{"tour": "kiln", "at": 0.5, "pos": [0, 0, 0], "clock": 45},
+"w_pit":{"pos": [-3424, 14, -1330], "rel": true, "yaw": 90, "pitch": -4, "h": 20, "fov": 80},
+"elder_n":{"tour": "elder", "at": 0.8, "pos": [0, 0, 0]},
+"w_eld":{"pos": [352, 3, -168], "rel": true, "yaw": 45, "pitch": 18, "h": 20.5, "fov": 70},
+"w_pit2":{"pos": [-3476, 60, -1270], "rel": true, "yaw": 0, "pitch": -40, "h": 13, "fov": 75},
+"w_ice":{"tour": "frost", "at": 0.8, "pos": [0, 0, 0]}
 }
