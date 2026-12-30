@@ -227,6 +227,9 @@ func _shots(path: String) -> void:
 				for r in hit: RenderingServer.instance_set_layer_mask(r, 1)
 				env.sun.shadow_caster_mask = ml; env.moonl.shadow_caster_mask = ml; row += "  %s %.2f (%d)" % [k, a - b, hit.size()]
 			env.lock = false; print("cost %s shadows:%s" % [o.out.get_file(), row])
+		if o.has("fire"): # [how far out of the lake, where in a hammer stroke]
+			fiends._cinder(0., pl.cam.global_position, pl.cam.global_position); fiends.fire_a = o.fire[0]; fiends.beat = o.fire[1]; fiends.fire.rotation.y = atan2(-(pl.cam.global_position.x + 4935.), -(pl.cam.global_position.z - 561.))
+			for k in 60: fiends.fire.cinder(.1, {up = smoothstep(0., 1., float(o.fire[0])), beat = float(o.fire[1]), look = 0.})
 		if o.has("lord"): fiends.lord_a = o.lord; fiends._lord(0., pl.cam.global_position, pl.cam.global_position)
 		if o.has("show"): # any models in a row: [name, x, z, yaw, scale]
 			for c in get_tree().get_nodes_in_group("cast"): c.free()

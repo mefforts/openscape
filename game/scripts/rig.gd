@@ -149,6 +149,14 @@ func seeker(d: float, s: Dictionary) -> void: # the horse's gait on shorter legs
 	horse(d, {speed = s.speed, vy = 0., turn = -s.look * .8 * at, graze = (.22 + .16 * sin(t * .5)) * (1. - at) + .10 * at})
 	p("jaw", -.12 - .30 * at * (.6 + .4 * sin(t * 7.)) - .10 * maxf(sin(t * 5.), 0.) * clampf(spd * .3, 0., 1.)); flush(d, 10.)
 
+func cinder(d: float, s: Dictionary) -> void: # up = how far out of the lake (0..1); beat = where he is in one hammer stroke (0..1), 0 = at rest
+	var t := Time.get_ticks_msec() * .001; var br := sin(t * 1.1); var u: float = s.up; var w: float = s.beat; var lift := smoothstep(0., .5, w) * (1. - smoothstep(.60, .68, w)); var hit := smoothstep(.60, .68, w) * (1. - smoothstep(.80, 1., w)); var look: float = s.look * (1. - .5 * maxf(lift, hit))
+	p("root", .10 * lift - .20 * hit + .015 * br, .10 * lift); p("chest", .02 * br + .12 * lift - .34 * hit, look * .45 + .22 * lift - .20 * hit); p("neck", -.03 * br, look * .25); p("head", -.12 - .05 * br + .18 * hit, look * .30 + .10 * sin(t * .31)); p("jaw", -.06 - .06 * br - .42 * maxf(lift, hit) - .35 * (1. - u))
+	for i in 2: p("cr%d" % i, .10 * sin(t * 3.3 - i) + .12, 0, .13 * sin(t * 2.6 - i * 1.2))
+	p("arm_l", .16 + .06 * br - .35 * hit, 0, -.16 - .04 * br - .18 * lift); p("fore_l", .62 + .06 * sin(t * .9) + .25 * lift); p("hand_l", .2 * sin(t * .7))
+	p("arm_r", .10 + .05 * br + 1.75 * lift + .55 * hit, 0, .20 + .10 * lift); p("fore_r", .30 + .55 * lift - .10 * hit); p("hand_r", .12 - .25 * lift - .55 * hit)
+	root_y(-34. * (1. - u) + .5 * br * u); flush(d, 9.)
+
 var loose := []
 func regent(d: float, s: Dictionary) -> void: # a = 0: a cloud of plates turning about the light. a = 1: somebody
 	var t := Time.get_ticks_msec() * .001

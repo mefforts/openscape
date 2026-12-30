@@ -79,6 +79,20 @@ def hall():
             if k%2==0: tube(b,[d*44+[0,Y+25,0],d*42+[0,Y+36,0],d*32+[0,Y+47,0],d*11+[0,Y+54.5,0]],[1.5]*4,GD,BZ,3,smooth=False)
             a1=a+np.pi/10;e=np.array([np.cos(a1),0,np.sin(a1)]);tube(b,[d*44.5+[0,Y+23,0],e*44.5+[0,Y+23,0]],[(2.2,2.2)]*2,BA,BST,4,smooth=False)
     b.save('kn_hall',6,14,split=6.)
+def drape(b,P,w,k=6,lift=.25): # a vein laid on whatever has been built so far, as seen from the front: two edges and a raised middle
+    T=np.concatenate([d['p'] for d in b.k['s']]);a,e1,e2=T[:,0],T[:,1]-T[:,0],T[:,2]-T[:,0];dt=e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0];ok=np.abs(dt)>1e-6;a,e1,e2,dt=a[ok],e1[ok],e2[ok],dt[ok]
+    def hit(x,y):
+        dx,dy=x-a[:,0],y-a[:,1];u=(dx*e2[:,1]-dy*e2[:,0])/dt;v=(e1[:,0]*dy-e1[:,1]*dx)/dt;m=(u>=-1e-6)&(v>=-1e-6)&(u+v<=1+1e-6);return (a[m,2]+u[m]*e1[m,2]+v[m]*e2[m,2]).max() if m.any() else None
+    Q=np.array(catm([(x,y,0) for x,y in P],k))[:,:2];d=norm(np.gradient(Q,axis=0));n=np.stack([-d[:,1],d[:,0]],1);rows=[]
+    for i,(q,m) in enumerate(zip(Q,n)):
+        ww=w*(1-.75*(i/(len(Q)-1))**2);r=[]
+        for s in(-1,0,1):
+            x,y=q+m*ww*s;h=hit(x,y);r.append(None if h is None else (x,y,h+(lift if s==0 else .06)))
+        if any(c is None for c in r): break
+        rows.append(r)
+    ln=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(Q,axis=0).T))])/8.
+    for i,(r0,r1) in enumerate(zip(rows[:-1],rows[1:])):
+        for s in(0,1): f=[r0[s],r0[s+1],r1[s+1],r1[s]];uv=[(s*.5,ln[i]),(s*.5+.5,ln[i]),(s*.5+.5,ln[i+1]),(s*.5,ln[i+1])];c=np.cross(np.subtract(f[1],f[0]),np.subtract(f[2],f[0]));up=c[2]>0;b.poly(f if up else f[::-1],[(0,1,2,3)],PT,FIRE,kind='e',emit=1.6,orient=False,uv=uv if up else uv[::-1])
 def smith():
     """The Banked Smith: sat down in the lake at the end of the first day's work. He is not dead, only waiting for the metal"""
     b=B(5);r=b.r
@@ -91,12 +105,12 @@ def smith():
     for q in(-1,1):
         b.loft([((q*2.6,47.2,8.9),.95,.42),((q*2.7,47.9,8.6),.9,.36)],PT,'ffc060',6,smooth=False,emit=2.8);horn(b,(q*4.6,50,2),(q,.35,-.2),13,1.7,(0,.95,.2),OB,'d8ccd0',9)
         for k in range(3): horn(b,(q*(18+k*3.5),41.5-k*1.5,-3),(q*.4,1,-.25),8-k*1.4,1.35-.2*k,(-q*.1,.5,-.4),OB,'d8ccd0',7)
-        tube(b,[(q*24.6,31.5,3),(q*24.6,29.3,3)],[(6.0,6.0)]*2,GD,BZ,10,smooth=False);tube(b,[(q*21.5,10,18.5),(q*21.7,10.3,16)],[(5.9,5.9)]*2,GD,BZ,10,smooth=False)
+        tube(b,[(q*24.6,31.5,3),(q*24.6,29.3,3)],[(6.0,6.0)]*2,GD,BZ,10,smooth=False) if 0 else tube(b,[(q*24.6,28.2,3),(q*24.6,26.0,3)],[(5.5,5.5)]*2,GD,BZ,10,smooth=False);pl((q*21.6,8.8,20.6),(4.6,3.9,4.2),CK,'a8988c');tube(b,[(q*21.5,10,18.6),(q*21.7,10.3,16.4)],[(5.2,5.2)]*2,GD,BZ,10,smooth=False)
         for f in range(4): b.loft([((q*(18.8+f*2.),9.4,20),1.3,1.3),((q*(18.6+f*2.),8.2,24.5),1.25,1.25),((q*(18.6+f*2.),4.8,26.6),1.0,1.0)],CK,'a8988c',6,smooth=False)
     for k in range(9): a=(k-4)*.24;tube(b,[(np.sin(a)*5.6,41.5,3+np.cos(a)*6.),(np.sin(a)*7.5,37-2*np.cos(a*3),4+np.cos(a)*8.2),(np.sin(a)*6.6,29+abs(k-4)*1.1,3.4+np.cos(a)*9.2)],[(1.3,.9),(1.2,.8),.05],GD if k%2 else BA,BZ if k%2 else BST,6,3) # the beard, in bars
     b.rock((0,33,6.2),(4.6,5.2,4.6),PT,'ff8a28',2,.1,.95,4,emit=1.7);[tube(b,[(np.cos(a)*5.6,33+np.sin(a)*6,9.0),(np.cos(a+.6)*5.6,33+np.sin(a+.6)*6,9.0)],[1.0,1.0],GD,BZ,5,smooth=False) for a in np.arange(11)*.5712]
-    CR=[[(0,38.5,9.6),(2.8,41,8.2),(8,42.5,6.6),(14,41,6.4)],[(0,38.5,9.6),(-3,41,8.2),(-8,42,6.6),(-15,40.5,6.2)],[(0,27,11.2),(1.6,22,11.8),(-.6,16,11.6),(1,9,11.6)],[(5.4,33,9.6),(10,31.5,9.4),(15,32.5,7.6)],[(-5.4,33,9.6),(-10,30.5,9.6),(-15,31.5,7.8)]]
-    for c in CR: flow(b,catm([(x*.96,y,z-1.9) for x,y,z in c],4),.95,FIRE,1.9,5)
+    CR=[[(q*5,39),(q*8,41.5),(q*12,40),(q*15,36),(q*17,30)] for q in(-1,1)]+[[(q*5.2,33),(q*8,30.5),(q*11,31.5),(q*14,27.5)] for q in(-1,1)]+[[(0,27),(1.8,23),(-1.2,18),(1.4,12),(-.6,6)],[(1.2,24),(5,21),(6.5,16),(9.5,12)],[(-1,19),(-5,16.5),(-7,11)]]+[[(q*24,24),(q*26,20),(q*23.6,16)] for q in(-1,1)]
+    for q in CR: drape(b,q,1.05)
     with b.collide(): tube(b,[(8,2,33),(-14,4,30)],[1.4,1.4],BA,BST,8,smooth=False);b.box((-20,6,29),(13,11,10),BA,'b0a49c',.9) # the hammer across his knees' end, half sunk
     b.box((-20,6,29),(13.4,2.0,10.4),GD,BZ,.3);b.box((-26.6,6,29),(.3,6,5.4),PT,HOT,.1,emit=1.5);b.mark('lava',(0,33,16));b.mark('lava',(-20,12,36))
     with b.far():

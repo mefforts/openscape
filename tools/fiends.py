@@ -169,6 +169,47 @@ def drake(i):
         for f in F[1:-1]: p,w=along(f);a=int(round(f*n));e=G[a];T(*[(e[r]+np.array([0,.012,0]),.034-.006*r,.034-.006*r,GW[a]) for r in range(rows)],m=(SI,d),n=5)
         T(*[(G[a][rows-1],.016,.012,GW[a]) for a in range(0,n+1,2)],m=(PT,hot),n=4,emit=1.3,cap=False) # an edge still smouldering
     b.save(f'drake_{i}',.8,16,JN,ground=False)
+def cinder():
+    """the Everkiln's own lord: a fire the size of a church, up to the waist in the lake, wearing what has cooled on it. Written in thirds of a man's height and built nine times larger"""
+    S=9.;b=B(77);r=b.r;m_=lambda p: tuple(S*np.array(p,float))
+    R=[('root','',(0,1.0,0)),('chest','root',(0,1.75,0)),('neck','chest',(0,2.62,-.12)),('head','neck',(0,2.85,-.25)),('jaw','head',(0,2.86,-.30)),('cr0','head',(0,3.10,-.10)),('cr1','cr0',(0,3.55,.05))]
+    for s,x in(('l',-1),('r',1)): R+=[('arm_'+s,'chest',(x*.86,2.46,.02)),('fore_'+s,'arm_'+s,(x*1.34,1.86,-.05)),('hand_'+s,'fore_'+s,(x*1.42,1.20,-.42))]
+    JN,ix=J([(n,p,m_(q)) for n,p,q in R]);T=lambda *p,**k: tube(b,ix,[(m_(q[0]),q[1]*S,q[2]*S,q[3]) for q in p],*k.pop('m'),**k);St=lambda bn,f: stick(b,ix,bn,f);ro=lambda p,s,l=CK,t='a4968e',n=2,c=7: b.rock(m_(p),m_(s),l,t,n,.2,.65,c);HO=lambda p,d,l,w,bd=(0,.9,0),lay=OB,t=DARK,n=7: horn(b,m_(p),d,l*S,w*S,bd,lay,t,n);LO=lambda P,l,t,n=6,**k: b.loft([(m_(p),a*S,c*S) for p,a,c in P],l,t,n,**k)
+    fl=dict(m=(PT,FIRE),kind='e',cap=False)
+    T(((0,2.62,-.02),.30,.26,'chest'),((0,2.42,0),.70,.44,'chest'),((0,2.10,0),.66,.46,'chest'),((0,1.72,0),.46,.36,{'root':.5,'chest':.5}),((0,1.35,0),.48,.40,'root'),((0,.95,0),.62,.55,'root'),((0,.45,0),.86,.78,'root'),((0,-.1,0),1.25,1.15,'root'),n=18,emit=.55,**fl)
+    for k in range(13): # the lake climbs him
+        a=k*.483;h=1.1+.7*r.random();P=[(np.cos(a+.7*t)*(1.12-.62*t),-.1+h*t,np.sin(a+.7*t)*(1.02-.54*t)) for t in np.linspace(0,1,5)];T(*[(p,w,w*.6,'root') for p,w in zip(P,(.26,.20,.14,.08,.006))],n=5,emit=.9,**fl)
+    def chest():
+        for x in(-1,1): ro((x*.38,2.34,-.36),(.42,.36,.20),t='8e827c',n=3);ro((x*.30,1.92,-.36),(.27,.22,.14),t='7a706c');ro((x*.45,2.36,.34),(.44,.44,.24),t='7a706c',n=3);ro((x*.62,2.04,.03),(.18,.36,.30),t='7a706c')
+        ro((0,2.62,.22),(.62,.22,.34),t='8e827c',n=3)
+        LO([((0,2.50,-.60),.05,.05),((0,2.22,-.62),.24,.10),((0,1.86,-.50),.05,.05)],PT,HOT,8,emit=1.8,smooth=False);[LO([((x*.10,2.56,-.55),.05,.05),((x*.34,2.26,-.64),.055,.06),((x*.10,1.80,-.50),.05,.05)],GD,'a08c70',5,smooth=False) for x in(-1,1)] # a furnace door left open
+        [HO((x*.30,2.66-.2*k,.42),(x*.35,.7,1.),.62-.14*k,.085) for x in(-1,1) for k in range(3)]
+    St('chest',chest);St('root',lambda:[ro((np.cos(a)*.50,1.42+.08*np.sin(a*3),np.sin(a)*.43),(.26,.17,.14),t='7a706c' if i%2 else '8e827c') for i,a in enumerate(np.arange(7)*.898)])
+    T(((0,2.55,-.05),.26,.24,'chest'),((0,2.74,-.17),.20,.20,'neck'),((0,2.96,-.26),.17,.18,'head'),n=9,emit=.8,**fl)
+    for s,x in(('l',-1),('r',1)):
+        T(((x*.52,2.42,0),.26,.26,'chest'),((x*.86,2.46,.02),.27,.27,'arm_'+s),((x*1.14,2.14,0),.19,.19,'arm_'+s),((x*1.34,1.86,-.05),.17,.17,{'arm_'+s:.5,'fore_'+s:.5}),((x*1.40,1.52,-.24),.21,.21,'fore_'+s),((x*1.42,1.22,-.41),.16,.16,'hand_'+s),((x*1.42,1.04,-.50),.09,.09,'hand_'+s),n=11,emit=.6,**fl)
+        St('arm_'+s,lambda:[ro((x*.96,2.66,.02),(.50,.32,.46),t='8e827c',n=3,c=9),ro((x*1.20,2.24,.05),(.24,.28,.25),t='7a706c'),*[HO((x*(.80+.24*k),2.88-.09*k,.0+.05*k),(x*.55,1,.1),.95-.2*k,.12,(x*-.1,.8,0)) for k in range(3)],LO([((x*1.32,2.44,-.42),.05,.05),((x*1.47,2.46,.02),.07,.07),((x*1.32,2.44,.46),.05,.05)],GD,'a08c70',5)])
+        St('fore_'+s,lambda:[*[ro((x*1.40+np.cos(a)*.21,1.52,-.24+np.sin(a)*.21),(.16,.36,.14),t='8e827c' if i%2 else '7a706c') for i,a in enumerate(np.arange(6)*1.047)],LO([((x*1.36,1.74,-.13),.33,.33),((x*1.37,1.66,-.17),.33,.33)],GD,'a08c70',9,smooth=False),HO((x*1.52,1.62,.0),(x*.5,.3,1),.55,.09)])
+        def fist():
+            ro((x*1.42,1.06,-.50),(.23,.20,.24),t='8e827c')
+            for k in range(4): z=-.68+.12*k;LO([((x*1.52,1.02,z),.065,.06),((x*1.46,.84,z-.02),.06,.055),((x*1.30,.80,z),.02,.02)],BA,BST,5,smooth=False)
+            if x>0: # the hammer, held across, head out in front
+                LO([((1.42,.95,1.05),.055,.055),((1.42,.95,-2.05),.065,.065)],HB,'6a5a54',8);[LO([((1.42,.95,z),.085,.085),((1.42,.95,z-.07),.085,.085)],GD,'a08c70',8,smooth=False) for z in(.9,.3,-.95,-1.5)]
+                b.box(m_((1.42,.95,-2.30)),m_((.62,1.30,.70)),BA,'b0a49c',.06*S);b.box(m_((1.42,.95,-2.30)),m_((.70,.24,.78)),GD,'a08c70',.02*S)
+                for y in(.22,1.68): b.box(m_((1.42,y,-2.30)),m_((.74,.22,.82)),CK,'7a706c',.05*S)
+                [b.box(m_((1.42+q*.315,.95+e,-2.30)),m_((.02,.24,.44)),PT,HOT,.01*S,emit=2.) for q in(-1,1) for e in(-.36,.36)];ro((1.42,.95,1.15),(.13,.13,.15),t='7a706c')
+        St('hand_'+s,fist)
+    def head():
+        ro((0,3.04,-.28),(.27,.27,.28),t='7a706c',n=3,c=8);LO([((0,3.20,-.50),.24,.05),((0,3.10,-.56),.25,.06),((0,2.98,-.56),.10,.06),((0,2.86,-.56),.03,.03)],OB,'5a5254',7,smooth=False)
+        for x in(-1,1):
+            b.poly([m_(p) for p in((x*.05,3.055,-.60),(x*.21,3.12,-.54),(x*.20,3.03,-.56))],[(0,1,2)],PT,'ffd880',emit=3.2,orient=False);b.poly([m_(p) for p in((x*.05,3.055,-.60),(x*.20,3.03,-.56),(x*.21,3.12,-.54))],[(0,1,2)],PT,'ffd880',emit=3.2,orient=False)
+            LO([((x*.18,2.98,-.45),.06,.10),((x*.17,2.80,-.48),.05,.08),((x*.10,2.70,-.52),.02,.03)],OB,'5a5254',6,smooth=False);HO((x*.20,3.18,-.22),(x*1.,.35,-.15),1.15,.115,(x*-.12,1.05,-.25),OB,'6a5e60',9);HO((x*.24,3.05,-.18),(x*1.,-.1,.2),.52,.07,(0,.7,0))
+        for k in range(5): a=(k-2)*.36;HO((np.sin(a)*.20,3.24,-.30+.10*abs(k-2)),(np.sin(a)*.6,1,-.1),.52-.08*abs(k-2),.055,(0,.4,.1),GD,'a08c70',5)
+    St('head',head);St('jaw',lambda:[ro((0,2.78,-.40),(.17,.09,.17),t='7a706c'),b.box(m_((0,2.865,-.47)),m_((.24,.035,.14)),PT,HOT,.005*S,emit=2.4),*[LO([((e*.045,2.84,-.555),.016,.016),((e*.045,2.91,-.56),.003,.003)],BA,'e4d8c4',4) for e in(-2,-1,0,1,2)]])
+    for k in range(11): # a mane that burns straight up
+        a=(k-5)*.40;q=np.array([np.sin(a)*.26,3.08,-.12+.16*np.cos(a)]);h=1.15-.11*abs(k-5);T((q,.10,.09,'head'),(q+[np.sin(a)*.12,h*.32,.10],.17,.11,'cr0'),(q+[np.sin(a)*.18,h*.70,.22],.10,.07,{'cr0':.4,'cr1':.6}),(q+[np.sin(a)*.10,h*1.1,.36],.006,.006,'cr1'),n=5,emit=.95,**fl)
+    for k in range(5): x=(k-2)*.10;T(((x,2.76,-.46),.06,.05,'jaw'),((x*1.3,2.52,-.60),.085,.05,'jaw'),((x*.9,2.20-.1*(2-abs(k-2)),-.74),.005,.005,'neck'),n=5,emit=.9,**fl)
+    b.save('cinder',3.,22,JN,ground=False)
 def regent():
     """whoever sat on the Unmade Throne. Every plate is a bone of its own and none has a parent: rig.gd lets them drift, and calls them home when somebody walks in"""
     b=B(74);N=['pelvis','belly','chest','head','crown','sword'];P=dict(pelvis=(0,6.0,.2),belly=(0,7.3,.35),chest=(0,9.3,.4),head=(0,11.6,-.1),crown=(0,14.0,.2),sword=(4.7,5.2,-3.3))
@@ -216,4 +257,4 @@ def regent():
         for q,o in((0,n),(1,2*n)): F+=[(i,i+1,o+i+1,o+i) for i in range(n-1)]+[tuple(o+i for i in range(n))]
         b.poly(W,F,'brushed','9a94a8',orient=False);b.poly(W,[f[::-1] for f in F],'brushed','9a94a8',orient=False);[b.loft([((X,6.6,Z+q*.17),.10,.03),((X,4.0,Z+q*.17),.13,.03),((X,2.0,Z+q*.17),.02,.02)],PT,GLOW,4,emit=2.) for q in(-1,1)]
     S('sword',sword);b.save('regent',2.5,18,JN,ground=False)
-if __name__=='__main__': run([warden,seeker,slag,regent])
+if __name__=='__main__': run([warden,seeker,slag,cinder,regent])

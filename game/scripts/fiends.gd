@@ -32,6 +32,32 @@ func _fly(d: float, eye: Vector3) -> void:
 		r.position = p; r.rotation = Vector3(asin(clampf(f.y, -1., 1.)) * .8, atan2(-f.x, -f.z), .34 * q[4]); r.griffin(d, {speed = sp, ground = false, vy = f.y * sp, turn = -.6 * q[4]}); k[3] -= d
 		if k[3] < 0. and p.distance_squared_to(eye) < 85. * 85.: k[3] = randf_range(14., 30.); Fx.sound(self, "growl", 14., .42, p)
 
+const LAKE := Vector3(-4935, 0, 561)
+var fire: Rig
+var fire_a := 0.
+var beat := 0.
+var rest := 7.
+func _cinder(d: float, eye: Vector3, who: Vector3) -> void: # he comes up out of the lake when somebody stands on its shore
+	if not fire:
+		fire = Rig.make("cinder", world); add_child(fire); fire.position = Vector3(LAKE.x, world.height(LAKE.x, LAKE.z) - 1., LAKE.z); fire.rotation.y = deg_to_rad(200.)
+		for m in fire.meshes: m.extra_cull_margin = 45.
+	var v := who - fire.position; var near := Vector2(v.x, v.z).length(); var want := near < 105.; if want and fire_a < .02 and fire_a + d * .22 >= .02: Fx.sound(self, "flare", 14., .35, fire.position + Vector3.UP * 6.); Fx.sound(self, "growl", 16., .30, fire.position + Vector3.UP * 16.)
+	fire_a = move_toward(fire_a, 1. if want else 0., d * (.22 if want else .14)); fire.visible = fire_a > .002 and fire.position.distance_squared_to(eye) < 900. * 900.; if not fire.visible: return
+	if fire_a > .98:
+		if beat > 0.:
+			var b0 := beat; beat += d / 5.; if b0 < .67 and beat >= .67: Fx.sound(self, "stomp", 18., .42, fire.position + Vector3.UP * 2.); Fx.sound(self, "flare", 10., .5, fire.position + Vector3.UP * 2.); _splash()
+			if beat >= 1.: beat = 0.; rest = randf_range(8., 16.)
+		else: rest -= d; if rest < 0.: beat = .001
+	else: beat = 0.
+	var yaw := atan2(-v.x, -v.z); if near < 105.: fire.rotation.y = rotate_toward(fire.rotation.y, yaw, d * .16)
+	fire.cinder(d, {up = smoothstep(0., 1., fire_a), beat = beat, look = clampf(angle_difference(fire.rotation.y, yaw), -1., 1.) if want else 0.})
+
+func _splash() -> void: # what the hammer throws up
+	var at := fire.sk.global_transform * (fire.sk.get_bone_global_pose(fire.b["hand_r"]) * Vector3(0, 0, -17.)); at.y = fire.position.y + 1.5; var hot := Color(5., 1.5, .25)
+	Fx.burst(self, at, {n = 70, col = hot, col2 = Color(1.6, .25, .04), size = 1.1, speed = 21., spread = 48., grav = Vector3(0, -13, 0), life = 2.6, glow = true}).visibility_aabb = AABB(Vector3(-40, -10, -40), Vector3(80, 50, 80))
+	Fx.burst(self, at, {n = 22, kind = "chip", col = Color(.16, .12, .11), size = .9, speed = 17., spread = 50., grav = Vector3(0, -13, 0), life = 2.6, grow = .8}).visibility_aabb = AABB(Vector3(-40, -10, -40), Vector3(80, 50, 80))
+	Fx.ring(self, at, Color(3., 1.1, .25, .9), 26., 1.1); Fx.flash(self, at + Vector3.UP * 4., Color(1., .5, .15), 14., 60., .9)
+
 var lord: Rig
 var lamp: SpotLight3D
 var lord_a := 0.
@@ -64,7 +90,7 @@ func update(d: float, eye: Vector3, who: Vector3) -> void:
 	if eye.x > -2200.: 
 		if visible: visible = false; for f in all: f.col.disabled = true
 		return
-	visible = true; _lord(d, eye, who); _fly(d, eye)
+	visible = true; _lord(d, eye, who); _fly(d, eye); _cinder(d, eye, who)
 	for f in all:
 		var r: Rig = f.rig; var q: float = r.position.distance_squared_to(eye); r.visible = q < 230. * 230.; _place(f, d, who); f.col.disabled = q > 50. * 50.; f.body.position = r.position
 		if not r.visible: continue
