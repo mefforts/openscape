@@ -1,5 +1,5 @@
 class_name Tour extends CanvasLayer
-## The guided film and the benchmark are the same flight: sixteen chapters baked by tools/flight.py, which proves the camera never touches geometry.
+## The guided film and the benchmark are the same flight: sixteen chapters baked by tools/flight.py, which proves the camera never touches geometry, and one that swims with the sky-whales and is worked out from them.
 var m: Node
 var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://world/tour.json"))
 var black := ColorRect.new()
@@ -20,6 +20,7 @@ func _ready() -> void:
 		else: m.ui.lab(q[0], q[1], Color(.95, .90, .79))
 		q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; add_child(q[0])
 	sub.add_theme_color_override("font_color", Color(.86, .82, .72)); note.add_theme_color_override("font_color", Color(1, 1, 1, .35)); note.text = "Space: next     Esc: leave the tour"
+	data.insert(data.find_custom(func(c): return c.id == "frost") + 1, {id = "pod", title = "The Pod", sub = "they were here before it broke", hour = 16.2, weather = "Clear", drift = .012, secs = 27, path = []})
 	black.color = Color(0, 0, 0, 0); black.set_anchors_preset(Control.PRESET_FULL_RECT); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(black); visible = false
 
 func _input(e: InputEvent) -> void:
@@ -37,9 +38,22 @@ func begin(cinema: bool) -> void:
 func finish() -> void:
 	m.env.auto_weather = saved.auto; m.env.weather = saved.weather; m.env.hour = saved.hour; m.env.speed = saved.speed; m.pl.cam.fov = saved.fov; m.pl.cam_free = false; m.pl.warp(saved.pos); m.env.snap(m.pl.cam, saved.pos); m.pl.set_process(true); m.ui.visible = true; m.benching = false; visible = false; on = false
 
+const CUE := {wake = 160., king = 40., pod = 150., sea = 24.2, elder = 526.} # where the great moving things should be when a chapter opens: the pod in the arch, the sea-whale about to leap
 func enter(c: Dictionary) -> void: # cut to a chapter: load its surroundings behind black
+	if CUE.has(c.id): m.motion.clock = CUE[c.id]; m.motion.leapt = -1.
+	if c.id == "pod": c.path = _beside(c.secs)
 	m.env.weather = c.weather; m.env.hour = c.hour; pose(c, 0.); m.world.focus = m.pl.cam.global_position; m.world.stream(true); m.world.last_cell = Vector2i(99999, 9); m.env.snap(m.pl.cam, m.pl.cam.global_position)
 	for i in 12: m.world.update(m.pl.cam.global_position, .3)
+## up from behind the big one, over the stones on its back, and out ahead as it comes through the arch: right, up and ahead of it in metres, then what to look at
+const BESIDE := [[-150, -26, -300, 0, 10, 40], [-120, 6, -215, 0, 10, 60], [-70, 66, -150, 0, 0, 60], [-16, 88, -92, 0, 6, 70], [44, 84, 6, 0, 0, 130], [118, 52, 128, 0, 0, 60], [150, 8, 290, 0, 0, 40], [104, -14, 375, 0, 5, 30]]
+func _beside(secs: float) -> Array:
+	var out := []; var n := int(secs * 20.); var last := 0.
+	for i in n + 1:
+		var u := float(i) / n * (BESIDE.size() - 1); var k := mini(int(u), BESIDE.size() - 2); u -= k; var v := []
+		for j in 6: v.append(cubic_interpolate(BESIDE[k][j], BESIDE[k + 1][j], BESIDE[maxi(k - 1, 0)][j], BESIDE[mini(k + 2, BESIDE.size() - 1)][j], u))
+		var tf: Transform3D = m.motion.place(0, CUE.pod + float(i) / 20.); var f := -tf.basis.z; f.y *= .5; f = f.normalized(); var x := f.cross(Vector3.UP).normalized(); var p: Vector3 = tf.origin + x * v[0] + Vector3.UP * v[1] + f * v[2]; var l: Vector3 = (tf.origin + x * v[3] + Vector3.UP * v[4] + f * v[5] - p).normalized()
+		var yaw := atan2(-l.x, -l.z); yaw = last + wrapf(yaw - last, -PI, PI) if i else yaw; out.append([p.x, p.y, p.z, yaw, asin(l.y), clampf((yaw - last) * -4., -.12, .12) if i else 0.]); last = yaw
+	return out
 func pose(c: Dictionary, t: float) -> void:
 	var P: Array = c.path; var f := clampf(t / c.secs, 0., 1.) * (P.size() - 1); var i := mini(int(f), P.size() - 2); var u := f - i; var a: Array = P[i]; var b: Array = P[i + 1]
 	m.pl.cam.global_position = Vector3(lerpf(a[0], b[0], u), lerpf(a[1], b[1], u), lerpf(a[2], b[2], u)); m.pl.cam.rotation = Vector3(lerpf(a[4], b[4], u), lerpf(a[3], b[3], u), lerpf(a[5], b[5], u)); m.pl.global_position = m.pl.cam.global_position + Vector3.DOWN * 400.

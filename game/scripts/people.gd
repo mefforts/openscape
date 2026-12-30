@@ -18,6 +18,8 @@ var wet := 0. # set by main: how hard it is raining
 var share := 1. # how much of the town is out: fewer by night and in the rain
 var when := 0.
 var count := 0 # how many are in reach just now
+var close := PackedInt32Array() # those near enough to matter to the ear and to talk to, as places in folk
+var din := 0. # how full of voices the air is, 0 to 1
 
 func setup(world: World) -> void:
 	w = world; var f := FileAccess.open("res://models/people.bin", FileAccess.READ); var n := f.get_32(); var head: Array = JSON.parse_string(f.get_buffer(n).get_string_from_utf8()); var b := f.get_buffer(f.get_length() - 4 - n)
@@ -50,7 +52,7 @@ func update(d: float, eye: Vector3) -> void:
 	last = eye; share = s; when = clock; _gather(eye)
 
 func _gather(eye: Vector3) -> void:
-	var bufs := []; var n := []; count = 0
+	var bufs := []; var n := []; count = 0; close.clear(); var hum := 0.
 	for i in names.size(): bufs.append([PackedFloat32Array(), PackedFloat32Array()]); n.append([0, 0])
 	for i in range(0, folk.size(), STRIDE):
 		var far_ := Vector2(folk[i + 1] - eye.x, folk[i + 2] - eye.z).length() - folk[i + 3]
@@ -59,13 +61,28 @@ func _gather(eye: Vector3) -> void:
 		if folk[i + 4] > -.5: # a walker: where along the path are they now?
 			var u := fposmod(folk[i + 12] + folk[i + 5] * clock, folk[i + 8]) / folk[i + 8]; var o := (int(folk[i + 4]) * wide + mini(int(u * wide), wide - 1)) * 4; far_ = Vector2(way[o] - eye.x, way[o + 2] - eye.z).length()
 			if far_ > FAR + 10.: continue
+		if far_ < 42.: close.append(i); hum += 1. - far_ / 42.
 		var k := int(folk[i]); count += 1; var row := folk.slice(i + 4, i + 20)
 		if n[k][1] < CAP[1]: bufs[k][1].append_array(row); n[k][1] += 1
 		if far_ < NEAR + 10. and n[k][0] < CAP[0]: bufs[k][0].append_array(row); n[k][0] += 1
+	din = clampf(hum / 16., 0., 1.)
 	for k in names.size(): for q in 2:
 		var mi: MultiMeshInstance3D = mms[k][q]; mi.visible = n[k][q] > 0
 		if n[k][q] == 0: continue
 		var bf: PackedFloat32Array = bufs[k][q]; bf.resize(CAP[q] * 16); mi.multimesh.buffer = bf; mi.multimesh.visible_instance_count = n[k][q]; mi.global_position = Vector3.ZERO; mi.custom_aabb = AABB(eye - Vector3(FAR, 80, FAR), Vector3(FAR * 2, 200, FAR * 2))
+
+## where someone's feet are now
+func spot(i: int) -> Vector3:
+	if folk[i + 4] < -.5: return Vector3(folk[i + 7], folk[i + 11], folk[i + 15])
+	var u := fposmod(folk[i + 12] + folk[i + 5] * clock, folk[i + 8]) / folk[i + 8] * wide; var a := int(u) % wide; var o := (int(folk[i + 4]) * wide + a) * 4; var e := (int(folk[i + 4]) * wide + (a + 1) % wide) * 4
+	return Vector3(way[o], way[o + 1], way[o + 2]).lerp(Vector3(way[e], way[e + 1], way[e + 2]), u - floorf(u))
+## the person within arm's reach whom the player is most nearly facing, or -1
+func beside(p: Vector3, yaw: float) -> int:
+	var best := -1; var score := 2.6; var f := Vector3(-sin(yaw), 0, -cos(yaw))
+	for i in close:
+		var v := spot(i) - p; if absf(v.y) > 1.6: continue
+		v.y = 0; var l := v.length(); var s := l - .8 * f.dot(v / maxf(l, .05)); if l < 2.8 and s < score: score = s; best = i
+	return best
 
 static func pack(c: String) -> float: return float(c.hex_to_int())
 ## for pictures: one of each, side by side

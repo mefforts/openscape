@@ -12,6 +12,10 @@ var perf := Label.new()
 var bar := HBoxContainer.new()
 var panels := {}
 var slots := {}
+var talk := RichTextLabel.new() # what someone just said to you
+var hush := 0. # seconds of it left
+func speak(name_: String, t: String, pitch := 1.) -> void:
+	talk.text = "[center][color=#e2b765][font_size=19]%s[/font_size][/color]\n%s[/center]" % [name_.to_upper(), t]; hush = 2.6 + t.length() * .055; Fx.sound(self, "mumble" + "ABC"[randi() % 3], -9, pitch)
 var seen := ""
 var frames: PackedFloat32Array = []
 var th := Theme.new()
@@ -58,6 +62,7 @@ func _ready() -> void:
 	for q in [["font_color", Color(.80, .76, .67)], ["font_hover_color", Color(1, .95, .84)], ["font_pressed_color", Color(1, .88, .60)], ["font_hover_pressed_color", Color(1, .92, .70)]]: for k in ["Button", "CheckButton"]: th.set_color(q[0], k, q[1])
 	var gr := box(Color(.86, .72, .46, .85), Color.TRANSPARENT, 0, 1); var sl := box(Color(.86, .72, .46, .22), Color.TRANSPARENT, 0, 1); th.set_stylebox("slider", "HSlider", sl); th.set_stylebox("grabber_area", "HSlider", gr); th.set_stylebox("grabber_area_highlight", "HSlider", gr)
 	root.theme = th
+	talk.bbcode_enabled = true; talk.fit_content = true; talk.scroll_active = false; talk.mouse_filter = Control.MOUSE_FILTER_IGNORE; talk.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); talk.anchor_top = .775; talk.anchor_bottom = .775; talk.offset_left = -430; talk.offset_right = 430; talk.add_theme_font_size_override("normal_font_size", 25); talk.add_theme_color_override("default_color", Color(.97, .94, .86)); talk.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .85)); talk.add_theme_constant_override("shadow_offset_x", 1); talk.add_theme_constant_override("shadow_offset_y", 2); talk.add_theme_constant_override("shadow_outline_size", 7); talk.visible = false; root.add_child(talk)
 	for q in [[prompt, 22, .74], [toast, 22, .64], [region, 72, .285], [sub, 23, .425]]:
 		if q[0] == region: big(region, 72, Color(.97, .90, .74), 8)
 		else: lab(q[0], q[1], Color(.95, .90, .79))
@@ -154,6 +159,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE: open("")
 			KEY_E: if panels.has("book") and panels.book.visible: open("book"); get_viewport().set_input_as_handled()
 func update(d: float) -> void:
+	hush = maxf(hush - d, 0.); talk.visible = hush > 0.; talk.modulate.a = minf(hush * 2., 1.)
 	if env.region != seen:
 		seen = env.region; announce(seen, SUBT.get(seen, "")); look_t = 4.
 	look_t -= d

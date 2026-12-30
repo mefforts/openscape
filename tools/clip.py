@@ -16,7 +16,7 @@ def main():
     except subprocess.TimeoutExpired: subprocess.run(['taskkill','/F','/T','/PID',str(q.pid)],capture_output=True) if os.name=='nt' else q.kill();log=q.communicate()[0]
     print('\n'.join(l for l in log.splitlines() if 'SCRIPT' in l or 'SHADER' in l)[:900]);F=[Image.open(f).convert('RGB') for f in sorted(glob.glob(b+'.*.jpg'))]
     if not F: sys.exit('NOT RENDERED')
-    if out.endswith('.gif'): pal=F[len(F)//2].quantize(255,method=Image.Quantize.MEDIANCUT);F=[f.quantize(palette=pal,dither=Image.Dither.FLOYDSTEINBERG) for f in F];F[0].save(out,save_all=True,append_images=F[1:],duration=1000//fps,loop=0)
+    if out.endswith('.gif'): M=Image.new('RGB',(F[0].width,F[0].height));k=4;[M.paste(F[(i*len(F))//16].resize((M.width//k,M.height//k)),(i%k*(M.width//k),i//k*(M.height//k))) for i in range(16)];pal=M.quantize(255,method=Image.Quantize.FASTOCTREE);F=[f.quantize(palette=pal,dither=Image.Dither.FLOYDSTEINBERG) for f in F];F[0].save(out,save_all=True,append_images=F[1:],duration=1000//fps,loop=0)
     else: F[0].save(out,save_all=True,append_images=F[1:],duration=1000//fps,loop=0,quality=78,method=3)
     print(out,len(F),'frames',os.path.getsize(out)//1024,'KB')
 if __name__=='__main__': main()

@@ -13,7 +13,7 @@ Results go in catalogue.json: triangles per level of detail, size, materials, li
 import ast,hashlib,json,os,sys,time,importlib
 from concurrent.futures import ProcessPoolExecutor,as_completed
 HERE=os.path.dirname(os.path.abspath(__file__));CAT=HERE+'/catalogue.json';sys.path.insert(0,HERE)
-MODULES=['nature','trees','rocks','castle','ruins','city','towers','edge','suburb','street','span','legion','kiln','creatures','fiends'];MODULES=[m for m in MODULES if os.path.exists(f'{HERE}/{m}.py')]
+MODULES=['nature','trees','rocks','castle','ruins','city','towers','edge','suburb','street','span','legion','kiln','creatures','fiends','leviathan'];MODULES=[m for m in MODULES if os.path.exists(f'{HERE}/{m}.py')]
 LIBS=['kit','common','textures']
 # ---- fingerprints
 class Src:

@@ -48,7 +48,7 @@ func run(main) -> void:
 		while m.ga.wait > 0 and tm < 12.: await m.get_tree().process_frame; tm += minf(m.get_process_delta_time(), .05)
 		var n0: int = m.ga.bag.values().reduce(func(a, b): return a + b, 0); m.ga.use(); await secs(2.6); check("rod variant %d lands a fish" % v, m.ga.bag.values().reduce(func(a, b): return a + b, 0) == n0 + 1)
 	# the film hands the player back exactly where it found them
-	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.size() == 16); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
+	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.size() == 17); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
 	# interiors: floors hold, stairs climb
 	var C := Vector3(-480, 104, -800)
 	for q in [["tomb of the last king", Vector3(1074.68, 105.9, -900.02), 105.25], ["great hall", C + Vector3(0, 15., -20), 118.4], ["library", C + Vector3(30.1, 15., -20), 118.4], ["library side bay", C + Vector3(23.1, 15., -16.), 118.4], ["kitchen", C + Vector3(-27, 15., -9), 118.4], ["library gallery", C + Vector3(39, 20.2, -20), 123.6], ["bedchamber", C + Vector3(-33, 21., -12), 124.4], ["grocery", Vector3(828, 7, 350), 6.36]]: P.warp(q[1]); await secs(.7); check("stand in " + q[0], absf(P.global_position.y - q[2]) < .5, "y %.2f want %.2f" % [P.global_position.y, q[2]])
@@ -69,6 +69,26 @@ func run(main) -> void:
 			tried += 1; qs.transform = Transform3D(Basis(), p + Vector3(0, 1.1, 0)); if not sp.intersect_shape(qs, 1).is_empty(): hit += 1
 			var ry := PhysicsRayQueryParameters3D.create(p + Vector3(0, .9, 0), p - Vector3(0, 1.2, 0)); ry.exclude = [P.get_rid()]; var gd := sp.intersect_ray(ry); if gd.is_empty() or absf(gd.position.y - p.y) > .22: lift += 1
 	check("people are about, on paths clear of walls and posts", least > 40 and tried > 300 and hit <= tried * .01 and lift <= tried * .04, "%d near at the quietest; of %d places on their paths %d blocked, %d off the ground" % [least, tried, hit, lift])
+	# someone in reach can be spoken to, and points the right way
+	var said := 0
+	for i in PE.close:
+		var at: Vector3 = PE.spot(i); if PE.folk[i + 4] > -.5 or absf(at.x + 480) > 90.: continue
+		P.warp(at + Vector3(0, 0, 1.3) + Vector3.UP * .2, 0.); await secs(.4)
+		if PE.beside(P.global_position, P.yaw) < 0: continue
+		m.ui.hush = 0.; await secs(.1); var ev := InputEventKey.new(); ev.physical_keycode = KEY_E; ev.keycode = KEY_E; ev.pressed = true; Input.parse_input_event(ev); await secs(.15); var up := ev.duplicate(); up.pressed = false; Input.parse_input_event(up); said = m.ui.talk.text.length() if m.ui.hush > 0. else 0; if said > 0: break
+	var hint := Talk.point(Vector3(-480, 0, -700), [["The Planted Sword", "x", -506, 262, 24]], {}); check("townsfolk answer when spoken to", said > 60 and hint.to_lower().contains("south") and not hint.to_lower().contains("south-"), "%d letters; %s" % [said, hint])
+	# the sky-whales: over every hill, clear of the arch, through the middle of it
+	var MO = m.motion; var c0: float = MO.clock; var low := INF; var near_ := INF; var thru := false; var fastest := 0.; var was: Vector3 = MO.whales[0][0].position
+	for q in 460:
+		MO.clock = c0 + q * 2.; MO._swim(0.)
+		for k in MO.whales.size():
+			var p: Vector3 = MO.whales[k][0].position; var size: float = MO.POD[k][0]; low = minf(low, p.y - maxf(W.height(p.x, p.z), 0.) - 30. * size); var v := p - Vector3(190, -70, -705); var out_: float = v.dot(MO.DIR.cross(Vector3.UP).normalized()); var side := Vector2(v.dot(MO.DIR), v.y); near_ = minf(near_, Vector2(side.length() - 965.8, out_).length() - 50. * size)
+			if k == 0: fastest = maxf(fastest, p.distance_to(was) / 2. if q > 0 else 0.); was = p; if absf(out_) < 40. and side.length() < 900. and v.y > 0.: thru = true
+	MO.clock = c0; check("the sky-whales keep clear of hills and arch, and swim through it", low > 40. and near_ > 25. and thru and fastest < 32., "lowest %.0f m, nearest the arch %.0f m, through %s, %.1f m/s at most" % [low, near_, thru, fastest])
+	var top := -99.; var shoal := -99.
+	for i in MO.DEEP.size(): shoal = maxf(shoal, W.height(MO.DEEP[i][0], MO.DEEP[i][1])); 
+	MO.leapt = -1.; for q in 640: MO.clock = q * .1; MO._leap(Vector3(-60, 3, 1800)); top = maxf(top, MO.leaper[0].position.y)
+	MO.clock = c0; MO.leapt = -1.; check("the sea-whale leaps where the water is deep", top > 9. and shoal < -20., "%.1f m up, shallowest %.0f m" % [top, shoal])
 	await west(P, W)
 	# finding a landmark names it and inks the map
 	m.ui.found.clear(); P.warp(Vector3(-42, W.height(-42, 250) + .5, 250)); await secs(5.2); check("landmarks announce themselves", m.ui.found.has("Chapel of the Last Lantern") and m.ui.region.text == "Chapel of the Last Lantern", str(m.ui.found.keys()))

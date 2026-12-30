@@ -19,12 +19,24 @@ var bolts: Array[MeshInstance3D] = [] # drawn once, 1100 m tall, then stretched 
 var bolt_i := 0
 var hold := false # for pictures: the bolt stays
 var crack := Vector4.ZERO
+# the pod: out through the arch, down over the forest and Larkspur, back across the city and the canyon
+const ROUND := [[190, 520, -705], [-43, 440, -153], [-330, 345, 330], [-120, 300, 830], [480, 335, 860], [1010, 430, 380], [1210, 520, -480], [900, 660, -1050], [560, 720, -1290], [360, 655, -1110]]
+const POD := [[2.3, 0., 0., 0., 0.], [1.15, 235., 125., 30., 2.1], [.74, 80., -118., -38., 4.4], [.60, 330., 28., -48., 1.2]] # size, how far behind, to the side, above, its own time
+var way: PackedVector3Array # the round, a point every 10 m
+var whales := []
+var voice: AudioStreamPlayer3D
+var sing := 6.
+const DEEP := [[-60, 1950, 1.5], [720, 1790, 2.4], [950, 1415, 1.6], [-1190, 1370, .7], [-1900, 520, -.4], [1830, -420, 3.3]] # deep water in sight of a shore: x, z, which way it heads
+const ROUTINE := 64. # one round of the sea-whale: three breaths, a dive, and then all of it out of the water at once
+var leaper := [] # [mesh, material, spray up, spray down, breath]
+var lair := 0
+var leapt := -1.
 
 func at_ring(t: float) -> Vector3: return MID - DIR * cos(t) * RAD + Vector3.UP * sin(t) * RAD
 
 func setup(world: World, e) -> void:
 	w = world; env = e; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/current.gdshader")
-	_bolts(); _cone(); _wisps(); _pylons(); _drift(); _desert(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_bolts(); _cone(); _wisps(); _pylons(); _drift(); _desert(); _pod(); _lone(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5: # each stream winds round the ring from one foot to the other
 		var pts := PackedVector3Array(); var r0: float = [47., 58., 52., 72., 64.][k]; var turns: float = [5., -4., 7., 3., -6.][k]
 		for i in 321:
@@ -132,6 +144,50 @@ func _roll(d: float, eye: Vector3) -> void:
 		var n := w.normal(p.x, p.z); var v: Vector3 = (WIND.rotated(Vector3.UP, sin(clock * .4 + i) * .35) * q[1] * gust + Vector3(n.x, 0, n.z) * 5.); p += v * d; var r: float = .43 * q[4]; q[3] += v.length() / r * d; var hop := absf(sin(q[3] * .5 + q[5])); hop = hop * hop * (.10 + .55 * _h(floorf((q[3] * .5 + q[5]) / PI) + i * 3.1)) * gust
 		p.y = w.height(p.x, p.z) + r * .9 + hop; q[0] = p; var ax := Vector3.UP.cross(v).normalized(); weeds.multimesh.set_instance_transform(i, Transform3D((Basis(ax if ax != Vector3.ZERO else Vector3.RIGHT, q[3]) * Basis(Vector3.UP, i * 1.7)).scaled(Vector3.ONE * q[4]), p - eye))
 
+func _pod() -> void:
+	var c := Curve3D.new(); c.bake_interval = 4.; var n := ROUND.size()
+	for i in n + 1: var a: Array = ROUND[(i - 1 + n) % n]; var b: Array = ROUND[i % n]; var e: Array = ROUND[(i + 1) % n]; var tn := (Vector3(e[0], e[1], e[2]) - Vector3(a[0], a[1], a[2])) / 6.; c.add_point(Vector3(b[0], b[1], b[2]), -tn, tn)
+	var L := c.get_baked_length(); var m := int(L / 10.); for i in m: way.append(c.sample_baked(i * L / m, true))
+	for q in POD:
+		var mi := MeshInstance3D.new(); mi.mesh = w.load_asset("skywhale").mesh; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/leviathan.gdshader"); mt.set_shader_parameter("seed", q[4]); mt.set_shader_parameter("beat", .62 / sqrt(q[0])); mi.material_override = mt; mi.custom_aabb = AABB(Vector3(-52, -30, -55), Vector3(104, 60, 115)); mi.visibility_range_end = 4200.; add_child(mi); whales.append([mi, mt])
+	voice = AudioStreamPlayer3D.new(); voice.stream = load("res://audio/song.wav"); voice.unit_size = 150.; voice.max_distance = 1900.; voice.volume_db = -3.; add_child(voice)
+func along(s: float) -> Vector3: var u := fposmod(s / 10., way.size()); var i := int(u); return way[i].lerp(way[(i + 1) % way.size()], u - i)
+var lean := 0. # how hard the one last placed is turning
+func place(k: int, at: float) -> Transform3D: # where whale k is at a given moment, without its size
+	var q: Array = POD[k]; var s: float = at * 16. - q[1] + 9000. + 14. * sin(at * .05 + q[4]); var p := along(s); var f := (along(s + 30.) - along(s - 30.)).normalized(); var f2 := (along(s + 90.) - along(s + 30.)).normalized(); var x := f.cross(Vector3.UP).normalized(); lean = f.cross(f2).y / 60.
+	p += x * (float(q[2]) + 16. * sin(at * .031 + q[4] * 2.)) + Vector3.UP * (float(q[3]) + 13. * sin(at * .043 + q[4])); var up := (Vector3.UP + x * -clampf(lean * 260., -.5, .5)).normalized()
+	return Transform3D(Basis(f.cross(up).normalized(), up.slide(f).normalized(), -f).orthonormalized(), p)
+func _swim(d: float) -> void:
+	for k in whales.size():
+		var g: float = POD[k][0]; var tf := place(k, clock); whales[k][0].transform = Transform3D(tf.basis.scaled(Vector3.ONE * g), tf.origin); whales[k][1].set_shader_parameter("clock", clock); whales[k][1].set_shader_parameter("turn", clampf(lean * g, -.004, .004))
+	voice.global_position = whales[0][0].position; sing -= d
+	if sing < 0.: sing = randf_range(17., 38.); voice.pitch_scale = randf_range(.82, 1.12); if not hold and voice.is_inside_tree(): voice.play()
+
+func _lone() -> void:
+	var mi := MeshInstance3D.new(); mi.mesh = w.load_asset("seawhale").mesh; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/leviathan.gdshader"); mt.set_shader_parameter("beat", 1.5); mt.set_shader_parameter("wet", 1.); mi.material_override = mt; mi.custom_aabb = AABB(Vector3(-52, -30, -55), Vector3(104, 60, 115)); mi.visible = false; add_child(mi); leaper = [mi, mt]
+	for q in [{n = 420, size = 4.4, speed = 22., spread = 34., life = 3.2, box = Vector3(6, .5, 6), grow = 1.5}, {n = 620, size = 6., speed = 27., spread = 58., life = 3.8, box = Vector3(13, .5, 8), grow = 1.5}, {n = 120, size = 1.8, speed = 15., spread = 8., life = 2.6, box = Vector3(.5, .2, .5), grow = 2.6}]:
+		q.col = Color(2., 2.15, 2.3, .6); q.col2 = Color(1.7, 1.85, 2., .42); q.keep = true; q.scaled = true; q.kind = "spray"; q.slow = .08 if q.n > 200 else .5; q.grav = Vector3(0, -9.8, 0) if q.n > 200 else Vector3(1.2, -2.5, .4); var p := Fx.burst(self, Vector3(0, -90, 0), q); p.visibility_aabb = AABB(Vector3(-90, -20, -90), Vector3(180, 110, 180)); leaper.append(p)
+func _spray(k: int, at: Vector3) -> void: var p: GPUParticles3D = leaper[k]; p.global_position = at; p.restart()
+func _leap(eye: Vector3) -> void:
+	var t := fposmod(clock, ROUTINE); var was := leapt; leapt = t; var mi: MeshInstance3D = leaper[0]
+	if was < 0.: was = t
+	if t <= was: # a new round: the deep place nearest whoever is watching
+		var best := INF; for i in DEEP.size(): var e := Vector2(DEEP[i][0] - eye.x, DEEP[i][1] - eye.z).length(); if e < best: best = e; lair = i
+	var q: Array = DEEP[lair]; var mid := Vector3(q[0], 0, q[1]); var f := Vector3(sin(q[2]), 0, cos(q[2])).rotated(Vector3.UP, .5 * floorf(clock / ROUTINE)); mi.visible = Vector2(eye.x - q[0], eye.z - q[1]).length() < 1700.
+	if not mi.visible: return
+	var p := mid; var pitch := 0.; var roll := 0.; var hit := func(at: float) -> bool: return was < at and t >= at
+	if t < 46.:
+		var u := fposmod(t, 14.) / 14.; p += f * (-150. + t * 3.6); p.y = -9.5 + 8.2 * pow(maxf(sin(u * PI), 0.), 3.); pitch = cos(u * PI) * .26 * sin(u * PI)
+		if hit.call(6.4) or hit.call(20.4) or hit.call(34.4): _spray(4, p + f * 17. + Vector3.UP * 2.5); _splash(.8, -10., eye, p)
+	else:
+		var v := t - 52.; p += f * (22. + v * 8.5); p.y = -26. + 27.6 * v - 4.9 * v * v; if v < 0. or p.y < -30.: p.y = -30.
+		pitch = clampf(atan2(27.6 - 9.8 * v, 12.), -1.0, 1.15) if v > 0. else 1.15; roll = smoothstep(1.2, 4.6, v) * 1.5
+		if hit.call(52.7): _spray(2, Vector3(p.x, .3, p.z) + f * 6.); _splash(.55, -4., eye, p)
+		if hit.call(56.5): _spray(3, Vector3(p.x, .3, p.z) + f * 5.); _splash(.36, 5., eye, p)
+	var b := Basis(Vector3.UP, atan2(-f.x, -f.z)) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll); mi.transform = Transform3D(b.scaled(Vector3.ONE * .46), p); leaper[1].set_shader_parameter("clock", clock)
+func _splash(pitch: float, db: float, eye: Vector3, p: Vector3) -> void:
+	var e := eye.distance_to(p); if e < 900. and not hold: get_tree().create_timer(maxf(e / 340., .01)).timeout.connect(func(): Fx.sound(self, "splash", db - e * .028, pitch))
+
 func _cone() -> void:
 	var o := CONE; o.y = w.height(o.x, o.z)
 	for q in [["ash", 84, AABB(Vector3(-1500, -60, -700), Vector3(2300, 2000, 2000))], ["fountain", 320, AABB(Vector3(-300, -60, -300), Vector3(600, 900, 600))]]:
@@ -175,7 +231,7 @@ func _turn(eye: Vector3) -> void:
 		h[0].buffer = buf
 
 func update(d: float, eye: Vector3) -> void:
-	clock += d; _turn(eye); _erupt(eye); _roll(d, eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
+	clock += d; _swim(d); _leap(eye); _turn(eye); _erupt(eye); _roll(d, eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
 	env.sky_mat.set_shader_parameter("crack", crack)
 	var far_ := Vector2(eye.x - EYE.x, eye.z - EYE.z).length(); if far_ > 3300.: return
 	next -= d

@@ -10,6 +10,7 @@ var ui := UI.new()
 var life := Life.new()
 var ready_ := false
 var reads: Array = []
+var who := -1 # the townsperson in reach, as a place in people.folk
 var tales: Array = [] # [key, x, z] of the stones on the second island
 var tale := ""
 var near_book := false
@@ -159,7 +160,7 @@ func _process(d: float) -> void:
 	_graze(d, pl.cam.global_position); z = world.slow(z, "all grazing")
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
 	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
-	people.wet = env.cur[2]; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
+	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -167,6 +168,8 @@ func _process(d: float) -> void:
 	if ga.state == "" and pl.mount == "":
 		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; tale = ""; break
 		for r in tales: if Vector2(p.x - r[1], p.z - r[2]).length_squared() < 12.: near_book = true; tale = r[0]; ui.prompt.text = "E   Read the stone"; break
+		if not near_book and ga.target < 0 and not pl.ui_open:
+			who = people.beside(p, pl.yaw); if who >= 0 and ui.hush < .2: near_book = true; tale = "@"; ui.prompt.text = "E   Speak"
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
 	for c in cars: (c[0] as Node3D).visible = city
 	if city:
@@ -179,7 +182,10 @@ func _process(d: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	if ready_ and not benching and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_T: tour.play(); get_viewport().set_input_as_handled(); return
-	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open: ui.read(tale); get_viewport().set_input_as_handled()
+	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open:
+		if tale == "@": var l := Talk.line(people.names[int(people.folk[who])], env.region, pl.global_position, ui.LAND, ui.found, world.night, env.cur[2]); var fg := people.names[int(people.folk[who])]; ui.speak(l[0], l[1], (1.32 if fg in ["dress", "curl", "goodwife", "maid", "coat"] else .84) * (.93 + .14 * people.folk[who + 14]))
+		else: ui.read(tale)
+		get_viewport().set_input_as_handled()
 
 func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; rain turns the fire to steam
 	var g := world.height(q.x, q.z)
@@ -246,8 +252,13 @@ func _shots(path: String) -> void:
 			fiends._cinder(0., pl.cam.global_position, pl.cam.global_position); fiends.fire_a = o.fire[0]; fiends.beat = o.fire[1]; fiends.fire.rotation.y = atan2(-(pl.cam.global_position.x + 4935.), -(pl.cam.global_position.z - 561.))
 			for k in 60: fiends.fire.cinder(.1, {up = smoothstep(0., 1., float(o.fire[0])), beat = float(o.fire[1]), look = 0.})
 		people.clock = o.get("clock", 43.); people.last = Vector3(INF, 0, 0); people.update(0., pl.cam.global_position); if o.has("folk"): people.parade(Vector3(o.folk[0], o.folk[1], o.folk[2]), int(o.folk[3]), int(o.folk[4]) if o.folk.size() > 4 else 0, int(o.folk[5]) if o.folk.size() > 5 else 99)
-		motion.clock = o.get("clock", 43.); if o.has("devil"): motion.dance(Vector3(o.devil[0], 0, o.devil[1]), o.devil[2])
+		motion.clock = o.get("clock", 43.); motion.leapt = -1.; if o.has("devil"): motion.dance(Vector3(o.devil[0], 0, o.devil[1]), o.devil[2])
 		motion.update(0., pl.cam.global_position); motion.hold = o.has("fel"); if motion.hold: seed(int(o.fel)); motion.strike(pl.cam.global_position, true)
+		if o.has("say"): var sy := Talk.line(o.say, env.region_at(pl.global_position), pl.global_position, ui.LAND, {}, 0., 0.); ui.visible = true; ui.prompt.text = "E   Speak"; ui.speak(sy[0], sy[1])
+		if o.has("puffs"): # one of each kind of small effect in a row, to judge their sizes by
+			for i in 5: var at := pl.cam.global_position - pl.cam.global_basis.z * 7. + pl.cam.global_basis.x * (i * 2.4 - 4.8) - Vector3.UP; var q: Dictionary = [{n = 30, col = Color(2.4, 1.7, .8, .8), size = .13, glow = true, speed = 3.5, spread = 180., life = .8, grow = 1.4}, {n = 26, col = Color(.4, .9, 1.6), size = .15, speed = 6., life = .6, glow = true}, {n = 30, col = Color(.85, .95, 1, .8), size = .10, speed = 5., spread = 32., life = .8, kind = "hard"}, {n = 14, col = Color(.62, .56, .46, .4), size = .7, speed = 2.2, spread = 85., grav = Vector3(0, .3, 0), life = .7, grow = 1.6}, {n = 22, kind = "leaf", col = Color(.3, .5, .1), size = .18, speed = 4., spread = 75., life = 2.6, grow = .9}][i]; q.loop = true; Fx.burst(self, at, q)
+		if o.has("whale"): # [which, then where the camera is from it: right, up, ahead]
+			var wt: Transform3D = motion.whales[int(o.whale[0])][0].transform.orthonormalized(); pl.cam.global_position = wt * Vector3(o.whale[1], o.whale[2], -o.whale[3]); pl.cam.look_at(wt.origin); world.focus = pl.cam.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position)
 		if o.has("lord"): fiends.lord_a = o.lord; fiends._lord(0., pl.cam.global_position, pl.cam.global_position)
 		if o.has("fly"): # [which drake, x, height above ground, z, face]
 			for c in get_tree().get_nodes_in_group("cast"): c.free()
@@ -263,8 +274,9 @@ func _shots(path: String) -> void:
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var g: Array[float] = []; for i in 40 + int(o.ms): await get_tree().process_frame; if i >= 40: g.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
 			g.sort(); print("cost %s gpu=%.2f ms  p95=%.2f" % [o.out.get_file(), g[g.size() / 2], g[int(g.size() * .95)]])
 		if o.has("clip"): # a run of numbered frames beside the picture, for tools/clip.py; pan is degrees turned over the clip
-			var fr := int(o.clip); motion.hold = false; pl.cam_free = true
-			for i in fr: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s.%04d.jpg" % [o.out, i], .92); pl.cam.rotation.y += deg_to_rad(float(o.get("pan", 0.)) / fr)
+			var fr := int(o.clip); motion.hold = false; if o.has("clock"): motion.clock = o.clock; motion.leapt = -1.; people.clock = o.clock
+			pl.cam_free = true
+			for i in fr: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s.%04d.jpg" % [o.out, i], .92); pl.cam.rotation.y += deg_to_rad(float(o.get("pan", 0.)) / fr); if o.has("tour"): var ch: Dictionary = tour.data.filter(func(x): return x.id == o.tour)[0]; tour.pose(ch, ch.secs * o.at + motion.clock - float(o.clock))
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(o.out); if o.has("prof"): var vr := get_viewport().get_viewport_rid(); print("prof %s  view %d draws %.2fM   shadow %d draws %.2fM" % [o.out.get_file(), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6])
 		print("shot %s cpu=%.2f setup=%.2f world=%.2f tris=%.2fM draws=%d" % [o.out.get_file(), RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), RenderingServer.get_frame_setup_time_cpu(), wtime, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()

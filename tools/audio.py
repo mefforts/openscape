@@ -16,6 +16,32 @@ def job(n):
         i=(int(at*SR)+np.arange(len(x)))%len(b);b[i]+=x
     if n=='growl': # the hound: a slack throat, pulses that wander in pitch, breath over the top
         q=T(1.6);e=np.clip(q/.18,0,1)*np.clip((1.6-q)/.5,0,1);f=np.cumsum(38+14*np.sin(q*5.1)+6*r.normal(size=len(q)).cumsum()/np.sqrt(len(q)))/SR;x=np.maximum(np.sin(2*np.pi*f),0)**6;m=len(q);x=np.convolve(x*(.6+.4*band(m,60,900,r)),np.sin(2*np.pi*210*T(.02))*np.exp(-T(.02)*160),'same');x/=np.abs(x).max();save(n,(x*.8+band(m,500,2600,r,.3)*.22*(1+x))*e,.7)
+    if n=='song': # the sky-whales: long slides on a breathing throat, an answer a fifth up, and three valleys of echo
+        q=T(13.);m=len(q);x=np.zeros(m)
+        for at,d,f0,f1,f2,g in((.2,3.4,74,118,88,1.),(3.3,2.6,88,66,59,.8),(5.6,3.2,176,131,248,.5),(5.9,3.0,118,88,82,.7)):
+            z=T(d);u=z/d;fq=np.interp(u,[0,.35,.7,1],[f0,f1,(f1+f2)/2,f2])*(1+.012*np.sin(2*np.pi*(4.2+u)*z)*u);ph=2*np.pi*np.cumsum(fq)/SR;v=sum(np.sin(k*ph+.6*np.sin(ph*.5))*w for k,w in((1,1.),(2,.46),(3,.22),(4,.10),(6,.05)))*np.sin(np.pi*u)**.8*(1+.16*np.sin(2*np.pi*21*z)*np.clip(1-u*2,0,1));i=int(at*SR);x[i:i+len(v)]+=v[:m-i]*g
+        x+=band(m,50,300,r,.5)*.10*np.convolve(np.abs(x),np.ones(4000)/4000,'same');y=x.copy()
+        for d,g in((.31,.42),(.73,.36),(1.21,.30),(1.97,.24),(2.9,.17)): i=int(d*SR);z=np.convolve(x,np.ones(14)/14,'same');y[i:]+=z[:-i]*g
+        save(n,y*np.clip((13-q)/2.5,0,1),.8)
+    if n=='crowd': # a street full of voices, none of them saying anything
+        b=np.zeros(L)
+        for _ in range(34):
+            f0=r.choice([96,112,128,176,205,228])*(.92+.16*r.random());g=.25+.75*r.random()**2;at=r.random()*12;stop=at+2.5+5*r.random()
+            while at<stop:
+                d=.11+.13*r.random();z=T(d);F1,F2=[(700,1150),(300,2100),(450,900),(520,1750),(320,800)][r.integers(5)];ph=2*np.pi*np.cumsum(f0*(1+.10*np.sin(at*2.1)+.05*r.normal())*(1-.15*z/d))/SR;v=sum(np.sin(k*ph)*(np.exp(-((k*f0-F1)/130)**2)+.45*np.exp(-((k*f0-F2)/190)**2)+.03)/k**.3 for k in range(1,16));put(b,v*np.sin(np.pi*z/d)**.7*g,at)
+                if r.random()<.35: e=T(.05);put(b,band(e.size,2200,6000,r)*np.sin(np.pi*e/.05)*g*.35,at-.04)
+                at+=d*(1.05+.5*r.random())+(.35 if r.random()<.12 else 0)
+        k=np.hanning(23);k/=k.sum();b=np.convolve(np.r_[b[-11:],b,b[:11]],k,'valid')*.8+b*.2;e=b.copy()
+        for d,g in((.043,.35),(.097,.25),(.17,.18)): e+=np.roll(b,int(d*SR))*g
+        save(n,e+band(L,120,700,r,.4)*.12*np.abs(e).max(),.7)
+    if n in('mumbleA','mumbleB','mumbleC'): # one person, near by, saying a few warm words that are not words
+        b=np.zeros(int(1.5*SR));at=.03
+        for w in range([5,6,4][ord(n[-1])-65]):
+            d=.12+.11*r.random();z=T(d);F1,F2=[(700,1150),(300,2100),(450,900),(520,1750),(320,800)][r.integers(5)];f0=150*(1.1-.05*w+.10*r.random());ph=2*np.pi*np.cumsum(f0*(1-.12*z/d+.03*np.sin(2*np.pi*5*z)))/SR
+            v=sum(np.sin(k*ph)*(np.exp(-((k*f0-F1)/140)**2)+.5*np.exp(-((k*f0-F2)/210)**2)+.05)/k**.35 for k in range(1,18))*np.sin(np.pi*z/d)**.6;i=int(at*SR);b[i:i+len(v)]+=v[:len(b)-i]
+            if r.random()<.5: e=T(.04);i=max(i-900,0);b[i:i+e.size]+=band(e.size,2200,6000,r)*np.sin(np.pi*e/.04)*.16
+            at+=d*.95+(.09 if r.random()<.25 else .015)
+        k=np.hanning(13);k/=k.sum();save(n,np.convolve(b,k,'same')*np.clip((1.5-T(1.5))/.1,0,1),.6)
     if n=='snort': # the warden: one heavy breath through a wide nose, a bass note under it
         q=T(1.3);m=len(q);e=np.clip(q/.07,0,1)*np.exp(-q*3.4);save(n,band(m,120,1500,r,.5)*e+np.sin(2*np.pi*np.cumsum(74-22*q)/SR)*np.exp(-q*2.6)*np.clip(q/.05,0,1)*.7*(1+.5*np.sin(2*np.pi*27*q)),.75)
     if n=='flare': # the slag: a furnace door opening
@@ -92,4 +118,4 @@ def job(n):
     dur=dict(thunder=5,fall=2.4,splash=.8,whoosh=.5,blink=.45,pick=.8,flap=.5)
     if n in one: save(n,one[n](T(dur.get(n,.35))))
 if __name__=='__main__':
-    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire chop mine step splash whoosh blink thunder fall pick flap hoof cast growl snort flare stomp'.split()))
+    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire chop mine step splash whoosh blink thunder fall pick flap hoof cast growl snort flare stomp song crowd mumbleA mumbleB mumbleC'.split()))
