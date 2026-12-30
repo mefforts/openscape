@@ -1,8 +1,22 @@
 """Bakes the camera tour. Each chapter is a hand-placed path; the solver keeps it off every triangle in the world.
 A sample is pushed away from the nearest surface until it has clearance, then the line is smoothed, and round again.
 The result is checked independently: no sample closer than MIN metres, and no surface between one sample and the next."""
+import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
-import json,struct,zlib,sys,math
+import json,struct,zlib,math
+if os.name=='nt' and '--one' not in sys.argv: # no fork here: six quiet Blenders solve a chapter each (run this with Blender's own python.exe)
+    import subprocess,tempfile
+    from build import blender
+    d=tempfile.mkdtemp();out=GAME+'/world/tour.json';old={c['id']:c for c in json.load(open(out))};ids=[i for i in old if len(sys.argv)<2 or i in sys.argv[1:]];run_=[];todo=list(ids);bad=0;import time
+    while todo or run_:
+        while todo and len(run_)<int(os.environ.get('JOBS','6')): i=todo.pop(0);run_.append((i,subprocess.Popen([blender(),'-b','--factory-startup','--python-exit-code','3','-P',os.path.abspath(__file__),'--','--one',i,d],stdout=subprocess.DEVNULL,stderr=open(f'{d}/{i}.err','w'))))
+        for q in list(run_):
+            if q[1].poll() is None: continue
+            run_.remove(q)
+            if q[1].returncode: bad+=1;print('FAILED',q[0],open(f'{d}/{q[0]}.err').read()[-600:]);continue
+            a,rep=json.load(open(f'{d}/{q[0]}.json'));old[q[0]]=a;print(rep,flush=True);bad+=not rep['ok']
+        time.sleep(.2)
+    json.dump([old[i] for i in old],open(out,'w'),separators=(',',':'));sys.exit(bool(bad))
 import bpy
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
@@ -98,7 +112,9 @@ def solve(c):
     C=[cands(x,6) for x in q];cd=[near(q[i],6.,C[i]) for i in range(n)];mc=min(x[0] for x in cd);wi=int(np.argmin([x[0] for x in cd]));hit=[(round(i/20,1),h_) for i in range(n-1) if (h_:=crosses(q[i],q[i+1],C[i]))];gr=min(q[i,1]-H(q[i,0],q[i,2]) for i in range(n))
     wn=min(((near(q[wi],6.,[x])[0],x[0]) for x in C[wi]),default=(0,''))[1]
     return dict(id=c['id'],title=c['title'],sub=c['sub'],hour=c['h'],weather=c['w'],drift=c.get('dr',.01),secs=c['t'],path=[[round(float(x),3) for x in (*q[i],yaw[i],pit[i],roll[i])] for i in range(n)]),dict(id=c['id'],clear=round(mc,2),at=round(wi/20,1),to=wn,ground=round(gr,2),hits=hit[:4],len=round(float(np.linalg.norm(np.diff(q,axis=0),axis=1).sum())),drift=round(float(np.linalg.norm(p-home,axis=1).max()),1),ok=mc>=MIN and gr>.8 and not hit)
-if __name__=='__main__':
+if '--one' in sys.argv:
+    k=sys.argv.index('--one');json.dump(solve(next(c for c in CH if c['id']==sys.argv[k+1])),open(f'{sys.argv[k+2]}/{sys.argv[k+1]}.json','w'),default=lambda o:o.item())
+elif __name__=='__main__':
     want=sys.argv[1:];todo=[c for c in CH if not want or c['id'] in want];out=GAME+'/world/tour.json';old={c['id']:c for c in json.load(open(out))} if os.path.exists(out) else {}
     with ProcessPoolExecutor(4) as ex:
         for a,rep in ex.map(solve,todo): old[a['id']]=a;print(rep)

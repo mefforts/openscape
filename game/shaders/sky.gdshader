@@ -2,7 +2,8 @@ shader_type sky;
 render_mode use_half_res_pass;
 uniform sampler2D nt : filter_linear_mipmap,repeat_enable;
 uniform vec3 sun=vec3(0.,1.,0.); uniform vec3 moon=vec3(0.,-1.,0.); uniform float cover=.45; uniform float storm=0.; uniform float nightf=0.; uniform float flash=0.; uniform float ct=0.; uniform float dust=0.; uniform vec4 murk=vec4(0.);
-global uniform vec4 far_fog; // the air at the horizon is the same air that hides the far sea
+global uniform vec4 far_col; global uniform vec4 far_sun_;
+global uniform vec4 far_fog; // the far sea fades to four parts fog and six parts sky (env.fog_aerial_perspective); so does the sky just above it
 float cl(vec2 p,float o){vec2 w=vec2(textureLod(nt,p*.05,1.).r,textureLod(nt,p*.05+.37,1.).r)-.5;p+=w*1.1;float n=textureLod(nt,p*.085+ct*.0016,o).r*.60+textureLod(nt,p*.27-ct*.0022,o).r*.27+textureLod(nt,p*.83+ct*.003,o).r*.13;if(o<1.5)n+=(textureLod(nt,p*2.3+ct*.004,o).r-.5)*.085;if(o<.5)n+=(textureLod(nt,p*6.1+ct*.006,0.).r-.5)*.045;return n;}
 vec2 w2(vec2 p){return vec2(textureLod(nt,p*.03,2.).r)*.25;}
 vec3 atmos(vec3 d){float h=max(d.y,0.);float sy=sun.y;float dayf=smoothstep(-.10,.22,sy);float gold=smoothstep(.34,.02,abs(sy-.03));
@@ -21,4 +22,4 @@ void sky(){vec3 d=EYEDIR;vec3 c=atmos(d);
    float sd=dot(d,sun);c+=vec3(1.,.82,.58)*smoothstep(.99955,.99975,sd)*26.*smoothstep(-.06,.0,d.y);
    float md=dot(d,moon);float mr=smoothstep(.99935,.99945,md);if(mr>0.){vec3 u=normalize(cross(moon,vec3(0.,1.,.01)));float cr=textureLod(nt,vec2(dot(d,u),dot(d,cross(moon,u)))*7.,0.).r;c=mix(c,vec3(1.15,1.2,1.3)*(.5+.75*cr),mr*nightf);}c+=vec3(.35,.45,.7)*pow(max(md,0.),240.)*.35*nightf;}
   vec4 k=AT_CUBEMAP_PASS?vec4(0.):HALF_RES_COLOR;if(AT_CUBEMAP_PASS){float a=cover*.55*smoothstep(0.,.2,d.y);float df=smoothstep(-.12,.2,sun.y);c=mix(c,vec3(.80,.84,.92)*mix(.03,.75,df)*mix(1.,.4,storm),a);}
-  c=c*(1.-k.a)+k.rgb;c+=vec3(.5,.58,.8)*flash*.5;if(d.y<0.)c=mix(c,c*vec3(.55,.6,.66),smoothstep(0.,-.25,d.y));if(!AT_CUBEMAP_PASS){c=mix(c,far_fog.rgb,.70*exp(-max(d.y,0.)*20.));c=mix(c,murk.rgb,murk.a);}COLOR=c;}}
+  c=c*(1.-k.a)+k.rgb;c+=vec3(.5,.58,.8)*flash*.5;if(d.y<0.)c=mix(c,c*vec3(.55,.6,.66),smoothstep(0.,-.25,d.y));if(!AT_CUBEMAP_PASS){float hz=exp(-max(d.y,0.)*13.);c=mix(c,far_fog.rgb+far_col.rgb*pow(max(dot(d,far_sun_.xyz),0.),8.)*.38,.42*hz);c=mix(c,murk.rgb,murk.a);}COLOR=c;}}

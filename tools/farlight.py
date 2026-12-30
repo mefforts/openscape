@@ -10,7 +10,7 @@ import numpy as np
 from common import GAME,SIZE,ROOT
 M=1024;C=SIZE/M;AZ0,AZ1=30.,175.;K=8
 SOLID=('tw_','cw_','bluff','crag','hoodoo','rock_red','block','colossus','rn_tower','rn_chapel','house_','watertower') # models that fill their own outline well enough to cast its shadow
-TREE=('oak_a','oak_b','maple','birch','blossom','pine_a','pine_b','pine_c','kapok','palm_a','palm_b','elder','gnarltree','streettree')
+TREE=('oak_','maple','birch','blossom','pine_','kapok','fig_','palm_','elder','gnarltree','streettree')
 def grid(name,dt,ch): a=np.frombuffer(zlib.decompress(open(f'{GAME}/world/{name}.bin','rb').read()),dt);return a.reshape(2048,2048,ch) if ch>1 else a.reshape(2048,2048)
 def shift(a,dx,dz,fill): # a seen dx,dz cells further along
     o=np.full_like(a,fill);H,W=a.shape;x0,x1=max(0,-dx),min(W,W-dx);z0,z1=max(0,-dz),min(H,H-dz)
@@ -29,7 +29,7 @@ def stamp(g):
     J=json.load(open(GAME+'/world/world.json'));I=np.frombuffer(zlib.decompress(open(GAME+'/world/instances.bin','rb').read()),'<f4').reshape(-1,8);CAT=json.load(open(ROOT+'/tools/catalogue.json'))['assets']
     cov=np.zeros((M,M),'f4');top=np.zeros((M,M),'f4');sol=np.zeros((M,M),'f4');n=0
     for ai,st,ct,*_ in J['groups']:
-        nm=J['assets'][ai]['name'];tree=nm in TREE
+        nm=J['assets'][ai]['name'];tree=nm.startswith(TREE)
         if not(tree or nm.startswith(SOLID)): continue
         if nm not in CAT: CAT[nm]=glb_box(nm)
         lo,hi=np.array(CAT[nm]['lo']),np.array(CAT[nm]['hi'])

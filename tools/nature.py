@@ -53,6 +53,15 @@ def broad(name,seed,H,R,tint,cell='broad',nb=4,trunk=.34,tt='ffffff',lean=.10,fo
 def oak_a(): broad('oak_a',1,9.5,4.1,'98945a',trunk=.36)
 def oak_b(): broad('oak_b',2,13.5,5.4,'7f8450',nb=5,trunk=.52,fork=.30)
 def maple(): broad('maple',3,8.8,3.7,'a8743e',trunk=.32,fork=.36)
+def oak_c(): broad('oak_c',101,11.4,4.6,'8b8a50',nb=3,trunk=.42,lean=.24,fork=.26,tw=.14) # leans out of the wind
+def oak_d(): broad('oak_d',102,8.2,5.8,'868a54',nb=6,trunk=.50,fork=.24,flat=.42,far_n=5) # low and wide, a field oak
+def oak_e(): broad('oak_e',106,14.6,4.4,'7a8450',nb=4,trunk=.46,fork=.42,flat=.70) # drawn up tall by its neighbours
+def maple_b(): broad('maple_b',103,10.6,3.3,'b0623a',trunk=.30,fork=.40,flat=.70)
+def maple_c(): broad('maple_c',107,7.0,3.9,'b48444',nb=5,trunk=.34,fork=.28,flat=.45)
+def birch_b(): broad('birch_b',104,13.2,2.4,'c6b066',nb=5,trunk=.18,tt=(1.7,1.7,1.65),lean=.07,fork=.48,tw=.03,sub=3,dens=7,roots=4,flat=.75)
+def birch_c(): broad('birch_c',108,8.4,2.8,'b2a45c',nb=3,trunk=.15,tt=(1.7,1.7,1.65),lean=.30,fork=.38,tw=.06,sub=3,dens=8,roots=4)
+def fig_a(): broad('fig_a',301,12.5,6.0,'57753e',nb=5,trunk=.52,fork=.32,flat=.50,dens=10,roots=9,far_n=5) # the storey under the giants
+def fig_b(): broad('fig_b',302,9.0,5.0,'6a8444',nb=4,trunk=.38,fork=.30,flat=.60,dens=10,roots=7,lean=.22)
 def birch(): broad('birch',4,11.,2.7,'c0a860',nb=4,trunk=.17,tt=(1.7,1.7,1.65),lean=.12,fork=.44,tw=.04,sub=3,dens=7,roots=4)
 def blossom(): broad('blossom',5,6.6,3.3,'d8b8b0','bloom',trunk=.28,lean=.25,fork=.30,tw=.16,dens=11)
 def lanterns(b,tips):
@@ -96,23 +105,44 @@ def conifer(name,seed,H,R,tint,tiers=13,bare=.16):
 def pine_a(): conifer('pine_a',11,15,3.6,'5c6850')
 def pine_b(): conifer('pine_b',12,21,4.4,'4e5c50',17)
 def pine_c(): conifer('pine_c',13,9,2.7,'68704e',10)
-def kapok():
-    b=B(21);H=27;P,rr,_=limb(b,(0,-.5,0),(0,1,0),H*.72,1.15,11,7,'junglebark',wig=.05,flare=1.5);ctr=np.array([P[-1][0],H*.8,P[-1][2]])
-    for i in range(7): # buttress roots: real fins you can walk between
-        a=i*.9+b.r.random()*.3;c,s=np.cos(a),np.sin(a);L_=2.6+1.8*b.r.random();h=3.4+2.2*b.r.random();w=.17;sx=np.array([-s*w,0,c*w]);p=lambda r,y:np.array([c*r,y,s*r]);V=[p(.6,-.6)-sx,p(.6,-.6)+sx,p(L_,-.6)-sx*.5,p(L_,-.6)+sx*.5,p(.55,h)-sx*.6,p(.55,h)+sx*.6,p(L_*.5,h*.26)-sx*.7,p(L_*.5,h*.26)+sx*.7]
+def pine_d(): conifer('pine_d',14,18,3.1,'54624c',17)
+def pine_e(): conifer('pine_e',15,12.5,4.1,'646e50',11)
+def pine_f(): conifer('pine_f',16,24,4.7,'4c5a4a',15,.36) # an old one, bare to the shoulder
+def pine_g(): conifer('pine_g',17,6.4,2.3,'6e7654',8,.08)
+def giant(name,seed,H,R,tint,nb=8,fins=7):
+    """a rainforest giant: finned trunk, long bare stem, and a crown in flat umbrellas that closes when seen from above"""
+    b=B(seed);r=b.r;T=.042*H;P,rr,_=limb(b,(0,-.5,0),(0,1,0),H*.74,T,11,7,'junglebark',wig=.05,flare=1.5);top=P[-1]
+    for i in range(fins): # buttress roots: real fins you can walk between
+        a=i*6.283/fins+r.random()*.3;c,s=np.cos(a),np.sin(a);L_=T*(2.3+1.6*r.random());h=T*(3.0+2.0*r.random());w=.17;sx=np.array([-s*w,0,c*w]);p=lambda q,y:np.array([c*q,y,s*q]);V=[p(.6,-.6)-sx,p(.6,-.6)+sx,p(L_,-.6)-sx*.5,p(L_,-.6)+sx*.5,p(.55,h)-sx*.6,p(.55,h)+sx*.6,p(L_*.5,h*.26)-sx*.7,p(L_*.5,h*.26)+sx*.7]
         with b.collide(): b.poly(V,[(0,2,6,4),(1,5,7,3),(2,3,7,6),(6,7,5,4)],'junglebark','c8d0b0')
-    tips=[P[-1]]
-    for i in range(9):
-        a=i*2.4;p,_,_=limb(b,P[4+i%3],(np.cos(a),.42,np.sin(a)),7.5,.42,7,5,'junglebark',wig=.13);tips+=[p[-1],p[3]]
-        for k in range(3): q=p[2+k];b.card(q,(0,-1,0),(np.cos(a+k),0,np.sin(a+k)),1.5,3.5+3*b.r.random(),'vine','74854c',(np.cos(a),.4,np.sin(a)),.7,.8,seg=2)
-    for t in tips: clump(b,t,2.7,12,'broad','64834a',3.5,ctr,.5)
+    tips=[top+[0,H*.09,0]];arms=[];limb(b,top,(0,1,0),H*.09,T*.30,6,2,'junglebark')
+    for i in range(nb):
+        a=i*2.4+r.normal()*.2;ln=R*(.72+.34*r.random());p,q,_=limb(b,P[4+i%3],(np.cos(a),.50+.12*(i%3),np.sin(a)),ln,T*.36,7,5,'junglebark',wig=.13);tips.append(p[-1]);arms.append((P[4+i%3],p[-1]))
+        for sg in(-1,1): aa=a+sg*(.7+.3*r.random());p2,_,_=limb(b,p[2],(np.cos(aa),.55,np.sin(aa)),ln*.55,T*.17,5,3,'junglebark',wig=.16);tips.append(p2[-1])
+        for k in range(3): q=p[2+k];b.card(q,(0,-1,0),(np.cos(a+k),0,np.sin(a+k)),1.5,3.5+3*r.random(),'vine','74854c',(np.cos(a),.4,np.sin(a)),.7,.8,seg=2)
+    pt=np.array(tips);lo,hi=pt[:,1].min(),pt[:,1].max();ctr=np.array([pt[:,0].mean(),lo-R*.15,pt[:,2].mean()])
+    def umb(t,n,rad,sz):
+        for i in range(n):
+            a=i*2.4+r.random()*.8;q=rad*((i+.3)/n)**.5;p=t+np.array([np.cos(a)*q,rad*(.30-.42*(q/rad)**2+.22*(r.random()-.5)),np.sin(a)*q]);out=norm(p-ctr);f=norm(out*.55+np.array([r.normal()*.35,1.05,r.normal()*.35])) if i%3 else norm(np.array([np.cos(a),.35,np.sin(a)]));up=norm(np.cross(f,r.normal(size=3)));sd=np.cross(up,f);h=np.clip((p[1]-lo)/(hi-lo+.1),0,1);s=sz*(.8+.45*r.random())
+            b.card(p-up*s/2,up,sd,s,s,'broad',hexc(tint)*(.70+.42*r.random())*(.80+.30*h),norm(out*.6+np.array([0,.8,0])),np.clip(.40+.34*h+.26*np.hypot(*(p-ctr)[[0,2]])/R,.3,1),-.45)
+    for t in tips: umb(t,15,R*.34,R*.27)
     for i in range(6): a=i*1.05;b.cyl((np.cos(a)*1.4,-.2,np.sin(a)*1.4),(np.cos(a)*1.0+P[3][0],P[3][1],np.sin(a)*1.0+P[3][2]),.05,.05,'junglebark','8aa060',4,cap=False)
+    with b.mid():
+        b.loft([(q,a,a) for q,a in zip(P,rr)],'junglebark','ffffff',7,cap=False);[b.loft([(p,T*.34,T*.34),(q,T*.08,T*.08)],'junglebark','ffffff',4,cap=False) for p,q in arms]
+        for t in tips: umb(t,7,R*.34,R*.40)
     with b.far():
-        b.loft([(P[0],1.6,1.6),(P[2],.9,.9),(P[-1],.4,.4)],'junglebark','ffffff',5,cap=False)
-        for t in tips[::2]: clump(b,t,3.,4,'broad','64834a',6.4,ctr,.5)
-    with b.imp(): impost(b,ctr,8.2,H,'broad','64834a')
-    with b.imp(): b.loft([((0,-.5,0),1.5,1.5),((0,3,0),1.0,1.0),((ctr[0],H*.72,ctr[2]),.7,.7)],'junglebark','ffffff',4)
-    b.save('kapok')
+        b.loft([(P[0],T*1.4,T*1.4),(P[2],T*.8,T*.8),(P[-1],T*.35,T*.35)],'junglebark','c8c8b8',5,cap=False);[b.loft([(p,T*.3,T*.3),(q,T*.06,T*.06)],'junglebark','c8c8b8',3,cap=False) for p,q in arms[::2]]
+        for t in tips: umb(t,3,R*.30,R*.62)
+    with b.imp(): # a dome of leaning cards: closed from above, ragged from the side
+        c0=np.array([ctr[0],(lo+hi)/2,ctr[2]]);b.card(c0+[-R*.62,R*.34,0],(1,0,.04),(0,0,1),R*1.3,R*1.3,'broad',hexc(tint)*1.04,(0,1,0),1.,.1)
+        for i in range(6):
+            a=i*1.047+.3;d=np.array([np.cos(a),0,np.sin(a)]);up=norm(-d*.86+np.array([0,.52,0]));b.card(c0+d*R*1.02+[0,-R*.24,0],up,(-d[2],0,d[0]),R*1.12,R*1.05,'broad',hexc(tint)*(.80+.10*(i%3)),norm(d*.55+np.array([0,.8,0])),.88,.1)
+        for i in range(2): a=i*1.57+.4;d=np.array([np.cos(a),0,np.sin(a)]);b.card(c0+[0,-R*.62,0],(0,1,0),d,R*2.0,R*1.15,'broad',hexc(tint)*.66,(d[0]*.4,1,d[2]*.4),.7,.1)
+        b.loft([((0,-.5,0),T*1.2,T*1.2),((ctr[0],c0[1],ctr[2]),T*.5,T*.5)],'junglebark','8c8c7c',3)
+    b.save(name)
+def kapok(): giant('kapok',21,27,9.6,'5f7e46')
+def kapok_b(): giant('kapok_b',22,31,8.6,'6c8a4a',7,8)
+def kapok_c(): giant('kapok_c',23,22,10.4,'55743f',9,6)
 def palm(name,seed,H,lean):
     b=B(seed);n=9;P=[np.array([lean*(i/n)**2,H*i/n-.3,.3*np.sin(i)*.3]) for i in range(n+1)]
     b.loft([(p,.24-.012*i+(.12 if i==0 else 0),.24-.012*i+(.12 if i==0 else 0)) for i,p in enumerate(P)],'junglebark','d8c8a4',8)
@@ -141,6 +171,14 @@ def bush():
     for i in range(6): a=i*1.05;limb(b,(0,0,0),(np.cos(a),1,np.sin(a)),1.1,.05,4,2)
     for i in range(5): a=i*1.3;clump(b,(np.cos(a)*.5,.75+.15*(i%2),np.sin(a)*.5),.5,8,'broad','8c8a56',.95,np.array([0,.4,0]))
     b.save('bush',0)
+def thicket(name,seed,W,H,tint,n=9):
+    """many stems from one root, taller on one side, skirts down to the grass"""
+    b=B(seed);r=b.r;q=r.random()*6.28
+    for i in range(n):
+        a=q+i*2.4;f=((i+.5)/n)**.6;h=H*(1-.62*f)*(.75+.5*r.random())*(1+.25*np.cos(a-q));p=np.array([np.cos(a)*W*f,max(h,.22),np.sin(a)*W*f*.8]);limb(b,(p[0]*.2,-.1,p[2]*.2),norm(p+[0,.1,0]),np.linalg.norm(p),.035,3,2);clump(b,p*[1,.88,1],.26+.20*r.random(),4+(i%2),'broad',hexc(tint)*(.85+.3*r.random()),.62+.34*r.random(),np.array([0,.1,0]),.7,.8)
+    b.save(name,0)
+def bush_b(): thicket('bush_b',143,1.25,1.05,'94905a')
+def bush_c(): thicket('bush_c',144,.95,2.0,'82865a',11)
 def berry():
     b=B(44)
     for i in range(4): a=i*1.6;clump(b,(np.cos(a)*.4,.6,np.sin(a)*.4),.45,9,'broad','70784a',.85,np.array([0,.3,0]))
@@ -204,6 +242,15 @@ def rockset(name,seed,parts,layer,tint):
 def rock_a(): rockset('rock_a',51,4,'mossrock','f4f4ec')
 def rock_b(): rockset('rock_b',52,2,'mossrock','e8e8e4')
 def rock_c(): rockset('rock_c',53,6,'cliff','f0ecec')
+def rock_d(): rockset('rock_d',151,3,'mossrock','ecece2')
+def rock_e(): rockset('rock_e',152,5,'mossrock','f2f0ea')
+def rock_f(): rockset('rock_f',153,3,'cliff','ece8e8')
+def rock_g(): rockset('rock_g',156,5,'cliff','f4f0ee')
+def rock_red_b(): rockset('rock_red_b',154,2,'redrock','fff4ec')
+def rock_red_c(): rockset('rock_red_c',155,6,'redrock','f8f0ec')
+def crag_c(): crag('crag_c',161,'cliff','ece8e8',6)
+def crag_d(): crag('crag_d',162,'mossrock','e4e8dc',10)
+def crag_red_b(): crag('crag_red_b',163,'redrock','fff6f0',11)
 def rock_red(): rockset('rock_red',54,4,'redrock','ffffff')
 def crag(name,seed,layer,tint,n=9):
     b=B(seed)
@@ -346,4 +393,4 @@ def giantroot():
     for i in range(22): a=.35+2.4*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8-.3,.8*np.sin(2*a)]);b.card(p+[0,-.2,(-1)**i*.36],(0,-1,.03),(1,0,r.normal()*.4),.7,1.1+1.3*r.random(),'vine',hexc('4a6a34')*(.8+.4*r.random()),(0,.4,(-1)**i),.9,.4,0,3)
     for i in range(16): a=.5+2.1*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8+.02,.8*np.sin(2*a)]);t=i*2.4;b.card(p,(np.cos(t)*.6,1,np.sin(t)*.6),(-np.sin(t),0,np.cos(t)),.42,.8,'fern',hexc('4a7236')*(.8+.4*r.random()),(0,1,0),.9,.3,.7,2)
     b.save('giantroot',2.5,12)
-if __name__=='__main__': run([elder,gnarltree,banana,heliconia,orchids,giantroot,oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,kelp,coral_a,coral_b,coral_c,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard])
+if __name__=='__main__': run([elder,gnarltree,banana,heliconia,orchids,giantroot,oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,kelp,coral_a,coral_b,coral_c,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard,oak_c,oak_d,oak_e,maple_b,maple_c,birch_b,birch_c,fig_a,fig_b,pine_d,pine_e,pine_f,pine_g,kapok_b,kapok_c,bush_b,bush_c,rock_d,rock_e,rock_f,rock_g,rock_red_b,rock_red_c,crag_c,crag_d,crag_red_b])

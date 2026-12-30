@@ -54,7 +54,7 @@ func _ready() -> void:
 		b.pressed.connect(_slot.bind(s[1]))
 	hint = lab(Label.new(), 15, Color(.95, .90, .79, .8), HORIZONTAL_ALIGNMENT_RIGHT); hint.text = "T tour   M map   Tab weather, time & graphics   I satchel   F1 controls"; hint.set_anchors_preset(Control.PRESET_TOP_RIGHT); hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN; hint.offset_right = -16; hint.offset_top = 12; root.add_child(hint)
 	ga.prompt.connect(func(t): prompt.text = t); ga.loot.connect(say); ga.equipped.connect(func(k, n): slots[k].tooltip_text = n; say(n)); pl.msg.connect(say); var cf := ConfigFile.new()
-	if cf.load("user://settings.cfg") == OK: for n in cf.get_value("g", "found", []): found[n] = true
+	if not "--selftest" in OS.get_cmdline_user_args() and cf.load("user://settings.cfg") == OK: for n in cf.get_value("g", "found", []): found[n] = true
 	if cf.has_section_key("g", "stage"): var st: Dictionary = cf.get_value("g", "stage"); for k in pl.stage: pl.stage[k] = clampi(int(st.get(k, 0)), 0, 3)
 	pl.staged.connect(func(): _paces(); _save()); _paces()
 	_map(); _world(); _help(); _bag()
@@ -103,7 +103,9 @@ func _world() -> void:
 	head(v, "Time of day"); var s := HSlider.new(); s.max_value = 24; s.step = .05; s.value = env.hour; v.add_child(s); s.value_changed.connect(func(x): env.hour = x); s.set_meta("live", true); panels.world.set_meta("s", s); row(v, ["Paused", "Slow", "Fast"], func(i): env.speed = {"Paused": 0., "Slow": .02, "Fast": .35}[i], func(): return "Slow")
 	head(v, "Graphics"); var Q := ["Performance", "Balanced", "High", "Ultra (global illumination)"]; row(v, Q, func(i): env.set_quality(Q.find(i)); _save(), func(): return Q[env.quality])
 	var h := HBoxContainer.new(); v.add_child(h); var b := Button.new(); b.text = "Play the tour"; b.focus_mode = Control.FOCUS_NONE; h.add_child(b); b.pressed.connect(func(): get_parent().tour.play()); var bb := Button.new(); bb.text = "Benchmark (2 min)"; bb.focus_mode = Control.FOCUS_NONE; h.add_child(bb); bb.pressed.connect(func(): get_parent().tour.bench()); var x := Button.new(); x.text = "Fullscreen"; x.focus_mode = Control.FOCUS_NONE; h.add_child(x); x.pressed.connect(func(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)); var z := Button.new(); z.text = "Quit"; z.focus_mode = Control.FOCUS_NONE; h.add_child(z); z.pressed.connect(func(): get_tree().quit())
-func _save() -> void: var c := ConfigFile.new(); c.set_value("g", "q", env.quality); c.set_value("g", "found", found.keys()); c.set_value("g", "stage", pl.stage); c.save("user://settings.cfg")
+func _save() -> void:
+	if "--selftest" in OS.get_cmdline_user_args(): return # checks neither read a player's settings nor leave their own behind
+	var c := ConfigFile.new(); c.set_value("g", "q", env.quality); c.set_value("g", "found", found.keys()); c.set_value("g", "stage", pl.stage); c.save("user://settings.cfg")
 func _help() -> void:
 	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
 	var cols := [[["Mouse", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Wheel", "zoom"], ["On foot", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],

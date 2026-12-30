@@ -44,4 +44,6 @@ void fragment(){
  // from above, ruffled water shows the sky from thousands of small tilted faces and glassy water shows its own depth: that is what draws the lanes
  float hi_=clamp(dot(normalize(CAMERA_POSITION_WORLD-wp),vec3(0.,1.,0.)),0.,1.);vec3 sheen=(far_amb.rgb*.085+far_col.rgb*.010*max(far_sun_.y,0.))*ruf*smoothstep(25.,220.,vd)*smoothstep(.02,.22,hi_)*(1.-tr.g*.6);
  vec3 body=bg*tr*(1.-fr)+lit*(1.-tr)*mix(1.,.72,(1.-ruf)*(1.-sea)*smoothstep(25.,220.,vd))+sheen;if(!FRONT_FACING){body=bg*vec3(.35,.6,.62);foam*=.3;}
- ALBEDO=mix(vec3(0.),vec3(.82,.88,.9),foam);EMISSION=mix(body,vec3(0.),foam*.85)+rc*hit*fr*(1.-foam);ROUGHNESS=mix(mix(.045,mix(.13,.34,ruf),smoothstep(25.,700.,vd)),.8,foam);SPECULAR=.5*(1.-hit*.95)*(1.-foam*.6);METALLIC=0.;}
+ ALBEDO=mix(vec3(0.),vec3(.82,.88,.9),foam);EMISSION=mix(body,vec3(0.),foam*.85)+rc*hit*fr*(1.-foam);ROUGHNESS=mix(mix(.045,mix(.13,.34,ruf),smoothstep(25.,700.,vd)),.8,foam);SPECULAR=.5*(1.-hit*.95)*(1.-foam*.6);METALLIC=0.;
+ // the last kilometres of sea dissolve into the air above them
+ float gone=smoothstep(1800.,6500.,vd);EMISSION=mix(EMISSION,far_fog.rgb*1.5,gone);SPECULAR*=1.-gone;}

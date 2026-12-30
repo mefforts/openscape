@@ -130,7 +130,8 @@ func update(d: float) -> void:
 			else: bob.visible = false; (line.mesh as ImmediateMesh).clear_surfaces()
 			if t > 1.9: cancel()
 
-func _nice(s: String) -> String: return {"oak_a": "Oak", "oak_b": "Old Oak", "maple": "Ember Maple", "birch": "Birch", "blossom": "Blossom Tree", "pine_a": "Pine", "pine_b": "Tall Pine", "pine_c": "Young Pine", "palm_a": "Palm", "palm_b": "Tall Palm", "deadtree": "Deadwood", "ore_gold": "Sunvein Ore", "ore_azure": "Azure Geode", "ore_ember": "Ember Geode", "fish_trout": "Brook Trout", "fish_koi": "Lantern Koi", "fish_glow": "Canal Glowfin"}.get(s, s)
+const KIND := {"oak": "Oak", "maple": "Ember Maple", "birch": "Birch", "pine": "Pine", "fig": "Strangler Fig"}
+func _nice(s: String) -> String: return {"oak_d": "Field Oak", "pine_f": "Old Pine", "pine_g": "Young Pine", "oak_a": "Oak", "oak_b": "Old Oak", "maple": "Ember Maple", "birch": "Birch", "blossom": "Blossom Tree", "pine_a": "Pine", "pine_b": "Tall Pine", "pine_c": "Young Pine", "palm_a": "Palm", "palm_b": "Tall Palm", "deadtree": "Deadwood", "ore_gold": "Sunvein Ore", "ore_azure": "Azure Geode", "ore_ember": "Ember Geode", "fish_trout": "Brook Trout", "fish_koi": "Lantern Koi", "fish_glow": "Canal Glowfin"}.get(s, KIND.get(s.get_slice("_", 0), s))
 func _mk(id: int, only := "") -> Node3D:
 	var n := MeshInstance3D.new(); n.mesh = world.lib[world.assets[world.inst_asset[id]].name].mesh; add_child(n); n.global_transform = world.xform(id); return n
 
@@ -144,7 +145,7 @@ func _impact(df: Dictionary, wood: bool) -> void:
 	else:
 		Fx.burst(self, at, {n = 14, kind = "chip", col = Color(.52, .48, .54), size = .12, speed = 5., spread = 50., dir = (v.normalized() + Vector3.UP).normalized(), life = 1., grow = .7}); Fx.burst(self, at, {n = 22, col = Color(3, 1.9, .7), size = .055, speed = 8., spread = 65., dir = (v.normalized() + Vector3.UP * .4).normalized(), life = .5, glow = true}); Fx.burst(self, at, {n = 7, col = Color(.6, .56, .6, .4), size = .8, speed = 1., spread = 90., grav = Vector3(0, .3, 0), life = 1., grow = 1.7}); Fx.flash(self, at, Color(1, .7, .35), 2.2, 4., .12)
 
-func _leafcol(n: String) -> Color: return {"maple": Color(.72, .26, .08), "blossom": Color(.95, .55, .65), "birch": Color(.55, .55, .12)}.get(n, Color(.22, .38, .10))
+func _leafcol(n: String) -> Color: return {"maple": Color(.72, .26, .08), "blossom": Color(.95, .55, .65), "birch": Color(.55, .55, .12)}.get(n.get_slice("_", 0), Color(.22, .38, .10))
 
 func _drill(d: float) -> void:
 	t += d; pl.tool_state = "drill"; var o := tpos(); var v := (pl.global_position - o) * Vector3(1, 0, 1); var at: Vector3 = o + v.normalized() * .85 + Vector3.UP * .75; at.y = pl.global_position.y + .85; pl.shake = .22

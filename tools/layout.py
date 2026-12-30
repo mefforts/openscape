@@ -33,6 +33,7 @@ for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,co
 for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
 for n,v in dict(bandstand=600,duckpond=420,ringfall=1400,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110,lanecorner=190,waking=260,oldpave_a=230,oldpave_b=210,oldpave_c=170,crown_a=95,crown_b=95).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping','oldpave_a','oldpave_b','oldpave_c','crown_a','crown_b') else '',shadow=int(n!='stepping' and n[:3] not in('old','cro')))
 for n in('bluff_red','bluff_red_b'): asset(n,256,2000,col='mesh')
+for n in('fig_a','fig_b'): asset(n,128,2600,85,260,.55 if n=='fig_a' else .4,'r','wood')
 asset('elder',1,2600,160,520,1.7,'r');asset('gnarltree',96,900,70,0,.45,'r','wood')
 I={n:[] for n in A}
 def quat(yaw,ux=0,uz=0): # yaw then lean toward surface normal
@@ -361,6 +362,7 @@ for i in range(5):
 for i,(a,q,s_) in enumerate(((2.2,33,.8),(4.0,36,.95),(5.4,38,.85),(1.2,42,.9))): put('kapok',TEMPLE[0]+np.cos(a)*q,TEMPLE[1]+np.sin(a)*q,a,s_)
 _r4=np.random.default_rng(41);x=_r4.uniform(-1050,420,9000);z=_r4.uniform(-1700,-960,9000);h=H(x,z);sl=smp(D['slope'],x,z);m=(h>205)&(sl<.75)&(vn(x,z,60,91)>.56)&(np.hypot(x-SHRINE[0],z-SHRINE[1])>32)&~((abs(x-SHRINE[0]-.62*(z-SHRINE[1]))<15)&(z>SHRINE[1])&(z<SHRINE[1]+90));x,z=x[m],z[m];ia=_r4.random(x.size)<.4
 put('ice_a',x[ia],z[ia],_r4.random(ia.sum())*6.28,.6+1.1*_r4.random(ia.sum()),sink=.5);put('ice_b',x[~ia],z[~ia],_r4.random((~ia).sum())*6.28,.5+1.1*_r4.random((~ia).sum()),sink=.4)
+_k=rng;rng=np.random.default_rng(606);scatter(10.5,['fig_a','fig_b'],lambda x,z,h,s:ju(x,z)*flat(s,.8)*S(.22,.40,vn(x,z,30,12))*.80,.75,1.25,p=[.6,.4],sink=.15,pad=6.5);rng=_k # the storey under the giants; its own dice, so nothing else moves
 NAT=[n for n in A if A[n]['r']>0 or n in('fern','bigleaf','bush','berry','heliconia','orchids','giantroot','flowers_a','flowers_b','flowers_c','mushrooms','log','stump','rock_a','rock_b','rock_c','crag_a','crag_b','deadtree','gnarltree','ore_gold','ore_azure','ore_ember')]
 for n in NAT: # built after planting, so clear what already grew there
     if I[n]: a=np.vstack(I[n]);kp='kapok'==n;q=np.hypot(a[:,0]-TEMPLE[0],a[:,2]-TEMPLE[1]);k=(q>(32 if kp else 30+6*(A[n]['r']>0)))&(n[:5]=='watch' or (np.hypot(a[:,0]-SHRINE[0],a[:,2]-SHRINE[1])>(31 if A[n]['r']>0 else 23)))&~((n[:5]!='watch')&(abs(a[:,0]-SHRINE[0]-.62*(a[:,2]-SHRINE[1]))<11)&(a[:,2]>SHRINE[1])&(a[:,2]<SHRINE[1]+75));cs,sn=np.cos(.35),np.sin(.35);lx=(a[:,0]-TEMPLE[0])*cs-(a[:,2]-TEMPLE[1])*sn;lz=(a[:,0]-TEMPLE[0])*sn+(a[:,2]-TEMPLE[1])*cs;k&=~((abs(lx)<16+4*kp)&(lz>0)&(lz<72));I[n]=[a[k]]
@@ -389,6 +391,22 @@ if os.path.exists(GAME+'/world/tour.json'):
             for s_ in range(0,len(_tp),400): q=_tp[s_:s_+400];dd=np.hypot(a[:,0:1]-q[:,0],a[:,2:3]-q[:,2]);dd[(q[:,1]-a[:,1:2])>top*a[:,7:8]]=1e9;d=np.minimum(d,dd.min(1))
             m=d>(rad if A[n]['r']>0 else rad*a[:,7]);_cut+=int((~m).sum());I[n][k]=a[m]
     print('cleared for the camera',_cut)
+# casting: one role, several actors. Neighbours never get the same one
+CAST=dict(oak_a=('oak_a','oak_c','oak_d'),oak_b=('oak_b','oak_e'),maple=('maple','maple_b','maple_c'),birch=('birch','birch_b','birch_c'),pine_a=('pine_a','pine_e'),pine_b=('pine_b','pine_d','pine_f'),pine_c=('pine_c','pine_g'),kapok=('kapok','kapok_b','kapok_c'),
+    bush=('bush','bush_b','bush_c'),rock_a=('rock_a','rock_d','rock_e'),rock_b=('rock_b','rock_f'),rock_c=('rock_c','rock_g'),rock_red=('rock_red','rock_red_b','rock_red_c'),crag_a=('crag_a','crag_c'),crag_b=('crag_b','crag_d'),crag_red=('crag_red','crag_red_b'))
+_c5=np.random.default_rng(515)
+for n,V in CAST.items():
+    if not I[n]: continue
+    a=np.vstack(I[n]);R_=dict(oak=14,map=14,bir=11,pin=12,kap=26,cra=60).get(n[:3],20.);W_=np.empty(len(a),int);G_={}
+    for i in np.lexsort((a[:,2],np.floor(a[:,0]/R_))):
+        x,z=a[i,0],a[i,2];cx,cz=int(x//R_),int(z//R_);sc=_c5.random(len(V))*.45
+        for p in(-1,0,1):
+            for q in(-1,0,1):
+                for x1,z1,w in G_.get((cx+p,cz+q),()): sc[w]+=1/(1+np.hypot(x-x1,z-z1)/R_*3)
+        W_[i]=k=int(np.argmin(sc));G_.setdefault((cx,cz),[]).append((x,z,k))
+    for k,v in enumerate(V):
+        if v!=n: A[v]=dict(A[n])
+        I[v]=[a[W_==k]] if (W_==k).any() else []
 # write
 out=[];groups=[];names=list(A);st=0
 for ai,n in enumerate(names):
