@@ -31,7 +31,7 @@ for n,v in dict(mourner=420,wayshrine=260,graves_a=240,graves_b=240,drywall=230,
 for n in('rampart','rampart_b'): asset(n,256,1500,col='mesh')
 for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,col='mesh' if n!='lanedash' else '',shadow=0)
 for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
-for n,v in dict(bandstand=600,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping') else '',shadow=int(n!='stepping'))
+for n,v in dict(bandstand=600,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110,lanecorner=190).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping') else '',shadow=int(n!='stepping'))
 for n in('bluff_red','bluff_red_b'): asset(n,256,2000,col='mesh')
 asset('elder',1,2600,160,520,1.7,'r');asset('gnarltree',96,900,70,0,.45,'r','wood')
 I={n:[] for n in A}
@@ -319,6 +319,16 @@ def kerbs(p,other,keep):
         if int(d/4)%2==0 and np.hypot(other[:,0]-p[i][0],other[:,1]-p[i][1]).min()>7: put('lanedash',p[i][0],p[i][1],np.arctan2(t[0],t[1]),1.,lean=1.)
 insub=lambda q:np.hypot(q[0]-SUBURB[0],q[1]-SUBURB[1])<176
 kerbs(lp,ep,insub);kerbs(ep,lp,insub)
+_near=lambda p,q:np.hypot(p[:,0]-q[0],p[:,1]-q[1]).min()
+_dd=np.array([_near(ep,q) for q in lp]);_cr=[i for i in range(len(lp)) if _dd[i]<1.5 and _dd[i]==_dd[max(0,i-12):i+13].min() and insub(lp[i])];_cn=[]
+for i in _cr: # where the two lanes meet, every corner of grass gets a flower bed and a finger post
+    for a in np.arange(0,2*np.pi,.05):
+        for q in np.arange(5.,17.,.5):
+            c=lp[i]+q*np.array([np.cos(a),np.sin(a)])
+            if min(_near(lp,c),_near(ep,c))>5.9:
+                if abs(_near(lp,c)-_near(ep,c))<.35 and all(np.hypot(*(c-o))>7 for o in _cn): _cn.append(c);put('lanecorner',c[0],c[1],a,1.)
+                break
+print('corners',len(_cn),[tuple(np.round(c)) for c in _cn])
 # landmarks away from the beaten track: the drowned-green temple, the frozen shrine and its icefields
 TEMPLE=(-1140.,380.);SHRINE=(-728.,-1202.);put('temple',*TEMPLE,.35,1.,y=float(H(*TEMPLE)));put('ice_shrine',*SHRINE,.6,1.,y=float(H(*SHRINE))+1.6)
 for i,(a,q,s_) in enumerate(((2.2,33,.8),(4.0,36,.95),(5.4,38,.85),(1.2,42,.9))): put('kapok',TEMPLE[0]+np.cos(a)*q,TEMPLE[1]+np.sin(a)*q,a,s_)

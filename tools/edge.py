@@ -130,4 +130,13 @@ def green():
     b=B(347);r=b.r # gravel-set stepping path, 3 m a piece
     for i in range(7): a=r.random()*3;b.box((-.75+(i%2)*.8+.1*r.normal(),.03,-1.35+i*.45),(.72+.2*r.random(),.10,.42),'castle',['b8b0a0','a8a094','c4bcac'][i%3],.04)
     b.save('stepping',0)
-if __name__=='__main__': run([bay,corner,gate,sluice,green])
+def lanecorner():
+    """street corner: a round stone bed of flowers with the lane names on a finger post"""
+    b=B(77);r=b.r
+    with b.collide(): b.lathe([(1.28,-.4),(1.28,.26),(1.22,.30),(1.02,.30),(1.02,.18)],'flagstone','c8c0b0',14,smooth=False)
+    b.lathe([(1.03,.20),(.5,.27),(.02,.29)],'dirt','8a7258',12);b.cyl((0,.2,0),(0,2.75,0),.055,.05,'planks','e8e4d8',6);b.lathe([(.05,0),(.10,.05),(.09,.12),(.01,.20)],'gold','b8a070',7,(0,2.74,0))
+    for y,a,L_ in((2.52,18,.92),(2.28,-64,.80)):
+        with b.at((0,y,0),(0,a,0)): b.poly([(x,yy,z) for z in(-.02,.02) for x,yy in((-.12,-.085),(L_,-.085),(L_+.12,0),(L_,.085),(-.12,.085))],[(0,1,2,3,4),(5,6,7,8,9),*[(i,(i+1)%5,(i+1)%5+5,i+5) for i in range(5)]],'planks','3c5a4c');[b.box((.10+i*.13,0,z),(.075,.05+.03*(i%2),.008),'paint','f0ead8') for i in range(int(L_/.15)) for z in(-.024,.024)]
+    for i in range(16): a=i*2.4;q=.95*np.sqrt((i+.5)/16);b.card((np.cos(a)*q,.22,np.sin(a)*q),(r.normal()*.2,1,r.normal()*.2),(np.cos(a*3),0,np.sin(a*3)),.55,.55+.2*r.random(),'flower',['e0a8b0','f0e4c8','c88098','d8b060'][i%4],(0,1,0),1.,.25)
+    b.save('lanecorner',1)
+if __name__=='__main__': run([lanecorner,bay,corner,gate,sluice,green])

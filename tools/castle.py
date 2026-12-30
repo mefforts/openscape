@@ -467,7 +467,7 @@ def castle_spires():
             spire(b,(s*17.6,2.4),5.6,36,52,92,1,'8c2430');spire(b,(s*17.2,-49.5),5.0,42,56,96,1,'2c4a7a',-1)
             spire(b,(s*42.5,-3.5),3.6,23,32,54,1,'8c2430');spire(b,(s*42.5,-43.5),3.6,25,35,58,1)
             for z in(-13,-23,-33): # piers over the wings carry the hall roof
-                b.box((s*22,17.5,z),(1.5,9,1.5),ST,'ece4d8',.08);b.loft([((s*22,22,z),1.05,1.05),((s*22,22.8,z),.7,.7),((s*22,28,z),.03,.03)],'slate','a8bcec',4,smooth=False,phase=np.pi/4);b.solid=False;flyer(b,(s*21.6,z),(s*13.7,z),17.5,21.2);b.solid=True
+                b.box((s*22,18.55,z),(1.5,7,1.5),ST,'ece4d8',.08);b.loft([((s*22,22,z),1.05,1.05),((s*22,22.8,z),.7,.7),((s*22,28,z),.03,.03)],'slate','a8bcec',4,smooth=False,phase=np.pi/4);b.solid=False;flyer(b,(s*21.6,z),(s*13.7,z),17.5,21.2);b.solid=True
         # ridge fleche
         b.box((0,35,-23),(3.2,4,3.2),ST,'f4ecdf',.08);[b.box((sx*1.2,39,-23+sz*1.2),(.4,5,.4),ST,'fff8ea',.04) for sx in(-1,1) for sz in(-1,1)];b.box((0,41.6,-23),(3.4,.5,3.4),ST,'ffffff',.05);b.loft([((0,41.8,-23),2.2,2.2),((0,42.8,-23),1.6,1.6),((0,62,-23),.04,.04)],'slate','a8bcec',8,smooth=False);b.lathe([(.1,0),(.3,.4),(.06,.9),(.02,2.6)],'gold','ffffff',7,(0,61.7,-23));b.lathe([(.5,0),(.8,.5),(.9,1.4),(.2,1.9)],'gold','ffffff',10,(0,38.2,-23))
         # an open crown of ribs carries the needle over the observatory
