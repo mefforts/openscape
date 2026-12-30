@@ -4,6 +4,7 @@ var env := Env.new()
 var pl := Player.new()
 var ga := Gather.new()
 var ui := UI.new()
+var life := Life.new()
 var ready_ := false
 var reads: Array = []
 var near_book := false
@@ -20,7 +21,7 @@ func _ready() -> void:
 	await get_tree().process_frame; await get_tree().process_frame
 	var t0 := Time.get_ticks_msec(); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	add_child(world); env.world = world; add_child(env); var cf := ConfigFile.new(); env.set_quality(cf.get_value("g", "q", 2) if cf.load("user://settings.cfg") == OK else 2)
-	pl.world = world; pl.process_mode = Node.PROCESS_MODE_INHERIT; add_child(pl); pl.set_process(false); ga.world = world; ga.pl = pl; add_child(ga); ui.pl = pl; ui.env = env; ui.world = world; ui.ga = ga; add_child(ui); env.struck.connect(_struck); _life(); _reads()
+	pl.world = world; pl.process_mode = Node.PROCESS_MODE_INHERIT; add_child(pl); pl.set_process(false); ga.world = world; ga.pl = pl; add_child(ga); ui.pl = pl; ui.env = env; ui.world = world; ui.ga = ga; add_child(ui); env.struck.connect(_struck); _life(); _reads(); life.env = env; add_child(life)
 	print("  systems    %d ms" % (Time.get_ticks_msec() - t0)); pl.warp(Vector3(-190, world.height(-190, 150) + .1, 150), 1.05); print("  warp    %d ms" % (Time.get_ticks_msec() - t0)); env.snap(pl.cam, pl.global_position); pl.set_process(true); world.update(pl.global_position, 0.); ready_ = true; print("loaded in %d ms" % (Time.get_ticks_msec() - t0)); load_l.queue_free()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="): _shots(a.substr(8))
@@ -54,7 +55,7 @@ func _process(d: float) -> void:
 	if ind_t < 0:
 		ind_t = .15; var o := pl.cam.global_position; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3.UP * 26., 1, [pl.get_rid()])); set_meta("ind", 1. if h else 0.)
 	env.indoor = lerpf(env.indoor, get_meta("ind", 0.), 1. - exp(-d * 5.)) if not shot_mode else get_meta("ind", 0.)
-	env.update(d, pl.cam, p); world.update(pl.cam.global_position, d); ga.update(d); ui.update(d); near_book = false
+	env.update(d, pl.cam, p); life.update(p if not pl.cam_free else pl.cam.global_position); world.update(pl.cam.global_position, d); ga.update(d); ui.update(d); near_book = false
 	if ga.state == "" and pl.mount == "":
 		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; break
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.

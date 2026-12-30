@@ -69,11 +69,12 @@ void fragment(){vec2 q=UV-.5;float a=%s;ALBEDO=tint.rgb;ALPHA=a*f*tint.a;}""" % 
 
 func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
 	quality = q; env.ssao_enabled = q >= 1; env.ssao_radius = 1.6; env.ssao_intensity = 2.0; env.ssao_power = 1.4; env.ssil_enabled = q >= 3; env.ssil_intensity = .8
-	env.ssr_enabled = q >= 2; env.ssr_max_steps = 40 if q == 2 else 72; env.ssr_fade_out = 1.6; env.volumetric_fog_enabled = q >= 2; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = .9; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
+	env.ssr_enabled = q >= 2; env.ssr_max_steps = 40 if q == 2 else 72; env.ssr_fade_out = 1.6; env.volumetric_fog_enabled = q >= 2; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = 1.35; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
 	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 8192][q], q < 3); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
 	for l in [sun, moonl]: l.directional_shadow_max_distance = [120., 200., 320., 420.][q]
 	var vp := get_viewport(); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q == 0 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = .75 if q == 0 else 1.; vp.mesh_lod_threshold = [3., 1.6, 1., .7][q]
+	world.mat("surface").set_shader_parameter("gi_fill", .30 if q == 3 else 0.); env.sdfgi_read_sky_light = true; env.sdfgi_bounce_feedback = .5
 	world.set_grass([1, 2, 2, 2][q]); world.mat("water").set_shader_parameter("ssr", 0. if q == 0 else 1.)
 
 func sm(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)
@@ -113,7 +114,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	if md.y > -.05: moonl.look_at_from_position(md * 10., Vector3.ZERO)
 	sun.visible = sd.y > -.07; moonl.visible = sd.y <= -.07 and md.y > 0
 	sun.light_color = Color(1., .955, .88).lerp(Color(1., .60, .32), gold); sun.light_energy = 2.5 * sm(-.07, .12, sd.y) * maxf(occ, .10); moonl.light_energy = .38 * sm(0, .2, md.y) * maxf(occ, .2) * sm(-.07, -.16, sd.y)
-	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); env.ambient_light_energy = lerpf(1.45 + gold * .55, 1.9 + city * .9, night); env.ambient_light_sky_contribution = lerpf(1., .6, night); env.ambient_light_color = Color(.16, .20, .36).lerp(Color(.42, .30, .62), city)
+	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); env.ambient_light_energy = lerpf(1.45 + gold * .55, 1.9 + city * .9, night); env.ambient_light_sky_contribution = lerpf(1., .6, night); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.42, .30, .62), city)
 	var m: Array = MOOD[region]; var fk := k if delta > .001 else 1.
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	var fc: Color = mood.fog * lerpf(1., .055, night); fc = fc.lerp(Color(1., .62, .40) * .8, gold * .45 * (1. - night)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])

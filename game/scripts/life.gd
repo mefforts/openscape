@@ -1,0 +1,49 @@
+class_name Life extends Node3D
+## Small living things and ground splashes. Positions are computed on the GPU from an instance id, so there is no per-frame script cost.
+var env: Env
+var flies: MultiMeshInstance3D
+var splash: MultiMeshInstance3D
+var flocks: Array = []
+const HEAD := """shader_type spatial;
+render_mode %s;
+global uniform vec3 wind;global uniform sampler2D height_tex:filter_linear,repeat_disable;global uniform float night;
+uniform float amount=0.;varying float f;varying vec3 tint;
+float h(float n){return fract(sin(n)*43758.5453);}
+float gh(vec2 p){return textureLod(height_tex,p/4096.+.5,0.).r;}
+"""
+func _mm(code: String, mesh: Mesh, n: int) -> MultiMeshInstance3D:
+	var sh := Shader.new(); sh.code = code; var m := ShaderMaterial.new(); m.shader = sh; mesh.surface_set_material(0, m) if mesh is ArrayMesh else mesh.set("material", m)
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = n
+	for i in n: mm.set_instance_transform(i, Transform3D())
+	var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.custom_aabb = AABB(Vector3(-9999, -9999, -9999), Vector3(19998, 19998, 19998)); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("m", m); g.visible = false; add_child(g); return g
+
+func _ready() -> void:
+	var q := QuadMesh.new(); q.size = Vector2(.30, .30)
+	flies = _mm(HEAD % "unshaded,blend_add,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled" + """void vertex(){float id=float(INSTANCE_ID);vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h(id*3.71+7.));vec2 B=vec2(56.);vec2 p=r.xz*B+vec2(sin(TIME*.31+id),cos(TIME*.27+id*1.7))*2.2+wind.xz*TIME*.05;vec3 c=CAMERA_POSITION_WORLD;p=mod(p-c.xz,B)-B*.5+c.xz;float g=gh(p);
+ vec3 w=vec3(p.x,g+.35+r.y*2.6+sin(TIME*.9+id*2.3)*.35,p.y);float bl=smoothstep(.1,1.,sin(TIME*(1.1+r.x)+id*5.1));f=bl*step(h(id*5.3),amount)*smoothstep(28.,18.,length(p-c.xz))*step(.8,g);tint=mix(vec3(1.,.85,.25),vec3(.45,1.,.45),step(.6,r.z));
+ mat4 iv=INV_VIEW_MATRIX;w+=(iv[0].xyz*VERTEX.x+iv[1].xyz*VERTEX.y)*(.5+f);if(f<.01)w=vec3(0.,-9999.,0.);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
+void fragment(){float d=length(UV-.5)*2.;ALBEDO=tint*(smoothstep(.28,.05,d)*7.+pow(max(1.-d,0.),3.)*1.1)*f;}""", q, 620)
+	var s := QuadMesh.new(); s.size = Vector2(.055, .045)
+	splash = _mm(HEAD % "unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled" + """void vertex(){float id=float(INSTANCE_ID);float t=TIME*2.6+h(id*9.1);float k=floor(t);float u=fract(t);vec2 B=vec2(30.);vec3 c=CAMERA_POSITION_WORLD;vec2 p=vec2(h(id*1.31+k*.37),h(id*3.7+k*.71))*B;p=mod(p-c.xz,B)-B*.5+c.xz;float g=max(gh(p),0.);f=(1.-u)*step(h(id*5.3),amount)*smoothstep(15.,9.,length(p-c.xz));
+ vec3 rt=normalize(cross(vec3(0.,1.,0.),c-vec3(p.x,g,p.y)));vec3 w=vec3(p.x,g+.01,p.y)+rt*VERTEX.x*(.5+u*1.6)+vec3(0.,1.,0.)*(VERTEX.y+.0225)*(sin(u*3.14)*1.5+.2);if(f<.01)w=vec3(0.,-9999.,0.);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
+void fragment(){vec2 q=(UV-vec2(.5,1.))*vec2(2.,1.);float r=length(q);float a=smoothstep(.16,.05,abs(r-.72))*step(.35,abs(sin(atan(q.x,-q.y)*5.)))+smoothstep(.12,.0,abs(q.x))*step(q.y,-.2)*.4;ALBEDO=vec3(.80,.88,.96)*mix(1.,.35,night);ALPHA=clamp(a,0.,1.)*f*.34;}""", s, 1800)
+	for d in [["gull", Color(.93, .95, .97), 26, Vector3(-60, 62, 1420), 210., 1.25], ["gull", Color(.93, .95, .97), 22, Vector3(1330, 52, 1010), 170., 1.25], ["crow", Color(.05, .05, .07), 34, Vector3(-480, 214, -800), 95., 1.0], ["dove", Color(.95, .93, .90), 24, Vector3(-190, 44, 40), 130., .8], ["parrot", Color(.90, .16, .10), 26, Vector3(-1150, 52, 560), 110., 1.1], ["drone", Color(.2, 1.2, 1.6), 20, Vector3(1180, 96, 330), 260., .9]]:
+		var g := _mm(HEAD % "cull_disabled" + """uniform vec3 ctr;uniform float rad;uniform vec3 col;uniform float size;
+void vertex(){float id=float(INSTANCE_ID);float sp=.055*(120./rad)*(.9+.2*h(id));float a=TIME*sp*1.6+h(id*2.1)*.9+floor(h(id*7.7)*3.)*2.1;float R=rad*(.72+.4*h(id*4.3)+.12*sin(TIME*.13+id));vec3 p=ctr+vec3(cos(a)*R,(h(id*6.1)-.5)*22.+sin(TIME*.21+id*1.9)*6.,sin(a)*R);vec3 fw=vec3(-sin(a),.12*cos(TIME*.21+id*1.9),cos(a));fw=normalize(fw);vec3 rt=normalize(cross(vec3(0.,1.,0.),fw));vec3 up=cross(fw,rt);
+ float gl=smoothstep(-.2,.6,sin(TIME*.7+id*3.));float fl=sin(TIME*(9.+3.*h(id))+id)*mix(.75,.10,gl)+.12;vec3 v=VERTEX*size;float x=abs(v.x);float th=fl*smoothstep(0.,.3,x);v.y+=x*th;v.x*=1.-.25*abs(th);vec3 w=p+rt*v.x+up*v.y+fw*v.z;tint=col*(.8+.4*h(id*8.))*mix(1.,.45,smoothstep(.45,.9,x)*step(.5,col.r));VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*(up-rt*sign(VERTEX.x)*th));}
+void fragment(){ALBEDO=tint;ROUGHNESS=.8;BACKLIGHT=tint*.4;}""", _bird(), d[2]); var m: ShaderMaterial = g.get_meta("m"); m.set_shader_parameter("ctr", d[3]); m.set_shader_parameter("rad", d[4]); m.set_shader_parameter("col", Vector3(d[1].r, d[1].g, d[1].b)); m.set_shader_parameter("size", d[5]); flocks.append([g, d[3], d[0]])
+
+func _bird() -> ArrayMesh:
+	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var tri := func(a: Vector3, b: Vector3, c: Vector3): for v in [a, b, c]: s.set_normal(Vector3.UP); s.add_vertex(v)
+	for k in [-1., 1.]:
+		var W := [Vector3(0, 0, .16), Vector3(0, 0, -.12), Vector3(.34 * k, 0, .20), Vector3(.34 * k, 0, -.06), Vector3(.62 * k, 0, .08), Vector3(.60 * k, 0, -.10), Vector3(.86 * k, 0, -.16)]
+		for t in [[0, 1, 2], [2, 1, 3], [2, 3, 4], [4, 3, 5], [4, 5, 6]]: tri.call(W[t[0]], W[t[1]], W[t[2]])
+		tri.call(Vector3(0, .06, .05), Vector3(0, 0, .40), Vector3(.07 * k, 0, .04)); tri.call(Vector3(0, .06, .05), Vector3(.07 * k, 0, .04), Vector3(0, .01, -.28)); tri.call(Vector3(0, -.05, .05), Vector3(0, 0, .40), Vector3(.07 * k, 0, .04)); tri.call(Vector3(0, -.05, .05), Vector3(.07 * k, 0, .04), Vector3(0, .01, -.28))
+		tri.call(Vector3(0, .01, -.24), Vector3(.11 * k, 0, -.46), Vector3(0, 0, -.42))
+	return s.commit()
+
+func update(p: Vector3) -> void:
+	var wild: bool = env.region in ["Hearthwood", "The Verdance", "Mirrormere", "Larkspur", "Hollowcrown Keep"]; var a: float = (env.night * (1. - env.cur[2]) * (1. if wild else 0.) * (1. - env.snow)) * (1. if env.region == "The Verdance" else .6)
+	flies.visible = a > .02; if flies.visible: (flies.get_meta("m") as ShaderMaterial).set_shader_parameter("amount", a)
+	var r: float = env.cur[2] * (1. - env.indoor); splash.visible = r > .05; if splash.visible: (splash.get_meta("m") as ShaderMaterial).set_shader_parameter("amount", r)
+	for f in flocks: f[0].visible = p.distance_squared_to(f[1]) < 900. * 900. and (env.cur[1] < .5 and env.night < .7 or f[2] == "drone")

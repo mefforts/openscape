@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_back,diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
-uniform float snow_ok=1.;
+uniform float snow_ok=1.;uniform float gi_fill=0.;
 varying flat float layer; varying vec3 wp; varying vec3 wn; varying flat float var;
 const float METAL[32]={0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,.0,.92,.12,0.,.95,0.,0.,0.,0.,.15,.6,0.};
 void vertex(){layer=floor(UV2.x+.5);wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=normalize(mat3(MODEL_MATRIX)*NORMAL);var=h12(floor(MODEL_MATRIX[3].xz*3.7))*.22+.89;}
@@ -16,5 +16,5 @@ void fragment(){
  // grime gathers in occluded corners
  alb*=mix(vec3(.62,.58,.56),vec3(1.),smoothstep(.15,.75,ao));
  ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.45;AO=ao*n.a;AO_LIGHT_AFFECT=.35;
- float em=max(UV2.y,0.);EMISSION=COLOR.rgb*em*(1.35+1.25*night)*(.75+.25*a.a)+alb*cityglow(wp,wn)*ao*(1.-inside);
+ float em=max(UV2.y,0.);EMISSION=COLOR.rgb*em*(1.35+1.25*night)*(.75+.25*a.a)+alb*cityglow(wp,wn)*ao*(1.-inside)+alb*ao*inside*gi_fill*vec3(1.,.90,.78)*(.8+.35*wn.y);
 }
