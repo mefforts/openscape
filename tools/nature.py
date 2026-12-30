@@ -278,6 +278,13 @@ def weathered(b,path,rad,n,m,seed,layer='redrock',tint='ffffff',bed=1.1,cut=.17,
     fl=norm(fn);nn=norm(norm(N)[F]*.72+fl[:,None]*.28);b.tri(p[F],nn,None,layer,hexc(tint)[None,None]*c[F][...,None]) if not b.solid else None
     if solid:
         W,_=skin(max(7,n//2),max(4,m//3));mm,k=W.shape[0]-1,W.shape[1];ix=np.arange((mm+1)*k).reshape(mm+1,k);q=np.stack([ix[:-1],np.roll(ix,-1,1)[:-1],np.roll(ix,-1,1)[1:],ix[1:]],-1).reshape(-1,4);b.col.append((W.reshape(-1,3)[np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]])])@b.M[:3,:3].T+b.M[:3,3])
+def wear(b,amp,scale,seed,edge):
+    """take the ruler out of a built shape: every face is split fine and moved by one smooth field, so edges wander, joints stay closed and corners stay sharp. The plain shape stays on as the distant model"""
+    b.farv['s']=[{q:x.copy() for q,x in d.items()} for d in b.k['s']]+b.farv.get('s',[]);b.refine({'s':b.k['s']},edge);f=[noise3(seed+i) for i in range(3)]
+    def go(p):
+        o=np.stack([g(p/scale)*.70+g(p/scale*2.7+5)*.30 for g in f],-1)*amp;o[...,1]*=.55;return p+o*np.clip((p[...,1:2]+4)/3,0,1)
+    for d in b.k['s']:
+        p,n=d['p'],norm(d['n']);u=norm(np.cross(n,np.where(abs(n[...,1:2])<.9,[0.,1,0],[1.,0,0])));v=np.cross(n,u);e=.12;q=go(p);nn=np.cross(go(p+u*e)-q,go(p+v*e)-q);d['p'],d['n']=q,norm(nn)
 def cragset(name,seed,n,layer='redrock',tint='ffffff',bed=1.25,cut=.085,sq=.50,slim=1.):
     b=B(seed);r=b.r
     for i in range(n):
