@@ -161,7 +161,13 @@ def pave(b,k,w,r,c,ch,seed,warm):
     if r.random()<.35: # pot by the door
         X=w*.28+.85
         if X<w/2-.1: b.lathe([(.16,0),(.22,.36),(.20,.38)],'rooftile' if r.random()<.5 else CC,'c89878',9,(X,0,.5));[b.card((X,.34,.5),(np.cos(a)*.4,1,np.sin(a)*.4),(-np.sin(a),0,np.cos(a)),.55,.85,'bigleaf' if r.random()<.4 else 'fern','6a8a50',(0,1,.3),.9,.15) for a in np.arange(5)*1.26]
-def shopfront(b,x,z,w,yaw,seed):
+def cwin(b,x,z,w,yaw,mat,tint,seed):
+    """the return window of a shop on a corner: same room, seen from the other street"""
+    with b.at((x,0,z),(0,yaw,0)):
+        b.box((0,.27,-.02),(w,.54,.34),mat,tint,.03);b.box((0,.57,.06),(w+.02,.08,.44),'marble','a8a49c',.01);b.box((0,3.72,-.04),(w,1.08,.44),mat,tint,.03);b.box((0,3.20,.10),(w,.09,.34),'brushed','3a3c42',.01)
+        b.box((0,1.88,.02),(w-.1,2.62,.03),'glassdark','a0c0d0',kind='g');[b.box((q*(w/2-.10),1.88,.0),(.22,2.62,.36),mat,tint,.02) for q in(-1,1)];[b.box((X,1.88,.05),(.05,2.6,.08),'brushed','3a3c42') for X in((0,) if seed%2 else (-w*.14,w*.14))];b.box((0,2.58,.05),(w-.3,.05,.08),'brushed','3a3c42')
+        [glyph(b,(-.62+.62*i,3.72,.20),0,.32,'f0e4c8',seed*13+i,.25) for i in range(3)]
+def shopfront(b,x,z,w,yaw,seed,ends=(None,None)): # ends: a number where the room is open to a corner window, and how much further its floor runs that way
     """one ground-floor shop bay. Sixteen trades, each with its own fittings and stock; six ways of building the front: neon and steel, painted timber, glazed tile, lightbox, open counter, brick arch"""
     r=np.random.default_rng(seed);n=seed//7;k=TRADE[(n+seed//97*5)%16];sty=(n*2+seed//97+n//3)%6;c=NE[(n*5+seed%5)%6];ch=lambda a:a[r.integers(len(a))]
     if sty==4 and k not in(2,5,7,11,13,14,8): sty=1
@@ -204,8 +210,8 @@ def shopfront(b,x,z,w,yaw,seed):
             for i in range(4): p=(-w/2+.8+.5*i+r.random()*.2,.0,.45+.15*r.random());b.rock((p[0],.22,p[2]),(.26,.24,.22),'leather',ch(['20222a','2a3438','3a2c2c']),1,.2,2,2,smooth=True)
             b.box((w/2-1.2,.24,.5),(.6,.46,.45),'planks','a08058',.01);b.box((w/2-1.15,.60,.48),(.44,.26,.38),'planks','b89468',.01);return
         # ---- the room behind
-        warm=['ffd8a0','cfe6ff','ffc8d8','fff0d0','c8ffe8','ffe4c0','f0d8b0'][(n*3)%7] if k not in(9,3) else 'e0f0ff';b.box((0,1.6,-2.4),(w,3.2,.1),'tile' if k in(9,10) else 'plaster',hexc(warm)*.72,emit=.15);b.box((0,3.16,-1.2),(w,.1,2.4),'plaster',warm,emit=.5);b.box((0,.1,-1.2),(w,.2,2.4),ch(['pavers','planks','tile','marble']),'b0a8a0')
-        [b.box((s*(w/2-.02),1.6,-1.2),(.06,3.2,2.4),'plaster',hexc(warm)*.7,emit=.07) for s in(-1,1)]
+        warm=['ffd8a0','cfe6ff','ffc8d8','fff0d0','c8ffe8','ffe4c0','f0d8b0'][(n*3)%7] if k not in(9,3) else 'e0f0ff';b.box((0,1.6,-2.4),(w,3.2,.1),'tile' if k in(9,10) else 'plaster',hexc(warm)*.72,emit=.15);e0,e1=[0 if e is None else e for e in ends];b.box(((e1-e0)/2,3.16,-1.2),(w+e0+e1,.1,2.4),'plaster',warm,emit=.5);b.box(((e1-e0)/2,.1,-1.2),(w+e0+e1,.2,2.4),ch(['pavers','planks','tile','marble']),'b0a8a0')
+        [b.box((s*(w/2-.02),1.6,-1.2),(.06,3.2,2.4),'plaster',hexc(warm)*.7,emit=.07) for s,e in zip((-1,1),ends) if e is None]
         cols=[-w/2+.62+i*1.02 for i in range(int((w-.3)/1.02))]
         with b.detail(): stock(b,k,w,seed,r,c,ch,cols);pave(b,k,w,r,c,ch,seed,warm)
         dx=w*.28 if sty!=1 or n%2 else -w*.28
@@ -255,8 +261,9 @@ def podium(b,w,d,seed,h=4.8):
     PM,PT=[(CC,'b0b4c0'),('brick','e0d0c0'),('marble','b8b4ac'),(CC,'8c8478'),('tile','8a9890'),('castle','c8c0b4')][seed%6];b.box((0,h/2,0),(w-6.4,h,d-6.4),CC,'7a8090');b.box((0,h-.25,0),(w,.9,d),PM,hexc(PT)*.85,.08)
     if seed%3==1: b.box((0,h+.26,0),(w+.5,.16,d+.5),PM,PT,.05);[b.box((sx*(w/2-.1) if e else t,h+.55,t if e else sx*(d/2-.1)),(.14,.5,.14),'brushed','40444c') for e,L_ in((0,w),(1,d)) for sx in(-1,1) for t in np.arange(-L_/2+.6,L_/2-.2,1.7)];[b.box((0,h+.8,sx*(d/2-.1)),(w,.06,.08),'brushed','40444c') or b.box((sx*(w/2-.1),h+.8,0),(.08,.06,d),'brushed','40444c') for sx in(-1,1)]
     for yaw,L_,o in((0,w,d),(180,w,d),(90,d,w),(-90,d,w)):
-        n=max(1,int((L_-1.6)/6.6));bw=(L_-1.6)/n;a=np.radians(yaw)
-        for i in range(n): u=-L_/2+.8+bw*(i+.5);p=rot(0,yaw)@np.array([u,0,o/2-.4]);shopfront(b,p[0],p[2],bw,yaw,seed*97+i*7+int(yaw)+500)
+        m=.8 if yaw in(0,180) else 2.95;n=max(1,int((L_-2*m)/6.2));bw=(L_-2*m)/n
+        if m>1: [cwin(b,*(rot(0,yaw)@np.array([q*(L_/2-1.88),0,o/2-.4]))[[0,2]],2.16,yaw,PM,hexc(PT)*.9,seed+int(yaw)+q+200) for q in(-1,1)]
+        for i in range(n): u=-L_/2+m+bw*(i+.5);p=rot(0,yaw)@np.array([u,0,o/2-.4]);shopfront(b,p[0],p[2],bw,yaw,seed*97+i*7+int(yaw)+500,(.42 if m<1 and i==0 else None,.42 if m<1 and i==n-1 else None))
     for sx in(-1,1):
         for sz in(-1,1): b.box((sx*(w/2-.4),h/2,sz*(d/2-.4)),(.9,h,.9),PM,PT,.08)
     b.colbox((0,h/2,0),(w,h,d))

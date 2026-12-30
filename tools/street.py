@@ -75,8 +75,8 @@ def walkup(b,cx,cz,yaw,w,d,fl,seed,mat=BR,tint='ffffff',right=False,left=False,s
             if on:
                 with b.at((s*w/2,0,0),(0,s*90,0)): face(b,d,g,fl,seed+7,tint,mat)
         if shop:
-            b.box((0,g/2,-1.3),(w-.1,g,d-2.7),mat,tint);n=max(1,round(w/6.4));[shopfront(b,-w/2+w/n*(i+.5),d/2-.42,w/n,0,seed*61+i*7+300) for i in range(n)]
-            if right: m=max(1,round((d-.6)/6.));[shopfront(b,w/2-.42,d/2-.3-(d-.6)/m*(i+.5),(d-.6)/m,90,seed*61+i*7+423) for i in range(m)]
+            c=2.85 if right else 0;b.box((-c/2,g/2,-1.3),(w-.1-c,g,d-2.7),mat,tint);right and b.box((w/2-1.5,g/2,-d/2+.12),(2.9,g,.24),mat,tint);n=max(1,round(w/6.4));[shopfront(b,-w/2+w/n*(i+.5),d/2-.42,w/n,0,seed*61+i*7+300,(None,-.40 if right and i==n-1 else None)) for i in range(n)]
+            if right: e=d-3.25;m=max(1,round(e/6.));cwin(b,w/2-.42,d/2-1.70,2.5,90,mat,tint,seed);[shopfront(b,w/2-.42,d/2-2.95-e/m*(i+.5),e/m,90,seed*61+i*7+423) for i in range(m)]
         else: # raised ground floor up a stoop
             b.box((0,g/2,0),(w+.1,g,d+.1),ST,'c8bcac',.04);dx=-w*.25;[b.box((dx,g*(1-(i+.5)/5)/1-.0-g*.5*(1-(i+.0)/5),d/2+.25+.32*i),(1.5,g*(1-i/5),.34),ST,'d8ccbc',.01) for i in range(5)]
             [b.loft([((dx+s*.85,g+.9,d/2+.1),.03,.03),((dx+s*.85,.95,d/2+1.75),.03,.03)],'brushed','26282c',4) or b.cyl((dx+s*.85,0,d/2+1.75),(dx+s*.85,1.0,d/2+1.75),.04,.05,'brushed','26282c',6) for s in(-1,1)];b.box((dx,g+1.25,d/2+.03),(1.1,2.5,.10),WD,['4a2424','24384a','2c4030'][seed%3],.02);b.box((dx,g+2.62,d/2+.12),(1.6,.18,.4),ST,'e0d8c8',.03)
@@ -388,9 +388,8 @@ def lot_pods():
     b=B(419);ground(b,'cobble','c0bcb8');r=b.r;C=[(-7.,-4.,41.),(6.6,3.4,31.)]
     with b.collide():
         for x,z,h in C: b.box((x,h/2,z),(5.4,h,5.4),CC,'b0aca8',.06);b.box((x,h+1.2,z),(3.4,2.4,3.4),'corrugated','a86038',.04)
-        b.box((0,2.1,0),(27,4.,19.),CC,'9a968e',.08);b.box((0,4.3,0),(28.2,.5,20.2),CC,'c0bcb4',.06)
-    for i in range(4): shopfront(b,-13.5+27/4*(i+.5),9.1,27/4,0,5200+7*i)
-    for i in range(3): shopfront(b,13.1,9.5-19/3*(i+.5),19/3,90,5300+7*i)
+        b.box((0,4.95,0),(28.2,.36,20.2),CC,'c0bcb4',.06)
+    podium(b,27.4,19.4,51)
     for x,z,h in C:
         for k in range(int((h-7)/2.75)):
             y=6.4+2.75*k
