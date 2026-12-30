@@ -20,22 +20,22 @@ RTX 4050 Laptop GPU, 2026-12-30, start of the day and end:
 
 | Chapter | fps before | fps now | 99th percentile before | now |
 |---|---|---|---|---|
-| Hearthwood | 105 | 128 | 12.5 ms | 13.4 ms |
-| The Kneeling King | 124 | 150 | 10.7 ms | 10.0 ms |
-| Hollowcrown Keep | 121 | 151 | 10.6 ms | 12.8 ms |
-| The Long Hall | 94 | 124 | 13.5 ms | 11.0 ms |
-| Mirrormere | 109 | 123 | 10.8 ms | 10.6 ms |
-| Chapel of the Last Lantern | 150 | 189 | 11.2 ms | 8.2 ms |
-| Larkspur | 121 | 159 | 11.1 ms | 10.2 ms |
-| Vantage City | 108 | 123 | 13.7 ms | 12.2 ms |
-| Embermesa | 127 | 160 | 10.0 ms | 8.8 ms |
-| The Verdance | 101 | 114 | 12.8 ms | 12.2 ms |
-| The Frozen Vigil | 115 | 133 | 10.8 ms | 9.4 ms |
-| The Shallow Sea | 121 | 146 | 9.9 ms | 8.5 ms |
-| Openscape | 121 | 144 | 9.9 ms | 8.6 ms |
-| Overall | 117 | 141 | 12.2 ms | 10.8 ms |
+| Hearthwood | 105 | 133 | 12.5 ms | 10.5 ms |
+| The Kneeling King | 124 | 155 | 10.7 ms | 8.9 ms |
+| Hollowcrown Keep | 121 | 149 | 10.6 ms | 11.1 ms |
+| The Long Hall | 94 | 122 | 13.5 ms | 10.6 ms |
+| Mirrormere | 109 | 124 | 10.8 ms | 9.4 ms |
+| Chapel of the Last Lantern | 150 | 189 | 11.2 ms | 8.4 ms |
+| Larkspur | 121 | 161 | 11.1 ms | 9.0 ms |
+| Vantage City | 108 | 126 | 13.7 ms | 10.6 ms |
+| Embermesa | 127 | 163 | 10.0 ms | 7.9 ms |
+| The Verdance | 101 | 111 | 12.8 ms | 11.9 ms |
+| The Frozen Vigil | 115 | 133 | 10.8 ms | 9.5 ms |
+| The Shallow Sea | 121 | 145 | 9.9 ms | 8.3 ms |
+| Openscape | 121 | 145 | 9.9 ms | 8.7 ms |
+| Overall | 117 | 142 | 12.2 ms | 10.6 ms |
 
-The worst frames got longer in Hearthwood and Hollowcrown Keep; the cause has not been found.
+Hollowcrown's 99th percentile moves between 10.0 and 11.3 ms from run to run, so it is level with the start. About one frame in some chapters still takes 25-37 ms with nothing loading, no shaders being built and little script time; the cause is not known, and Windows itself has not been ruled out. `-- --bench=keep,wake` lists the slowest frames of the chapters named.
 
 The RTX 4060 Ti figure (219 fps overall) is older than all of this and has not been taken again.
 
@@ -51,6 +51,7 @@ Tried, and not worth repeating:
 - **Lakes**: wind lanes, shore reflections and roughness that survive distance.
 - **Trees**: the dot pattern while changing detail is gone; a middle level of detail is built and in use.
 - **Terrain**: keeps its grain past 28 m; snow lies along ledges; water stains only on steep rock; midday haze is thinner and bluer.
+- **Steady frames**: crossing into a new area cost 23-29 ms in one frame. The world is now rescanned and released a little at a time (`stream()` in `world.gd`), and reflection shaders, once an 83 ms stall at the castle door, are built while loading.
 - **Variety**: `CAST` in `layout.py` gives one placed role several models and keeps neighbours different. New: trees, shrubs, stones, 8 towers, 3 houses, 10 cars in 7 body types. Arches, hoodoos, crags and bluffs were rebuilt from layered stone (`weathered`, `wear` in `nature.py`).
 
 ## Known problems, in order
