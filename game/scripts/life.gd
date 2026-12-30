@@ -4,6 +4,7 @@ var env: Env
 var flies: MultiMeshInstance3D
 var splash: MultiMeshInstance3D
 var fish: MultiMeshInstance3D
+var steam: MultiMeshInstance3D
 var flocks: Array = []
 const HEAD := """shader_type spatial;
 render_mode %s;
@@ -28,6 +29,12 @@ void fragment(){float d=length(UV-.5)*2.;ALBEDO=tint*(smoothstep(.28,.05,d)*7.+p
 	splash = _mm(HEAD % "unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled" + """void vertex(){float id=float(INSTANCE_ID);float t=TIME*2.6+h(id*9.1);float k=floor(t);float u=fract(t);vec2 B=vec2(30.);vec3 c=CAMERA_POSITION_WORLD;vec2 p=vec2(h(id*1.31+k*.37),h(id*3.7+k*.71))*B;p=mod(p-c.xz,B)-B*.5+c.xz;float g=max(gh(p),0.);f=(1.-u)*step(h(id*5.3),amount)*smoothstep(15.,9.,length(p-c.xz));
  vec3 rt=normalize(cross(vec3(0.,1.,0.),c-vec3(p.x,g,p.y)));vec3 w=vec3(p.x,g+.01,p.y)+rt*VERTEX.x*(.5+u*1.6)+vec3(0.,1.,0.)*(VERTEX.y+.0225)*(sin(u*3.14)*1.5+.2);if(f<.01)w=vec3(0.,-9999.,0.);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
 void fragment(){vec2 q=(UV-vec2(.5,1.))*vec2(2.,1.);float r=length(q);float a=smoothstep(.16,.05,abs(r-.72))*step(.35,abs(sin(atan(q.x,-q.y)*5.)))+smoothstep(.12,.0,abs(q.x))*step(q.y,-.2)*.4;ALBEDO=vec3(.80,.88,.96)*mix(1.,.35,night);ALPHA=clamp(a,0.,1.)*f*.34;}""", s, 1800)
+	var vents: Array[Vector3] = []; var w: World = env.world
+	for g in w.groups: if w.assets[int(g[0])].name == "vent": for k in int(g[2]): vents.append(w.xform(int(g[1]) + k).origin)
+	var sq := QuadMesh.new(); sq.size = Vector2(1, 1); steam = _mm(HEAD % "unshaded,cull_disabled,depth_draw_never,shadows_disabled" + """void vertex(){float id=float(INSTANCE_ID);vec3 o=MODEL_MATRIX[3].xyz;float d=distance(o,CAMERA_POSITION_WORLD);float u=fract(TIME*.16+h(id*3.7));vec3 w=o+vec3(0.,1.1,0.)+vec3(sin(id*2.4+u*3.)*.35*u,u*5.2,cos(id*1.7+u*2.)*.35*u)+wind*u*u*2.6;float s=(.35+u*2.1);f=smoothstep(0.,.12,u)*pow(1.-u,1.6)*smoothstep(100.,70.,d)*smoothstep(1.2,3.5,d);float a=id*1.3+TIME*.12;vec2 q=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)))*VERTEX.xy*s;
+ mat4 iv=INV_VIEW_MATRIX;w+=iv[0].xyz*q.x+iv[1].xyz*q.y;if(f<.004)w=vec3(0.,-9999.,0.);tint=mix(vec3(.80,.84,.90),mix(vec3(.55,.22,.62),vec3(.20,.45,.70),h(floor(id/9.))),night);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
+void fragment(){vec2 q=UV-.5;float r=length(q)*2.;ALBEDO=tint*mix(.9,.55,night);ALPHA=pow(max(1.-r,0.),1.4)*f*.42;}""", sq, vents.size() * 9)
+	for i in vents.size() * 9: steam.multimesh.set_instance_transform(i, Transform3D(Basis(), vents[i / 9]))
 	fish = _mm(HEAD % "cull_disabled" + """void vertex(){float id=float(INSTANCE_ID);float sc=floor(id/22.);vec3 s=vec3(h(sc*1.7),h(sc*3.1+2.),h(sc*5.3+4.));vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h(id*3.71+7.))-.5;vec2 B=vec2(76.);vec3 c=CAMERA_POSITION_WORLD;float t=TIME*(.10+.08*s.x)+s.y*40.;
  vec2 o=vec2(sin(t)+.5*sin(t*2.3+s.x*9.),cos(t*.9)+.5*sin(t*1.7))*9.;vec2 v2=vec2(cos(t)+1.15*cos(t*2.3+s.x*9.),-.9*sin(t*.9)+.85*cos(t*1.7));vec3 fw=normalize(vec3(v2.x,.15*sin(TIME*.6+id),v2.y));vec2 cc=mod(s.xz*B+o-c.xz,B)-B*.5+c.xz;vec3 rt=normalize(cross(vec3(0.,1.,0.),fw));vec3 up=cross(fw,rt);
  vec3 p=vec3(cc.x,0.,cc.y)+rt*r.x*(2.2+2.*s.y)+fw*r.z*5.;float g=gh(p.xz);p.y=mix(g+.7,-1.,.05+.45*s.x+.22*r.y)+sin(TIME*.8+id)*.15;float sz=(.6+1.3*s.y*s.y)*(.8+.4*h(id*9.));f=step(g,-2.4)*smoothstep(44.,36.,distance(p.xz,c.xz));
@@ -63,5 +70,6 @@ func update(p: Vector3) -> void:
 	var wild: bool = env.region in ["Hearthwood", "The Verdance", "Mirrormere", "Larkspur", "Hollowcrown Keep"]; var a: float = (env.night * (1. - env.cur[2]) * (1. if wild else 0.) * (1. - env.snow)) * (1. if env.region == "The Verdance" else .6)
 	flies.visible = a > .02; if flies.visible: (flies.get_meta("m") as ShaderMaterial).set_shader_parameter("amount", a)
 	var r: float = env.cur[2] * (1. - env.indoor); splash.visible = r > .05; if splash.visible: (splash.get_meta("m") as ShaderMaterial).set_shader_parameter("amount", r)
+	steam.visible = p.distance_squared_to(Vector3(1180, 0, 330)) < 700. * 700.
 	fish.visible = p.y < 30. and env.world.height(p.x, p.z) < 3.
 	for f in flocks: f[0].visible = p.distance_squared_to(f[1]) < 900. * 900. and (env.cur[1] < .5 and env.night < .7 or f[2] == "drone")

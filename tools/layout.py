@@ -15,6 +15,8 @@ asset('kapok',128,2600,110,320,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood
 for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
 for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,col='mesh')
 for n in('ore_gold','ore_azure','ore_ember'): asset(n,96,260,col='mesh',g='ore')
+for n,v in dict(shelter=170,scooters=110,terminal=130,roadworks=140,vent=120,rubbish=90,cables=300).items(): asset(n,100,v,col='mesh' if n!='cables' else '',shadow=int(n!='cables'))
+_r3=np.random.default_rng(31)
 for n in('ring_seg','ring_shard'): asset(n,4096,9000,col='mesh')
 for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village'): asset(n,4096,3200,col='mesh')
 for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
@@ -132,6 +134,12 @@ for i in range(-7,7):
             for q in(-34,-20,8,21,35):
                 if rng.random()<.42: put('car_'+'abcd'[rng.integers(4)],cx+s*44.2,cz+q,0 if s>0 else np.pi,1.,y=GY)
                 if rng.random()<.22: put('car_'+'abcd'[rng.integers(4)],cx+q,cz+s*44.2,hp*s,1.,y=GY)
+            if _r3.random()<.45: put('shelter',cx+s*40.2,cz+_r3.choice([-15,14]),s*hp,1.,y=y0)
+            for n_,p_,o_ in(('scooters',.5,40.6),('terminal',.55,39.4),('rubbish',.75,36.6),('vent',.45,38.2)): _r3.random()<p_ and put(n_,cx+s*o_,cz+_r3.uniform(-37,37),s*hp,1.,y=y0);_r3.random()<p_ and put(n_,cx+_r3.uniform(-37,37),cz+s*o_,0 if s>0 else np.pi,1.,y=y0)
+            if _r3.random()<.16: put('roadworks',cx+s*44.4,cz+_r3.uniform(-30,30),s*hp,1.,y=GY)
+            for q in(-22,8,26):
+                if s>0 and _r3.random()<.6: put('cables',cx+50,cz+q+_r3.uniform(-4,4),0,1.,y=GY)
+                if s>0 and _r3.random()<.45: put('cables',cx+q+_r3.uniform(-4,4),cz+50,hp,1.,y=GY)
             for n_,p_ in(('vending',.5),('bin',.8),('hydrant',.6),('bench',.6)): rng.random()<p_ and put(n_,cx+s*39.6,cz+rng.integers(-36,36),s*hp,1.,y=y0)
             if rng.random()<.35 and r<420: put(f'holo_{holo%4}',cx+s*38.7,cz+rng.integers(-30,30),s*hp,1.,y=y0+.2);holo+=1
         for s,t in((1,1),(-1,-1)): put('signal',cx+s*41,cz+t*41,0 if s>0 else np.pi,1.,y=y0)

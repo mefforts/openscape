@@ -281,4 +281,39 @@ def yard():
     b=B(3);[b.cyl((s*1.8,0,z),(s*1.6,2.4,0),.06,.06,'paint','c84a34',6) for s in(-1,1) for z in(-.8,.8)];b.cyl((-1.7,2.4,0),(1.7,2.4,0),.06,.06,'paint','c84a34',6);[(b.cyl((x+s*.22,2.4,0),(x+s*.22,.5,.1),.012,.012,'brushed','a0a0a0',3),b.box((x,.5,.1),(.5,.05,.24),'planks','d8a040',.01)) for x in(-.7,.7) for s in(-1,1)];b.save('swing',.6)
     b=B(4);[__import__('nature').clump(b,(-1.6+i*.8,.65,0),.48,8,'broad','5a8a3c',.9,np.array([-1.6+i*.8,.2,0]),.85) for i in range(5)];b.colbox((0,.6,0),(4,1.2,.8));b.k['s']=[] if 's' in b.k else [];b.k.pop('s',None);b.save('hedge',0)
     b=B(5);b.lathe([(.12,0),(.06,.3),(.05,2.7)],'brushed','2c4038',7);b.lathe([(.05,2.7),(.18,2.8),(.2,3.15),(.03,3.4)],'paint','ffd890',7,emit=2.2);b.lathe([(.26,3.12),(.05,3.4)],'brushed','2c4038',7);b.mark('street',(0,3.1,0));b.save('yardlamp',0)
-if __name__=='__main__': run(TW+[block,quay,canalbridge,lamp,signal,car_a,car_b,car_c,car_d,fly_a,fly_b,street,mono,koi,grocery,house_a,house_b,house_c,yard])
+def clutter():
+    """street furniture for the lower city: shelter, hover-scooters, terminal, roadworks, steam vent, rubbish, overhead cables"""
+    MT='brushed'
+    b=B(61);[b.box((x,1.3,-.6),(.10,2.6,.10),MT,'38404e') for x in(-2.1,0,2.1)];b.box((0,2.62,-.05),(4.7,.12,1.7),MT,'38404e',.03);b.box((0,2.54,.74),(4.6,.05,.05),'paint','30d8ff',emit=2.4);b.box((0,1.4,-.62),(4.2,1.9,.04),'glassdark','a0c0d0',kind='g');b.box((-2.1,1.4,.05),(.05,1.9,1.2),'glassdark','a0c0d0',kind='g')
+    b.box((-.5,.48,-.25),(2.6,.08,.45),'planks','c89860',.02);[b.box((x,.24,-.25),(.08,.45,.35),MT,'38404e') for x in(-1.6,.6)];b.box((2.12,1.35,.05),(.16,2.0,1.25),MT,'303846',.03)
+    for s in(-1,1): b.box((2.12+s*.09,1.4,.05),(.01,1.7,1.0),'paint','ff4a9a' if s>0 else '4ad8ff',emit=1.0);[b.box((2.12+s*.10,1.0+.3*i,.05-.1*(i%2)),(.01,.12,.6-.1*i),'paint','ffffff',emit=1.6) for i in range(4)]
+    b.colbox((0,1.3,-.6),(4.3,2.6,.15));b.colbox((2.12,1.3,.05),(.2,2.6,1.3));b.save('shelter',1.2,12)
+    b=B(62)
+    for i,c in enumerate(('ff5a3a','4ad8c8','e8c040')):
+        with b.at(((i-1)*.95,0,0),(0,8*(i-1),-7)):
+            b.loft([((0,.52,-.95),.06,.10),((0,.55,-.6),.16,.14),((0,.52,.1),.20,.12),((0,.62,.7),.17,.16),((0,.66,1.0),.05,.06)],'paint',c,8,sq=.8);b.box((0,.74,.35),(.26,.12,.85),'leather','2a2a30',.05);b.cyl((0,.6,-.75),(0,1.12,-.55),.035,.03,MT,'8088a0',6);b.cyl((-.32,1.12,-.55),(.32,1.12,-.55),.025,.025,'leather','2a2a30',6);b.box((0,1.0,-.68),(.2,.14,.06),'paint','fff0d0',.02,emit=1.8)
+            for z in(-.7,.65): b.lathe([(.10,.22),(.24,.20),(.27,.28),(.20,.36),(.08,.38)],MT,'50586a',10,(0,0,z));b.lathe([(.20,.19),(.02,.185)],'paint','40d8ff',10,(0,0,z),emit=2.2)
+            b.box((0,.66,1.04),(.18,.05,.04),'paint','ff3040',emit=2.);b.cyl((.05,.4,.2),(.28,.0,.3),.02,.02,MT,'8088a0',4)
+    b.colbox((0,.5,0),(2.8,1,2));b.save('scooters',.8,12)
+    b=B(63);b.box((0,1.0,0),(.7,2.0,.5),MT,'384052',.06);b.box((0,1.45,.26),(.52,.7,.03),'paint','2a8aff',emit=1.1);[b.box((-.05+.04*(i%2),1.65-.11*i,.28),(.34-.06*(i%3),.04,.01),'paint','e8ffff',emit=1.8) for i in range(5)];b.box((0,.95,.32),(.5,.05,.2),MT,'6a7488',.02);b.box((0,2.08,0),(.8,.14,.6),'paint','ff4a9a',.03,emit=1.6);b.lathe([(.02,2.1),(.02,2.8)],MT,'8088a0',5);b.rock((0,2.85,0),(.05,.05,.05),'paint','ff3030',1,0,2,0,emit=2.5);b.colbox((0,1,0),(.7,2,.5));b.save('terminal',.8,12)
+    b=B(64)
+    for x in(-1.5,1.5):
+        for q in(-.9,.9): b.box((x+q,.55,0),(.08,1.1,.08),MT,'c8ccd4');b.box((x+q,.05,0),(.12,.1,.6),'leather','2a2a30',.02)
+        for k in range(6): b.box((x-.85+k*.34,.8,0),(.34,.28,.05),'paint','ff8a20' if k%2 else 'f4f0e8')
+        b.rock((x+.9,1.2,0),(.10,.13,.10),'paint','ffa030',1,0,3,0,emit=2.6)
+    for i,(x,z) in enumerate(((-2.8,1.2),(-1.2,1.6),(.7,1.4),(2.7,1.1))): b.box((x,.03,z),(.42,.06,.42),'leather','2a2a30',.01);b.lathe([(.17,.05),(.12,.35)],'paint','ff6a20',9,(x,0,z));b.lathe([(.122,.35),(.09,.48)],'paint','f4f0e8',9,(x,0,z));b.lathe([(.09,.48),(.03,.72),(.01,.74)],'paint','ff6a20',9,(x,0,z))
+    b.box((0,.04,.9),(1.8,.06,1.0),'asphalt','606060',.02);b.box((.2,.35,.9),(.7,.6,.5),'paint','e8b030',.06);b.box((.2,.75,.9),(.4,.2,.3),MT,'50586a',.03);b.colbox((0,.6,0),(5,1.2,.4));b.save('roadworks',.8,12)
+    b=B(65);b.box((0,.03,0),(1.6,.08,1.6),MT,'4a5262',.02);[b.box((-.62+i*.18,.075,0),(.06,.03,1.3),'glassdark','101218') for i in range(8)];b.lathe([(.36,0),(.36,.75),(.44,.8),(.30,1.0),(.26,1.0)],MT,'c86a3a',12,(.0,.05,0));b.lathe([(.372,.35),(.372,.47)],'paint','f4f0e8',12,(0,0,0));b.colbox((0,.5,0),(.8,1,.8));b.save('vent',.6)
+    b=B(66);r=b.r
+    for i in range(9): a=i*2.4;q=.28*i**.55;s_=.24+.14*r.random();b.rock((np.cos(a)*q,s_*.8,np.sin(a)*q*.7),(s_,s_*.95,s_),'leather',['2a2c34','3a3e4a','24282c'][i%3],2,.12,2,3);b.cyl((np.cos(a)*q,s_*1.6,np.sin(a)*q*.7),(np.cos(a)*q+.03,s_*2.0,np.sin(a)*q*.7),.03,.05,'leather','2a2c34',5)
+    for i in range(3):
+        with b.at((-.9+i*.75,.0,.55),(0,25*i,0)): b.box((0,.22,0),(.5,.42,.42),'plaster',['c89a68','b88858','d8b080'][i],.01);b.box((0,.44,0),(.10,.01,.43),'plaster','e8d0a0')
+    b.save('rubbish',.6)
+    b=B(67)
+    for k,(y,z,c) in enumerate(((8.6,-.6,None),(8.1,.0,0),(9.0,.5,None),(7.6,.9,1))):
+        P=[(-15+30*i/14,y-1.5*(1-((i-7)/7)**2),z) for i in range(15)]
+        for p,q in zip(P,P[1:]): b.cyl(p,q,.022,.022,'leather','202228',3)
+        if c is not None:
+            for i in range(1,14): p=P[i];b.lathe([(.04,.0),(.17,-.08),(.20,-.24),(.17,-.40),(.05,-.46)][::-1],'paint',(['ff5a3a','ffb040'][i%2] if c==0 else ['40d8ff','ff4a9a'][i%2]),7,(p[0],p[1]-.05,p[2]),emit=1.5)
+    b.save('cables',0,ground=False)
+if __name__=='__main__': run(TW+[block,quay,canalbridge,lamp,signal,clutter,car_a,car_b,car_c,car_d,fly_a,fly_b,street,mono,koi,grocery,house_a,house_b,house_c,yard])

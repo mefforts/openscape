@@ -33,6 +33,20 @@ func _ready() -> void:
 func _reads() -> void:
 	for gi in world.groups.size(): var g: Array = world.groups[gi]; for an in world.lib[world.assets[int(g[0])].name].anchors: if an[0] == "read": for k in int(g[2]): reads.append(world.xform(int(g[1]) + k) * an[1])
 
+var cars: Array = []
+func _cars() -> void: # traffic on the north-south avenues; drivers brake for the player
+	var r := RandomNumberGenerator.new(); r.seed = 8
+	for i in 34:
+		var a: Dictionary = world.load_asset("car_" + "abcd"[r.randi() % 4]); var n := MeshInstance3D.new(); n.mesh = a.mesh; add_child(n); var dn := 1. if i % 2 else -1.
+		var ln := 880. + 100. * float(r.randi_range(0, 6)); cars.append([n, ln + 2.6 * dn, dn, r.randf() * 900., r.randf_range(8., 13.), 0.]); n.rotation.y = PI if dn > 0. else 0.
+func _drive(d: float, p: Vector3) -> void:
+	for i in cars.size():
+		var c: Array = cars[i]; var z: float = c[3]; var go: float = c[4]
+		if absf(p.x - c[1]) < 2.4 and p.y < world.height(p.x, p.z) + 3.: var a: float = (p.z - (-120. + z if c[2] > 0. else 780. - z)) * c[2]; if a > 0. and a < 17.: go = 0. if a < 8. else go * (a - 8.) / 9.
+		for o in cars:
+			if o[1] == c[1] and o != c: var g: float = fposmod(o[3] - z, 900.); if g < 14.: go = minf(go, maxf(0., (g - 6.5) * 1.4))
+		c[5] = lerpf(c[5], go, 1. - exp(-d * 3.)); c[3] = fposmod(z + c[5] * d, 900.); var n: Node3D = c[0]; n.position = Vector3(c[1], 6.02, -120. + c[3] if c[2] > 0. else 780. - c[3])
+
 var herd: Array = []
 func _herd() -> void: # horses idling in the castle stable and grazing in the meadows
 	for h in [[-546, -794.5, 1.2, 0], [-546, -789.6, 1.9, 0], [-546.5, -784.8, 1.4, 0], [-214, 176, .4, 1], [-222, 183, 2.2, 1], [-206, 187, 4.0, 1], [-120, -40, 5.1, 1], [-131, -47, 1.0, 1], [560, 560, 2.6, 1], [568, 552, .3, 1]]:
@@ -57,7 +71,7 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	for i in prof.size() - 1:
 		for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]: var p: Vector2 = prof[i + q[1]]; var w := 5.5 + 2.5 * float(i + q[1]) / n; st.set_uv(Vector2(q[0], float(i + q[1]) / n)); st.set_normal(Vector3(0, .3, 1).normalized()); st.add_vertex(Vector3(-1180 + (q[0] * 2 - 1) * w, p.y, p.x))
 	var fm := MeshInstance3D.new(); fm.mesh = st.commit(); fm.material_override = smt; falls.add_child(fm); var fe: Vector2 = prof[-1]
-	_herd()
+	_herd(); _cars()
 	Fx.burst(falls, Vector3(-1180, 1.5, fe.x + 1), {n = 110, col = Color(.9, .97, 1, .22), size = 9., speed = 5., spread = 70., grav = Vector3(0, -.4, 0), life = 4., loop = true, box = Vector3(7, 1, 2), grow = 1.6}).visibility_aabb = AABB(Vector3(-40, -10, -40), Vector3(80, 60, 80))
 
 func _cliff(y: float, z0: float) -> float:
@@ -74,7 +88,9 @@ func _process(d: float) -> void:
 	if ga.state == "" and pl.mount == "":
 		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; break
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
+	for c in cars: (c[0] as Node3D).visible = city
 	if city:
+		_drive(d, p)
 		for f in flyers: var u := fposmod(f[3] + t * f[4], 1240.) - 620.; var y: float = f[2] + sin(t * .5 + f[3]) * .8; f[0].position = Vector3(1180 + f[1] + signf(f[4]) * 3., y, 330 + u) if f[5] else Vector3(1180 + u, y + 6., 330 + f[1] + signf(f[4]) * 3.); f[0].rotation.y = (0. if f[4] < 0 else PI) if f[5] else (PI / 2 if f[4] < 0 else -PI / 2)
 		var s := fposmod(t * 24., 1600.); var e := int(s / 400.); var v := s - e * 400. - 200.; train.position = [Vector3(1180 + v, 20, 130), Vector3(1380, 20, 330 + v), Vector3(1180 - v, 20, 530), Vector3(980, 20, 330 - v)][e]; train.rotation.y = [0., -PI / 2, PI, PI / 2][e]
 		for i in 3: var a: float = t * [.045, -.06, .07][i] + i * 2.1; var r: float = [118., 200., 290.][i]; koi[i].position = Vector3(1180 + cos(a) * r, [150., 96., 66.][i] + sin(t * .3 + i) * 7., 330 + sin(a) * r); koi[i].rotation.y = -a + (PI if i != 1 else 0.)
