@@ -2,6 +2,11 @@ class_name Player extends CharacterBody3D
 const WALK := 6.0
 const HORSE := WALK * 1.8     # +80 %
 const GRIFFIN := WALK * 2.8   # +180 %
+const STAGES := {"horse": [.8, 1., 2., 3.], "griffin": [1.8, 3., 5., 9.]} # extra speed over walking; R steps through them
+var stage := {"horse": 0, "griffin": 0}
+var air_sp := GRIFFIN
+var wake: MeshInstance3D
+var tips := [[], []]
 var world: World
 var cam := Camera3D.new()
 var hero: Rig
@@ -43,6 +48,7 @@ var auto_in := Vector2.ZERO
 var eye := Vector3.ZERO
 var shake := 0.0
 signal msg(t: String)
+signal staged
 
 func _ready() -> void:
 	var c := CapsuleShape3D.new(); c.radius = .34; c.height = 1.8; shape.shape = c; shape.position.y = .92; add_child(shape); floor_max_angle = deg_to_rad(52); floor_snap_length = .5; safe_margin = .03
@@ -67,12 +73,18 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_H: set_mount("horse" if mount != "horse" else "")
 			KEY_G: set_mount("griffin" if mount != "griffin" else "")
 			KEY_F: blink()
+			KEY_R: shift_stage(-1 if e.shift_pressed else 1)
 			KEY_Z: toggle("Skyhop Boots")
 			KEY_X: toggle("Featherfall Mantle")
 			KEY_C: toggle("Blink Stone")
 			KEY_SPACE: jump()
 
 func toggle(n: String) -> void: charms[n] = not charms[n]; msg.emit("%s %s" % [n, "enabled" if charms[n] else "disabled"]); Fx.sound(self, "pick", -14, 1.2 if charms[n] else .8)
+
+func pace(m: String) -> float: return WALK * (1. + STAGES[m][stage[m]]) # metres a second
+func shift_stage(n: int) -> void:
+	if mount == "": msg.emit("Mount first: H for the horse, G for the griffin"); return
+	stage[mount] = posmod(stage[mount] + n, 4); msg.emit("%s  +%d%%" % [mount.capitalize(), roundi(STAGES[mount][stage[mount]] * 100.)]); Fx.sound(self, "whoosh", -14, .8 + .22 * stage[mount]); staged.emit()
 
 func set_mount(m: String) -> void:
 	if busy or m == mount: return
@@ -116,7 +128,7 @@ func _process(d: float) -> void:
 	if swim and mount == "horse": set_mount("")
 	var sp := WALK * (1.35 if k.call(KEY_SHIFT) and mount == "" else 1.) * (.7 if mv.y < 0 else 1.); gliding = false
 	if mount == "griffin":
-		sp = GRIFFIN; var up := float(k.call(KEY_SPACE)) - float(k.call(KEY_CTRL) or k.call(KEY_V)); if ui_open or busy: up = 0.
+		sp = pace("griffin"); air_sp = sp; var up := float(k.call(KEY_SPACE)) - float(k.call(KEY_CTRL) or k.call(KEY_V)); if ui_open or busy: up = 0.
 		on_g = is_on_floor() and up <= 0
 		var pit := cpitch if rmb and not on_g else 0.
 		if rmb and mv.y > 0 and on_g and cpitch > .16: on_g = false; pit = cpitch # look up and go: take off
@@ -125,7 +137,7 @@ func _process(d: float) -> void:
 		if on_g: fly = dir * WALK + Vector3.DOWN * 2.
 		velocity = velocity.lerp(fly, 1. - exp(-d * (3.2 if not on_g else 10.))); if global_position.y < .9 and gy < 0: velocity.y = maxf(velocity.y, 1.2)
 	else:
-		if mount == "horse": sp = HORSE * (.5 if mv.y < 0 else 1.)
+		if mount == "horse": sp = pace("horse") if mv.y >= 0 else HORSE * .5
 		var acc := 14. if on_g else 4.5; if swim: sp = WALK * .62
 		var h := Vector3(velocity.x, 0, velocity.z).lerp(dir * sp, 1. - exp(-d * acc)); var vy := velocity.y
 		if swim: # look down and swim, or hold Ctrl, to dive; weightless until you surface
@@ -140,6 +152,8 @@ func _process(d: float) -> void:
 			vy = maxf(vy, -48.)
 		velocity = Vector3(h.x, vy, h.z)
 	if busy: velocity = Vector3(0, velocity.y, 0)
+	for i in [0, 2]: # the wind turns you round before the sea runs out
+		var out := absf(global_position[i]) - 2080.; if out > 0. and signf(velocity[i]) == signf(global_position[i]): velocity[i] *= clampf(1. - out / 160., 0., 1.)
 	var was := on_g; var fv := velocity.y; floor_snap_length = 0. if velocity.y > .5 or mount == "griffin" and not on_g else .5
 	if on_g and mount != "griffin": _step(d)
 	move_and_slide()
@@ -161,13 +175,31 @@ func _process(d: float) -> void:
 	var slope := 0.
 	if mount != "" and not fl and on_g: var a := global_position + f * 1.1; var b := global_position - f * 1.1; if global_position.y - gy < .6: slope = atan2(world.height(a.x, a.z) - world.height(b.x, b.z), 2.2)
 	step_off = clampf(lerpf(step_off, 0., 1. - exp(-d * 14.)), -.8, 0.); body.position.y = step_off
-	body.rotation.x = lerpf(body.rotation.x, asin(clampf(velocity.y / GRIFFIN, -.9, .9)) * .85 if fl else slope, 1. - exp(-d * 5.))
+	body.rotation.x = lerpf(body.rotation.x, asin(clampf(velocity.y / air_sp, -.9, .9)) * .85 if fl else slope, 1. - exp(-d * 5.))
 	var lv := body.global_basis.inverse() * velocity; var s := {speed = hv, vel = lv, vy = velocity.y, ground = on_g or coyote > .04, mount = mount, glide = gliding, swim = swim, dive = clampf(-velocity.y / 3.7, -1, 1) if diving else 0., turn = turn, tool = tool_state, tp = tool_phase}
 	if mount == "horse": horse.horse(d, s); _ride(horse); s.bob = sin(horse.phase + .6) * minf(horse.spd / 8., 1.); s.lean = minf(horse.spd / 10., 1.) * .5
 	elif mount == "griffin": grif.griffin(d, s); _ride(grif); s.bob = -sin(grif.flap) * grif.act.get("eff", 0.) * grif.air; s.lean = grif.air * .8
 	else: hero.position = Vector3(0, .0, 0); hero.rotation = Vector3.ZERO
 	hero.hero(d, s); lantern.light_energy = lerpf(lantern.light_energy, 1.5 * maxf(world.night, .0 if shape.disabled else 0.), 1. - exp(-d * 2.)); lantern.visible = lantern.light_energy > .02
 	if not cam_free: _camera(d)
+	_wake(fl and velocity.length() > 27.)
+
+func _wake(on: bool) -> void: # vapour drawn off the wingtips at speed
+	if not on and tips[0].is_empty(): return
+	if not wake:
+		wake = MeshInstance3D.new(); wake.mesh = ImmediateMesh.new(); wake.top_level = true; wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.vertex_color_use_as_albedo = true; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.disable_fog = true; wake.material_override = mt; add_child(wake); wake.global_transform = Transform3D()
+	var im: ImmediateMesh = wake.mesh; im.clear_surfaces(); var a := clampf((velocity.length() - 27.) / 25., 0., 1.) * .30 * lerpf(1., .35, world.night)
+	for i in 2:
+		var q: Array = tips[i]
+		if on: var bn: int = grif.b["w3" + ["l", "r"][i]]; q.push_front(grif.sk.global_transform * sk_tip(bn, -1. if i == 0 else 1.))
+		if q.size() > (34 if on else 0): q.pop_back(); if not on and not q.is_empty(): q.pop_back()
+		if q.size() < 3: if not on: q.clear(); continue
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for k in q.size():
+			var t := float(k) / (q.size() - 1); var dv: Vector3 = (q[maxi(k - 1, 0)] - q[mini(k + 1, q.size() - 1)]).normalized(); var sd := dv.cross((cam.global_position - q[k]).normalized()).normalized() * lerpf(.03, .20, t); var c := Color(.92, .95, 1., a * (1. - t) * minf(k * .4, 1.))
+			im.surface_set_color(c); im.surface_add_vertex(q[k] - sd); im.surface_set_color(c); im.surface_add_vertex(q[k] + sd)
+		im.surface_end()
+func sk_tip(bn: int, sg: float) -> Vector3: return grif.sk.get_bone_global_pose(bn) * Vector3(sg * .9, 0, .25)
 
 func _step(d: float) -> void: # climb kerbs and stairs: probe up, forward, then down
 	var m := Vector3(velocity.x, 0, velocity.z); if m.length() < .3: return
@@ -195,4 +227,4 @@ func _camera(d: float) -> void:
 	var bs := Basis.from_euler(Vector3(cpitch, cyaw, 0)); var back := bs.z; var sph := SphereShape3D.new(); sph.radius = .22; var q := PhysicsShapeQueryParameters3D.new(); q.shape = sph; q.transform = Transform3D(Basis(), eye); q.motion = back * zoom; q.exclude = [get_rid()]; q.collision_mask = 1
 	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); p.y = maxf(p.y, world.height(p.x, p.z) + .28)
 	shake = maxf(0., shake - d * 2.2); var sv := Vector3(randf() - .5, randf() - .5, 0) * shake * .12
-	cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 58. + clampf(Vector2(velocity.x, velocity.z).length() - 7., 0, 10) * .9, 1. - exp(-d * 3.)); hero.visible = cdist > .9
+	var hs := velocity.length() if mount == "griffin" else Vector2(velocity.x, velocity.z).length(); cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 58. + clampf(hs - 7., 0, 10) * .9 + clampf((hs - 17.) / 43., 0, 1) * 13., 1. - exp(-d * 3.)); hero.visible = cdist > .9

@@ -231,6 +231,9 @@ def stairs(b,p,dirdeg,w,rise,run_,n,layer='flagstone',tint='ffffff',solid=True):
         o=b.solid;b.solid=False
         for i in range(n): h=rise*(i+1)/n;b.box((0,h/2 if solid else h-.09,-run_*(i+.5)/n),(w,h if solid else .18,run_/n+.02),layer,tint,.015)
         b.solid=o;V=[(sx*w/2,y,z) for sx in(-1,1) for y,z in((-.2,0.25),(rise-.35,-run_),(rise,-run_),(rise,-run_-.3),(0.02,.25))];k=b.cur;b.cur={};b.solid=True;b.poly([v for v in V if True],[(0,1,3,4),(5,6,8,9),(4,3,8,9),(0,1,6,5),(1,2,3)],0,orient=True);b.cur=k;b.solid=o
+def family(name,n):
+    """a generator that makes n different members of one kind: called with 0..n-1, each saves name_00, name_01 ... build.py builds them, layout.py casts them so that twins never stand together"""
+    return lambda f:f
 def run(jobs):
     """fork a worker per asset; optional name filter on argv"""
     import sys;from concurrent.futures import ProcessPoolExecutor

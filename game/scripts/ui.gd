@@ -18,6 +18,7 @@ var th := Theme.new()
 var caps: FontVariation
 var rule_r: Ornament
 var hint: Label
+var paces := {}
 var title_tw: Tween
 const LAND := [ # places that announce themselves once, and are inked on the map from then on: name, line, x, z, reach
 	["The Kneeling King", "he put the crown down himself", -420, -148, 46], ["Chapel of the Last Lantern", "someone still trims the wick", -42, 232, 30], ["The Lantern Oak", "older than the ring, and in better health", 330, -190, 42],
@@ -49,12 +50,16 @@ func _ready() -> void:
 	for s in [["1", "axe", "Axe"], ["2", "pick", "Pick"], ["3", "rod", "Rod"], ["Z", "Skyhop Boots", "Skyhop\nBoots"], ["X", "Featherfall Mantle", "Feather\nMantle"], ["C", "Blink Stone", "Blink\nStone"], ["H", "horse", "Horse"], ["G", "griffin", "Griffin"]]:
 		var b := Button.new(); b.custom_minimum_size = Vector2(62, 62); b.focus_mode = Control.FOCUS_NONE; b.tooltip_text = s[2].replace("\n", " "); for q in [["normal", .42, .30], ["hover", .60, .9], ["pressed", .7, 1.]]: var sb := box(Color(.03, .027, .023, q[1]), Color(.86, .72, .46, q[2])); sb.set_border_width_all(1); b.add_theme_stylebox_override(q[0], sb)
 		var ic := Ornament.icon(s[1]); ic.set_anchors_preset(Control.PRESET_FULL_RECT); ic.offset_left = 13; ic.offset_top = 13; ic.offset_right = -13; ic.offset_bottom = -13; b.add_child(ic); var k := big(Label.new(), 13, Color(.95, .82, .56)); k.text = s[0]; k.position = Vector2(6, 1); b.add_child(k); bar.add_child(b); slots[s[1]] = b
+		if s[1] in ["horse", "griffin"]: var pc := lab(Label.new(), 12, Color(.95, .86, .62)); pc.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); pc.offset_top = -17; pc.offset_bottom = -1; b.add_child(pc); paces[s[1]] = pc
 		b.pressed.connect(_slot.bind(s[1]))
 	hint = lab(Label.new(), 15, Color(.95, .90, .79, .8), HORIZONTAL_ALIGNMENT_RIGHT); hint.text = "T tour   M map   Tab weather, time & graphics   I satchel   F1 controls"; hint.set_anchors_preset(Control.PRESET_TOP_RIGHT); hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN; hint.offset_right = -16; hint.offset_top = 12; root.add_child(hint)
 	ga.prompt.connect(func(t): prompt.text = t); ga.loot.connect(say); ga.equipped.connect(func(k, n): slots[k].tooltip_text = n; say(n)); pl.msg.connect(say); var cf := ConfigFile.new()
 	if cf.load("user://settings.cfg") == OK: for n in cf.get_value("g", "found", []): found[n] = true
+	if cf.has_section_key("g", "stage"): var st: Dictionary = cf.get_value("g", "stage"); for k in pl.stage: pl.stage[k] = clampi(int(st.get(k, 0)), 0, 3)
+	pl.staged.connect(func(): _paces(); _save()); _paces()
 	_map(); _world(); _help(); _bag()
 
+func _paces() -> void: for k in paces: paces[k].text = "+%d%%" % roundi(pl.STAGES[k][pl.stage[k]] * 100.)
 func _slot(k: String) -> void:
 	if k in ["axe", "pick", "rod"]: ga.equip(k)
 	elif k in ["horse", "griffin"]: pl.set_mount(k if pl.mount != k else "")
@@ -98,11 +103,11 @@ func _world() -> void:
 	head(v, "Time of day"); var s := HSlider.new(); s.max_value = 24; s.step = .05; s.value = env.hour; v.add_child(s); s.value_changed.connect(func(x): env.hour = x); s.set_meta("live", true); panels.world.set_meta("s", s); row(v, ["Paused", "Slow", "Fast"], func(i): env.speed = {"Paused": 0., "Slow": .02, "Fast": .35}[i], func(): return "Slow")
 	head(v, "Graphics"); var Q := ["Performance", "Balanced", "High", "Ultra (global illumination)"]; row(v, Q, func(i): env.set_quality(Q.find(i)); _save(), func(): return Q[env.quality])
 	var h := HBoxContainer.new(); v.add_child(h); var b := Button.new(); b.text = "Play the tour"; b.focus_mode = Control.FOCUS_NONE; h.add_child(b); b.pressed.connect(func(): get_parent().tour.play()); var bb := Button.new(); bb.text = "Benchmark (2 min)"; bb.focus_mode = Control.FOCUS_NONE; h.add_child(bb); bb.pressed.connect(func(): get_parent().tour.bench()); var x := Button.new(); x.text = "Fullscreen"; x.focus_mode = Control.FOCUS_NONE; h.add_child(x); x.pressed.connect(func(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)); var z := Button.new(); z.text = "Quit"; z.focus_mode = Control.FOCUS_NONE; h.add_child(z); z.pressed.connect(func(): get_tree().quit())
-func _save() -> void: var c := ConfigFile.new(); c.set_value("g", "q", env.quality); c.set_value("g", "found", found.keys()); c.save("user://settings.cfg")
+func _save() -> void: var c := ConfigFile.new(); c.set_value("g", "q", env.quality); c.set_value("g", "found", found.keys()); c.set_value("g", "stage", pl.stage); c.save("user://settings.cfg")
 func _help() -> void:
 	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
 	var cols := [[["Mouse", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Wheel", "zoom"], ["On foot", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],
-		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "put tool away"], ["E", "gather, hook a fish, read a book"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Menus", ""], ["T", "watch the guided tour"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["I", "satchel"], ["F3   F10", "performance, hide interface"]]]
+		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "put tool away"], ["E", "gather, hook a fish, read a book"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Menus", ""], ["T", "watch the guided tour"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["I", "satchel"], ["F3   F10", "performance, hide interface"]]]
 	for c in cols:
 		var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 18); gr.add_theme_constant_override("v_separation", 3); g.add_child(gr)
 		for r in c: var hd: bool = r[1] == ""; for i in 2: var l := big(Label.new(), 19, Color(.84, .72, .48)) if hd else lab(Label.new(), 18, Color(.95, .84, .60) if i == 0 else Color(.86, .82, .74)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.text = r[i]; l.custom_minimum_size.x = [96, 270][i]; gr.add_child(l)

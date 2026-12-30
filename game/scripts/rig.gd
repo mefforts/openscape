@@ -89,7 +89,7 @@ func _swing(t: float) -> float: # +1 wound up, -1 struck
 
 var seed_t := 0.
 func horse(d: float, s: Dictionary) -> void:
-	var z: float = s.get("graze", 0.); var t := Time.get_ticks_msec() * .001 + seed_t; spd = lerpf(spd, s.speed, 1. - exp(-d * 7.)); var r := clampf(spd / 10.8, 0., 1.2); phase += d * (spd * .92 + (0.8 if spd > .3 else 0.)); var gal := smoothstep(.5, .85, r); var m := minf(r * 2.2, 1.)
+	var z: float = s.get("graze", 0.); var t := Time.get_ticks_msec() * .001 + seed_t; spd = lerpf(spd, s.speed, 1. - exp(-d * 7.)); var r := clampf(spd / 10.8, 0., 1.2); var cad := minf(spd, 11.) + maxf(spd - 11., 0.) * .30; phase += d * (cad * .92 + (0.8 if spd > .3 else 0.)); var gal := smoothstep(.5, .85, r); var m := minf(r * 2.2, 1.)
 	var off := {"f1l": 0.0, "f1r": lerpf(PI, .7, gal), "h1l": lerpf(PI, 2.7, gal), "h1r": lerpf(0., 3.3, gal)}
 	for f in ["l", "r"]:
 		for e in ["f", "h"]:

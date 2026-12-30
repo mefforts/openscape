@@ -249,6 +249,7 @@ func _terrain_body(c: Vector2i) -> RID:
 	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis(), Vector3(c.x * 64 + 33, 0, c.y * 64 + 33))); PhysicsServer3D.body_set_collision_layer(b, 1); PhysicsServer3D.body_set_space(b, get_world_3d().space)
 	s.set_meta("b", b); return b
 
+var queued := {}
 func stream(force := false) -> void:
 	var c := Vector2i(floori(focus.x / CC), floori(focus.z / CC))
 	if c != last_cell or force:
@@ -259,7 +260,7 @@ func stream(force := false) -> void:
 		for k in col_live.keys(): if not want.has(k): col_live.erase(k)
 		for k in want:
 			if want[k] <= 1 and not ter_live.has(k): ter_live[k] = _terrain_body(k)
-			if col_cells.has(k) and not col_live.has(k): stream_q.append([want[k], 0, k])
+			if col_cells.has(k) and not col_live.has(k) and not queued.has(k): queued[k] = true; stream_q.append([want[k], 0, k])
 		for k in ter_live.keys(): if maxi(absi(k.x - c.x), absi(k.y - c.y)) > 3: PhysicsServer3D.free_rid(ter_live[k]); ter_live.erase(k)
 		var s := Vector2i(floori(focus.x / SC), floori(focus.z / SC)); var sw := {}
 		for y in range(-6, 7):
@@ -270,11 +271,11 @@ func stream(force := false) -> void:
 						var ga: Dictionary = assets[int(groups[gi][0])]; var reach: float = (ga.imp if ga.imp > 0 else ga.view) + 190.0
 						if Vector2(x, y).length() * SC < reach: sw[gi] = true
 		for gi in live.keys(): if not sw.has(gi) and (assets[int(groups[gi][0])].view <= 1000 or assets[int(groups[gi][0])].imp > 0): _hide(gi)
-		for gi in sw: if not live.has(gi): stream_q.append([2, 1, gi])
+		for gi in sw: if not live.has(gi) and not queued.has(gi): queued[gi] = true; stream_q.append([2, 1, gi])
 		stream_q.sort_custom(func(a, b): return a[0] < b[0])
-	var t0 := Time.get_ticks_usec()
-	while stream_q.size() > 0 and (force or Time.get_ticks_usec() - t0 < 900): # 0.9 ms budget keeps streaming invisible
-		var q: Array = stream_q.pop_front()
+	var t0 := Time.get_ticks_usec(); var bud := 900 + mini(stream_q.size() * 14, 1900) # 0.9 ms keeps streaming invisible; a fast griffin may ask for more
+	while stream_q.size() > 0 and (force or Time.get_ticks_usec() - t0 < bud):
+		var q: Array = stream_q.pop_front(); queued.erase(q[2])
 		if q[1] == 0:
 			if not col_live.has(q[2]) and maxi(absi(q[2].x - last_cell.x), absi(q[2].y - last_cell.y)) <= 3:
 				var arr := []

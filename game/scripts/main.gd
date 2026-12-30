@@ -140,7 +140,8 @@ func _cliff(y: float, z0: float) -> float:
 
 func _process(d: float) -> void:
 	if not ready_: return
-	var w0 := Time.get_ticks_usec(); var p := pl.global_position; world.focus = p if not pl.cam_free else pl.cam.global_position; ind_t -= d
+	var w0 := Time.get_ticks_usec(); var p := pl.global_position; world.focus = p + (pl.velocity * .9 if pl.velocity.length() > 12. else Vector3.ZERO) if not pl.cam_free else pl.cam.global_position; # at speed, load what is ahead
+	ind_t -= d
 	if ind_t < 0:
 		ind_t = .15; var o := pl.cam.global_position; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3.UP * 26., 1, [pl.get_rid()])); set_meta("ind", 1. if h else 0.)
 	env.indoor = lerpf(env.indoor, get_meta("ind", 0.), 1. - exp(-d * 5.)) if not shot_mode else get_meta("ind", 0.)
