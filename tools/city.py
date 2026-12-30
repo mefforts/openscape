@@ -466,9 +466,31 @@ def street():
     for i in range(3): b.lathe([(.12,0),(.25,.05),(.27,.32),(.24,.33)],'brushed','a0a8b4',10,(-1.1+i*.7,1.17,-.3));b.lathe([(.23,.30),(.01,.31)],'paint',['d88a3a','8a3a20','e8c878'][i],10,(-1.1+i*.7,1.17,-.3),cap=False)
     for i in range(5): b.lathe([(.06,0),(.13,.09),(.12,.095)],'paint',['2c4a7a','f0e8d8'][i%2],9,(-1.4+i*.62,1.17,.55));b.lathe([(.11,.075),(.005,.08)],'paint','e8a850',8,(-1.4+i*.62,1.17,.55),cap=False);b.lathe([(.18,0),(.05,.03),(.05,.6),(.2,.64),(.2,.7)],'brushed','c03040',9,(-1.4+i*.7,0,1.55))
     b.colbox((0,.6,0),(3.6,1.2,1.8));b.mark('stall',(0,2.2,.4));b.save('stall',1.5,14)
-    b=B(3);[b.box((0,.46,-.18+.13*i),(1.9,.05,.11),'planks','b88a5c',.01) for i in range(4)];[b.box((0,.65+.14*i,-.28-.03*i),(1.9,.11,.05),'planks','b88a5c',.01) for i in range(3)];[b.box((x,.24,0),(.07,.48,.5),'brushed','40485a') for x in(-.8,.8)];b.colbox((0,.45,0),(1.9,.9,.5));b.save('bench',.6,12)
-    b=B(4);b.lathe([(.26,0),(.3,.1),(.3,.85),(.34,.9),(.2,1.05),(.05,1.1)],'brushed','4a6a5a',10);b.box((0,.8,.29),(.3,.12,.04),'glassdark','101010');b.save('bin',.6)
-    b=B(5);b.lathe([(.18,0),(.14,.1),(.14,.5),(.17,.52),(.13,.66),(.05,.74)],'paint','e84a30',9);[b.cyl((0,.4,0),(s*.24,.4,0),.06,.06,'brushed','d8dce0',7) for s in(-1,1)];b.save('hydrant',.4)
+    b=B(3);W=hexc('c89a62')*1.6 # slats bent to sit in, on cast ends with a scroll at the arm
+    for y,z,t in((.455,.235,-14),(.450,.120,0),(.445,.005,2),(.455,-.110,6),(.52,-.225,52),(.65,-.275,74),(.78,-.312,76),(.905,-.345,78)):
+        with b.at((0,y,z),(t,0,0)): b.box((0,0,0),(1.86,.036,.098),'planks',W*(.9+.2*b.r.random()),.010)
+    for x in(-.84,0,.84):
+        P=[(x,.0,.30),(x,.10,.27),(x,.30,.235),(x,.415,.24),(x,.425,.05),(x,.435,-.12),(x,.50,-.235),(x,.72,-.31),(x,.95,-.375)];b.loft([(p,.026,.034) for p in P],'brushed','2a3a34',6);b.loft([(p,.026,.034) for p in((x,.0,-.34),(x,.09,-.31),(x,.27,-.22),(x,.43,-.13))],'brushed','2a3a34',6);b.cyl((x,.16,-.27),(x,.16,.26),.014,.014,'brushed','2a3a34',5)
+        for z in(-.34,.30): b.box((x,.012,z),(.09,.024,.11),'brushed','2a3a34',.006)
+        if x: b.loft([((x,.42,.22),.022,.022),((x,.60,.25),.022,.022),((x,.665,.20),.024,.024),((x,.67,.0),.024,.030),((x,.67,-.20),.022,.026),((x,.70,-.30),.018,.018)],'brushed','2a3a34',6);b.loft([((x,.66+.045*np.sin(a),.245+.045*np.cos(a)),.014,.014) for a in np.linspace(1.6,-3.2,9)],'brushed','2a3a34',5)
+    b.cyl((-.84,.16,0),(.84,.16,0),.014,.014,'brushed','2a3a34',5);b.colbox((0,.45,0),(1.9,.9,.5));b.save('bench',.6,12)
+    b=B(4);C='2c4a40';b.lathe([(.30,0),(.31,.03),(.27,.06)],'brushed',C,16);b.lathe([(.245,.05),(.245,.80)],'brushed','1c2422',14,cap=False) # a slatted litter bin under a domed lid
+    for i in range(18): a=i*np.pi/9;c,q=np.cos(a),np.sin(a);b.loft([((c*.275,.06,q*.275),.014,.030),((c*.305,.45,q*.305),.014,.030),((c*.325,.84,q*.325),.014,.030)],'brushed',C,4,smooth=False,phase=.785-0*a)
+    for y,q in((.10,.292),(.78,.334)): b.loft([((np.cos(a)*q,y,np.sin(a)*q),.012,.020) for a in np.linspace(0,2*np.pi,19)],'gold' if y>.5 else 'brushed','b08a50' if y>.5 else C,5)
+    b.lathe([(.335,.835),(.35,.86),(.335,.885),(.25,.885),(.245,.80)],'brushed',C,18,cap=False);b.lathe([(.25,.79),(.13,.76),(.01,.78)],'leather','2a2c30',12)
+    for i in range(3): a=i*2.094+.5;b.cyl((np.cos(a)*.31,.87,np.sin(a)*.31),(np.cos(a)*.31,1.10,np.sin(a)*.31),.016,.016,'brushed',C,6)
+    b.lathe([(.36,1.09),(.37,1.11),(.32,1.18),(.20,1.245),(.06,1.27),(.045,1.30),(.05,1.33),(.01,1.355)],'brushed',C,18);b.lathe([(.35,1.092),(.01,1.12)],'brushed','1c2422',12,cap=False)
+    for c,x,z,t in(('d84030',.08,.05,20),('f0e8d8',-.09,.02,70),('3a78a8',0,-.10,140)):
+        with b.at((x,.80,z),(35,t,20)): b.lathe([(.034,0),(.036,.01),(.036,.12),(.03,.13)],'paint',c,8)
+    b.save('bin',.6)
+    b=B(5);C='c83c26';b.lathe([(.19,0),(.20,.015),(.20,.05),(.135,.065),(.125,.10),(.120,.42),(.128,.45),(.165,.46),(.165,.50),(.128,.51),(.130,.55),(.115,.62),(.075,.68),(.035,.705),(.035,.75),(.012,.755)],'paint',C,18)
+    for i in range(8): a=i*np.pi/4;[b.lathe([(.016,y),(.016,y+.022),(.006,y+.026)],'brushed','a0a4a4',6,(np.cos(a)*q,0,np.sin(a)*q)) for y,q in((.05,.168),(.50,.147))]
+    def port(yaw,y,R,L_): # a capped outlet
+        with b.at((0,y,0),(0,yaw,0)):
+            with b.at((0,0,0),(90,0,0)): b.lathe([(R*.86,.09),(R*.86,L_),(R*1.16,L_+.004),(R*1.16,L_+.05),(R*.9,L_+.062),(R*.34,L_+.066),(R*.34,L_+.10),(R*.1,L_+.104)],'paint','e8e0cc',14)
+    port(0,.34,.082,.13);port(90,.38,.056,.12);port(-90,.38,.056,.12)
+    for q in(-1,1): b.loft([((q*(.20-.075*u),.375-.10*np.sin(u*np.pi),.03+.075*u),.006,.006) for u in np.linspace(0,1,8)],'brushed','8a9090',4)
+    b.save('hydrant',.4)
     b=B(6);b.box((0,.5,0),(2.2,1,2.2),CC,'d8dce4',.12);b.box((0,1.0,0),(1.9,.06,1.9),'dirt','806048');P=[(0,1,0),(.1,2.5,.05),(-.05,4.2,0)];b.loft([(p,.14-.03*i,.14-.03*i) for i,p in enumerate(P)],'bark','ffffff',7);from_=__import__('nature').clump;[from_(b,(np.cos(i*1.26)*1.2,5+.4*(i%2),np.sin(i*1.26)*1.2),1.2,9,'bloom' if 0 else 'broad','7ab050',1.8,np.array([0,4.6,0])) for i in range(5)];b.box((0,.2,1.12),(1.8,.06,.04),'paint','40ffa0',emit=2.);b.colbox((0,.5,0),(2.2,1,2.2));b.save('streettree',2)
     for k in range(4): # animated-looking hologram boards on posts
         b=B(7+k);c=NE[k];b.box((0,-.2,0),(5.2,.4,.5),'brushed','303848',.05);[b.box((s*2.5,2.6,0),(.12,5.4,.3),'brushed','40485a') for s in(-1,1)];b.box((0,5.4,0),(5.2,.2,.4),'brushed','303848');b.box((0,2.6,0),(4.8,5.,.03),'paint',c,kind='h',emit=.35)
@@ -492,6 +514,26 @@ def koi():
     b=B(3);R=[((0,0,-22),.6,.8),((0,.2,-19),3.4,3.8),((0,.4,-12),5.2,6.4),((0,.4,-3),5.6,7.2),((0,.2,8),4.2,5.6),((0,0,18),2.2,3.2),((0,0,25),.8,1.8)];R=[((z,y,x) if 0 else c,a,d) for c,a,d in R for x,y,z in[c]];b.loft(R,'paint','ff7a4a',12,kind='h',emit=1.,tints=['ff9a5a','ff6a4a','ffe0c0','ff5a4a','ffe8d0','ff6a4a','ff9a5a'])
     F=lambda V,c='ffb080':b.poly(V,[tuple(range(len(V)))],'paint',c,orient=False,kind='h',emit=.8)
     F([(0,0,24),(0,9,38),(0,5,34),(0,1,33)]);F([(0,0,24),(0,-9,37),(0,-5,34),(0,1,33)]);F([(0,6.8,-8),(0,12,2),(0,10,8),(0,5.6,9)]);[F([(s*4.8,-1,-10),(s*14,-5,-2),(s*12,-5,3),(s*4.4,-1.5,-4)]) for s in(-1,1)];[F([(s*3,-3,8),(s*8,-7,14),(s*2,-3,13)]) for s in(-1,1)];[b.loft([((s*1.5,-1,-22),.2,.2),((s*3,-3,-25),.12,.12),((s*3.6,-5,-26),.02,.02)],'paint','ffe0c0',4,kind='h') for s in(-1,1)];[b.rock((s*2.9,1.6,-18.5),(.7,.8,.8),'paint','ffffff',1,0,2,0,kind='h',emit=2.) for s in(-1,1)];b.save('koi',0)
+def fruit(b,k,p,r):
+    """one piece of produce, sitting at p. 0 apple 1 orange 2 lime 3 bananas 4 aubergine 5 cabbage 6 potato 7 tomato"""
+    x,y,z=p;v=lambda c,q=.14:hexc(c)*(1-q+2*q*r.random())
+    ball=lambda R,h,c: b.lathe([(R*f,h*g) for f,g in [(.02,.0),(.62,.12),(.95,.36),(1.,.55),(.86,.80),(.50,.96),(.02,1.)]],'paint',c,8)
+    with b.at(p,(0,r.normal()*14 if k==3 else r.random()*360,0)):
+        if k==0: b.lathe([(.012,.010),(.046,0),(.072,.030),(.077,.070),(.064,.112),(.030,.126),(.006,.108)],'paint',v(['b8281e','c8482a','a8b040'][int(r.integers(3))]),8,(0,0,0));b.cyl((0,.105,0),(.012,.155,.004),.006,.004,'bark','5a4028',3)
+        elif k==1: ball(.076,.144,v('e88424'));b.rock((0,.142,0),(.012,.006,.012),'paint','5a7030',1,0,2,0)
+        elif k==2: b.loft([((-.078,.052,0),.006,.006),((-.060,.054,0),.034,.034),((0,.056,0),.056,.056),((.060,.054,0),.034,.034),((.080,.052,0),.005,.005)],'paint',v('7ca832'),8)
+        elif k==3:
+            for q in range(5):
+                a=(q-2)*.30;c,s_=np.cos(a),np.sin(a);b.loft([((.02*s_,.17,-.01),.010,.010),((.05*s_,.155,.03*c+.01),.018,.018),((.13*s_,.100,.10*c),.023,.024),((.19*s_,.050,.17*c),.021,.022),((.22*s_,.030,.23*c),.008,.008)],'paint',v('ecc02c',.08),6)
+            b.cyl((0,.16,-.03),(0,.185,0),.018,.014,'paint','6a5a28',5)
+        elif k==4: b.loft([((-.13,.050,0),.012,.012),((-.10,.052,0),.042,.042),((0,.052,.01),.050,.050),((.09,.045,.02),.034,.034),((.13,.042,.03),.020,.020)],'paint',v('3a1a44'),8);b.loft([((.115,.042,.026),.030,.030),((.15,.042,.032),.014,.014),((.19,.055,.04),.010,.010)],'paint','5a7a3a',6)
+        elif k==5:
+            ball(.108,.20,v('8cb060'))
+            for a in np.arange(5)*1.257: c,s_=np.cos(a),np.sin(a);b.loft([((c*.05,.004,s_*.05),.05,.010),((c*.125,.06,s_*.125),.085,.010),((c*.135,.135,s_*.135),.070,.008),((c*.115,.180,s_*.115),.018,.006)],'paint',v('5c8a3c'),6)
+        elif k==6: e=r.random()*.02;b.loft([((-.085,.046,0),.012,.010),((-.060,.050,e),.044,.040),((0,.048,0),.056,.046),((.055,.050,-e),.042,.038),((.080,.044,0),.012,.010)],'paint',v('b08a5a'),7)
+        else:
+            ball(.074,.118,v('c42a1c'))
+            for a in np.arange(5)*1.257: b.loft([((0,.120,0),.010,.004),((np.cos(a)*.045,.112,np.sin(a)*.045),.002,.002)],'paint','4a7a2c',3)
 def grocery():
     """Night Orchard Market: walk in, everything on the shelves is an object"""
     b=B(9);W,D,H=34,24,5.2;r=b.r
@@ -502,44 +544,84 @@ def grocery():
     [b.box((s*(3.4+3.5+7.1*k),2.1,D/2),(6.7,3.1,.04),'glassdark','c0e0f0',kind='g') for s in(-1,1) for k in(0,1)]
     sign(b,(0,6.6,D/2+.4),0,9,1.0,'40ffa0',5);[b.rock((s*8.4,6.7,D/2+.5),(.75,.72,.3),'paint',c,2,0,2,0,emit=2.) for s,c in((-1,'ff5a30'),(1,'ffb030'))];roofkit(b,H+.6,W,D,3);[b.box((-W/2+1.7+i*3.4,3.3,D/2+1.3),(3.3,.1,2.2),'fabric','3a8a5a' if i%2 else 'f4f0e4') for i in range(10)]
     with b.collide(),b.indoor():
-        b.box((0,.06,0),(W-.4,.24,D-.4),'plaster','f0f0ec');b.box((0,H-.1,0),(W-.4,.1,D-.4),'plaster','ffffff')
+        b.box((0,.06,0),(W-.4,.24,D-.4),'marble','d8d2c4');b.box((0,H-.1,0),(W-.4,.1,D-.4),'paint','f0ece2');o=b.solid;b.solid=False
+        for i in range(17): # a floor laid in squares, every other one darker
+            for j in range(12):
+                if (i+j)%2: x0,z0=-16.7+i*1.97,-11.7+j*1.95;b.poly([(x0,.183,z0),(x0,.183,z0+1.95),(x0+1.97,.183,z0+1.95),(x0+1.97,.183,z0)],[(0,1,2,3)],'marble','8ea89c',orient=False)
+        for z,x0,x1 in((-D/2+.27,-W/2,W/2),): b.box((0,2.4,z),(W-.5,4.6,.04),'tile','e8ece4')
+        for s_ in(-1,1): b.box((s_*(W/2-.27),.75,0),(.05,1.5,D-.5),'tile','4e8a78');b.box((s_*(W/2-.28),1.54,0),(.09,.09,D-.5),'planks',hexc('b08a5a')*1.75);b.box((s_*(W/2-.27),3.3,0),(.04,3.4,D-.5),'paint','e4d8bc')
+        b.box((0,3.95,-D/2+.34),(W-.5,1.1,.10),'planks',hexc('2c5a4c')*1.,.02);[glyph(b,(-13.6+1.7*i,3.95,-D/2+.42),0,.42,'f4ecd8',700+i,.5) for i in range(17) if i%6!=5]
+        for x in range(-15,16,3): b.box((x,H-.17,0),(.05,.05,D-.5),'brushed','c8ccc8')
+        for z in(-9,-4.5,0,4.5,9): b.box((0,H-.17,z),(W-.5,.05,.05),'brushed','c8ccc8')
+        b.loft([((-16.2,H-.75,z),.34,.34) for z in(-11.6,11.4)],'brushed','a8b4b0',12);[b.loft([((-16.2,H-.75,z),.38,.38),((-16.2,H-.75,z+.12),.38,.38)],'brushed','8a9894',12) for z in range(-10,11,4)]
+        # the baker's corner, along the right-hand wall
+        b.box((15.7,.62,-3.),(1.5,.95,9.4),'planks',hexc('a87a4c')*1.75,.03);b.box((15.7,1.12,-3.),(1.64,.06,9.6),'marble','ece6da',.01);[b.box((16.35,1.75+.62*q,-3.),(.62,.05,9.2),'planks',hexc('b88a5a')*1.75,.01) for q in range(3)];[b.box((16.35,2.2,-7.6+2.3*q),(.62,2.0,.06),'planks',hexc('8a6440')*1.75) for q in range(5)]
+        for q in range(3):
+            for j in range(21):
+                z=-7.35+j*.43;c=hexc(['c88844','b87438','d8a45c'][(j//5+q)%3])*(.88+.24*r.random());k=(j//5+q)%4
+                if (j%5)==4: continue
+                with b.at((16.28,1.78+.62*q,z),(0,r.normal()*7,0)):
+                    if k==0: b.loft([((-.24,.05,0),.02,.02),((-.17,.075,0),.075,.07),((0,.085,0),.095,.085),((.17,.075,0),.075,.07),((.24,.05,0),.02,.02)],'paint',c,8);[b.box((e*.10,.166,0),(.02,.012,.10),'paint','f0dcb0') for e in(-1,0,1)]
+                    elif k==1: b.lathe([(.10,0),(.155,.03),(.165,.07),(.13,.125),(.07,.155),(.01,.165)],'paint',c,12);b.box((0,.166,0),(.02,.012,.18),'paint','f0dcb0');b.box((0,.166,0),(.18,.012,.02),'paint','f0dcb0')
+                    elif k==2: [b.loft([((-.30,.035+.06*(e%2),(e-1)*.075),.012,.012),((0,.045+.06*(e%2),(e-1)*.075),.038,.036),((.28,.035+.06*(e%2),(e-1)*.075),.012,.012)],'paint',c,6) for e in range(3)]
+                    else: b.box((0,.10,0),(.34,.17,.17),'paint',c,.05);b.box((0,.185,0),(.30,.02,.13),'paint',hexc('8a5228'),.01)
+        for j in range(9): # what is under glass on the counter
+            z=-7.0+j*1.0;b.lathe([(.14,0),(.03,.02),(.03,.09),(.17,.11),(.17,.12)],'paint','ffffff',12,(15.35,1.15,z))
+            if j%3==0: b.lathe([(.14,0),(.145,.09),(.10,.11),(.0,.11)],'paint',['5a3020','f0d0d8','e8d8b0'][j//3],12,(15.35,1.27,z));[b.rock((15.35+.09*np.cos(a),1.39,z+.09*np.sin(a)),(.018,.018,.018),'paint','c82a30',1,0,2,0) for a in np.arange(6)*1.047]
+            else: [b.lathe([(.032,0),(.045,.04),(.05,.045),(.03,.085),(.0,.095)],'paint',['c88844','5a3020','f0c8d0'][(j+e)%3],7,(15.35+.085*np.cos(e*1.57),1.27,z+.085*np.sin(e*1.57))) for e in range(4)]
+        [b.lathe([(.02,.62),(.05,.60),(.24,.10),(.25,0),(.23,0)],'brushed','2c5a4c',12,(15.5,2.9,z)) or b.rock((15.5,2.93,z),(.09,.09,.09),'paint','ffe0b0',1,0,2,0,emit=2.2) or b.cyl((15.5,3.5,z),(15.5,H-.1,z),.012,.012,'leather','20242a',3) for z in(-6.5,-3,.5)]
+        # flowers by the door
+        for j in range(9):
+            x,y,z=14.2+.62*(j%3),.18+.22*(j//3),10.9-.52*(j//3);b.lathe([(.13,0),(.17,.30),(.18,.32),(.15,.31)],'brushed','8a9a9c',10,(x,y,z));c=['e86a80','f4ecd8','e8b040','a878c8','d84a3a'][j%5];[b.card((x+.06*np.cos(a),y+.30,z+.06*np.sin(a)),(np.cos(a)*.35,1,np.sin(a)*.35),(-np.sin(a),0,np.cos(a)),.34,.48,'flower',c,(0,1,.3),1.,.06) for a in np.arange(6)*1.047];[b.card((x,y+.28,z),(np.cos(a)*.5,1,np.sin(a)*.5),(-np.sin(a),0,np.cos(a)),.3,.36,'fern','6a9a50',(0,1,.3),.8,.06) for a in np.arange(3)*2.1+.5];y>.3 and b.box((x,y/2+.09,z),(.6,y-.18,.5),'planks',hexc('9a7248')*1.75,.01)
+        # baskets by the door
+        for j in range(6): b.loft([((2.5,.20+j*.075,10.6),.21,.15),((2.5,.42+j*.075,10.6),.25,.19)],'paint','2c7a62',4,smooth=False,cap=False)
+        b.solid=o
         for x in range(-12,13,6): [b.box((x,H-.22,z),(.5,.12,5),'paint','fff8ec',emit=1.9) for z in(-6,3)];b.mark('shop',(x,H-1.0,-1.5)) if x%12==0 else None
         def item(k,p):
             c=['d8402c','2c6ab0','e8b030','3a8a4a','e86aa0','6a3a8a','f0f0e8','30a8a8'][r.integers(8)];x,y,z=p
-            if k==0: b.lathe([(.040,0),(.042,.01),(.042,.12),(.036,.13)],'paint',c,6,p);b.lathe([(.0435,.03),(.0435,.10)],'plaster','ffffff' if c!='f0f0e8' else 'd84030',6,p,cap=False)
-            elif k==1: h=.22+.12*r.random();b.box((x,y+h/2,z),(.17,h,.07),'plaster',c);b.box((x,y+h*.6,z+.036),(.11,h*.35,.004),'plaster','fff4dc')
+            if k==0: b.lathe([(.040,0),(.042,.01),(.042,.12),(.036,.13)],'paint',c,6,p);b.lathe([(.0435,.03),(.0435,.10)],'paint','ffffff' if c!='f0f0e8' else 'd84030',6,p,cap=False)
+            elif k==1: h=.22+.12*r.random();b.box((x,y+h/2,z),(.17,h,.07),'paint',c);b.box((x,y+h*.6,z+.036),(.11,h*.35,.004),'paint','fff4dc')
             elif k==2: b.lathe([(.045,0),(.05,.03),(.05,.18),(.02,.25),(.02,.29)],'paint',c,7,p);b.lathe([(.024,.28),(.024,.31)],'paint','ffffff',6,p)
-            elif k==3: b.lathe([(.05,0),(.055,.02),(.05,.11),(.052,.12)],'glassdark','d0a060',7,p);b.lathe([(.056,.115),(.056,.145)],'gold','ffffff',7,p)
-            elif k==4: b.loft([((x,y,z),.080,.004),((x,y+.025,z),.076,.022),((x,y+.10,z),.082,.040),((x,y+.175,z),.076,.022),((x,y+.20,z),.080,.004)],'paint',c,8);b.box((x,y+.105,z+.040),(.075,.06,.004),'plaster','fff4dc') # a bag of crisps
-            elif k==5: b.box((x,y+.11,z),(.10,.22,.10),'plaster','f4f4f0');b.poly([(x-.05,y+.22,z-.05),(x+.05,y+.22,z-.05),(x+.05,y+.22,z+.05),(x-.05,y+.22,z+.05),(x-.05,y+.28,z),(x+.05,y+.28,z)],[(0,1,5,4),(3,2,5,4),(0,3,4),(1,2,5)],'plaster',c);b.box((x,y+.1,z+.051),(.1,.08,.002),'plaster',c)
+            elif k==3: b.lathe([(.05,0),(.055,.02),(.05,.11),(.052,.12)],'paint',['a02c2c','c87820','6a3a20','8a3058','b8a030'][r.integers(5)],7,p);b.lathe([(.0565,.035),(.0545,.085)],'paint','f4ecd8',7,p,cap=False);b.lathe([(.056,.115),(.056,.145)],'gold','ffffff',7,p)
+            elif k==4: b.loft([((x,y,z),.080,.004),((x,y+.025,z),.076,.022),((x,y+.10,z),.082,.040),((x,y+.175,z),.076,.022),((x,y+.20,z),.080,.004)],'paint',c,8);b.box((x,y+.105,z+.040),(.075,.06,.004),'paint','fff4dc') # a bag of crisps
+            elif k==5: b.box((x,y+.11,z),(.10,.22,.10),'paint','f4f4f0');b.poly([(x-.05,y+.22,z-.05),(x+.05,y+.22,z-.05),(x+.05,y+.22,z+.05),(x-.05,y+.22,z+.05),(x-.05,y+.28,z),(x+.05,y+.28,z)],[(0,1,5,4),(3,2,5,4),(0,3,4),(1,2,5)],'paint',c);b.box((x,y+.1,z+.051),(.1,.08,.002),'paint',c)
         for a,x in enumerate((-9.5,-4.8,0,4.8,9.5)): # aisles
             b.colbox((x,1.0,-1.5),(1.1,2.0,10));o=b.solid;b.solid=False;b.box((x,1.0,-1.5),(.06,1.9,10),'brushed','d8dce4');b.box((x,.2,-1.5),(1.05,.18,10),'brushed','a8b0bc')
             for lv in range(4):
                 y=.30+.45*lv
                 for s in(-1,1):
-                    b.box((x+s*.28,y,-1.5),(.48,.03,10),'brushed','e4e8ec');b.box((x+s*.525,y,-1.5),(.012,.06,10),'plaster','ffe060');z=-6.35;k=None
+                    b.box((x+s*.28,y,-1.5),(.48,.03,10),'brushed','e4e8ec');b.box((x+s*.525,y,-1.5),(.012,.06,10),'paint','ffe060');z=-6.35;k=None
                     while z<3.35:
                         k=int(r.integers(6)) if k is None or r.random()<.18 else k;p=(x+s*.36,y+.016,z)
                         with b.at((p[0],p[1],p[2]),(0,90*s,0)): item(k,(0,0,0));r.random()<.5 and item(k,(0,0,-.16))
                         z+=[.095,.185,.115,.125,.22,.125][k]
-            sign(b,(x,3.5,3.6),0,2,.32,'40ffa0',60+a);b.solid=o
+            b.cyl((x-.7,3.6,3.6),(x-.7,H-.1,3.6),.012,.012,'leather','20242a',3);b.cyl((x+.7,3.6,3.6),(x+.7,H-.1,3.6),.012,.012,'leather','20242a',3);board(b,(x,3.4,3.7),0,3,.34,'f4ecd8','2c5a4c',60+a,two=True,em=.4,fr='b08a5a');b.solid=o
         # chilled wall
         b.box((0,1.2,-D/2+.7),(W-5,2.4,1.0),'brushed','e8ecf0',.04)
         for i in range(int((W-6)/1.5)):
             x=-W/2+3.8+i*1.5;b.box((x,1.3,-D/2+1.22),(1.4,2.0,.03),'paint','d8f0ff',emit=.7)
             for lv in range(4): [item([2,5,0,3][(i+lv)%4],(x-.55+.14*j,.36+.5*lv,-D/2+1.31)) for j in range(9)];b.box((x,.34+.5*lv,-D/2+1.32),(1.4,.02,.18),'brushed','ffffff')
             b.box((x,1.3,-D/2+1.46),(1.42,2.1,.02),'glassdark','d0ecff',kind='g');b.box((x+.7,1.3,-D/2+1.45),(.04,2.1,.05),'brushed','8890a0')
-        # produce
-        cols=[('d83a2c',.075),('f09030',.08),('8ac040',.075),('f0d850',.07),('6a2a6a',.05),('4a8a3a',.11),('d8b080',.08),('e85a70',.06)]
+        # produce: two crates to a stand, the pile tidy at the back and picked over at the front
         for i in range(8):
-            x=-13.4+(i%2)*2.0;z=-6.5+(i//2)*3.1;b.colbox((x,.5,z),(1.5,1.,2.4));o=b.solid;b.solid=False
-            with b.at((x,.85,z),(0,0,-8 if i%2 else 8)):
-                b.box((0,0,0),(1.5,.12,2.4),'planks','b88a5c',.02);[b.box((s*.74,.12,0),(.05,.2,2.4),'planks','a87850') for s in(-1,1)];c,q=cols[i]
-                for j in range(70): u,v=r.random(2);b.rock((-.62+1.24*u,.10+q*.7+.12*r.random()*(1-abs(2*u-1)),-1.1+2.2*v),(q,q*.94,q*(1.7 if i in(3,) else 1)),'paint',hexc(c)*(.8+.4*r.random()),1,.03,1,0,True)
-            b.box((x,.4,z),(1.2,.75,2.0),'planks','8a6040');b.solid=o
+            x=-14.2+(i%2)*2.7;z=-6.5+(i//2)*3.1;t=-1 if i%2 else 1;b.colbox((x,.5,z),(1.5,1.,2.5));o=b.solid;b.solid=False
+            [b.box((x+q*.62,.42,z+e*1.05),(.07,.84,.07),'brushed','2c4a40') for q in(-1,1) for e in(-1,1)];b.box((x,.34,z),(1.3,.05,2.2),'brushed','2c4a40');[b.box((x-.1+.3*e,.50,z-.6+.9*e),(.62,.30,.80),'planks',hexc('b0885a')*1.75,.02) for e in(0,1)]
+            with b.at((x,.86,z),(0,0,t*13)):
+                b.box((0,.02,0),(1.42,.05,2.46),'planks',hexc('8a6844')*1.75,.01)
+                for q in(-1,1): # crate
+                    b.box((0,.055,q*.62),(1.36,.03,1.16),'planks',hexc('d8b888')*1.75);[b.box((e*.68,.12,q*.62),(.03,.16,1.18),'planks',hexc('c8a070')*1.75,.005) for e in(-1,1)];[b.box((0,.12,q*.62+e*.585),(1.38,.16,.03),'planks',hexc('c8a070')*1.75,.005) for e in(-1,1)]
+                    k=[0,1,7,2,5,3,6,4,1,0,6,7,3,5,4,2][i*2+(q>0)];dx,dz=[(.158,.158),(.158,.158),(.15,.15),(.17,.125),(.27,.27),(.46,.27),(.18,.14),(.36,.125)][k];nx,nz=int(1.28/dx),int(1.10/dz)
+                    for ly in range(2):
+                        for a in range(nx-ly):
+                            for c in range(nz-ly):
+                                X=(a-(nx-ly-1)/2)*dx;Z=(c-(nz-ly-1)/2)*dz
+                                if ly and (X*t>.22 or r.random()<.12): continue # taken
+                                fruit(b,k,(X+r.normal()*.008,.07+ly*(.155 if k==5 else .10 if k!=3 else .12),q*.62+Z+r.normal()*.008),r)
+                    b.box((t*.74,.25,q*.62),(.015,.17,.24),'paint','f8f2e0');b.box((t*.75,.28,q*.62),(.012,.03,.16),'paint','2c5a4c');b.box((t*.75,.22,q*.62),(.012,.05,.09),'paint','c83a28')
+            b.solid=o
         # checkouts
         for x in(6.,10.5):
-            b.box((x,.5,7.4),(1.1,1.,3.2),'planks','c89868',.04);b.box((x,1.02,7.0),(.8,.06,2.2),'leather','303038');b.box((x+.1,1.3,8.6),(.5,.36,.08),'glassdark','ffffff',.02);b.box((x+.1,1.3,8.55),(.42,.28,.02),'paint','60d0ff',emit=1.);[item(int(r.integers(6)),(x-.2+.4*r.random(),1.06,6.2+j*.3)) for j in range(6)];b.lathe([(.05,0),(.05,2.6)],'brushed','a0a8b4',6,(x-.6,0,8.7));b.rock((x-.6,2.75,8.7),(.2,.2,.2),'paint','40ffa0',1,0,2,0,emit=2.2)
+            b.box((x,.55,7.4),(1.1,.78,3.2),'paint','ece8dc',.04);b.box((x,.22,7.4),(1.0,.14,3.1),'brushed','30383a');b.box((x,.60,7.4),(1.13,.16,3.22),'paint','2c7a62',.01);b.box((x,.97,7.4),(1.2,.06,3.3),'brushed','c8d0d0',.01);b.box((x-.08,1.005,6.7),(.62,.02,1.8),'leather','26282c');b.box((x+.42,1.06,6.7),(.05,.10,1.9),'brushed','a8b0b0',.01);[b.box((x-.08,1.05,q),(.60,.05,.05),'paint','e8b030',.01) for q in(6.35,7.1)];b.box((x-.85,.95,8.2),(.5,.06,.6),'brushed','a8b0b0',.01);b.box((x-.85,.5,8.2),(.4,.9,.5),'paint','ece8dc',.02);b.box((x+.05,1.06,8.0),(.42,.02,.34),'glassdark','202a30');b.box((x+.1,1.3,8.6),(.5,.36,.08),'glassdark','ffffff',.02);b.box((x+.1,1.3,8.55),(.42,.28,.02),'paint','60d0ff',emit=1.);[item(int(r.integers(6)),(x-.2+.4*r.random(),1.06,6.2+j*.3)) for j in range(6)];b.lathe([(.05,0),(.05,2.6)],'brushed','a0a8b4',6,(x-.6,0,8.7));b.rock((x-.6,2.75,8.7),(.2,.2,.2),'paint','40ffa0',1,0,2,0,emit=2.2)
         for i in range(5):
             with b.at((-9+i*.42,0,9.4)): [b.cyl((s*.26,.45,.4),(s*.26,1.0,-.3),.016,.016,'brushed','d8dce0',4) for s in(-1,1)];b.box((0,.72,.0),(.5,.36,.02),'brushed','c0c8d0');[b.box((s*.25,.72,0),(.02,.36,.75),'brushed','c0c8d0') for s in(-1,1)];b.box((0,.54,0),(.5,.02,.75),'brushed','c0c8d0');[b.rock((s*.22,.2,q),(.06,.06,.03),'leather','202020',1,0,2,0) for s in(-1,1) for q in(-.3,.3)]
     b.save('grocery',2.5,8)
@@ -741,7 +823,11 @@ def yard():
     b=B(1)
     with b.collide(): [b.box((-1.9+i*.2,.5,0),(.13,1.0,.03),'planks','fffaf0') for i in range(20)];[b.box((0,y,-.04),(4,.08,.05),'planks','f0e8dc') for y in(.3,.75)]
     [b.poly([(-1.965+i*.2,1,-.015),(-1.835+i*.2,1,-.015),(-1.9+i*.2,1.1,-.015),(-1.965+i*.2,1,.015),(-1.835+i*.2,1,.015),(-1.9+i*.2,1.1,.015)],[(0,1,2),(3,4,5),(1,2,5,4),(2,0,3,5)],'planks','fffaf0') for i in range(20)];b.save('fence',0)
-    b=B(2);b.box((0,.6,0),(.1,1.2,.1),'planks','fffaf0');b.box((0,1.25,.05),(.24,.2,.5),'paint','3a5a8a',.04);b.box((.13,1.32,.1),(.02,.16,.05),'paint','e84030');b.save('mailbox',0)
+    b=B(2);b.box((0,.56,0),(.09,1.12,.09),'planks','fffaf0',.008);b.box((0,1.06,.10),(.05,.05,.34),'planks','fffaf0',.006);b.loft([((0,.80,.03),.022,.022),((0,.98,.20),.022,.022)],'planks','fffaf0',4,smooth=False)
+    A=[(np.cos(a)*.105,1.20+np.sin(a)*.105) for a in np.linspace(0,np.pi,9)];P=[(.105,1.09),*A,(-.105,1.09)]
+    for z0,z1,c,g in((-.20,.29,'3a5a8a',1.),(.285,.305,'2c4668',1.06)): b.k.setdefault('s',[]);b.poly([(x*g,1.15+(y-1.15)*g,z) for z in(z0,z1) for x,y in P],[tuple(range(11))[::-1],tuple(range(11,22)),*[(i,(i+1)%11,11+(i+1)%11,11+i) for i in range(11)]],'paint',c)
+    b.box((0,1.235,.315),(.03,.05,.02),'brushed','c8ccd0',.004);b.lathe([(.016,0),(.016,.012)],'brushed','c8ccd0',8,(.112,1.17,.10));b.box((.118,1.25,.10),(.010,.17,.024),'paint','d83a26');b.box((.118,1.315,.135),(.010,.055,.075),'paint','d83a26')
+    [b.card((q*.16,.0,.02+.05*np.cos(i)),(q*.25,1,.2*np.cos(i*2)),(np.cos(i),0,np.sin(i)),.34,.40,'flower' if i%2 else 'fern',['f0a0b0','6a9a50','f4ecd8','6a9a50'][i%4],(0,1,.3),1.,.1) for i in range(6) for q in(-1,1)];b.save('mailbox',.5)
     b=B(3);[b.cyl((s*1.8,0,z),(s*1.6,2.4,0),.06,.06,'paint','c84a34',6) for s in(-1,1) for z in(-.8,.8)];b.cyl((-1.7,2.4,0),(1.7,2.4,0),.06,.06,'paint','c84a34',6);[(b.cyl((x+s*.22,2.4,0),(x+s*.22,.5,.1),.012,.012,'brushed','a0a0a0',3),b.box((x,.5,.1),(.5,.05,.24),'planks','d8a040',.01)) for x in(-.7,.7) for s in(-1,1)];b.save('swing',.6)
     b=B(4);[__import__('nature').clump(b,(-1.6+i*.8,.65,0),.48,8,'broad','5a8a3c',.9,np.array([-1.6+i*.8,.2,0]),.85) for i in range(5)];b.colbox((0,.6,0),(4,1.2,.8));b.k['s']=[] if 's' in b.k else [];b.k.pop('s',None);b.save('hedge',0)
     b=B(5);b.lathe([(.12,0),(.06,.3),(.05,2.7)],'brushed','2c4038',7);b.lathe([(.05,2.7),(.18,2.8),(.2,3.15),(.03,3.4)],'paint','ffd890',7,emit=2.2);b.lathe([(.26,3.12),(.05,3.4)],'brushed','2c4038',7);b.mark('street',(0,3.1,0));b.save('yardlamp',0)
@@ -779,7 +865,10 @@ def clutter():
     b.box((0,.04,.9),(1.8,.06,1.0),'asphalt','606060',.02);b.box((.2,.35,.9),(.7,.6,.5),'paint','e8b030',.06);b.box((.2,.75,.9),(.4,.2,.3),MT,'50586a',.03);b.colbox((0,.6,0),(5,1.2,.4));b.save('roadworks',.8,12)
     b=B(65);b.box((0,.03,0),(1.6,.08,1.6),MT,'4a5262',.02);[b.box((-.62+i*.18,.075,0),(.06,.03,1.3),'glassdark','101218') for i in range(8)];b.lathe([(.36,0),(.36,.75),(.44,.8),(.30,1.0),(.26,1.0)],MT,'c86a3a',12,(.0,.05,0));b.lathe([(.372,.35),(.372,.47)],'paint','f4f0e8',12,(0,0,0));b.colbox((0,.5,0),(.8,1,.8));b.save('vent',.6)
     b=B(66);r=b.r
-    for i in range(9): a=i*2.4;q=.28*i**.55;s_=.24+.14*r.random();b.rock((np.cos(a)*q,s_*.8,np.sin(a)*q*.7),(s_,s_*.95,s_),'leather',['2a2c34','3a3e4a','24282c'][i%3],2,.12,2,3);b.cyl((np.cos(a)*q,s_*1.6,np.sin(a)*q*.7),(np.cos(a)*q+.03,s_*2.0,np.sin(a)*q*.7),.03,.05,'leather','2a2c34',5)
+    for i in range(9): # tied sacks: slumped at the foot, creased up to the knot
+        a=i*2.4;q=.30*i**.55;s_=.25+.13*r.random();X,Z=np.cos(a)*q,np.sin(a)*q*.7;f0=r.random()*6;R=[];lx,lz=r.normal()*.05,r.normal()*.05
+        for y,g in((0,.70),(.10,.98),(.45,1.06),(.85,.92),(1.20,.62),(1.42,.28),(1.52,.13),(1.60,.10),(1.72,.20),(1.86,.24)): R.append(((X+lx*y+s_*.05*np.sin(f0+y*5),y*s_,Z+lz*y+s_*.05*np.cos(f0*2+y*4)),s_*g*(1+.06*np.sin(f0+y*7)),s_*g*(1+.06*np.cos(f0+y*6))))
+        b.loft(R,'leather',['3a3e48','4a4f5c','30343c'][i%3],11,phase=f0);b.lathe([(s_*.13,0),(s_*.16,.012),(s_*.13,.024)],'paint','e8c040',8,(X+lx*1.55,s_*1.52,Z+lz*1.55))
     for i in range(3):
         with b.at((-.9+i*.75,.0,.55),(0,25*i,0)): b.box((0,.22,0),(.5,.42,.42),'plaster',['c89a68','b88858','d8b080'][i],.01);b.box((0,.44,0),(.10,.01,.43),'plaster','e8d0a0')
     b.save('rubbish',.6)
