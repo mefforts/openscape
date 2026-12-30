@@ -15,7 +15,10 @@ var saved := {}
 func _init(main: Node) -> void: m = main; layer = 20
 func _ready() -> void:
 	for i in 2: var c := ColorRect.new(); c.color = Color.BLACK; c.set_anchors_preset(Control.PRESET_FULL_RECT); c.anchor_top = [0., .895][i]; c.anchor_bottom = [.105, 1.][i]; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(c); bars.append(c)
-	for q in [[title, 54, .74], [sub, 20, .825], [note, 13, .945]]: m.ui.lab(q[0], q[1], Color(.96, .92, .82)); q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; add_child(q[0])
+	for q in [[title, 68, .70], [sub, 25, .835], [note, 16, .945]]:
+		if q[0] == title: m.ui.big(title, 68, Color(.97, .90, .74), 8)
+		else: m.ui.lab(q[0], q[1], Color(.95, .90, .79))
+		q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; add_child(q[0])
 	sub.add_theme_color_override("font_color", Color(.86, .82, .72)); note.add_theme_color_override("font_color", Color(1, 1, 1, .35)); note.text = "Space: next     Esc: leave the tour"
 	black.color = Color(0, 0, 0, 0); black.set_anchors_preset(Control.PRESET_FULL_RECT); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(black); visible = false
 

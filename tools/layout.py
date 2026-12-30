@@ -371,3 +371,19 @@ for ai,n in enumerate(names):
 raw=np.vstack(out);open(GAME+'/world/instances.bin','wb').write(zlib.compress(raw.tobytes(),9))
 json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[*SPAWN],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240])|{'Sunken Stair':[*TEMPLE],'Frozen Vigil':[*SHRINE]}),open(GAME+'/world/world.json','w'))
 print('instances',len(raw),'groups',len(groups),{n:sum(map(len,I[n])) for n in names if I[n]})
+
+# ---- the chart: the land from terrain.py, with everything people built inked over it
+from PIL import Image,ImageDraw
+_b=Image.fromarray(np.load(CACHE+'/map_base.npy'));MW=2048;_b=_b.resize((MW*2,MW*2),Image.BICUBIC);dr=ImageDraw.Draw(_b);mp=lambda x,z:(float(x)/SIZE+.5)*MW*2;ml=MW*2/SIZE
+def foot(x,z,yaw,w,d,fill,line=None): c,s=np.cos(yaw),np.sin(yaw);dr.polygon([(mp(x+a*c+b_*s,0),mp(z-a*s+b_*c,0)) for a,b_ in((-w,-d),(w,-d),(w,d),(-w,d))],fill=fill,outline=line)
+ink=(44,32,24);cz_=D['city'];_cm=np.array(Image.fromarray((np.clip(cz_,0,1)*255).astype('u1')).resize((MW*2,MW*2),Image.BICUBIC))>128;_a=np.array(_b);_sea=(_a[...,2].astype(int)-np.maximum(_a[...,0],_a[...,1]))>18;_a[_cm&~_sea]=(150,140,132);_b=Image.fromarray(_a);dr=ImageDraw.Draw(_b)
+for k_ in ROADS: P_=catmull(ROADS[k_],6.);dr.line([(mp(x,0),mp(z,0)) for x,z in P_],fill=ink,width=int(12*ml));dr.line([(mp(x,0),mp(z,0)) for x,z in P_],fill=(206,182,140),width=int(7*ml))
+yaws=lambda a:2*np.arctan2(a[:,4],a[:,6])
+for n,w_,d_,f_ in [('block',42,42,(172,160,146)),('grocery',17,13,(150,60,48)),('house_a',7.5,6,(140,70,52)),('house_b',7.5,6,(120,64,54)),('house_c',7.5,6,(150,84,58))]+[('tw_'+q,14,13,(74,66,72)) for q in 'abcdefghij']+[('cw_a',25,3,ink),('cw_b',25,3,ink),('cw_c',25,3,ink),('cw_tower',9,9,ink),('cw_gate',25,5,ink),('cw_sluice',25,4,ink),('mono_track',25,1.6,(186,92,60)),('rampart',14,2.6,ink),('rampart_b',14,2.6,ink),('ring_seg',11,3.4,(214,170,84)),('aq_full',9,2.4,ink),('aq_stub',9,2.4,ink),('rn_chapel',8,14,ink),('rn_tower',7,7,ink),('rn_arcade',12,3,ink),('rn_gate',8,3,ink),('temple',26,26,ink),('ice_shrine',14,14,ink),('watertower',6,6,ink),('bandstand',5,5,ink)]:
+    if I.get(n):
+        a=np.vstack(I[n])
+        for r_,yw in zip(a,yaws(a)): foot(r_[0],r_[2],yw,w_*r_[7],d_*r_[7],f_)
+kx,kz=CASTLE[0],CASTLE[1];KEEPPLAN=[(-106,-104,106,104,0),(-13,-46,13,1,1),(14,-42,41,-3,1),(-41,-42,-14,-3,1),(55,30,69,58,1),(-68,39,-60,53,1)];KEEPTOWERS=[(x,z,9,0) for x in(-106,106) for z in(-104,104)]+[(-106,-10,7,0),(106,-10,7,0),(0,-104,7,0),(-11,104,7.5,0),(11,104,7.5,0),(0,-58,11,0)]
+for x0,z0,x1,z1,w_ in KEEPPLAN: dr.rectangle([mp(kx+x0,0),mp(kz+z0,0),mp(kx+x1,0),mp(kz+z1,0)],fill=(120,98,78) if w_ else None,outline=ink,width=int(5*ml))
+for a_ in KEEPTOWERS: r_=a_[2];dr.ellipse([mp(kx+a_[0]-r_,0),mp(kz+a_[1]-r_,0),mp(kx+a_[0]+r_,0),mp(kz+a_[1]+r_,0)],fill=ink)
+_b.resize((MW,MW),Image.LANCZOS).save(GAME+'/world/map.png')

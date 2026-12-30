@@ -121,6 +121,6 @@ col=A[...,:1]*C(118,142,72)+A[...,1:2]*C(66,98,56)+A[...,2:3]*C(38,104,62)+A[...
 rk=smooth(.75,1.2,slope)[...,None]; col=col*(1-rk)+rk*(C(116,110,108)*(1-A[...,3:4])+C(150,74,46)*A[...,3:4])
 for i,c in enumerate([(214,194,142),(158,128,90),(96,98,112),(238,243,250)]): col=col*(1-B[...,i:i+1])+B[...,i:i+1]*C(*c)
 col*=lx; dw=smooth(0,-14,h)[...,None]; wat=C(70,150,160)*(1-dw)+C(20,54,92)*dw; col=np.where(h[...,None]<0,wat,col)
-Image.fromarray(np.clip(col,0,255).astype('u1')).resize((1024,1024),Image.LANCZOS).save(GAME+'/world/map.png')
+np.save(CACHE+'/map_base.npy',np.clip(col,0,255).astype('u1')) # layout.py inks the towns and roads over this
 print('height',h.min(),h.max(),'land km2',(h>0).mean()*SIZE**2/1e6)
 for k,p in dict(spawn=SPAWN,castle=CASTLE,city=CITY,suburb=SUBURB,ringA=RING_A,ringB=RING_B).items(): print(k,h[int((p[1]+SIZE/2)/CELL),int((p[0]+SIZE/2)/CELL)])
