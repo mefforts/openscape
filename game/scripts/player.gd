@@ -28,6 +28,7 @@ var turn := 0.0
 var step_acc := 0.0
 var flap_s := 0.0
 var bank := 0.0
+var step_off := 0.0
 var fpitch := 0.0
 var shape := CollisionShape3D.new()
 var body := Node3D.new()
@@ -46,7 +47,7 @@ func _ready() -> void:
 	var c := CapsuleShape3D.new(); c.radius = .34; c.height = 1.8; shape.shape = c; shape.position.y = .92; add_child(shape); floor_max_angle = deg_to_rad(52); floor_snap_length = .5; safe_margin = .03
 	add_child(body); hero = Rig.make("hero", world); horse = Rig.make("horse", world); grif = Rig.make("griffin", world); body.add_child(hero); body.add_child(horse); body.add_child(grif); horse.visible = false; grif.visible = false
 	lantern.light_color = Color(1, .76, .44); lantern.omni_range = 9.; lantern.position = Vector3(-.3, 1.1, -.35); lantern.light_energy = 0; body.add_child(lantern)
-	cam.fov = 68; cam.near = .08; cam.far = 9000; cam.top_level = true; add_child(cam); cam.make_current(); var at := CameraAttributesPractical.new(); cam.attributes = at
+	cam.fov = 58; cam.near = .08; cam.far = 9000; cam.top_level = true; add_child(cam); cam.make_current(); var at := CameraAttributesPractical.new(); cam.attributes = at
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
@@ -134,6 +135,7 @@ func _process(d: float) -> void:
 		velocity = Vector3(h.x, vy, h.z)
 	if busy: velocity = Vector3(0, velocity.y, 0)
 	var was := on_g; var fv := velocity.y; floor_snap_length = 0. if velocity.y > .5 or mount == "griffin" and not on_g else .5
+	if on_g and mount != "griffin": _step(d)
 	move_and_slide()
 	if global_position.y < gy - .05: global_position.y = gy; velocity.y = maxf(velocity.y, 0.); on_g = true
 	else: on_g = is_on_floor() if mount != "griffin" else is_on_floor() and velocity.y < .6
@@ -152,6 +154,7 @@ func _process(d: float) -> void:
 	bank = lerpf(bank, turn * (.62 if fl else .10) if mount != "" else 0., 1. - exp(-d * 3.5)); body.rotation.z = bank
 	var slope := 0.
 	if mount != "" and not fl and on_g: var a := global_position + f * 1.1; var b := global_position - f * 1.1; if global_position.y - gy < .6: slope = atan2(world.height(a.x, a.z) - world.height(b.x, b.z), 2.2)
+	step_off = clampf(lerpf(step_off, 0., 1. - exp(-d * 14.)), -.8, 0.); body.position.y = step_off
 	body.rotation.x = lerpf(body.rotation.x, asin(clampf(velocity.y / GRIFFIN, -.9, .9)) * .85 if fl else slope, 1. - exp(-d * 5.))
 	var lv := body.global_basis.inverse() * velocity; var s := {speed = hv, vel = lv, vy = velocity.y, ground = on_g or coyote > .04, mount = mount, glide = gliding, swim = swim, turn = turn, tool = tool_state, tp = tool_phase}
 	if mount == "horse": horse.horse(d, s); _ride(horse); s.bob = sin(horse.phase + .6) * minf(horse.spd / 8., 1.); s.lean = minf(horse.spd / 10., 1.) * .5
@@ -159,6 +162,17 @@ func _process(d: float) -> void:
 	else: hero.position = Vector3(0, .0, 0); hero.rotation = Vector3.ZERO
 	hero.hero(d, s); lantern.light_energy = lerpf(lantern.light_energy, 1.5 * maxf(world.night, .0 if shape.disabled else 0.), 1. - exp(-d * 2.)); lantern.visible = lantern.light_energy > .02
 	if not cam_free: _camera(d)
+
+func _step(d: float) -> void: # climb kerbs and stairs: probe up, forward, then down
+	var m := Vector3(velocity.x, 0, velocity.z); if m.length() < .3: return
+	var a := m * d + m.normalized() * .06; var tf := global_transform; var up := Vector3.UP * (.48 if mount == "" else .7)
+	if not test_move(tf, a) or test_move(tf, up): return
+	tf.origin += up; a = m * d + m.normalized() * .14
+	if test_move(tf, a): return
+	tf.origin += a; var c := KinematicCollision3D.new()
+	if test_move(tf, -up, c) and c.get_normal().y > .6:
+		var y := tf.origin.y + c.get_travel().y - global_position.y
+		if y > .02: global_position.y += y + .005; step_off -= y
 
 func _ride(r: Rig) -> void:
 	var i: int = r.b["chest"]; var t := r.sk.get_bone_global_pose(i) * r.sk.get_bone_global_rest(i).affine_inverse(); hero.position = t * r.seat - Vector3(0, 1.0, 0) * 1.0 + Vector3(0, .06, 0); hero.rotation = t.basis.get_euler() * .5
@@ -175,4 +189,4 @@ func _camera(d: float) -> void:
 	var bs := Basis.from_euler(Vector3(cpitch, cyaw, 0)); var back := bs.z; var sph := SphereShape3D.new(); sph.radius = .22; var q := PhysicsShapeQueryParameters3D.new(); q.shape = sph; q.transform = Transform3D(Basis(), eye); q.motion = back * zoom; q.exclude = [get_rid()]; q.collision_mask = 1
 	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); p.y = maxf(p.y, world.height(p.x, p.z) + .28)
 	shake = maxf(0., shake - d * 2.2); var sv := Vector3(randf() - .5, randf() - .5, 0) * shake * .12
-	cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 68. + clampf(Vector2(velocity.x, velocity.z).length() - 7., 0, 10) * .9, 1. - exp(-d * 3.)); hero.visible = cdist > .9
+	cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 58. + clampf(Vector2(velocity.x, velocity.z).length() - 7., 0, 10) * .9, 1. - exp(-d * 3.)); hero.visible = cdist > .9

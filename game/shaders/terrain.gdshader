@@ -5,7 +5,7 @@ render_mode cull_back,diffuse_burley;
 varying vec3 wp; varying float mor;
 uniform float debug_flat=0.;
 void vertex(){ // geometry clipmap: UV2.x = ring cell size, CUSTOM morph near the ring's edge hides the seam
- vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float cs=UV2.x;vec2 ctr=MODEL_MATRIX[3].xz;vec2 a=abs(w.xz-ctr)/(cs*64.);float m=smoothstep(.78,.96,max(a.x,a.y));
+ vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float cs=UV2.x;vec2 ctr=MODEL_MATRIX[3].xz;vec2 a=abs(w.xz-ctr)/(cs*96.);float m=smoothstep(.78,.96,max(a.x,a.y));
  vec2 fr=fract(w.xz/(cs*2.)+.001)*2.;fr=step(.5,fr);vec2 snap=w.xz-fr*cs*m;w.xz=snap;
  w.y=gh(w.xz)-UV2.y*cs*3.;VERTEX=w-MODEL_MATRIX[3].xyz;NORMAL=vec3(0.,1.,0.);wp=w;}
 void lay(int l,vec2 uv,float w,inout vec4 A,inout vec4 N,inout float W){if(w<.004)return;vec4 a=texture(atlas_alb,vec3(uv,float(l)));float k=w*(.12+a.a*a.a*1.4);k=pow(k,1.6);A+=a*k;N+=texture(atlas_nra,vec3(uv,float(l)))*k;W+=k;}
@@ -27,11 +27,11 @@ void fragment(){
  }else lay(11,wp.xz/3.4,cb.b,A,N,W);}
  A/=W;N/=W;vec3 alb=A.rgb*tint;vec2 nx=N.xy*2.-1.;float rough=N.b;float metal=0.;
  // hue drift, meadow gold and forest shade at landscape scale
- float ve=(ca.r+ca.g*.6+ca.b*.6)*base*(1.-cov);alb*=mix(vec3(1.),mix(vec3(.78,.90,.72),vec3(1.30,1.12,.78),nz.r),ve*.85);alb*=.82+.36*n2;
+ float ve=(ca.r+ca.g*.6+ca.b*.6)*base*(1.-cov);alb*=mix(vec3(1.),mix(vec3(.78,.90,.72),vec3(1.30,1.12,.78),nz.r),ve*.85);alb*=.82+.36*n2;alb*=mix(vec3(1.),vec3(.62,.86,.62),ca.g*base*(1.-cov));alb*=mix(vec3(1.),vec3(.86,.96,.98),cb.g*(1.-cb.b));
  float ex=1.;weather(wp,g,ex,A.a,alb,rough,metal,nx,TIME);
  // wet sand near the tide line
  float tide=smoothstep(1.3,.2,wp.y)*(1.-cb.b);alb*=mix(1.,.55,tide);rough=mix(rough,.22,tide*.8);
  // caustics under shallow water
  if(wp.y<0.){float t=TIME*.045;vec2 c=wp.xz*.11;float k=min(texture(noise_tex,c+t).g,texture(noise_tex,c*1.27-t*.8).g);em=pow(clamp(1.-k*1.9,0.,1.),5.)*smoothstep(-9.,-.3,wp.y)*(1.-night)*.5;}
  vec3 wn=normalize(vec3(g.x*1.+nx.x*g.y*.85,g.y,g.z-nx.y*g.y*.85));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
- ALBEDO=alb*(1.+em);EMISSION=alb*em*.4;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8);AO_LIGHT_AFFECT=.2;SPECULAR=.4;}
+ ALBEDO=alb*(1.+em);EMISSION=alb*em*.4+alb*cityglow(wp,wn)*1.2;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8);AO_LIGHT_AFFECT=.2;SPECULAR=.4;}

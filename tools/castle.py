@@ -329,7 +329,7 @@ def castle_court():
                     cc=['c8402c','e8a030','78a040','f0d060','8a4a9a'][(k+i)%5];b.box((-1.5+k*.75,1.1,.6),(.66,.16,.8),WD,'c89860',.01);[b.rock((-1.5+k*.75+(j%3-1)*.18,1.24+.05*(j%2),.6+(j//3-1)*.2),(.09,.085,.09),'paint',cc,1,0,3,0) for j in range(9)]
                 b.mark('warm',(0,2.4,0)) if i%2 else None
         for i in range(10): a=i*2.4;b.box((40+np.cos(a)*3,.5,16+np.sin(a)*3),(1,1,1),WD,hexc('b88858')*(.8+.4*b.r.random()),.05)
-        for x in(-9,9):
+        for x in(-11.6,11.6):
             for z in(22,34,60,72,84): b.box((x,1.7,z),(.22,3.4,.22),'brushed','3a383e',.03);b.box((x,.2,z),(.6,.4,.6),ST,'ffffff',.05);b.box((x,3.6,z),(.36,.5,.36),'paint','ffc060',.05,emit=2.4);b.lathe([(.32,0),(.04,.3)],'brushed','3a383e',6,(x,3.85,z));b.mark('warm',(x,3.4,z))
     b.save('castle_court',3,14,split=5.)
 def bridge():
@@ -369,4 +369,95 @@ def camp():
         V=[(-1.5,0,-1.8),(1.5,0,-1.8),(0,2.1,-1.8),(-1.5,0,1.8),(1.5,0,1.8),(0,2.1,1.8)];[b.poly([V[i] for i in f],[tuple(range(len(f))),tuple(range(len(f)))[::-1]],'fabric','d8b878',orient=False) for f in((0,2,5,3),(1,4,5,2),(0,1,2))];b.box((0,.12,.2),(.9,.2,2.4),'fabric','8a3a34',.08);b.box((0,.27,-.8),(.6,.16,.4),'fabric','f0e8d8',.07);[b.cyl((s*.08,1.95,z),(-s*.1,2.4,z),.03,.03,WD,'8a5c3c',4) for s in(-1,1) for z in(-1.8,1.8)];b.colbox((0,1,0),(1.6,2,3.4))
     b.box((-2.4,.32,1.2),(1.1,.64,.7),WD,'a87850',.04);b.lathe([(.05,.64),(.12,.7),(.1,.8),(.09,.82)],'brushed','c0c4c8',8,(-2.4,0,1.2));[b.cyl((np.cos(a)*1.1,0,np.sin(a)*1.1),(0,2.0,0),.035,.03,WD,'8a6a4c',5) for a in(.3,2.4,4.5)];b.cyl((0,2,0),(0,1.35,0),.01,.01,'brushed','404040',3);b.lathe([(.05,1.0),(.2,1.05),(.23,1.25),(.19,1.38)],'brushed','4a464c',10);[b.cyl((x,.28,2.3),(x+1.6,.28,2.5),.24,.22,'bark','ffffff',8) for x in(-1.4,)]
     b.save('camp',1.2,16)
-if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,bridge])
+def spire(b,c,w,h0,h1,h2,sb,ban=None,face=1):
+    """gothic spire: buttressed square base to h0, open octagonal belfry to h1, slate needle to h2"""
+    x,z=c;b.box((x,h0/2-1,z),(w,h0+2,w),ST,'ece4d8',.10)
+    for sx in(-1,1):
+        for sz in(-1,1):
+            q=(x+sx*w*.5,z+sz*w*.5)
+            for k,(y0,y1,s) in enumerate(((0,h0*.45,1.7),(h0*.45,h0*.8,1.3),(h0*.8,h0+1.5,.95))): b.box((q[0],(y0+y1)/2,q[1]),(s,y1-y0,s),ST,'f4ecdf',.08);b.box((q[0],y1+.1,q[1]),(s+.3,.25,s+.3),ST,'ffffff',.05)
+            b.loft([((q[0],h0+1.6,q[1]),.72,.72),((q[0],h0+2.1,q[1]),.5,.5),((q[0],h0+6.5,q[1]),.03,.03)],'slate','b8c8ec',4,smooth=False,phase=np.pi/4)
+    for y in(h0*.3,h0*.62,h0): b.box((x,y,z),(w+.7,.5,w+.7),ST,'fff8ea',.08)
+    r=w*.44;n=8
+    for sy in(h0*.42,h0*.74): # blind lancets
+        for a in range(4):
+            with b.at((x,0,z),(0,a*90,0)):
+                for k in(-1,1): b.box((k*w*.19,sy,w/2+.01),(w*.16,h0*.20,.12),'glassdark','ffd890',0,emit=.35);b.loft([((k*w*.19,sy+h0*.10,w/2+.02),w*.08,.06),((k*w*.19,sy+h0*.10+w*.16,w/2+.02),.01,.01)],'glassdark','ffd890',4,emit=.35)
+    for i in range(n):
+        a=(i+.5)/n*2*np.pi;p=(x+np.cos(a)*r,z+np.sin(a)*r);b.box((p[0],(h0+h1)/2,p[1]),(.75,h1-h0,.75),ST,'f4ecdf',.08)
+        b.loft([((p[0],h1+.9,p[1]),.42,.42),((p[0],h1+4.,p[1]),.02,.02)],'slate','b8c8ec',4,smooth=False)
+        a2=(i+1)/n*2*np.pi;m=(x+np.cos(a2)*r*.94,z+np.sin(a2)*r*.94);b.box((m[0],h0+1.0,m[1]),(1.0,2.0,1.0),ST,'ffffff',.05)
+    b.lathe([(r+.5,0),(r+.8,.5),(r+.8,1.0),(r+.2,1.1)],ST,'fff8ea',8,(x,h1-.2,z),smooth=False)
+    b.lathe([(r*.5,h0),(r*.5,h1)],'glassdark','ffc070',8,(x,0,z),emit=1.3)
+    b.loft([((x,h1+.8,z),r*1.06,r*1.06),((x,h1+1.8,z),r*.86,r*.86),((x,h1+(h2-h1)*.45,z),r*.42,r*.42),((x,h2,z),.05,.05)],'slate','a8bcec',8,smooth=False)
+    for k in range(1,6): y=h1+1.8+(h2-h1-3)*k/6.5;rr=r*.86*(1-k/6.6);[b.rock((x+np.cos(a)*rr,y,z+np.sin(a)*rr),(.16,.28,.16),'gold','ffffff',1,0,3,0) for a in(.39,1.96,3.53,5.1)]
+    b.lathe([(.10,0),(.34,.5),(.08,1.),(.03,3.2)],'gold','ffffff',7,(x,h2-.3,z))
+    if ban: banner(b,(x,h0*.92,z+face*(w/2+.12)),0 if face>0 else 180,w*.52,h0*.5,ban,'e8c070')
+def flyer(b,p0,p1,y0,y1,t=.8):
+    """flying buttress arch from pier p0 (low) to wall p1 (high)"""
+    n=8;pr=None
+    for i in range(n+1):
+        u=i/n;q=np.array([p0[0]+(p1[0]-p0[0])*u,y0+(y1-y0)*np.sin(u*np.pi/2),p0[1]+(p1[1]-p0[1])*u])
+        if pr is not None: b.loft([(tuple(pr),t*.6,t*.6),(tuple(q),t*.6,t*.6)],ST,'f4ecdf',4,smooth=False,phase=np.pi/4)
+        pr=q
+def castle_spires():
+    b=B(31)
+    with b.collide():
+        for s in(-1,1):
+            spire(b,(s*17.6,2.4),5.6,36,52,92,1,'8c2430');spire(b,(s*17.2,-49.5),5.0,42,56,96,1,'2c4a7a',-1)
+            spire(b,(s*42.5,-3.5),3.6,23,32,54,1,'8c2430');spire(b,(s*42.5,-43.5),3.6,25,35,58,1)
+            for z in(-13,-23,-33): # piers over the wings carry the hall roof
+                b.box((s*22,17.5,z),(1.5,9,1.5),ST,'ece4d8',.08);b.loft([((s*22,22,z),1.05,1.05),((s*22,22.8,z),.7,.7),((s*22,28,z),.03,.03)],'slate','a8bcec',4,smooth=False,phase=np.pi/4);b.solid=False;flyer(b,(s*21.6,z),(s*13.7,z),17.5,21.2);b.solid=True
+        # ridge fleche
+        b.box((0,35,-23),(3.2,4,3.2),ST,'f4ecdf',.08);[b.box((sx*1.2,39,-23+sz*1.2),(.4,5,.4),ST,'fff8ea',.04) for sx in(-1,1) for sz in(-1,1)];b.box((0,41.6,-23),(3.4,.5,3.4),ST,'ffffff',.05);b.loft([((0,41.8,-23),2.2,2.2),((0,42.8,-23),1.6,1.6),((0,62,-23),.04,.04)],'slate','a8bcec',8,smooth=False);b.lathe([(.1,0),(.3,.4),(.06,.9),(.02,2.6)],'gold','ffffff',7,(0,61.7,-23));b.lathe([(.5,0),(.8,.5),(.9,1.4),(.2,1.9)],'gold','ffffff',10,(0,38.2,-23))
+        # an open crown of ribs carries the needle over the observatory
+        for k in range(8):
+            a=k*np.pi/4+.2;P=[(10.2,66),(10.3,72),(9.2,78),(6.4,84),(3.0,89),(1.6,92)];b.loft([((np.cos(a)*r_,y,-58+np.sin(a)*r_),.62-.03*i,.62-.03*i) for i,(r_,y) in enumerate(P)],ST,'fff4e4',5,smooth=False)
+            b.loft([((np.cos(a)*10.6,72,-58+np.sin(a)*10.6),.8,.8),((np.cos(a)*10.8,73,-58+np.sin(a)*10.8),.5,.5),((np.cos(a)*11,81,-58+np.sin(a)*11),.03,.03)],'slate','a8bcec',4,smooth=False)
+            a2=a+np.pi/4;b.cyl((np.cos(a)*10.3,72,-58+np.sin(a)*10.3),(np.cos(a2)*10.3,72,-58+np.sin(a2)*10.3),.35,.35,ST,'fff4e4',5)
+        b.lathe([(2.0,91),(2.6,92),(2.5,93.5),(1.8,94)],ST,'fff4e4',8,(0,0,-58),smooth=False);b.loft([((0,94,-58),2.3,2.3),((0,96,-58),1.7,1.7),((0,112,-58),.8,.8),((0,132,-58),.05,.05)],'slate','a8bcec',8,smooth=False);b.lathe([(.12,0),(.5,.8),(.1,1.6),(.04,5)],'gold','ffffff',8,(0,131.5,-58));b.rock((0,92.6,-58),(1.1,1.1,1.1),'paint','ffd890',1,0,4,0,emit=2.)
+        # bartizans crown the great tower
+        for k in range(5):
+            a=.35+k*2*np.pi/5;q=(np.cos(a)*11.6,-58+np.sin(a)*11.6);b.lathe([(.2,46),(1.0,48.5),(2.1,51),(2.1,58),(2.5,58.6),(2.5,59.6)],ST,'ece4d8',9,(q[0],0,q[1]),smooth=False);cone(b,q,59.4,2.4,13+2*(k%2),9,'a8bcec');b.box((q[0]+np.cos(a)*2.05,54.5,q[1]+np.sin(a)*2.05),(.5,2.2,.5),'glassdark','ffc070',emit=1.4)
+    b.save('castle_spires',4,14,split=5.)
+def castle_garden():
+    """formal garden filling the ward between gate and hall"""
+    b=B(32);r=b.r
+    with b.collide():
+        for s in(-1,1):
+            # long pools on either side of the processional way
+            b.box((s*17,.25,36),(7.4,.5,.5),ST,'f0e8dc',.05);b.box((s*17,.25,14),(7.4,.5,.5),ST,'f0e8dc',.05);[b.box((s*17+k*3.6,.25,25),(.5,.5,22),ST,'f0e8dc',.05) for k in(-1,1)];b.box((s*17,.16,25),(6.8,.08,21.6),'glassdark','5a9ab0')
+            for bx,bz,w,d in((29,24,11,18),(29,42,11,12),(44,31,12,18)): # clipped beds
+                x=s*bx;b.box((x,.2,bz),(w,.4,d),ST,'d8d0c4',.05);b.box((x,.42,bz),(w-.6,.08,d-.6),'grass','c8e0a0')
+                for ex in(-1,1): b.box((x+ex*(w/2-.7),.85,bz),(.7,.9,d-1),'junglebark','4c7a34',.12);b.box((x,.85,bz+ex*(d/2-.7)),(w-3.4,.9,.7),'junglebark','4c7a34',.12)
+                for cx in(-1,1):
+                    for cz in(-1,1): q=(x+cx*(w/2-.7),bz+cz*(d/2-.7));b.loft([((q[0],1.2,q[1]),.8,.8),((q[0],2.2,q[1]),.66,.66),((q[0],4.2,q[1]),.06,.06)],'junglebark','568a3a',8);b.rock((q[0],4.4,q[1]),(.34,.34,.34),'junglebark','68a044',1,0,3,0)
+                for k in range(26):
+                    q=(x+(r.random()-.5)*(w-3),bz+(r.random()-.5)*(d-3));c=['e8405a','f4c040','f0f0f8','8a5ad8','f08ab0'][k%5];b.cyl((q[0],.4,q[1]),(q[0],.95,q[1]),.02,.015,'junglebark','68a044',4);[b.rock((q[0]+np.cos(a)*.12,1.0+.05*(j%2),q[1]+np.sin(a)*.12),(.10,.05,.10),'paint',c,1,0,3,0) for j,a in enumerate((0,1.25,2.5,3.75,5))]
+    b.save('castle_garden',2.,14,split=4.)
+def castle_terrace():
+    """bastion lifting the keep over the ward: battered walls, processional stair, statues. y=0 is the terrace floor."""
+    b=B(33);D=12.4;X=52;Z0,Z1=11.,-76.
+    with b.collide():
+        b.box((0,-D/2-.05,(Z0+Z1)/2),(X*2,D,Z0-Z1),ST,'e4dccf');b.box((0,-.04,(Z0+Z1)/2),(X*2-.2,.12,Z0-Z1-.2),FL,'f0eae0')
+        def side(p0,p1):
+            p0,p1=np.array(p0,float),np.array(p1,float);L=np.hypot(*(p1-p0));d=(p1-p0)/L;nn=np.array([-d[1],d[0]]);k=int(L//8.5);yaw=np.degrees(np.arctan2(-d[1],d[0]))
+            for i in range(k+1):
+                q=p0+d*L*i/k;b.box((q[0]+nn[0]*.8,-D/2-.3,q[1]+nn[1]*.8),(2.0,D-.6,2.0),ST,'f4ecdf',.10,taper=.62);b.box((q[0],.75,q[1]),(1.3,1.6,1.3),ST,'fff8ea',.08);b.rock((q[0],1.95,q[1]),(.48,.48,.48),ST,'fff8ea',2,0,4,0)
+                if i<k:
+                    with b.at((*(lambda m:(m[0],0,m[1]))(q+d*L/k/2),),(0,yaw,0)):
+                        w=L/k-1.2;b.box((0,.12,0),(w,.24,.7),ST,'ffffff');b.box((0,1.12,0),(w,.22,.62),ST,'fff8ea',.04);n=int(w/.8);[b.lathe([(.16,.2),(.09,.35),(.17,.62),(.08,.9),(.15,1.05)],ST,'fff8ea',6,(-w/2+(j+.5)*w/n,0,0)) for j in range(n)];b.box((0,-1.1,.12),(w+1.2,.5,.8),ST,'fff8ea',.06)
+                        b.box((0,-6.6,.02),(w*.62,7.2,.5),ST,'b8b0a4',.05);b.loft([((0,-3.0,.05),w*.31,.24),((0,-1.8,.05),.05,.24)],ST,'b8b0a4',4,smooth=False)
+        side((-X,Z0),(-9.6,Z0));side((9.6,Z0),(X,Z0));side((X,Z0),(X,Z1));side((X,Z1),(-X,Z1));side((-X,Z1),(-X,Z0))
+        n=48;run=26.;h=D-.4
+        for i in range(n): y=-h*i/n;b.box((0,(y-D)/2-.13,Z0+run*(i+.5)/n),(15.4,max(y+D-.25,.1),run/n+.02),FL,'f4eee4')
+        for s in(-1,1):
+            for i in range(4): z=Z0+run*(i+.5)/4;y=-h*(i+.0)/4;b.box((s*8.7,(y-D)/2+.55,z),(2.2,y+D+1.1,run/4),ST,'ece4d8',.06);b.box((s*8.7,y+1.2,z),(2.5,.3,run/4+.2),ST,'fff8ea',.05)
+            for i in range(4):
+                x,z,y0=s*8.7,Z0+run*(i+.5)/4,-h*i/4+1.3
+                with b.at((x,y0,z),(0,0,0),1.25):
+                    b.box((0,.35,0),(1.5,.7,1.5),ST,'e8e0d4',.08);b.lathe([(.55,.7),(.50,1.0),(.36,1.9),(.42,2.5),(.52,2.85),(.20,3.1),(.13,3.2),(.22,3.4),(.21,3.65),(.05,3.85)],'plaster','ded6c6',9);b.box((-s*.46,2.0,0),(.16,2.6,.16),'brushed','a0a2aa',.02);b.box((-s*.46,2.9,0),(.10,.10,.7),'gold','ffffff',.02);b.lathe([(.25,0),(.27,.12),(.22,.2)],'gold','ffffff',8,(0,3.62,0));b.loft([((s*.2,2.9,0),.3,.45),((s*.45,1.7,0),.3,.62),((s*.6,.75,0),.26,.75)],'plaster','cec6b6',7)
+            b.lathe([(.7,0),(.5,.3),(.45,1.6),(.95,2.2),(1.0,2.6)],ST,'fff8ea',9,(s*8.7,-D+.1,Z0+run+1.2));b.loft([((s*8.7,-D+2.7,Z0+run+1.2),.6,.6),((s*8.7,-D+3.3,Z0+run+1.2),.5,.5),((s*8.7,-D+4.3,Z0+run+1.2),.04,.04)],'paint','ff9a3a',7,emit=3.);b.mark('fire',(s*8.7,-D+3.8,Z0+run+1.2))
+        b.colbox((0,-h/2-.1,Z0+run/2),(1,1,1)) if 0 else None
+    b.save('castle_terrace',4.,14,split=5.)
+if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,castle_spires,castle_garden,castle_terrace,bridge])

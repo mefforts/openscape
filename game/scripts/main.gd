@@ -79,10 +79,11 @@ func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; 
 
 func place(o: Dictionary) -> void:
 	var p: Array = o.pos; pl.set_process(false); pl.cam_free = true; var v := Vector3(p[0], p[1], p[2]); if o.get("rel", true): v.y += maxf(world.height(v.x, v.z), 0.)
-	env.auto_weather = false; env.weather = o.get("w", "Clear"); env.hour = o.get("h", 17.); env.speed = 0; pl.cam.global_position = v; pl.cam.rotation = Vector3(deg_to_rad(o.get("pitch", 0.)), deg_to_rad(o.get("yaw", 0.)), 0); pl.cam.fov = o.get("fov", 68.)
+	env.auto_weather = false; env.weather = o.get("w", "Clear"); env.hour = o.get("h", 17.); env.speed = 0; pl.cam.global_position = v; pl.cam.rotation = Vector3(deg_to_rad(o.get("pitch", 0.)), deg_to_rad(o.get("yaw", 0.)), 0); pl.cam.fov = o.get("fov", 58.)
 	if o.has("hero"): var h: Array = o.hero; pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)
 	else: pl.global_position = v + Vector3(0, -400, 0)
 	world.focus = v; world.stream(true); world.last_cell = Vector2i(99999, 9); env.snap(pl.cam, v)
+	for i in 12: world.update(v, .3)
 	if o.has("hero"):
 		var S := {speed = o.get("spd", 0.), vel = Vector3(0, 0, -o.get("spd", 0.)), vy = 0., ground = not o.get("fly", false), mount = pl.mount, glide = o.get("glide", false), swim = false, turn = 0., tool = o.get("tool", ""), tp = o.get("tp", 0.), bob = 0., lean = .3}
 		if o.has("eq"): ga.kind = o.eq; ga.variant[o.eq] = o.get("var", 0); ga._show_tool()
@@ -93,9 +94,10 @@ func place(o: Dictionary) -> void:
 		for i in 50: pl.hero.hero(.03, S)
 
 func _shots(path: String) -> void:
-	shot_mode = true; var js: Array = JSON.parse_string(FileAccess.get_file_as_string(path)); ui.visible = false
+	shot_mode = true; env.env.sky.process_mode = Sky.PROCESS_MODE_QUALITY; var js: Array = JSON.parse_string(FileAccess.get_file_as_string(path)); ui.visible = false
 	for o in js:
 		if o.has("q"): env.set_quality(int(o.q))
+		if o.has("lod"): get_viewport().mesh_lod_threshold = o.lod
 		place(o); var tt := Time.get_ticks_msec(); for i in int(o.get("n", 6)): await get_tree().process_frame; print("   frame ", Time.get_ticks_msec() - tt); tt = Time.get_ticks_msec()
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(o.out); print("shot %s tris=%.2fM draws=%d" % [o.out.get_file(), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()

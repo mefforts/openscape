@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled,diffuse_burley,alpha_to_coverage_and_one,depth_prepass_alpha;
 #include "res://shaders/common.gdshaderinc"
-global uniform sampler2D cards_tex : source_color,filter_linear_mipmap;
+global uniform sampler2D cards_tex : source_color,filter_linear_mipmap,repeat_disable;
 varying vec3 wp; varying float ph; varying flat float var;
 void vertex(){vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;ph=UV2.x;float f=UV2.y;var=h12(floor(MODEL_MATRIX[3].xz*2.3));
  float t=TIME;float st=length(wind);float gust=texture(noise_tex,w.xz*.006-wind.xz*t*.012).r;gust=gust*gust*2.2;
@@ -12,4 +12,4 @@ void fragment(){vec4 c=texture(cards_tex,UV);float lod=textureQueryLod(cards_tex
  vec3 al=c.rgb*COLOR.rgb*vec3(.86+.28*var,.92+.14*ph,.86+.2*(1.-var));vec3 wn=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);
  float s=max(snowfall,snowline(wp));s*=smoothstep(.15,.65,wn.y+(ph-.5)*.4)*smoothstep(.45,.8,COLOR.a+c.r*.2);al=mix(al,vec3(.80,.87,.97),s*.92);al*=mix(1.,.72,wetness);
  if(!FRONT_FACING)NORMAL=normalize(NORMAL+VIEW*.2);
- ALBEDO=al;ROUGHNESS=mix(.72,.36,wetness);SPECULAR=.3;AO=COLOR.a;AO_LIGHT_AFFECT=.55;BACKLIGHT=al*vec3(.95,1.05,.45)*.75*COLOR.a;}
+ ALBEDO=al;ROUGHNESS=mix(.72,.36,wetness);SPECULAR=.3;AO=COLOR.a;AO_LIGHT_AFFECT=.55;EMISSION=al*cityglow(wp,wn)*COLOR.a;BACKLIGHT=al*vec3(.95,1.05,.45)*.75*COLOR.a;}

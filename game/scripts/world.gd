@@ -240,11 +240,11 @@ func nearest_gather(p: Vector3, fwd: Vector3, reach := 4.6) -> int:
 
 # ---------------------------------------------------------------- ground meshes
 func _ring_mesh(cs: float, hole: bool) -> ArrayMesh:
-	var v := PackedVector3Array(); var u := PackedVector2Array(); var ix := PackedInt32Array(); var n := 64
+	var v := PackedVector3Array(); var u := PackedVector2Array(); var ix := PackedInt32Array(); var n := 96
 	for j in range(-n, n + 1): for i in range(-n, n + 1): v.append(Vector3(i * cs, 0, j * cs)); u.append(Vector2(cs, 0))
 	var w := 2 * n + 1
 	for j in 2 * n: for i in 2 * n:
-		if hole and absi(i - n) < 30 and absi(i + 1 - n) < 30 and absi(j - n) < 30 and absi(j + 1 - n) < 30: continue
+		if hole and absi(i - n) < 46 and absi(i + 1 - n) < 46 and absi(j - n) < 46 and absi(j + 1 - n) < 46: continue
 		var a := j * w + i; ix.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_TEX_UV2] = u; arr[Mesh.ARRAY_INDEX] = ix
 	var nn := PackedVector3Array(); nn.resize(v.size()); nn.fill(Vector3.UP); arr[Mesh.ARRAY_NORMAL] = nn

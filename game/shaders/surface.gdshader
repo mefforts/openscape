@@ -16,5 +16,5 @@ void fragment(){
  // grime gathers in occluded corners
  alb*=mix(vec3(.62,.58,.56),vec3(1.),smoothstep(.15,.75,ao));
  ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.45;AO=ao*n.a;AO_LIGHT_AFFECT=.35;
- float em=max(UV2.y,0.);EMISSION=COLOR.rgb*em*(1.6+2.6*night)*(.75+.25*a.a);
+ float em=max(UV2.y,0.);EMISSION=COLOR.rgb*em*(1.6+2.6*night)*(.75+.25*a.a)+alb*cityglow(wp,wn)*ao*(1.-inside);
 }

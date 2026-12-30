@@ -28,4 +28,4 @@ void fragment(){
  NORMAL=normalize(NORMAL+T*nx.x-Bt*nx.y);vec3 gl=mix(vec3(.015,.022,.03),vec3(.03,.045,.06),r);
  ALBEDO=mix(alb,gl,wa);ROUGHNESS=mix(rough,.05+.10*far,wa);METALLIC=mix(metal,.0,wa);SPECULAR=mix(.45,.9,wa);
  float neon=(style>1.5&&style<2.5)?smoothstep(.03+fw.y,.03,abs(f.y-.06))*step(fl,.22):0.;vec3 nc=r2*0.+mix(vec3(.1,.8,1.),vec3(1.,.15,.6),h12(vec2(iseed,2.)));
- EMISSION=inner*wa*on*mix(.10,1.45,night)+c*.05*wa*(1.-on)*(1.-night)+nc*neon*(1.+3.*night);AO=COLOR.a;AO_LIGHT_AFFECT=.35;}
+ EMISSION=inner*wa*on*mix(.10,1.45,night)+c*.05*wa*(1.-on)*(1.-night)+nc*neon*(1.+3.*night)+alb*cityglow(wp,wn)*(1.-wa);AO=COLOR.a;AO_LIGHT_AFFECT=.35;}
