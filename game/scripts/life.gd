@@ -5,6 +5,7 @@ var flies: MultiMeshInstance3D
 var splash: MultiMeshInstance3D
 var fish: MultiMeshInstance3D
 var steam: MultiMeshInstance3D
+var meteor: MultiMeshInstance3D
 var flocks: Array = []
 const HEAD := """shader_type spatial;
 render_mode %s;
@@ -41,7 +42,14 @@ void fragment(){vec2 q=UV-.5;float r=length(q)*2.;float an=atan(q.y,q.x);float e
  vec3 v=VERTEX*sz;v.x+=sin(TIME*(9.+4.*s.z)+id*2.-VERTEX.z*5.)*.10*sz*(.5-VERTEX.z);vec3 w=p+rt*v.x+up*v.y+fw*v.z;if(f<.01)w=vec3(0.,-9999.,0.);float k=s.z*5.;vec3 a=k<1.?vec3(.95,.62,.10):k<2.?vec3(.20,.55,.95):k<3.?vec3(.85,.90,.95):k<4.?vec3(.95,.30,.25):vec3(.35,.85,.75);
  tint=mix(a,vec3(.95),smoothstep(.02,-.12,VERTEX.y)*.7);tint=mix(tint,a*.18,step(.5,s.x)*step(.55,sin(VERTEX.z*22.)));VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*(rt*NORMAL.x+up*NORMAL.y+fw*NORMAL.z));}
 void fragment(){ALBEDO=tint;ROUGHNESS=.35;METALLIC=.25;}""", _fish(), 660)
-	for d in [["gull", Color(.93, .95, .97), 26, Vector3(-60, 62, 1420), 210., 1.25], ["gull", Color(.93, .95, .97), 22, Vector3(1330, 52, 1010), 170., 1.25], ["crow", Color(.05, .05, .07), 34, Vector3(-480, 214, -800), 95., 1.0], ["dove", Color(.95, .93, .90), 24, Vector3(-190, 44, 40), 130., .8], ["parrot", Color(.90, .16, .10), 26, Vector3(-1150, 52, 560), 110., 1.1], ["drone", Color(.2, 1.2, 1.6), 20, Vector3(1180, 96, 330), 260., .9]]:
+	# burning stones out of the hole in the sky: green over the Vilemarch, orange over the Everkiln
+	var mq := QuadMesh.new(); mq.size = Vector2(1, 1); meteor = _mm(HEAD % "unshaded,blend_add,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled" + """varying float kind;void vertex(){float id=float(INSTANCE_ID);float per=7.+9.*h(id*1.3);float ck=TIME/per+h(id*7.1);float k=floor(ck);float u=fract(ck)*per/3.4;float who=floor(id/2.);kind=mod(id,2.);
+ per=7.+9.*h(who*2.6+.7);ck=TIME/per+h(who*7.1);k=floor(ck);u=fract(ck)*per/3.4;vec2 g2=vec2(h(who*3.3+k*.71),h(who*5.9+k*.37));vec3 to=vec3(mix(-5650.,-2500.,g2.x),0.,mix(-1500.,1500.,g2.y));to.y=max(gh(to.xz),0.);vec3 dir=normalize(vec3(.45*(h(who+k)-.5),-1.,.30+.3*h(who*2.+k)));
+ vec3 c=CAMERA_POSITION_WORLD;vec3 w;float land=step(1.,gh(to.xz));if(kind<.5){float tt=min(u,1.);vec3 hd=to-dir*(1.-tt)*900.;vec3 sd=normalize(cross(dir,c-hd));float len=150.*min(1.,(1.-tt)*8.+.02);w=hd-dir*(.5-VERTEX.y)*len+dir*8.+sd*VERTEX.x*16.;f=step(u,1.)*smoothstep(0.,.15,u)*land*smoothstep(3400.,2200.,distance(c,hd));}
+ else{float v=(u-1.)/.42;float s=mix(20.,95.,sqrt(clamp(v,0.,1.)));w=to+vec3(0.,6.,0.)+(INV_VIEW_MATRIX[0].xyz*VERTEX.x+INV_VIEW_MATRIX[1].xyz*VERTEX.y)*s;f=step(0.,v)*step(v,1.)*(1.-v)*(1.-v)*land*smoothstep(3400.,2200.,distance(c,to));}
+ tint=to.x+4096.+.22*to.z<-300.?vec3(1.,.42,.10):vec3(.36,1.,.16);if(f<.004)w=vec3(0.,-9999.,0.);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
+void fragment(){float a;if(kind<.5){float y=1.-UV.y;float x=abs(UV.x-.5)*2.;float wd=mix(.75,.05,y);a=smoothstep(wd,0.,x)*pow(1.-y,2.2)*smoothstep(0.,.05,1.-UV.y+.02)+exp(-(x*x*9.+pow((y-.06)*16.,2.)))*2.4;}else{float d=length(UV-.5)*2.;a=pow(max(1.-d,0.),2.)*2.;}ALBEDO=mix(tint,vec3(1.),clamp(a-.9,0.,.7)*step(kind,.5))*a*f*mix(4.,2.2,step(.5,kind));}""", mq, 36)
+	for d in [["gull", Color(.93, .95, .97), 26, Vector3(-60, 62, 1420), 210., 1.25], ["gull", Color(.93, .95, .97), 22, Vector3(1330, 52, 1010), 170., 1.25], ["crow", Color(.05, .05, .07), 34, Vector3(-480, 214, -800), 95., 1.0], ["dove", Color(.95, .93, .90), 24, Vector3(-190, 44, 40), 130., .8], ["parrot", Color(.90, .16, .10), 26, Vector3(-1150, 52, 560), 110., 1.1], ["drone", Color(.2, 1.2, 1.6), 20, Vector3(1180, 96, 330), 260., .9], ["imp", Color(.07, .04, .05), 34, Vector3(-3796, 176, 150), 150., 2.3], ["imp", Color(.10, .05, .04), 18, Vector3(-3336, 96, 960), 95., 2.0], ["imp", Color(.07, .05, .06), 16, Vector3(-2620, 128, -800), 90., 2.0], ["cinder", Color(1., .42, .06), 30, Vector3(-4956, 74, 690), 130., 1.1], ["cinder", Color(1., .50, .10), 24, Vector3(-4656, 46, 1090), 120., .9]]:
 		var g := _mm(HEAD % "cull_disabled" + """uniform vec3 ctr;uniform float rad;uniform vec3 col;uniform float size;
 void vertex(){float id=float(INSTANCE_ID);float sp=.055*(120./rad)*(.9+.2*h(id));float a=TIME*sp*1.6+h(id*2.1)*.9+floor(h(id*7.7)*3.)*2.1;float R=rad*(.72+.4*h(id*4.3)+.12*sin(TIME*.13+id));vec3 p=ctr+vec3(cos(a)*R,(h(id*6.1)-.5)*22.+sin(TIME*.21+id*1.9)*6.,sin(a)*R);vec3 fw=vec3(-sin(a),.12*cos(TIME*.21+id*1.9),cos(a));fw=normalize(fw);vec3 rt=normalize(cross(vec3(0.,1.,0.),fw));vec3 up=cross(fw,rt);
  float gl=smoothstep(-.2,.6,sin(TIME*.7+id*3.));float fl=sin(TIME*(9.+3.*h(id))+id)*mix(.75,.10,gl)+.12;vec3 v=VERTEX*size;float x=abs(v.x);float th=fl*smoothstep(0.,.3,x);v.y+=x*th;v.x*=1.-.25*abs(th);vec3 w=p+rt*v.x+up*v.y+fw*v.z;tint=col*(.8+.4*h(id*8.))*mix(1.,.45,smoothstep(.45,.9,x)*step(.5,col.r));VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*(up-rt*sign(VERTEX.x)*th));}
@@ -72,4 +80,5 @@ func update(p: Vector3) -> void:
 	var r: float = env.cur[2] * (1. - env.indoor); splash.visible = r > .05; if splash.visible: (splash.get_meta("m") as ShaderMaterial).set_shader_parameter("amount", r)
 	steam.visible = p.distance_squared_to(Vector3(1180, 0, 330)) < 700. * 700.
 	fish.visible = p.y < 30. and env.world.height(p.x, p.z) < 3.
-	for f in flocks: f[0].visible = p.distance_squared_to(f[1]) < 900. * 900. and (env.cur[1] < .5 and env.night < .7 or f[2] == "drone")
+	for f in flocks: f[0].visible = p.distance_squared_to(f[1]) < 900. * 900. and (env.cur[1] < .5 and env.night < .7 or f[2] in ["drone", "imp", "cinder"])
+	meteor.visible = p.x < -1500.

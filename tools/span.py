@@ -211,6 +211,8 @@ def gate_h():
     b=B(8);r=np.random.default_rng(1)
     with b.collide():
         b.box((0,-1.2,0),(13,2.4,21),HS,'ece4d8',.1)
+        V=[(x,y,z) for x,t in((-6.4,0.),(-20.6,.58)) for y in(t-2.6,t) for z in(-7.2,7.2)];b.poly(V,[(0,1,3,2),(4,5,7,6),(0,1,5,4),(2,3,7,6),(0,2,6,4),(1,3,7,5)],HS,'ece4d8',orient=True) # the sill that reaches out to the first length
+        for q in(-1,1): b.box((-13.4,.85,q*6.75),(14.2,1.3,.7),HS,'f0e8dc',.08);b.box((-13.4,1.6,q*6.75),(14.4,.22,.9),GD,GOLD,.04)
         for q in(-1,1):
             b.box((0,1.,q*8.4),(5.2,2.,4.4),HS,'f4ece0',.12);b.box((0,9,q*8.4),(3.6,14.5,3.2),HS,'d8cebe',.10,taper=.86);b.box((0,2.1,q*8.4),(4.6,.4,3.9),GD,GOLD,.06);b.box((0,16.4,q*8.4),(4.2,.9,3.7),GD,GOLD,.1);b.loft([((0,16.8,q*8.4),2.4,2.1),((0,21,q*8.4),1.1,1.0),((0,29,q*8.4),.05,.05)],HS,'f8f0e4',4,smooth=False,phase=.785)
     for q in(-1,1):

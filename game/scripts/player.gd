@@ -152,8 +152,8 @@ func _process(d: float) -> void:
 			vy = maxf(vy, -48.)
 		velocity = Vector3(h.x, vy, h.z)
 	if busy: velocity = Vector3(0, velocity.y, 0)
-	for i in [0, 2]: # the wind turns you round before the sea runs out
-		var out := absf(global_position[i]) - 2080.; if out > 0. and signf(velocity[i]) == signf(global_position[i]): velocity[i] *= clampf(1. - out / 160., 0., 1.)
+	for i in [0, 2]: # the wind turns you round before the sea runs out; the world is two islands wide
+		var o: float = global_position[i] + (2048. if i == 0 else 0.); var out := absf(o) - (4128. if i == 0 else 2080.); if out > 0. and signf(velocity[i]) == signf(o): velocity[i] *= clampf(1. - out / 160., 0., 1.)
 	var was := on_g; var fv := velocity.y; floor_snap_length = 0. if velocity.y > .5 or mount == "griffin" and not on_g else .5
 	if on_g and mount != "griffin": _step(d)
 	move_and_slide()

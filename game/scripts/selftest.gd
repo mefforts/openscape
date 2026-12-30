@@ -13,6 +13,7 @@ func speed_of(t: float) -> float:
 	var q: Vector3 = m.pl.global_position; return p.distance_to(q) / a
 func run(main) -> void:
 	m = main; main.add_child(self); m.ui.open(""); m.env.auto_weather = false; var P: Player = m.pl; var W: World = m.world; await frames(5)
+	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	P.warp(Vector3(700, 30, 330)); P.global_position.y = W.height(700, 330) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
 	P.auto_in = Vector2.ZERO; P.warp(Vector3(700, W.height(700, 330) + .1, 330), -PI / 2); P.set_mount("horse"); await secs(.4); P.auto_in = Vector2(0, 1); await secs(1.2); var h: float = await speed_of(1.); check("horse is 1.8x", absf(h / 6. - 1.8) < .1, "%.2fx" % (h / 6.))
 	P.auto_in = Vector2.ZERO; P.set_mount("griffin"); P.warp(Vector3(0, 220, 300), 0.); P.auto_in = Vector2(0, 1); await secs(2.); var g: float = await speed_of(1.); check("griffin is 2.8x", absf(g / 6. - 2.8) < .1, "%.2fx" % (g / 6.))
@@ -24,6 +25,7 @@ func run(main) -> void:
 		await m.get_tree().process_frame; a2 += minf(m.get_process_delta_time(), .05); fr += 1; deep = maxi(deep, W.stream_q.size()); var cc := Vector2i(floori(P.global_position.x / W.CC), floori(P.global_position.z / W.CC)); if W.col_cells.has(cc) and not W.col_live.has(cc): late += 1
 	check("world keeps up at +900%", late == 0 and P.global_position.x - far0 > 2500., "%d m in %.0f s, %d of %d frames without collision, queue peak %d" % [P.global_position.x - far0, a2, late, fr, deep])
 	P.auto_in = Vector2.ZERO; P.warp(Vector3(1980, 200, 0), -PI / 2); P.auto_in = Vector2(0, 1); await secs(9.); check("the wind turns you back at the edge", P.global_position.x < 2260., "x %.0f" % P.global_position.x)
+	P.auto_in = Vector2.ZERO; P.warp(Vector3(-6080, 200, 0), PI / 2); P.auto_in = Vector2(0, 1); await secs(9.); check("and at the far edge", P.global_position.x > -6360. and P.global_position.x < -6100., "x %.0f" % P.global_position.x)
 	P.auto_in = Vector2.ZERO; P.stage.griffin = 0; P.set_mount("horse"); P.warp(Vector3(600, W.height(600, 330) + .1, 330), -PI / 2); P.auto_in = Vector2(0, 1)
 	for i in 3: P.shift_stage(1); P.warp(Vector3(600, W.height(600, 330) + .1, 330), -PI / 2); await secs(1.3); var hs: float = await speed_of(.8); check("horse +%d%%" % roundi(P.STAGES.horse[i + 1] * 100), absf(hs / 6. - 1. - P.STAGES.horse[i + 1]) < .2, "%.1f m/s" % hs)
 	P.stage.horse = 0; P.auto_in = Vector2.ZERO; P.set_mount("griffin"); P.warp(Vector3(0, 220, 300), 0.); P.auto_in = Vector2(0, 1); await secs(2.)
@@ -58,6 +60,7 @@ func run(main) -> void:
 	var TB := Basis(Vector3.UP, .35); var TP := Vector3(-1140, W.height(-1140, 380), 380)
 	P.warp(TP + TB * Vector3(0, .6, 37), .35); await secs(.6); P.auto_in = Vector2(0, 1); await secs(8.); P.auto_in = Vector2.ZERO; check("climb the jungle temple", P.global_position.y > TP.y + 20.5, "%.1f m up" % (P.global_position.y - TP.y))
 	P.warp(TP + TB * Vector3(31, .6, 0), .35 + PI / 2); await secs(.6); P.auto_in = Vector2(0, 1); await secs(4.6); P.auto_in = Vector2.ZERO; var tl := TB.inverse() * (P.global_position - TP); check("walk into the temple chamber", tl.x < 7. and tl.y < 1.5 and tl.y > -.5, "%.1v" % tl)
+	await west(P, W)
 	# finding a landmark names it and inks the map
 	m.ui.found.clear(); P.warp(Vector3(-42, W.height(-42, 250) + .5, 250)); await secs(5.2); check("landmarks announce themselves", m.ui.found.has("Chapel of the Last Lantern") and m.ui.region.text == "Chapel of the Last Lantern", str(m.ui.found.keys()))
 	# mouse: right turns camera and character, left turns camera only
@@ -74,3 +77,22 @@ func run(main) -> void:
 	for i in 180: await m.get_tree().process_frame; var r := sk.get_bone_pose_rotation(wb); var a := pr.angle_to(r); mx = maxf(mx, a); tot += a; pr = r
 	check("wing motion has no jumps", mx < .06 and tot > .5, "largest step %.1f deg at 60 Hz" % rad_to_deg(mx)); P.auto_in = Vector2.ZERO
 	print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1)
+func west(P: Player, W: World) -> void:
+	# the second island: the bridge from end to end on a horse at its fastest, then on foot into both great halls
+	var SS := [0, 16, 300, 640, 976, 1100, 1230, 1360, 1500, 1660, 1810, 1936]; var SZ := [0, 0, 0, 0, 0, 24, -20, 14, -16, 14, -6, 0]; var SY := [104, 104.6, 110, 114.5, 116, 113.5, 108, 101, 93, 83, 74, 70.1]
+	P.warp(Vector3(-562, 104.5, -800), PI / 2); P.set_mount("horse"); P.stage.horse = 3; await secs(.6); P.auto_in = Vector2(0, 1); var worst := 0.; var tb := 0.; var stuck := 0.
+	while P.global_position.x > -2536. and tb < 120. and worst < 9.:
+		await m.get_tree().process_frame; var dd := minf(m.get_process_delta_time(), .05); tb += dd; var at := -604. - P.global_position.x; var j := 0
+		while j < 10 and at + 14. > SS[j + 1]: j += 1
+		var u := clampf((at + 14. - SS[j]) / float(SS[j + 1] - SS[j]), 0., 1.); u = u * u * (3. - 2. * u); P.yaw = atan2(14., -(-800. + lerpf(SZ[j], SZ[j + 1], u) - P.global_position.z)); P.cyaw = P.yaw
+		j = 0
+		while j < 10 and at > SS[j + 1]: j += 1
+		worst = maxf(worst, lerpf(SY[j], SY[j + 1], clampf((at - SS[j]) / float(SS[j + 1] - SS[j]), 0., 1.)) - P.global_position.y)
+	P.auto_in = Vector2.ZERO; P.stage.horse = 0; P.set_mount(""); check("cross the Forsworn Span", P.global_position.x <= -2536. and worst < 9., "%.0f s, x %.0f, lowest %.1f m under the line" % [tb, P.global_position.x, worst])
+	for q in [["the Unmade Throne", Vector3(-3796, 0, 150), Vector3(.779, 0, -.627), 82., 60., 7.5], ["the Hall of the Everkiln", Vector3(-4956, 0, 700), Vector3(.653, 0, -.757), 88., 1.5, 5.]]:
+		var s0: Vector3 = q[1] + q[2] * q[3]; P.warp(Vector3(s0.x, W.height(s0.x, s0.z) + .4, s0.z), atan2(q[2].x, q[2].z)); await secs(.6); var from := P.global_position; P.auto_in = Vector2(0, 1); var nr := 99.
+		for i in 40:
+			await secs(.4); if "--west" in OS.get_cmdline_user_args(): print("   %.1v" % P.global_position)
+			nr = minf(nr, Vector2(P.global_position.x - q[1].x, P.global_position.z - q[1].z).length())
+			if nr < 21.: break
+		P.auto_in = Vector2.ZERO; check("walk into " + q[0], nr < 21. and P.global_position.y > (q[4] if q[4] > 9. else W.height(q[1].x, q[1].z) + q[4]), "%.1f m from the middle, %.1f m up, from %.1v" % [nr, P.global_position.y - W.height(q[1].x, q[1].z), from])

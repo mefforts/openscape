@@ -56,7 +56,7 @@ func _ready() -> void:
 	var lp := AudioEffectLowPassFilter.new(); lp.cutoff_hz = 520.; AudioServer.add_bus_effect(0, lp); AudioServer.set_bus_effect_enabled(0, 0, false)
 	var cl := CanvasLayer.new(); cl.layer = -1; add_child(cl); lens = ColorRect.new(); lens.set_anchors_preset(Control.PRESET_FULL_RECT); lens.mouse_filter = Control.MOUSE_FILTER_IGNORE; lens.visible = false; cl.add_child(lens); var ls := Shader.new(); ls.code = "shader_type canvas_item;uniform sampler2D s:hint_screen_texture,filter_linear;void fragment(){vec2 u=SCREEN_UV;vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(1.),vec2(.92),u);u+=vec2(sin(u.y*17.+TIME*1.3),cos(u.x*13.+TIME*1.1))*.0028*e.x*e.y;vec3 c=texture(s,u).rgb;float v=length(SCREEN_UV-.5);COLOR=vec4(c*vec3(.86,1.02,1.04)*(1.-v*v*.75),1.);}"; var lm := ShaderMaterial.new(); lm.shader = ls; lens.material = lm
 	rain = _precip("rain", 5200, Vector2(.012, .85)); snowp = _precip("snow", 9000, Vector2(.06, .06)); dustp = _precip("dust", 1500, Vector2(.5, .16)); emberp = _precip("ember", 1400, Vector2(.055, .055))
-	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle"]:
+	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle", "fel", "fire", "holy", "music_fel", "music_fire"]:
 		var p := AudioStreamPlayer.new(); var st: AudioStreamWAV = load("res://audio/%s.wav" % n); st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = st.data.size() / 2; p.stream = st; p.volume_db = -80; add_child(p); p.play(); players[n] = p
 
 func _grade() -> GradientTexture1D: # split toning: teal in the shadows, straw in the highlights, a soft toe so black never clips
@@ -190,9 +190,12 @@ func _bolt(im: ImmediateMesh, a: Vector3, b: Vector3, w: float, depth: int) -> v
 func _vol(n: String, v: float, d: float) -> void:
 	var p: AudioStreamPlayer = players[n]; p.volume_db = linear_to_db(clampf(lerpf(db_to_linear(p.volume_db), v, 1. - exp(-d * 1.2)), .0001, 1.))
 func _audio(d: float, p: Vector3) -> void:
+	var on_span := region == "The Forsworn Span"; var turn := sm(.42, .66, (-604. - p.x) / 1936.); var west := region in ["The Vilemarch", "The Everkiln"] or on_span # the bridge changes key as you cross it
+	var vile := 1. if region == "The Vilemarch" else (turn if on_span else 0.); var kil := 1. if region == "The Everkiln" else 0.
+	_vol("holy", .26 * (1. - turn) if on_span else 0., d); _vol("fel", .34 * vile * (1. - indoor * .3), d); _vol("fire", .36 * kil, d); _vol("music_fel", .24 * vile, d * .4); _vol("music_fire", .24 * kil, d * .4)
 	var out := 1. - indoor * .75; var g := world.height(p.x, p.z); var nw := 0.
 	for o in [Vector2(9, 0), Vector2(-9, 0), Vector2(0, 9), Vector2(0, -9), Vector2.ZERO]: if world.height(p.x + o.x, p.z + o.y) < 0: nw += .2
 	_vol("wind", clampf(.05 + cur[6] * .10 + maxf(p.y - g - 10, 0) * .003 + maxf(p.y - 120, 0) * .0008, 0, .5) * out, d); _vol("rain", cur[2] * .5 * (1. - indoor * .6), d); _vol("water", nw * .3 if p.y < 14 else 0., d)
 	_vol("falls", clampf(1.3 - p.distance_to(Vector3(-1180, 10, 520)) / 130., 0, .6), d); var wild := region in ["Hearthwood", "Larkspur", "Mirrormere"]
-	_vol("forest", (.28 if wild else .0) * (1. - night) * (1. - cur[2]) * out, d); _vol("jungle", (.34 if region == "The Verdance" else 0.) * out, d); _vol("night", (.12 if region != "Vantage City" and region != "The Frostspine" else 0.) * night * (1. - cur[2]) * out, d); _vol("city", (.4 if region == "Vantage City" else 0.) * out, d)
-	_vol("music_city", .20 if region == "Vantage City" else 0., d * .4); _vol("music_castle", .20 if region in ["Hollowcrown Keep", "The Frostspine"] else 0., d * .4); _vol("music_wild", .18 if not (region in ["Vantage City", "Hollowcrown Keep", "The Frostspine"]) else 0., d * .4)
+	_vol("forest", (.28 if wild else .0) * (1. - night) * (1. - cur[2]) * out, d); _vol("jungle", (.34 if region == "The Verdance" else 0.) * out, d); _vol("night", (.12 if region != "Vantage City" and region != "The Frostspine" and not west else 0.) * night * (1. - cur[2]) * out, d); _vol("city", (.4 if region == "Vantage City" else 0.) * out, d)
+	_vol("music_city", .20 if region == "Vantage City" else 0., d * .4); _vol("music_castle", .20 if region in ["Hollowcrown Keep", "The Frostspine"] else 0., d * .4); _vol("music_wild", .18 if not (west or region in ["Vantage City", "Hollowcrown Keep", "The Frostspine"]) else 0., d * .4)

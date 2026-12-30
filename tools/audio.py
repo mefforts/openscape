@@ -1,6 +1,6 @@
 """Every sound is synthesised here; no samples."""
 from common import *
-import wave
+import wave,sys
 from concurrent.futures import ProcessPoolExecutor
 SR=32000
 def save(n,x,g=.8):
@@ -37,13 +37,34 @@ def job(n):
         b=band(L,50,300,r,.7)*.8+sum(np.sin(2*np.pi*f*t)*a for f,a in((60,.2),(120,.12),(180,.07),(240,.05)))*(1+.2*lfo(L,3,r))
         for k in range(5): q=T(2.4);e=np.sin(np.pi*q/2.4)**2;put(b,np.sin(2*np.pi*(170*q-14*q*q))*e*.2+r.normal(size=q.size)*e*.03,r.random()*12)
         save(n,b,.7)
+    hz=lambda f: round(f*12)/12 # a whole number of turns in twelve seconds, so the loop closes
+    if n=='fel': # something large breathing under the ground, and things that talk about you
+        b=sum(np.sin(2*np.pi*hz(f)*t+2*np.sin(2*np.pi*t*k/12))*a for f,a,k in((41,.5,1),(43.6,.4,2),(61.5,.22,3),(87,.12,1)))*(.6+.3*lfo(L,3,r))+band(L,40,210,r,.4)*.5*(.5+.5*lfo(L,4,r))+band(L,1700,3900,r)*.10*np.clip(lfo(L,9,r),0,1)**2
+        for k in range(4):
+            q=T(1.6+1.2*r.random());e=np.sin(np.pi*q/q[-1])**2;f=58-14*q+3*np.sin(2*np.pi*17*q);ph=2*np.pi*np.cumsum(f)/SR;put(b,np.tanh(sum(np.sin(h*ph)/h**.8 for h in range(1,9)))*e*(.6+.4*np.sin(2*np.pi*23*q))*.22,k*3+r.random()*1.5)
+        save(n,b,.6)
+    if n=='fire': # a furnace a mile across
+        b=band(L,45,420,r,.5)*(.7+.3*lfo(L,6,r))+band(L,500,2600,r)*.10*(.6+.4*lfo(L,8,r))
+        for k in range(150): q=T(.008+.03*r.random());put(b,r.normal(size=q.size)*np.exp(-q*(120+300*r.random()))*(.05+.32*r.random()**3),r.random()*12)
+        for k in range(16): q=T(.18+.2*r.random());f0=70+70*r.random();put(b,np.sin(2*np.pi*(f0*q+190*q*q))*np.abs(np.sin(np.pi*q/q[-1]))**1.5*.26,r.random()*12)
+        save(n,b,.6)
+    if n=='holy': # a held chord with nobody singing it
+        b=band(L,2500,7000,r)*.03*(.6+.4*lfo(L,5,r))
+        for m,a in((57,.30),(64,.26),(69,.22),(73,.13),(76,.12),(81,.05)):
+            f=440*2**((m-69)/12)
+            for d in(-.0035,.0,.003): b+=sum(np.sin(2*np.pi*hz(f*(1+d)*h)*t+r.random()*6+.9*np.sin(2*np.pi*(4+h%2)*t/12*5))/h**2.3 for h in range(1,5))*a*.33*(.75+.25*np.sin(2*np.pi*t*r.integers(1,4)/12+r.random()*6))
+        for k in range(7): q=T(4.);f=440*2**((r.choice([81,85,88,93])-69)/12);put(b,(np.sin(2*np.pi*f*q)+.5*np.sin(2*np.pi*f*2.76*q)*np.exp(-q*3))*np.exp(-q*1.4)*np.minimum(q*60,1)*.09,r.random()*12)
+        save(n,b,.5)
     if n.startswith('music'):
-        LL=SR*32;b=np.zeros(LL);ch=dict(music_wild=[(50,57,62,66,69),(47,54,62,66,71),(43,55,62,67,69),(45,57,61,64,71)],music_city=[(41,53,60,63,67),(44,56,60,63,68),(39,51,58,65,67),(46,53,61,65,68)],music_castle=[(45,52,57,60,64),(41,53,57,60,67),(38,50,57,62,65),(40,52,56,59,64)])[n]
+        LL=SR*32;b=np.zeros(LL);ch=dict(music_wild=[(50,57,62,66,69),(47,54,62,66,71),(43,55,62,67,69),(45,57,61,64,71)],music_city=[(41,53,60,63,67),(44,56,60,63,68),(39,51,58,65,67),(46,53,61,65,68)],music_fel=[(33,45,48,52,53),(32,44,47,51,56),(29,41,44,48,54),(31,43,46,50,51)],music_fire=[(38,50,53,57,60),(34,46,50,53,58),(36,48,51,55,62),(33,45,49,52,58)],music_castle=[(45,52,57,60,64),(41,53,57,60,67),(38,50,57,62,65),(40,52,56,59,64)])[n]
         for k,c in enumerate(ch):
             for m in c:
                 q=T(11);e=np.minimum(q/3.5,1)*np.minimum((11-q)/3.5,1);f=440*2**((m-69)/12)
-                for d in(-.004,0,.005): put(b,sum(np.sin(2*np.pi*f*(1+d)*h*q+r.random()*6)/h**1.9 for h in range(1,6 if 'city' not in n else 9))*e*.10,k*8)
-            for j in range(9):
+                for d in(-.004,0,.005): put(b,sum(np.sin(2*np.pi*f*(1+d)*h*q+r.random()*6)/h**1.9 for h in range(1,6 if n in('music_wild','music_castle') else 9))*e*.10,k*8)
+            if n in('music_fel','music_fire'): # drums a long way down, and iron answering them
+                for bt,a in(((0,.34),(1.5,.2),(4,.3),(5.5,.18),(6,.14)) if n=='music_fel' else ((0,.32),(2,.22),(3,.14),(4,.3),(6,.24),(7,.12),(7.5,.12))): q=T(1.4);put(b,np.sin(2*np.pi*(38*q+9*(1-np.exp(-q*22))))*np.exp(-q*4.2)*np.minimum(q*300,1)*a,k*8+bt)
+                for bt in((3.,) if n=='music_fel' else (1.,5.)): q=T(2.6);put(b,sum(np.sin(2*np.pi*f*q)*np.exp(-q*d)*a for f,d,a in((311,2.4,.05),(743,3.4,.035),(1190,5.,.025),(1987,8.,.02))),k*8+bt)
+            for j in range(4 if n=='music_fel' else 9):
                 m=c[r.integers(1,len(c))]+12*r.integers(1,3);q=T(3.5);f=440*2**((m-69)/12);x=(np.sin(2*np.pi*f*q)+.35*np.sin(2*np.pi*f*2.01*q)*np.exp(-q*4))*np.exp(-q*1.7)*np.minimum(q*80,1)*.11;a=k*8+r.integers(0,16)*.5
                 for ec in range(4): put(b,x*.5**ec,a+ec*.375)
         save(n,b,.55)
@@ -62,4 +83,4 @@ def job(n):
     dur=dict(thunder=5,fall=2.4,splash=.8,whoosh=.5,blink=.45,pick=.8,flap=.5)
     if n in one: save(n,one[n](T(dur.get(n,.35))))
 if __name__=='__main__':
-    with ProcessPoolExecutor(3) as ex: list(ex.map(job,'wind rain water falls forest jungle night city music_wild music_city music_castle chop mine step splash whoosh blink thunder fall pick flap hoof cast'.split()))
+    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire chop mine step splash whoosh blink thunder fall pick flap hoof cast'.split()))

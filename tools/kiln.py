@@ -53,6 +53,8 @@ def fgate(): # where green gives way: columns that lean together over the road, 
 def hall():
     """the Kiln itself: an open drum of bronze ribs over a furnace that is only a mouth"""
     b=B(4);n=20;Y=3.
+    for q in range(4): # broad stairs up to the floor, on four sides
+        with b.at((0,0,0),(0,q*90,0)): stairs(b,(0,-.6,69),0,16,3.7,19,12,BA,'c8bcb4')
     with b.collide():
         for r0,y in((60,1.),(55,2.),(50,3.)): b.prism([(np.cos(a)*r0,np.sin(a)*r0) for a in np.arange(20)*np.pi/10],-4 if y<2 else y-1.,y,BA if y<3 else 'flagstone','b8aca4' if y<3 else '8c7a70')
         for k in range(20):

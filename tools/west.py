@@ -17,6 +17,8 @@ def place(asset,I):
     for n in ['span_h_0','span_h_1','span_m_0','span_m_1','span_m_2','span_m_3','span_f_0','span_f_1','span_f_2']: asset(n,1,4200,300,col='mesh')
     asset('span_pier',1,3600,420,col='mesh');asset('span_claw',1,4200,420,col='mesh');asset('span_gate',1,2600,col='mesh')
     for n in ['span_h_0','span_h_1','span_m_0','span_m_1','span_m_2','span_m_3','span_f_0','span_f_1','span_f_2','span_pier','span_claw','span_gate']: I[n]=[]
+    for n in I: # the crags that hold up the castle rock give way where the bridge springs from it
+        if n.startswith('bluff'): I[n]=[a[~((a[:,0]>-645)&(a[:,0]<-596)&(np.abs(a[:,2]+800)<17))] for a in (np.atleast_2d(q) for q in I[n])]
     raw('span_gate',(-600.,104.05,-800.),yaw(0.))
     def rigid(n,s0,s1,mirror=False): # a straight length laid on the chord between two points of the line
         a,b=span(s0),span(s1);f=(b-a)[:3];L=np.linalg.norm(f);f/=L;w=np.radians((a[3]+b[3])/2);r=np.cross(f,[0,1.,0]);r/=np.linalg.norm(r);u=np.cross(r,f);r,u=r*np.cos(w)+u*np.sin(w),u*np.cos(w)-r*np.sin(w);raw(n,a[:3],quatm(np.stack([f,u,r],1)),L/SPAN_M)
@@ -63,7 +65,7 @@ def place(asset,I):
         t=k*.70+.2;d=170+46*(k%3);at(f'vl_float_{k%3}',THRONE[0]+np.cos(t)*d,THRONE[1]+np.sin(t)*d,t*2,1.+.35*(k%2),y=120.+58*((k*2)%5)+20*(k%2))
     for x,z,y,k,s in((1180,-560,190,1,1.3),(1010,-330,230,0,1.2),(820,380,210,1,1.5),(1330,60,170,2,1.6),(560,820,190,0,1.4),(150,-760,240,1,1.4),(420,-1060,200,2,1.8),(1080,760,180,0,1.),(1590,-1080,120,2,1.4),(1640,-600,150,0,.8)): at(f'vl_float_{k}',x,z,x,s,y=float(y))
     # the burning country
-    at('kn_gate',*S['firegate'][:2],0.,1.,y=float(HW(*S['firegate'][:2]))-.4);at('kn_hall',*S['kilnhall'][:2],.0,1.15,y=float(HW(*S['kilnhall'][:2]))-.2);at('kn_anvil',*S['anvil'][:2],2.2);at('kn_circle',*S['circle'][:2],.3);at('kn_shrine',*S['shrine'][:2],.2)
+    at('kn_gate',*S['firegate'][:2],0.,1.,y=float(HW(*S['firegate'][:2]))-.4);at('kn_hall',*S['kilnhall'][:2],.86,1.15,y=float(HW(*S['kilnhall'][:2]))-.2);at('kn_anvil',*S['anvil'][:2],2.2);at('kn_circle',*S['circle'][:2],.3);at('kn_shrine',*S['shrine'][:2],.2)
     lv=np.clip(V['B'][...,3],0,1);c=lv[::8,::8];k_=np.ones((9,9));best=None
     for j in range(5,c.shape[0]-5):
         for i in range(5,c.shape[1]-5):
@@ -105,7 +107,7 @@ def write(A,I):
         for s,e in zip(b_[:-1],b_[1:]): groups.append([ai,int(st+s),int(e-s)])
         out.append(a);st+=len(a)
     raw=np.vstack(out);open(GAME+'/world/instances.bin','wb').write(zlib.compress(raw.tobytes(),9))
-    json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[float(SPAWN[0]),float(SPAWN[1])],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240])),open(GAME+'/world/world.json','w'))
+    json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[float(SPAWN[0]),float(SPAWN[1])],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240],Vilemarch=[-3420,-420],Everkiln=[-4900,380],Span=[-1560,-790])),open(GAME+'/world/world.json','w'))
     print('instances',len(raw),'groups',len(groups),{n:sum(map(len,I[n])) for n in names if I[n]})
 def chart(I): # the map: the eastern half as layout.py drew it, the western half with roads and works inked over the land
     from PIL import Image,ImageDraw

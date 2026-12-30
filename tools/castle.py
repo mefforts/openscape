@@ -143,7 +143,7 @@ def castle_walls():
     b=B(1);X,Z=106,104;H=11
     with b.collide():
         for (p0,p1,ins) in(((-X,-Z),(X,-Z),(0,1)),((X,-Z),(X,Z),(-1,0)),((-X,Z),(-X,-Z),(1,0)),((-X,Z),(-11,Z),(0,-1)),((11,Z),(X,Z),(0,-1))):
-            wall(b,p0,p1,-6,H,3.6);d=norm(np.array(p1,float)-p0);n=np.array(ins,float);o=[(p[0]-n[0]*1.55,p[1]-n[1]*1.55) for p in(p0,p1)];crenel(b,o[0],o[1],H,.55,0);q=[(p[0]+n[0]*1.65,p[1]+n[1]*1.65) for p in(p0,p1)];wall(b,q[0],q[1],H,H+.45,.3);L_=np.hypot(p1[0]-p0[0],p1[1]-p0[1]);k=int(L_/14)
+            wall(b,p0,p1,-6,H,3.6,ops=[(104,6.4,6.,7.6,'a')] if ins==(1,0) else ());d=norm(np.array(p1,float)-p0);n=np.array(ins,float);o=[(p[0]-n[0]*1.55,p[1]-n[1]*1.55) for p in(p0,p1)];crenel(b,o[0],o[1],H,.55,0);q=[(p[0]+n[0]*1.65,p[1]+n[1]*1.65) for p in(p0,p1)];wall(b,q[0],q[1],H,H+.45,.3);L_=np.hypot(p1[0]-p0[0],p1[1]-p0[1]);k=int(L_/14)
             for i in range(k): u=(i+.5)/k;c=np.array(p0)*(1-u)+np.array(p1)*u-n*2.3;b.box((c[0],1.5,c[1]),(1.9 if n[1] else 1.7,15,1.7 if n[1] else 1.9),ST,'e8e0d8',.12,taper=.72)
         for sx in(-1,1):
             for z in(-55,30): stairs(b,(sx*(X-3.1),0,z+15),0,2.4,H,15,34);b.box((sx*(X-3.1),H/2-.2,z-1.4),(2.4,H+.4,2.6),ST)
@@ -166,6 +166,20 @@ def castle_walls():
             with b.at((sx*3.1,0,Z-4.6),(0,sx*78,0)): b.box((-sx*1.5,3.4,0),(3,6.8,.24),WD,'8a5c3c',.03);[b.box((-sx*1.5,y,.0),(3.05,.28,.32),'brushed','4a4448',.03) for y in(1,3.4,5.8)]
         # causeway to the road
         b.box((0,-1.05,Z+17),(9,2,29),FL,'e8e4dc',.05);[wall(b,(s_*4.4,Z+4),(s_*4.4,Z+31),-.1,1.0,.5) for s_ in(-1,1)];[b.box((s_*4.4,1,Z+z),(.95,2.4,.95),ST,'ffffff',.08) or torch(b,(s_*4.4,2.6,Z+z)) for s_ in(-1,1) for z in(8,19,30)]
+    # the Pilgrims' Door: cut later, in the pale stone of the bridge it opens on
+    with b.at((-X,0,0),(0,-90,0)):
+        with b.collide():
+            for q in(-1,1): b.box((q*4.05,4.2,0),(1.5,8.8,4.7),'plaster','f0e6d4',.10);b.box((q*4.05,8.85,0),(1.9,.6,5.1),'gold','e8c070',.06)
+            b.box((0,-.55,0),(6.6,1.2,5.4),'plaster','ece0cc',.05)
+        for z in(-2.0,2.0):
+            for sg in(-1,1):
+                q=[(sg*np.sin(i/7*np.pi/2)*3.3,8.6+(np.cos(i/7*np.pi/2)**.8)*2.9) for i in range(8)]
+                for (x0,y0_),(x1,y1_) in zip(q[:-1],q[1:]): b.box(((x0+x1)/2,(y0_+y1_)/2-1.1,z),(np.hypot(x1-x0,y1_-y0_)+.25,.8,.75),'plaster','f4ead8',.05,rot=(0,0,np.degrees(np.arctan2(y1_-y0_,x1-x0)))) if 'rot' in b.box.__code__.co_varnames else None
+            b.loft([((0,9.2,z*1.25),.02,.02),((0,10.6,z*1.25),.62,.40),((0,12.4,z*1.25),.02,.02)],'paint','fff0c8',4,smooth=False,emit=1.8)
+        b.mark('warm',(0,5.2,-3.6))
+        for q in(-1,1): [torch(b,(q*4.05,4.6,z),0 if z>0 else 180) for z in(2.6,-2.6)]
+        for q in(-1,1):
+            with b.at((q*3.1,0,-2.4),(0,q*80,0)): b.box((-q*1.5,3.4,0),(3,6.8,.24),WD,'a07a50',.03);[b.box((-q*1.5,y,.0),(3.05,.28,.32),'gold','d8b060',.03) for y in(1,3.4,5.8)]
     # what four hundred years of different masons have done to it. Outside faces; each stretch in its own frame, +z out, x along the wall
     r=b.r
     def side(px,pz,yaw): return b.at((px,0,pz),(0,yaw,0))
