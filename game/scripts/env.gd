@@ -88,7 +88,17 @@ func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
 	var vp := get_viewport(); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_SMAA
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q <= 1 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = [.75, .80, 1., 1.][q]; vp.mesh_lod_threshold = [3., 1.6, 1., .7][q]
 	world.mat("surface").set_shader_parameter("gi_fill", .30 if q == 3 else 0.); env.sdfgi_read_sky_light = true; env.sdfgi_bounce_feedback = .5
-	world.set_grass([1, 2, 2, 2][q]); world.mat("water").set_shader_parameter("ssr", 0. if q == 0 else 1.)
+	rates([.12, .09, .065, 0.][q]); world.set_grass([1, 2, 2, 2][q]); world.mat("water").set_shader_parameter("ssr", 0. if q == 0 else 1.)
+
+var fine: Rates
+func rates(lim: float, deep := .30) -> void: ## 0 shades every pixel; otherwise see rates.gd
+	var vp := get_viewport()
+	if lim <= 0.:
+		vp.vrs_mode = Viewport.VRS_DISABLED; we.compositor = null
+		return
+	if not fine: fine = Rates.new()
+	fine.lim = lim; fine.deep = deep; var c := Compositor.new(); c.compositor_effects = [fine]; we.compositor = c
+	vp.vrs_texture = fine.tex; vp.vrs_mode = Viewport.VRS_TEXTURE; vp.vrs_update_mode = Viewport.VRS_UPDATE_ALWAYS
 
 func sm(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)
 
@@ -141,7 +151,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	var day: float = (1. - gold) * (1. - night) * (1. - cur[1]); var fc: Color = mood.fog.lerp(Color(.55, .66, .80), .42 * day * (1. - vl)) * lerpf(1., .055 + .10 * vl, night); fc = fc.lerp(Color(1., .70, .50) * .78, gold * .30 * (1. - night) * (1. - vl)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])
 	eye = lerpf(eye, 1.02 if region == "The Frostspine" and night < .5 else 1.25, k if delta > .001 else 1.); env.tonemap_exposure = eye # eyes adapt to glare
 	env.fog_sky_affect = clampf(cur[5] * .94 + smoothstep(.6, 1.5, cur[4]) * (.35 + .55 * cur[3]), 0., .95)
-	env.fog_light_color = fc; env.fog_density = mood.dens * lerpf(1., .62, day) * lerpf(1., .42, smoothstep(110., 430., cam.global_position.y)) + cur[4] * .0022 + cur[5] * .006 + cur[2] * .0010; env.fog_light_energy = .9 + flash * .8; env.fog_height = 14.; env.fog_height_density = .0015 + cur[4] * .012 if p.y < 60 else 0.
+	env.fog_light_color = fc; RenderingServer.set_default_clear_color(fc.linear_to_srgb()); env.fog_density = mood.dens * lerpf(1., .62, day) * lerpf(1., .42, smoothstep(110., 430., cam.global_position.y)) + cur[4] * .0022 + cur[5] * .006 + cur[2] * .0010; env.fog_light_energy = .9 + flash * .8; env.fog_height = 14.; env.fog_height_density = .0015 + cur[4] * .012 if p.y < 60 else 0.
 	env.volumetric_fog_density = mood.vol * (.05 + gold * .11 + night * .12) + cur[4] * .012 + cur[2] * .008; env.volumetric_fog_albedo = fc.lerp(Color(1, 1, 1), .55)
 	var up: Vector3 = sd if sun.visible else md; var az := clampf((rad_to_deg(atan2(up.z, up.x)) - 30.) / 145. * 7., 0., 6.999); var wt := [0., 0., 0., 0., 0., 0., 0., 0.]; wt[int(az)] = 1. - fposmod(az, 1.); wt[int(az) + 1] = fposmod(az, 1.) # which baked horizons the light stands between
 	var lc: Color = sun.light_color.srgb_to_linear() * sun.light_energy if sun.visible else moonl.light_color.srgb_to_linear() * moonl.light_energy; var fl: Color = fc.srgb_to_linear(); var sk := Color(.40, .47, .58).lerp(Color(.62, .47, .42), gold * .6) * lerpf(1., .045, night) * lerpf(1., .5, cur[1]); var gs := RenderingServer

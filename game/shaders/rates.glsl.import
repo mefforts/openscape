@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dlmcr8h5kkhnr"
+path="res://.godot/imported/rates.glsl-c98994289c35f39acab350eeb00622b9.res"
+
+[deps]
+
+source_file="res://shaders/rates.glsl"
+dest_files=["res://.godot/imported/rates.glsl-c98994289c35f39acab350eeb00622b9.res"]
+
+[params]
+

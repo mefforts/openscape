@@ -687,5 +687,22 @@
 "rmI":{"pos": [1141.5, 1.92, 350.0], "yaw": 305.0, "pitch": -4.0, "h": 21.0, "fov": 85.0},
 "rmJ":{"pos": [1167.0, 1.92, 348.0], "yaw": 60.0, "pitch": 0.0, "h": 20.0, "fov": 85.0},
 "rmK":{"pos": [1171.5, 1.82, 353.2], "yaw": 90.0, "pitch": 3.0, "h": 20.0, "fov": 75.0},
-"rmL":{"pos": [1142.3, 1.82, 338.0], "yaw": 180.0, "pitch": 4.0, "h": 21.0, "fov": 80.0}
+"rmL":{"pos": [1142.3, 1.82, 338.0], "yaw": 180.0, "pitch": 4.0, "h": 21.0, "fov": 80.0},
+"k_wake":{"tour": "wake", "at": 0.45},
+"k_hall":{"tour": "hall", "at": 0.45},
+"k_mere":{"tour": "mere", "at": 0.45},
+"k_jungle":{"tour": "jungle", "at": 0.45},
+"k_frost":{"tour": "frost", "at": 0.45},
+"k_city":{"tour": "city", "at": 0.45},
+"k_elder":{"tour": "elder", "at": 0.45},
+"k_pod":{"tour": "pod", "at": 0.45},
+"turn1":{"pos": [-1080, 1.8, 560], "yaw": 30, "pitch": 4, "h": 10.5, "pan": 70, "vrs": 0.065},
+"turn2":{"pos": [-60, 1.8, 250], "yaw": 30, "pitch": 2, "h": 16.5, "pan": 70, "vrs": 0.065},
+"turn0":{"pos": [-60, 1.8, 250], "yaw": 30, "pitch": 2, "h": 16.5, "pan": 70, "vrs": 0},
+"c_wake":{"tour": "wake", "at": 0.45, "costs": "sun,filter,filter1,map3k,splits,glow,smaa,msaa,sky,terrain"},
+"c_hall":{"tour": "hall", "at": 0.45, "costs": "sun,filter,filter1,map3k,splits,glow,smaa,msaa,sky,terrain"},
+"c_jungle":{"tour": "jungle", "at": 0.45, "costs": "sun,filter,filter1,map3k,splits,glow,smaa,msaa,sky,terrain"},
+"c_frost":{"tour": "frost", "at": 0.45, "costs": "sun,filter,filter1,map3k,splits,glow,smaa,msaa,sky,terrain"},
+"c_elder":{"tour": "elder", "at": 0.45, "costs": "sun,filter,filter1,map3k,splits,glow,smaa,msaa,sky,terrain"},
+"c_keep":{"tour": "keep", "at": 0.45, "costs": "sun,filter,filter1,map3k,splits,glow,smaa,msaa,sky,terrain"}
 }

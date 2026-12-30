@@ -229,6 +229,7 @@ func _shots(path: String) -> void:
 		off_ = str(o.off).split("+") if o.has("off") else PackedStringArray()
 		if o.has("q"): env.set_quality(int(o.q))
 		if o.has("up"): var vu := get_viewport(); vu.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if float(o.up) > 0. else Viewport.SCALING_3D_MODE_FSR; vu.scaling_3d_scale = absf(float(o.up)); if float(o.up) > 0.: vu.msaa_3d = Viewport.MSAA_DISABLED; vu.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED # temporal upscaling, for trying out
+		if o.has("vrs"): env.rates(float(o.vrs), float(o.get("deep", .3)))
 		for k in off_: tour._fx(k, false)
 		if o.has("sd"): env.sun.directional_shadow_max_distance = o.sd; env.moonl.directional_shadow_max_distance = o.sd
 		for w in o.get("show", []): var mi := MeshInstance3D.new(); mi.mesh = world.load_asset(w[0]).mesh; add_child(mi); mi.position = Vector3(w[1], w[2] if w[2] > -99. else world.height(w[1], w[3]) + w[2] + 1000., w[3]); mi.rotation.y = w[4]; mi.scale = Vector3.ONE * (w[5] if w.size() > 5 else 1.) # asset turntable
@@ -285,6 +286,7 @@ func _shots(path: String) -> void:
 				await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s.%04d.jpg" % [o.out, i], .92)
 				if o.has("ride"): _aboard(o.ride)
 				pl.cam.rotation.y += deg_to_rad(float(o.get("pan", 0.)) / fr); if o.has("tour"): var ch: Dictionary = tour.data.filter(func(x): return x.id == o.tour)[0]; tour.pose(ch, ch.secs * o.at + motion.clock - float(o.clock))
+		if o.has("vrs") and env.fine and float(o.vrs) > 0.: print("cost %s rates: %s" % [o.out.get_file(), env.fine.shares()])
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(o.out); if o.has("prof"): var vr := get_viewport().get_viewport_rid(); print("prof %s  view %d draws %.2fM   shadow %d draws %.2fM" % [o.out.get_file(), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6])
 		print("shot %s cpu=%.2f setup=%.2f world=%.2f tris=%.2fM draws=%d" % [o.out.get_file(), RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), RenderingServer.get_frame_setup_time_cpu(), wtime, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()
