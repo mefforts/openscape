@@ -10,6 +10,7 @@ var names: Array[String] = []
 var mats := [] # per figure [near, far]
 var mms := []
 var folk: PackedFloat32Array
+var blocks := []
 var way: PackedFloat32Array # the footpaths, x y z and how much room there is
 var wide := 0
 var clock := 0.
@@ -47,24 +48,32 @@ func _mesh(b: PackedByteArray, h: Array) -> ArrayMesh: # position 3, normal 3, u
 func update(d: float, eye: Vector3) -> void:
 	clock += d
 	for m in mats: m[0].set_shader_parameter("clock", clock); m[1].set_shader_parameter("clock", clock)
-	var s := clampf(lerpf(1., .38, w.night) - .3 * wet, .2, 1.)
+	var town := 1. - smoothstep(420., 640., Vector2(eye.x - 1180., eye.z - 330.).length()); var s := clampf(lerpf(1., lerpf(.38, .86, town), w.night) - .3 * wet, .2, 1.) # the city never learned to sleep
 	if (eye.distance_to(last) < 7. and absf(s - share) < .04 and absf(clock - when) < 2.) or folk.is_empty(): return
 	last = eye; share = s; when = clock; _gather(eye)
 
+func _sort() -> void: # by squares of 128 m, so that a step in the castle does not ask after everyone in the city: middle, how far its people may be from it, who
+	var d := {}
+	for i in range(0, folk.size(), STRIDE): var k := Vector2i(floori(folk[i + 1] / 128.), floori(folk[i + 2] / 128.)); if not d.has(k): d[k] = [k.x * 128. + 64., k.y * 128. + 64., 0., []]
+	for i in range(0, folk.size(), STRIDE): var q: Array = d[Vector2i(floori(folk[i + 1] / 128.), floori(folk[i + 2] / 128.))]; q[2] = maxf(q[2], Vector2(folk[i + 1] - q[0], folk[i + 2] - q[1]).length() + folk[i + 3]); q[3].append(i)
+	blocks = d.values()
 func _gather(eye: Vector3) -> void:
 	var bufs := []; var n := []; count = 0; close.clear(); var hum := 0.
 	for i in names.size(): bufs.append([PackedFloat32Array(), PackedFloat32Array()]); n.append([0, 0])
-	for i in range(0, folk.size(), STRIDE):
-		var far_ := Vector2(folk[i + 1] - eye.x, folk[i + 2] - eye.z).length() - folk[i + 3]
-		if far_ > FAR + 10.: continue
-		if folk[i + 14] > share and folk[i + 10] != 6. and folk[i] != 12.: continue # gone home
-		if folk[i + 4] > -.5: # a walker: where along the path are they now?
-			var u := fposmod(folk[i + 12] + folk[i + 5] * clock, folk[i + 8]) / folk[i + 8]; var o := (int(folk[i + 4]) * wide + mini(int(u * wide), wide - 1)) * 4; far_ = Vector2(way[o] - eye.x, way[o + 2] - eye.z).length()
+	if blocks.is_empty(): _sort()
+	for b in blocks:
+		if Vector2(b[0] - eye.x, b[1] - eye.z).length() > FAR + 10. + b[2]: continue
+		for i: int in b[3]:
+			var far_ := Vector2(folk[i + 1] - eye.x, folk[i + 2] - eye.z).length() - folk[i + 3]
 			if far_ > FAR + 10.: continue
-		if far_ < 42.: close.append(i); hum += 1. - far_ / 42.
-		var k := int(folk[i]); count += 1; var row := folk.slice(i + 4, i + 20)
-		if n[k][1] < CAP[1]: bufs[k][1].append_array(row); n[k][1] += 1
-		if far_ < NEAR + 10. and n[k][0] < CAP[0]: bufs[k][0].append_array(row); n[k][0] += 1
+			if folk[i + 14] > share and folk[i + 10] != 6. and folk[i] != 12.: continue # gone home
+			if folk[i + 4] > -.5: # a walker: where along the path are they now?
+				var u := fposmod(folk[i + 12] + folk[i + 5] * clock, folk[i + 8]) / folk[i + 8]; var o := (int(folk[i + 4]) * wide + mini(int(u * wide), wide - 1)) * 4; far_ = Vector2(way[o] - eye.x, way[o + 2] - eye.z).length()
+				if far_ > FAR + 10.: continue
+			if far_ < 42.: close.append(i); hum += 1. - far_ / 42.
+			var k := int(folk[i]); count += 1; var row := folk.slice(i + 4, i + 20)
+			if n[k][1] < CAP[1]: bufs[k][1].append_array(row); n[k][1] += 1
+			if far_ < NEAR + 10. and n[k][0] < CAP[0]: bufs[k][0].append_array(row); n[k][0] += 1
 	din = clampf(hum / 16., 0., 1.)
 	for k in names.size(): for q in 2:
 		var mi: MultiMeshInstance3D = mms[k][q]; mi.visible = n[k][q] > 0
@@ -87,6 +96,6 @@ func beside(p: Vector3, yaw: float) -> int:
 static func pack(c: String) -> float: return float(c.hex_to_int())
 ## for pictures: one of each, side by side
 func parade(at: Vector3, pose: int, from := 0, to := 99) -> void:
-	var p0 := w.height(at.x, at.z) + .16 if at.y < -900. else at.y; folk = PackedFloat32Array(); var dy := [["c23b3b", "2c3444", "3a2418", "e0ac86"], ["e8a33c", "3c5a78", "14100e", "8a5a3c"], ["b08a5c", "8a3040", "7a3a1c", "f0c8a8"], ["3f8f8a", "2c3a5a", "c89858", "f2cdb0"], ["2f3a52", "262e40", "241a16", "c98f68"], ["e0c048", "4a6a8a", "1a1210", "6e4630"], ["2e78c8", "30343e", "4a2c1c", "dca47c"], ["6a5a48", "7a4a3a", "c8c4bc", "e4b896"], ["7a5a9a", "384058", "a85a2c", "f0c4a4"], ["7a6a4c", "8a3a28", "5a3220", "c48a62"], ["d8cbb0", "4a6a7a", "6a3c20", "ecbc98"], ["6a2436", "c8a050", "3a3634", "d8a27c"], ["a8303c", "3a3a42", "2a1c14", "b87c56"], ["6e5a44", "8a7a5c", "3a2a20", "dca888"], ["4c7a5c", "e0d4b8", "8a4a24", "f0c8a8"]]
+	var p0 := w.height(at.x, at.z) + .16 if at.y < -900. else at.y; folk = PackedFloat32Array(); blocks.clear(); var dy := [["c23b3b", "2c3444", "3a2418", "e0ac86"], ["e8a33c", "3c5a78", "14100e", "8a5a3c"], ["b08a5c", "8a3040", "7a3a1c", "f0c8a8"], ["3f8f8a", "2c3a5a", "c89858", "f2cdb0"], ["2f3a52", "262e40", "241a16", "c98f68"], ["e0c048", "4a6a8a", "1a1210", "6e4630"], ["2e78c8", "30343e", "4a2c1c", "dca47c"], ["6a5a48", "7a4a3a", "c8c4bc", "e4b896"], ["7a5a9a", "384058", "a85a2c", "f0c4a4"], ["7a6a4c", "8a3a28", "5a3220", "c48a62"], ["d8cbb0", "4a6a7a", "6a3c20", "ecbc98"], ["6a2436", "c8a050", "3a3634", "d8a27c"], ["a8303c", "3a3a42", "2a1c14", "b87c56"], ["6e5a44", "8a7a5c", "3a2a20", "dca888"], ["4c7a5c", "e0d4b8", "8a4a24", "f0c8a8"]]
 	var ks := range(from, mini(to, names.size())); for q in ks.size(): var k: int = ks[q]; var x := at.x + (q - (ks.size() - 1) * .5) * .95; var p := Vector3(x, p0, at.z); folk.append_array(PackedFloat32Array([k, x, at.z, 1., -1, 0, pose, p.x, 1., 0, PI + .15 * sin(q * 2.), p.y, 0, 1., q * .137, p.z, pack(dy[k][0]), pack(dy[k][1]), pack(dy[k][2]), pack(dy[k][3]), 0, 0, 0, 0, 0]))
 	_gather(Vector3(at.x, p0, at.z))

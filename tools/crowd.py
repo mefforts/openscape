@@ -193,8 +193,8 @@ def block(job):
     for n,w in enumerate(S):
         l=P.loop([(cx+a,cz+b) for a,b in w])
         if l is None or l['L']<60: continue
-        if n==0 or canal: q.walkers(l,int((9+11*k)*(.55 if canal else 1)))
-        elif q.r.random()<.75: q.walkers(l,int(3+4*k))
+        if n==0 or canal: q.walkers(l,int((17+24*k)*(.55 if canal else 1)))
+        elif q.r.random()<.75: q.walkers(l,int(4+7*k))
     return q.P,q.L,f'block {i},{j}: {len(q.L)} loops {len(q.P)} people'
 def suburb(job):
     _,_,I,A=job;D=dict(np.load(CACHE+'/terrain.npz'));h=D['h']
