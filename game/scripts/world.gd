@@ -22,8 +22,8 @@ var gather_cells := {}
 var lights_cells := {}
 var pool: Array[OmniLight3D] = []
 var hidden := {}
-var clip: Array[MeshInstance3D] = []
-var wclip: Array[MeshInstance3D] = []
+var clip: Array = []
+var wclip: Array = []
 var grass_n: Array = []
 var grass_f: Array = []
 var last_cell := Vector2i(99999, 0)
@@ -139,6 +139,7 @@ func _show(gi: int) -> void:
 	var lods: Array = [[e.mesh, 0.0, float(a.view)]]
 	if a.imp > 0 and e.imp: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.imp]] # beyond that, _forest() draws merged billboards
 	elif a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]]
+	var tw: bool = a.name.begins_with("tw_") and e.far != null; if tw: lods.append([e.far, 0.0, float(a.far)]) # plain massing casts the shadow of a detailed tower
 	var box := _gbox(gi)
 	var rids := []; var mms := []; var pad: float = 0.0 if a.cell <= 1 else minf(a.cell * .5, 60.)
 	for l in lods:
@@ -147,6 +148,7 @@ func _show(gi: int) -> void:
 		RenderingServer.instance_set_custom_aabb(r, AABB(box.position - o, box.size)); var near: float = l[1]; var fr: float = l[2]
 		RenderingServer.instance_geometry_set_visibility_range(r, near, fr + (pad if near == 0.0 and lods.size() == 1 else 0.0), 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		if a.shadow == 0 or (l[0] == e.imp): RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+		if tw and l[1] == 0.0: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF if l[0] == e.mesh else RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		if a.cell >= 4096 or a.name.begins_with("tw_"): RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
 		rids.append(r); mms.append(mm)
 	live[gi] = rids; gmm[gi] = mms
@@ -280,23 +282,42 @@ func nearest_gather(p: Vector3, fwd: Vector3, reach := 4.6) -> int:
 	return best
 
 # ---------------------------------------------------------------- ground meshes
-func _ring_mesh(cs: float, hole: bool) -> ArrayMesh:
-	var v := PackedVector3Array(); var u := PackedVector2Array(); var ix := PackedInt32Array(); var n := 96
-	for j in range(-n, n + 1): for i in range(-n, n + 1): v.append(Vector3(i * cs, 0, j * cs)); u.append(Vector2(cs, 0))
-	var w := 2 * n + 1
-	for j in 2 * n: for i in 2 * n:
-		if hole and absi(i - n) < 46 and absi(i + 1 - n) < 46 and absi(j - n) < 46 and absi(j + 1 - n) < 46: continue
-		var a := j * w + i; ix.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+func _ring_mesh(cs: float, hole: bool, tx: int, tz: int) -> ArrayMesh: # one of 4x4 tiles, so that the parts behind the camera and outside each shadow cascade are culled
+	var v := PackedVector3Array(); var u := PackedVector2Array(); var ix := PackedInt32Array(); var x0 := tx * 48 - 96; var z0 := tz * 48 - 96
+	for j in 49: for i in 49: v.append(Vector3((x0 + i) * cs, 0, (z0 + j) * cs)); u.append(Vector2(cs, 0))
+	for j in 48: for i in 48:
+		var gx := x0 + i; var gz := z0 + j
+		if hole and absi(gx) < 46 and absi(gx + 1) < 46 and absi(gz) < 46 and absi(gz + 1) < 46: continue
+		var a := j * 49 + i; ix.append_array([a, a + 1, a + 49, a + 1, a + 50, a + 49])
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_TEX_UV2] = u; arr[Mesh.ARRAY_INDEX] = ix
 	var nn := PackedVector3Array(); nn.resize(v.size()); nn.fill(Vector3.UP); arr[Mesh.ARRAY_NORMAL] = nn
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, 0); m.custom_aabb = AABB(Vector3(-n * cs, -60, -n * cs), Vector3(2 * n * cs, 900, 2 * n * cs)); return m
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, 0); return m
 
+const HC := 64
+var hmin := PackedFloat32Array()
+var hmax := PackedFloat32Array()
 func _clipmaps() -> void:
+	hmin.resize(HC * HC); hmin.fill(1e9); hmax.resize(HC * HC); hmax.fill(-1e9); var q := N / HC
+	for j in range(0, N, 4):
+		for i in range(0, N, 4): var c := (j / q) * HC + i / q; var h := hdata[j * N + i]; hmin[c] = minf(hmin[c], h); hmax[c] = maxf(hmax[c], h)
 	for l in 8:
-		var m := _ring_mesh(pow(2, l), l > 0)
-		if l < 6:
-			var t := MeshInstance3D.new(); t.mesh = m; t.material_override = mat("terrain"); t.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if l < 4 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(t); clip.append(t)
-		var w := MeshInstance3D.new(); w.mesh = m; w.material_override = mat("water"); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; w.sorting_offset = -500; add_child(w); wclip.append(w)
+		var T := []; var W := []
+		for k in 16:
+			var m := _ring_mesh(pow(2, l), l > 0, k % 4, k / 4)
+			if l < 6:
+				var t := MeshInstance3D.new(); t.mesh = m; t.material_override = mat("terrain"); t.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if l < 4 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(t); T.append(t)
+			var w := MeshInstance3D.new(); w.mesh = m; w.material_override = mat("water"); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; w.sorting_offset = -500; add_child(w); W.append(w)
+		clip.append(T); wclip.append(W); cpos.append(Vector3.INF)
+
+var cpos: Array[Vector3] = []
+func _move_ring(l: int, p: Vector3) -> void: # tight bounds for culling; water tiles with no low ground under them are switched off
+	cpos[l] = p; var cs := pow(2, l); var sz := cs * 48.
+	for k in 16:
+		var o := Vector3((k % 4 - 2) * sz, 0, (k / 4 - 2) * sz); var lo := 1e9; var hi := -1e9; var cell := SIZE / HC; var e := cs * 2.
+		for z in range(clampi(floori((p.z + o.z - e + SIZE * .5) / cell), 0, HC - 1), clampi(floori((p.z + o.z + sz + e + SIZE * .5) / cell), 0, HC - 1) + 1):
+			for x in range(clampi(floori((p.x + o.x - e + SIZE * .5) / cell), 0, HC - 1), clampi(floori((p.x + o.x + sz + e + SIZE * .5) / cell), 0, HC - 1) + 1): lo = minf(lo, hmin[z * HC + x]); hi = maxf(hi, hmax[z * HC + x])
+		if l < clip.size() and not clip[l].is_empty(): var t: MeshInstance3D = clip[l][k]; t.position = p; t.custom_aabb = AABB(Vector3(o.x - e, lo - 14., o.z - e), Vector3(sz + e * 2., hi - lo + 28., sz + e * 2.))
+		var w: MeshInstance3D = wclip[l][k]; w.position = p; w.custom_aabb = AABB(Vector3(o.x - e, -8., o.z - e), Vector3(sz + e * 2., 16., sz + e * 2.)); w.visible = lo < 3.
 
 func _blade_mesh(blades: int, wd: float, hh: float, seg: int) -> ArrayMesh:
 	var v := PackedVector3Array(); var u := PackedVector2Array(); var nr := PackedVector3Array(); var ix := PackedInt32Array(); var r := RandomNumberGenerator.new(); r.seed = 5
@@ -330,8 +351,7 @@ func set_grass(on: int) -> void:
 	for g in grass_f: g.visible = on > 1
 
 func update(cam: Vector3, delta: float) -> void:
-	for l in clip.size(): var s := pow(2, l + 1); clip[l].position = Vector3(snappedf(cam.x, s), 0, snappedf(cam.z, s))
-	for l in wclip.size(): var s := pow(2, l + 1); wclip[l].position = Vector3(snappedf(cam.x, s), 0, snappedf(cam.z, s))
+	for l in cpos.size(): var s := pow(2, l + 1); var cp := Vector3(snappedf(cam.x, s), 0, snappedf(cam.z, s)); if cp != cpos[l]: _move_ring(l, cp)
 	for q in [[grass_n, 8.], [grass_f, 26.]]:
 		var b := Vector2i(floori(cam.x / q[1]), floori(cam.z / q[1]))
 		for g in q[0]:
