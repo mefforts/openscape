@@ -244,6 +244,21 @@ func _shots(path: String) -> void:
 			for k in (["grass", "sun", "ssao", "volumetric_fog", "glow", "msaa", "smaa", "sky", "lamps", "terrain", "water", "adjust", "half"] if o.costs is not String else o.costs.split(",")):
 				var a: float = await tour._gpu(24); tour._fx(k, false); var b: float = await tour._gpu(30); tour._fx(k, true); var c: float = await tour._gpu(24); row += "  %s %.2f" % [k, (a + c) * .5 - b]
 			env.lock = false; print("cost %s parts:%s" % [o.out.get_file(), row])
+		if o.has("tris"): # thousands of triangles each kind of thing puts in the view and in the shadow maps, largest first
+			var by := {}; env.lock = true; for gi in world.live: by.get_or_add(world.assets[int(world.groups[gi][0])].name, []).append_array(world.live[gi])
+			for r in world.clip: for t in r: by.get_or_add("(terrain)", []).append(t.get_instance())
+			var vr := get_viewport().get_viewport_rid(); var cnt := func(t: int) -> float: return RenderingServer.viewport_get_render_info(vr, t, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) * .001
+			for i in 90: await get_tree().process_frame
+			var a0 := 0.; var b0 := 0.; var rows := []
+			for k in by:
+				for i in 2: await get_tree().process_frame
+				await RenderingServer.frame_post_draw; a0 = cnt.call(0); b0 = cnt.call(1)
+				for r in by[k]: RenderingServer.instance_set_visible(r, false)
+				for i in 2: await get_tree().process_frame
+				await RenderingServer.frame_post_draw; rows.append([a0 - cnt.call(0), b0 - cnt.call(1), k])
+				for r in by[k]: RenderingServer.instance_set_visible(r, true)
+			env.lock = false; rows.sort_custom(func(x, y): return x[0] + x[1] > y[0] + y[1]); var row := ""; for q in rows.slice(0, int(o.tris)): row += "  %s %d+%d" % [q[2], q[0], q[1]]
+			print("cost %s triangles %d+%d:%s" % [o.out.get_file(), a0, b0, row])
 		if o.has("nosh"): # which kinds of thing the sun pays for: shadows off for each named group in turn
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); env.lock = true; await tour._gpu(60); var row := ""
 			for k in str(o.nosh).split(","):

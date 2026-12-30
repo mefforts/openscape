@@ -201,7 +201,7 @@ def castle_walls():
         with side(X,0,90): loops((-88,-72,-40,-24,24,56,72));hoarding(30,50);patch(-56,9,1,9,BRK,'c8a898');ivy(-34,-18,10);ivy(64,92,7);bartizan(-30)
         with side(-X,0,-90): loops((-88,-64,-44,-26,26,44,82));patch(66,10,0,10,'rubble','d0c4b0');bartizan(34);ivy(-80,-52,9);ivy(18,30,7);ivy(72,96,8)
         with side(0,-Z,180): loops((-84,-68,-52,-20,22,40,84));hoarding(48,76);ivy(-60,-16,8);patch(-34,6,-1,6,BRK,'c8a898')
-    b.mark('warm',(0,6,Z));b.save('castle_walls',4,12,split=9.)
+    b.mark('warm',(0,6,Z));b.farv=coarse(b,0.8);b.save('castle_walls',4,12,split=9.)
 HX,HZ=13,-46
 def castle_hall():
     b=B(2);F=2.
@@ -267,7 +267,7 @@ def castle_hall():
             for sx in(-1,1): # hearths
                 for z in(-20.5,):
                     with b.at((sx*(HX-1.1),F,z),(0,-90*sx,0)): b.box((-1.7,1.4,0),(.7,2.8,1.1),ST,'d8d0c4',.06);b.box((1.7,1.4,0),(.7,2.8,1.1),ST,'d8d0c4',.06);b.box((0,3.1,0),(4.4,.7,1.3),ST,'e8e0d4',.08);b.box((0,1.4,-.4),(2.8,2.8,.1),ST,'3a3432');[b.cyl((-.8+.3*i,.18+.1*(i%2),-.1),(.6-.2*i,.3,.25),.1,.09,'bark','ffffff',6) for i in range(4)];[b.rock((x,.24,.1+.1*(x>0)),(.14,.07,.12),'paint','ff6a20',1,.3,3,3,emit=1.5) for x in(-.6,-.3,0,.3,.6)];b.flame((0,.20,.12),1.5,1.5);b.mark('fire',(0,1.2,1.0));[candle(b,(-1.6+.4*i,3.46,.2),.12+.05*(i%3)) for i in range(9)]
-    b.save('castle_hall',4,16,split=5.)
+    b.farv=coarse(b,0.8);b.save('castle_hall',4,16,split=5.)
 def castle_library():
     b=B(3);F=2.;x0,x1,z0,z1=14,41,-42,-3;M=F+5.2;H=F+13
     with b.collide():
@@ -464,7 +464,7 @@ def castle_west():
             for z in(-7,-14,-38): b.box((-21.6,M+.45,z),(.5,.9,1.3),WD,'8a5c3c',.03);b.lathe([(.12,0),(.20,.2),(.10,.42),(.13,.48)],'paint',['4a7a8a','b8583a','d8b060'][int(-z)%3],9,(-21.6,M+.9,z));[b.rock((-21.6+.12*np.cos(a),M+1.55+.08*(int(a*2)%2),z+.12*np.sin(a)),(.10,.10,.10),'paint',['e8506a','f4c040','f0f0f8'][int(a*3)%3],1,0,3,0) for a in np.arange(0,6,1.)]
             for p in((-27,F+4.6,-12),(-28,F+4.4,-31)): chandelier(b,p,1.2,1.2)
             for z in(-8,-26,-38): torch(b,(-14.9,F+2.4,z),-90)
-    b.save('castle_west',2.5,14,split=5.)
+    b.farv=coarse(b,0.8);b.save('castle_west',2.5,14,split=5.)
 def castle_tower():
     b=B(5);C=(0,-58);R=9.5;H=66;F=2.;n=16;turn=13.
     with b.collide():
@@ -496,7 +496,7 @@ def castle_tower():
         for k,(rr,tilt) in enumerate(((2.2,20),(2.7,65),(3.2,-35))):
             with b.at(c,(tilt,k*50,0)): b.loft([((np.cos(a)*rr,0,np.sin(a)*rr),.07,.07) for a in np.linspace(0,6.283,25)],'gold','ffffff',5,cap=False);b.rock((rr,0,0),(.26,.26,.26),'paint',['60c8ff','ff8a50','b080ff'][k],2,0,3,0,emit=.8)
         b.rock(c,(.75,.75,.75),'paint','ffd890',2,0,4,2,emit=2.);b.mark('warm',tuple(c+[0,.5,0]));[flag(b,(C[0]+np.cos(a)*(R+.7),H+.8,C[1]+np.sin(a)*(R+.7)),'2c4a6a',5) for a in(.8,2.35,3.9,5.5)]
-    b.save('castle_tower',4,14,split=5.)
+    b.farv=coarse(b,0.8);b.save('castle_tower',4,14,split=5.)
 def castle_court():
     b=B(6)
     with b.collide():
@@ -563,7 +563,7 @@ def castle_court():
         for i in range(10): a=i*2.4;b.box((40+np.cos(a)*3,.5,16+np.sin(a)*3),(1,1,1),WD,hexc('b88858')*(.8+.4*b.r.random()),.05)
         for x in(-11.6,11.6):
             for z in(22,34,60,72,84): b.box((x,1.7,z),(.22,3.4,.22),'brushed','3a383e',.03);b.box((x,.2,z),(.6,.4,.6),ST,'ffffff',.05);b.box((x,3.6,z),(.36,.5,.36),'paint','ffc060',.05,emit=2.4);b.lathe([(.32,0),(.04,.3)],'brushed','3a383e',6,(x,3.85,z));b.mark('warm',(x,3.4,z))
-    b.save('castle_court',3,14,split=5.)
+    b.farv=coarse(b,0.8);b.save('castle_court',3,14,split=5.)
 def stallframe(b,c1,c2,seed,back=False):
     """a trestle under a striped awning that sags between its poles. The buyer stands at +z"""
     r=np.random.default_rng(seed);W=1.95
@@ -669,7 +669,7 @@ def castle_market():
         for x,z,w,d,c in((-13.1,71.8,1.9,2.9,'8a2c34'),(13.2,84,1.9,2.9,'34586a')): # rugs laid out for sale
             b.box((x,.03,z),(w,.03,d),'fabric',c);[b.box((x,.036+.008*k_,z),(w*q,.034,d-(1-q)*w),'fabric',cc) for k_,(q,cc) in enumerate(((.84,'c8a868'),(.77,c),(.40,'c8a868'),(.31,'3a3040')))]
         b.solid=True
-    b.save('castle_market',2.0,14,split=5.)
+    b.farv=coarse(b,0.8);b.save('castle_market',2.0,14,split=5.)
 def bridge():
     b=B(7);L_=100
     with b.collide():
@@ -757,7 +757,7 @@ def castle_spires():
         # bartizans crown the great tower
         for k in range(5):
             a=.35+k*2*np.pi/5;q=(np.cos(a)*11.6,-58+np.sin(a)*11.6);b.lathe([(.2,46),(1.0,48.5),(2.1,51),(2.1,58),(2.5,58.6),(2.5,59.6)],ST,'ece4d8',9,(q[0],0,q[1]),smooth=False);cone(b,q,59.4,2.4,13+2*(k%2),9,'a8bcec');b.box((q[0]+np.cos(a)*2.05,54.5,q[1]+np.sin(a)*2.05),(.5,2.2,.5),'glassdark','ffc070',emit=1.4)
-    b.save('castle_spires',4,14,split=5.)
+    b.farv=coarse(b,0.8);b.save('castle_spires',4,14,split=5.)
 def castle_garden():
     """formal garden filling the ward between gate and hall"""
     b=B(32);r=b.r
@@ -779,7 +779,7 @@ def castle_garden():
                 for k in range(int(w*d/6)):
                     q=(x+(r.random()-.5)*(w-3),bz+(r.random()-.5)*(d-3));rs=.42+.3*r.random();cl=['7a1c24','8c2a2a','d8ccc0','6a1822'][k%4];clump(b,(q[0],.55+rs*.6,q[1]),rs,7,'bloom','5a6430',.66,np.array((q[0],.4,q[1])),.9)
                     for j in range(4): a_=r.random()*6.3;b.card((q[0]+np.cos(a_)*rs*.9,.75+rs*(.6+.8*r.random()),q[1]+np.sin(a_)*rs*.9),(np.cos(a_)*.6,1,np.sin(a_)*.6),(-np.sin(a_),0,np.cos(a_)),.34,.34,'flower',cl,(0,1,0),1.,.2,0,1)
-    b.save('castle_garden',2.,14,split=4.)
+    b.farv=coarse(b,0.8);b.save('castle_garden',2.,14,split=4.)
 def castle_terrace():
     """bastion lifting the keep over the ward: battered walls, processional stair, statues. y=0 is the terrace floor."""
     b=B(33);D=12.4;X=52;Z0,Z1=11.,-76.
@@ -807,7 +807,7 @@ def castle_terrace():
                 __import__('ruins').mourner(b,(x,y0-.45,z),-s*90,.82,i%2==0)
             b.lathe([(.7,0),(.5,.3),(.45,1.6),(.95,2.2),(1.0,2.6)],ST,'fff8ea',9,(s*8.7,-D+.1,Z0+run+1.2));b.rock((s*8.7,-D+2.68,Z0+run+1.2),(.78,.16,.78),'paint','ff6a20',1,.3,3,3,emit=1.4);b.flame((s*8.7,-D+2.6,Z0+run+1.2),1.4,2.7);b.mark('fire',(s*8.7,-D+3.8,Z0+run+1.2))
         b.colbox((0,-h/2-.1,Z0+run/2),(1,1,1)) if 0 else None
-    b.save('castle_terrace',4.,14,split=5.)
+    b.farv=coarse(b,0.8);b.save('castle_terrace',4.,14,split=5.)
 def cottage(b,p,yaw,w,d,seed,st=2):
     """half-timbered town house: stone foot, jettied plaster storeys, steep roof. Front faces local +z."""
     r=np.random.default_rng(seed);TM='523a2a';PL=['cfc4ac','c4b498','beaa9c','b8bab0','c8b48c'][seed%5];RF=['rooftile','slate','rooftile','thatch'][seed%4];RC={'rooftile':['a88878','b09a88','94807a'][seed%3],'slate':'98a0a8','thatch':'b8aa84'}[RF]
@@ -969,7 +969,7 @@ def castle_village():
         for z in(64.8,76.5):
             b.cyl((-83.4,5.3,z),(-73.2,5.3,z),.015,.015,'thatch','ffffff',3)
             for k in range(6): x=-82.2+k*1.5;b.box((x,4.75,z),(1.0,1.05,.02),'fabric',['f4ead4','8aa8c8','d8a0a0','f4ead4','a8c0a0','e8d08a'][k])
-    b.save('castle_village',2.5,14,split=5.)
+    b.farv=coarse(b,0.8);b.save('castle_village',2.5,14,split=5.)
 def visage(b,k=1.,seed=0,layer=ST,tint='c4ccac',res=1,wear=0.,stain=None,deep=1.15):
     """a serene stone face as wide as a doorway: a height field carved by hand, eyes closed, faint smile, banded crown. Origin at the chin, looking along +z; about 2.6k wide and 3.6k tall."""
     from common import smooth as S
@@ -1098,7 +1098,7 @@ def temple():
                 q=p-o*(.6+1.8*r.random())
                 for m in range(6): t=m*2.4;b.card(q,(np.cos(t),1.1,np.sin(t)),(-np.sin(t),0,np.cos(t)),.55,1.1+.6*r.random(),'fern' if k%2 else 'bigleaf',hexc('4e8e44')*(.8+.5*r.random()),(np.cos(t)*.5,1,np.sin(t)*.5),.9,.35,.8,3)
     b.mark('cool',(0,3.4,0));b.mark('fire',(28.4,2.4,3.4));b.mark('fire',(28.4,2.4,-3.4));b.mark('cool',(0,24.4,0));b.rock((0,24.2,0),(.8,1.4,.8),'paint',GL,1,0,3,6,emit=2.4);[b.loft([((np.cos(a+o)*2.2,24.2+np.sin(a)*.8*q,np.sin(a+o)*2.2),.07,.07) for a in np.linspace(0,5.2,18)],'gold','ffffff',5) for o,q in((0,1),(1.6,-1))]
-    b.save('temple',3.,14,split=4.)
+    b.farv=coarse(b,0.7);b.save('temple',3.,14,split=4.)
 def ice():
     """frozen shrine and wind-cut ice for the high snowfields"""
     IC=['a8dcf4','c4ecff','8cc8ec']

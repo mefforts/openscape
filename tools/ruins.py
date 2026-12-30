@@ -228,7 +228,7 @@ def bluff():
             c0=np.tile(prev[0].mean(0),(m,1));quad(prev[0],prev[1],c0,np.full(m,prev[1].mean()+.2),'redrock' if red else MR,[hexc('d8c0b0' if red else 'b4b4a0')]*m,True)
             for i in range(10 if R>6 else 5): a=2.77+r.normal()*.8;q=R*(1.10+.45*r.random());b.rock((np.cos(a)*q*1.18,-.1,np.sin(a)*q*.84),tuple(R**.6*(.28+.42*r.random(3))),RK if red or i%2==0 else MR,'e0c8b8' if red else W[i%4],1,.3,.5,6)
         for i in range(0 if red else 12): a=r.random()*6.28;q=R*(1.02+.2*r.random());t=i*2.4;b.card((np.cos(a)*q*1.18,0,np.sin(a)*q*.84),(np.cos(t)*.4,1,np.sin(t)*.4),(-np.sin(t),0,np.cos(t)),.8,.9,'fern','7c8048',(0,1,0),.85,.3,.6,2)
-        __import__('nature').wear(b,.17*R**.62,1.15*R**.52,sd,.62*R**.52);b.save(nm,4.,14)
+        __import__('nature').wear(b,.17*R**.62,1.15*R**.52,sd,.62*R**.52);b.midv=b.farv;b.farv=coarse(b,.17*R+.6,'midv');b.save(nm,4.,14)
 def rampart():
     """a bay of the king's causeway: battered retaining wall, buttress, blind arch, parapet. Top is road level; it goes down 34 m"""
     for nm,sd in(('rampart',220),('rampart_b',221)):

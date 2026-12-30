@@ -305,7 +305,7 @@ def cragset(name,seed,n,layer='redrock',tint='ffffff',bed=1.25,cut=.085,sq=.50,s
         a=i*2.4;q=.62*i**.75*1.35;h=(10.4-.95*i)*(.55+.70*r.random());w=(1.75+.95*r.random())*slim;x,z=np.cos(a)*q,np.sin(a)*q;lx,lz=r.normal()*.9,r.normal()*.9
         weathered(b,lambda t:(x+lx*t,-3+(h+3)*t,z+lz*t),lambda t:(w*(1.16-.26*t)*(1-max(0,(t-.955)/.045)**2.6*.97),w*.82*(1.16-.26*t)*(1-max(0,(t-.955)/.045)**2.6*.97)),15,26,seed*31+i,layer=layer,tint=hexc(tint)*(.86+.24*r.random()),bed=bed,lump=.20,cut=cut,joints=5+int(r.integers(3)),tilt=.25+.55*r.random(),soft=.30 if layer!='redrock' else .45)
     for i in range(7): a=i*.9+r.random();boulder(b,(np.cos(a)*(3.4+2*r.random()),.1,np.sin(a)*(3.2+2*r.random())),np.array((1.1,.8,.95))*(.5+.8*r.random()),layer,hexc(tint)*(.8+.3*r.random()),cuts=8)
-    b.save(name,4,12)
+    b.midv=b.farv;b.farv=coarse(b,2.2,'midv');b.save(name,4,12)
 def crag_red(): cragset('crag_red',63,6)
 def crag_red_b(): cragset('crag_red_b',163,8)
 def arch_red():

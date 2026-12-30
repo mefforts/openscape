@@ -85,6 +85,7 @@ var _refs: Array = []
 func _keep(t: Texture2D) -> Texture2D: _refs.append(t); return t
 
 func _tall(n: String) -> bool: return n.begins_with("tw_") or n.begins_with("lot_") # city buildings: plain massing far off and in the shadow pass
+const INDOORS := ["castle_library", "castle_hall", "castle_west", "castle_tower", "grocery"]
 const DET := {castle_library = 34., castle_hall = 75., castle_west = 45., castle_tower = 45., grocery = 60., lot_rooms = 60.}
 func load_asset(n: String) -> Dictionary:
 	if lib.has(n): return lib[n]
@@ -210,7 +211,8 @@ var can_i := 0
 var lod_k := 1.
 func _canopy(gi: int, a: Dictionary, e: Dictionary, buf: PackedFloat32Array, o: Vector3) -> void:
 	var st := int(groups[gi][1]); var ct := int(groups[gi][2]); var end: float = a.imp if a.imp > 0 and e.imp else a.view; var L := []; var f0: float = a.far
-	if e.mid: L = [[e.mesh, 0., f0 * .38, false], [e.mid, f0 * .38, f0, true], [e.far, f0, end, true], [e.mid, 0., f0 * .38, true, true]] # the richest level borrows its shadow from the next
+	if e.mid and a.col == "mesh": L = [[e.mesh, 0., f0 * .38, true], [e.mid, f0 * .38, f0, true], [e.far, f0, end, false]] # crags and bluffs
+	elif e.mid: L = [[e.mesh, 0., f0 * .38, false], [e.mid, f0 * .38, f0, true], [e.far, f0, end, true], [e.mid, 0., f0 * .38, true, true]] # the richest level borrows its shadow from the next
 	else: L = [[e.mesh, 0., f0, true], [e.far, f0, end, true]]
 	var box := _gbox(gi); var c := {o = o, ct = ct, st = st, c = box.get_center(), rad = 0., lods = [], at = Vector3(1e9, 0, 0)}; var rids := []; var mms := []
 	for k in ct: c.rad = maxf(c.rad, Vector3(inst[(st + k) * 8], inst[(st + k) * 8 + 1], inst[(st + k) * 8 + 2]).distance_to(c.c))
@@ -254,7 +256,7 @@ func _detail(m: Mesh, a: Dictionary, g: Array, buf: PackedFloat32Array, o: Vecto
 	for k in ct: var q := xform(int(g[1]) + k) * ma; bb = q if k == 0 else bb.merge(q)
 	var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(bb.position - o, bb.size))
 	RenderingServer.instance_geometry_set_visibility_range(r, 0., Vector2(bb.size.x, bb.size.z).length() * .5 + reach, 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
-	if _tall(a.name): RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	if _tall(a.name) or a.name in INDOORS: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF) # every book on the shelves used to be drawn four times over for the sun
 	if a.cell >= 4096: RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
 	rids.append(r); mms.append(mm)
 

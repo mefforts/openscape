@@ -234,6 +234,18 @@ def stairs(b,p,dirdeg,w,rise,run_,n,layer='flagstone',tint='ffffff',solid=True):
         o=b.solid;b.solid=False
         for i in range(n): h=rise*(i+1)/n;b.box((0,h/2 if solid else h-.09,-run_*(i+.5)/n),(w,h if solid else .18,run_/n+.02),layer,tint,.015)
         b.solid=o;V=[(sx*w/2,y,z) for sx in(-1,1) for y,z in((-.2,0.25),(rise-.35,-run_),(rise,-run_),(rise,-run_-.3),(0.02,.25))];k=b.cur;b.cur={};b.solid=True;b.poly([v for v in V if True],[(0,1,3,4),(5,6,8,9),(4,3,8,9),(0,1,6,5),(1,2,3)],0,orient=True);b.cur=k;b.solid=o
+def coarse(b,g,src='k',leaf=3):
+    """the whole model again for looking at from far away: corners closer together than g become one, and whatever has no size left is dropped.
+    What glows is kept as it is, since a lit window is seen from any distance; one leaf in `leaf` is kept, and grown to make up for the rest"""
+    out={}
+    for kind,ds in getattr(b,src).items():
+        d={q:np.concatenate([np.broadcast_to(x[q],np.shape(x[q])) for x in ds]) for q in ds[0]};lit=(d['u2'][:,0,1]>0) if kind=='s' else np.zeros(len(d['p']),bool)
+        if kind=='l':
+            n=len(d['p'])//2*2;on=np.repeat(np.arange(n//2)%leaf==0,2);d={q:x[:n][on].copy() for q,x in d.items()};c=d['p'].reshape(-1,6,3).mean(1).repeat(6,0).reshape(-1,3,3);d['p']=c+(d['p']-c)*leaf**.5;out[kind]=[d];continue
+        P=d['p'].reshape(-1,3);k=np.unique(np.floor(P/g).astype(int),axis=0,return_inverse=True)[1].reshape(-1);u,ix=np.unique(np.c_[k,np.round(P/.01).astype(int)],axis=0,return_index=True)
+        m=np.stack([np.bincount(u[:,0],P[ix,i],k.max()+1) for i in range(3)],1)/np.bincount(u[:,0],minlength=k.max()+1)[:,None];k=k.reshape(-1,3);on=((k[:,0]!=k[:,1])&(k[:,1]!=k[:,2])&(k[:,0]!=k[:,2]))|lit
+        p=np.where(lit[:,None,None],d['p'],m[k]);d={q:x[on].copy() for q,x in d.items()};d['p']=p[on];out[kind]=[d]
+    return out
 def family(name,n):
     """a generator that makes n different members of one kind: called with 0..n-1, each saves name_00, name_01 ... build.py builds them, layout.py casts them so that twins never stand together"""
     return lambda f:f
