@@ -22,7 +22,7 @@ void fragment(){
  lay(FAR,0,wp.xz/2.7,ca.r*(1.-bare*.75)*base*(1.-cov),A,N,W);lay(FAR,5,wp.xz/3.4,bare*.8*base*(1.-cov),A,N,W);lay(FAR,1,wp.xz/3.1,ca.g*base*(1.-cov),A,N,W);lay(FAR,2,wp.xz/3.3,ca.b*base*(1.-cov),A,N,W);lay(FAR,3,wp.xz/6.,ca.a*base*(1.-cov),A,N,W);
  lay(FAR,4,wp.xz/4.,cb.r*(1.-cb.b)*(1.-cl*.7),A,N,W);lay(FAR,5,wp.xz/3.,cb.g*base*(1.-sb),A,N,W);lay(FAR,19,wp.xz/4.,smoothstep(.40,.46,cb.g)*base*sb*3.,A,N,W);lay(FAR,0,wp.xz/2.7,cb.g*(1.-smoothstep(.40,.46,cb.g))*base*sb*2.,A,N,W);lay(FAR,7,wp.xz/5.,cb.a*(1.-cl*.85),A,N,W);
  if(cl>.01){vec3 bw=pow(abs(g),vec3(4.));bw.y*=.3;bw/=bw.x+bw.y+bw.z;int rl=ca.a>.5?3:(ca.b>.4?9:8);float sc=rl==3?13.:11.;float c2=cl*(1.-cb.b);lay(FAR,rl,wp.zy/sc*vec2(1.,-1.),bw.x*c2,A,N,W);lay(FAR,rl,wp.xy/sc*vec2(1.,-1.),bw.z*c2,A,N,W);}
- vec3 tint=vec3(1.);float em=0.;
+ vec3 tint=vec3(1.);float em=0.;float led=0.;
  if(cb.b>.01){ if(length(cc)<760.&&wp.z>-420.){ // streets are drawn analytically so markings stay razor sharp at any distance
    vec2 q=mod(cc+50.,100.)-50.;vec2 aq=abs(q);float rx=1.-step(8.,aq.x),rz=1.-step(8.,aq.y);road=max(rx,rz);float inter=rx*rz;float x=rx>rz?q.x:q.y;float y=rx>rz?q.y:q.x;float fw=fwidth(x)+.01;
    lay(FAR,road>.5?19:6,wp.xz/(road>.5?5.:3.),cb.b,A,N,W);
@@ -36,8 +36,11 @@ void fragment(){
  alb*=mix(vec3(1.),vec3(.74,.78,.68),ca.g*base*(1.-cov));alb*=mix(vec3(1.),vec3(.66,.66,.62),cb.g*(1.-cb.b));alb*=mix(1.,.72,bare*base*(1.-cov));
  // cliffs: long strata, dark water stains running down, moss on every ledge
  if(cl>.01){float str=texture(noise_tex,vec2(dot(wp.xz,vec2(.0021,.0017)),wp.y*.021+n2*.05)).r;float bx=smoothstep(.35,.65,abs(g.x)/(abs(g.x)+abs(g.z)+1e-4));
-  vec2 q0=vec2(wp.z,wp.y),q1=vec2(wp.x,wp.y);float st=mix(texture(noise_tex,q1*vec2(.045,.004)).r,texture(noise_tex,q0*vec2(.045,.004)).r,bx);float jt=mix(texture(noise_tex,q1*vec2(.024,.0045)+n2*.03).g,texture(noise_tex,q0*vec2(.024,.0045)+n2*.03).g,bx);float bd=mix(texture(noise_tex,q1*vec2(.004,.034)+n2*.04).g,texture(noise_tex,q0*vec2(.004,.034)+n2*.04).g,bx);
-  float crk=max(smoothstep(.10,.0,abs(jt-.5)),smoothstep(.13,.0,abs(bd-.5)))*smoothstep(.35,.6,n3);float rk=cl*(1.-cb.b)*(1.-cb.a);alb*=mix(1.,(.50+.58*str)*(1.-.42*smoothstep(.50,.72,st))*(1.-.45*crk),rk);alb=mix(alb,vec3(dot(alb,vec3(.3,.6,.1)))*vec3(.96,.98,1.),rk*.35*(1.-ca.a));nx+=vec2(jt-.5,(bd-.5)*2.)*rk*1.3;
+  vec2 q0=vec2(wp.z,wp.y),q1=vec2(wp.x,wp.y);float st=mix(texture(noise_tex,q1*vec2(.082,.007)+n2*.02).r,texture(noise_tex,q0*vec2(.082,.007)+n2*.02).r,bx);float jt=mix(texture(noise_tex,q1*vec2(.024,.0045)+n2*.03).g,texture(noise_tex,q0*vec2(.024,.0045)+n2*.03).g,bx);float bd=mix(texture(noise_tex,q1*vec2(.004,.034)+n2*.04).g,texture(noise_tex,q0*vec2(.004,.034)+n2*.04).g,bx);
+  float crk=max(smoothstep(.10,.0,abs(jt-.5)),smoothstep(.13,.0,abs(bd-.5)))*smoothstep(.35,.6,n3);float rk=cl*(1.-cb.b)*(1.-cb.a);alb*=mix(1.,(.50+.58*str)*(1.-mix(.26,.42,ca.a)*smoothstep(.52,.66,st))*(1.-.45*crk),rk);alb=mix(alb,vec3(dot(alb,vec3(.3,.6,.1)))*vec3(.96,.98,1.),rk*.35*(1.-ca.a));nx+=vec2(jt-.5,(bd-.5)*2.)*rk*1.3;
+  // bedded rock: uneven courses, joints that never line up, each block its own tone, a lit lip and a dark seam under it
+  float gr=rk*(1.-ca.a);if(gr>.02){float al=abs(g.x)>abs(g.z)?wp.z:wp.x;float ly=wp.y*.27+(texture(noise_tex,wp.xz*.0047).r-.5)*7.+(n2-.5)*.55;float li=floor(ly);float lf=fract(ly);vec2 r1=h22(vec2(li,li*.37+3.));float ja=al*mix(.075,.19,r1.x)+r1.y*9.+(n3-.5)*.7;vec2 r2=h22(vec2(li,floor(ja)));float jf=fract(ja);
+   float br=smoothstep(.30,.52,n3+.12*r2.y);float nf=1.-FAR*.55;float seam=max(smoothstep(.13,.0,lf),smoothstep(.060,.0,min(jf,1.-jf))*step(.3,r2.y));alb*=mix(1.,(.74+.46*r2.x)*(1.-.58*seam*nf)*(1.+.22*smoothstep(.80,.97,lf)),gr*br);led=(smoothstep(.55,1.,lf)-.8*smoothstep(.30,.0,lf))*gr*br*nf;nx.x+=(r2.x-.5)*.55*gr*br;}
   if(ca.a>.02){ // painted beds: cream, ochre, rust and maroon, level across the whole basin
    float yy=wp.y+(texture(noise_tex,wp.xz*.0016).r-.5)*9.+(n2-.5)*1.2+dot(wp.xz,vec2(.010,-.006));float b1=texture(noise_tex,vec2(.37,yy*.0065)).r,b2=texture(noise_tex,vec2(.71,yy*.024)).g;vec3 pb=mix(vec3(.62,.44,.40),vec3(1.05,.92,.84),smoothstep(.40,.50,b1));pb=mix(pb,vec3(1.30,1.62,1.85),smoothstep(.52,.57,b1)*.85);pb=mix(pb,vec3(.50,.38,.40),smoothstep(.53,.58,b2)*.65);alb*=mix(vec3(1.),pb,rk*ca.a);}
   float mo=smoothstep(.55,.75,n2+g.y*.35-.10)*cl*(1.-ca.a)*(1.-cb.a)*(1.-cb.b);alb=mix(alb,vec3(.052,.060,.028)*(.7+.6*n2),mo*.62);}
@@ -52,5 +55,5 @@ void fragment(){
  float tide=smoothstep(1.3,.2,wp.y)*(1.-cb.b);alb*=mix(1.,.55,tide);rough=mix(rough,.22,tide*.8);
  // caustics under shallow water
  if(wp.y<0.){float t=TIME*.045;vec2 c=wp.xz*.11;float k=min(texture(noise_tex,c+t).g,texture(noise_tex,c*1.27-t*.8).g);em=pow(clamp(1.-k*1.9,0.,1.),5.)*smoothstep(-9.,-.3,wp.y)*(1.-night)*.5;}
- vec3 wn=normalize(vec3(g.x*1.+nx.x*g.y*.85,g.y,g.z-nx.y*g.y*.85));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
+ vec3 wn=normalize(vec3(g.x*1.+nx.x*g.y*.85,g.y+led*.55,g.z-nx.y*g.y*.85));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
  ALBEDO=alb*(1.+em);EMISSION=alb*em*.4+alb*cityglow(wp,wn)*1.2;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8);AO_LIGHT_AFFECT=.2;SPECULAR=.4;}
