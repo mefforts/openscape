@@ -80,7 +80,7 @@ func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
 	quality = q; env.ssao_enabled = q >= 1; env.ssao_radius = 1.6; env.ssao_intensity = 2.0; env.ssao_power = 1.4; env.ssil_enabled = q >= 3; env.ssil_intensity = .8
 	env.ssr_enabled = q >= 2; env.ssr_max_steps = 40 if q == 2 else 72; env.ssr_fade_out = 1.6; env.volumetric_fog_enabled = q >= 2; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = 1.35; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
 	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 8192][q], q < 3); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
-	for l in [sun, moonl]: l.directional_shadow_max_distance = [120., 200., 320., 420.][q]
+	for l in [sun, moonl]: l.directional_shadow_max_distance = [110., 170., 220., 420.][q] # the baked far light carries on from here
 	var vp := get_viewport(); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_SMAA
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q == 0 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = .75 if q == 0 else 1.; vp.mesh_lod_threshold = [3., 1.6, 1., .7][q]
 	world.mat("surface").set_shader_parameter("gi_fill", .30 if q == 3 else 0.); env.sdfgi_read_sky_light = true; env.sdfgi_bounce_feedback = .5
@@ -132,6 +132,10 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	env.fog_sky_affect = clampf(cur[5] * .94 + smoothstep(.6, 1.5, cur[4]) * (.35 + .55 * cur[3]), 0., .95)
 	env.fog_light_color = fc; env.fog_density = mood.dens + cur[4] * .0022 + cur[5] * .006 + cur[2] * .0010; env.fog_light_energy = .9 + flash * .8; env.fog_height = 14.; env.fog_height_density = .0015 + cur[4] * .012 if p.y < 60 else 0.
 	env.volumetric_fog_density = mood.vol * (.05 + gold * .11 + night * .12) + cur[4] * .012 + cur[2] * .008; env.volumetric_fog_albedo = fc.lerp(Color(1, 1, 1), .55)
+	var up: Vector3 = sd if sun.visible else md; var az := clampf((rad_to_deg(atan2(up.z, up.x)) - 30.) / 145. * 7., 0., 6.999); var wt := [0., 0., 0., 0., 0., 0., 0., 0.]; wt[int(az)] = 1. - fposmod(az, 1.); wt[int(az) + 1] = fposmod(az, 1.) # which baked horizons the light stands between
+	var lc: Color = sun.light_color * sun.light_energy if sun.visible else moonl.light_color * moonl.light_energy; var sk := Color(.40, .47, .58).lerp(Color(.62, .47, .42), gold * .6) * lerpf(1., .045, night) * lerpf(1., .5, cur[1]); var gs := RenderingServer
+	gs.global_shader_parameter_set("far_wa", Vector4(wt[0], wt[1], wt[2], wt[3])); gs.global_shader_parameter_set("far_wb", Vector4(wt[4], wt[5], wt[6], wt[7])); gs.global_shader_parameter_set("far_sun_", Vector4(up.x, up.y, up.z, lerpf(1., .35, night)))
+	gs.global_shader_parameter_set("far_col", Vector4(lc.r, lc.g, lc.b, sun.directional_shadow_max_distance)); gs.global_shader_parameter_set("far_amb", Vector4(sk.r, sk.g, sk.b, env.fog_density)); gs.global_shader_parameter_set("far_fog", Vector4(fc.r, fc.g, fc.b, 1.) * env.fog_light_energy)
 	env.adjustment_saturation = mood.sat * lerpf(1., .82, cur[1]); env.adjustment_contrast = mood.con; env.adjustment_brightness = mood.bri
 	wet = move_toward(wet, 1. if cur[2] > .2 else 0., delta * (.05 if cur[2] > .2 else .015)); snow = move_toward(snow, cur[3], delta * .035)
 	if not lock: # mirror-like surfaces only exist on wet ground, in the city and under a roof; dry countryside does not pay for a full-screen reflection pass

@@ -5,6 +5,7 @@ global uniform float wetness; global uniform float raining; global uniform float
 // level of detail per instance. c = (begins to appear, fully here, begins to leave, gone), metres from the eye; all zero = always drawn
 bool lod_out(vec4 c,vec3 o,vec3 eye){if(c.y+c.w<=0.)return false;float d=distance(o,eye);return d<c.x||(c.w>0.&&d>c.w);}
 float lod_fade(vec4 c,vec3 o,vec3 eye){if(c.y+c.w<=0.)return 2.;float d=distance(o,eye);return c.y>0.&&d<c.y?1.+clamp((d-c.x)/max(c.y-c.x,.01),0.,1.):(c.w>0.?1.-clamp((d-c.z)/max(c.w-c.z,.01),0.,1.):2.);} // 0..1 leaving, 1..2 arriving: complementary halves of one dither pattern
+bool lod_card(float f,float ph){return f<1.?ph>f*2.:f>1.&&f<2.?ph>(f-1.)*2.:false;} // a crown changes card by card: the new one is complete by the middle of the band, and only then do the old cards start to go
 bool lod_cut(float f,vec2 px){if(f>=2.||f==1.)return false;float n=fract(52.9829189*fract(dot(floor(px),vec2(.06711056,.00583715))));return f<1.?n>=f:n<2.-f;}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}

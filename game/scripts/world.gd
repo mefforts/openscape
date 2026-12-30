@@ -52,6 +52,8 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("height_tex", _keep(ImageTexture.create_from_image(hi)))
 	for c in ["cover_a", "cover_b"]:
 		RenderingServer.global_shader_parameter_set(c, _keep(ImageTexture.create_from_image(Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, zread("res://world/%s.bin" % c, N * N * 4)))))
+	var fl := zread("res://world/farlight.bin", 1024 * 1024 * 20); var fi: Array[Image] = []; for i in 5: fi.append(Image.create_from_data(1024, 1024, false, Image.FORMAT_RGBA8, fl.slice(i << 22, (i + 1) << 22)))
+	var fa := Texture2DArray.new(); fa.create_from_images(fi); _refs.append(fa); RenderingServer.global_shader_parameter_set("far_tex", fa)
 	_tick("height")
 	var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/world.json"))
 	assets = js.assets; groups = js.groups; places = js.places

@@ -61,6 +61,13 @@ func _fx(k: String, v: bool) -> void:
 	match k:
 		"grass": m.world.set_grass(2 if v else 0)
 		"sun": m.env.sun.shadow_enabled = v; m.env.moonl.shadow_enabled = v
+		"smaa": get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if v else Viewport.SCREEN_SPACE_AA_DISABLED
+		"sky": m.env.env.background_mode = Environment.BG_SKY if v else Environment.BG_COLOR
+		"lamps": for l in m.world.pool: l.light_cull_mask = 0xFFFFFFFF if v else 0
+		"terrain": for r in m.world.clip: for t in r: t.visible = v
+		"water": for r in m.world.wclip: for t in r: t.transparency = 0. if v else 1.; t.layers = 1 if v else 0
+		"adjust": m.env.env.adjustment_enabled = v
+		"half": get_viewport().scaling_3d_scale = 1. if v else .5
 		"msaa": get_viewport().msaa_3d = Viewport.MSAA_2X if v else Viewport.MSAA_DISABLED
 		_: m.env.env.set(k + "_enabled", v)
 func _gpu(n: int) -> float: # average over frames, after a few to let the change settle

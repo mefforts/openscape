@@ -2,19 +2,21 @@ shader_type spatial;
 render_mode cull_back,diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
-varying vec3 wp; varying float mor;
+#include "res://shaders/far.gdshaderinc"
+varying vec3 wp; varying float mor; varying float fsh;
 uniform float debug_flat=0.;
 void vertex(){ // geometry clipmap: UV2.x = ring cell size, CUSTOM morph near the ring's edge hides the seam
  vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float cs=UV2.x;vec2 ctr=MODEL_MATRIX[3].xz;vec2 a=abs(w.xz-ctr)/(cs*96.);float m=smoothstep(.78,.96,max(a.x,a.y));
  vec2 fr=fract(w.xz/(cs*2.)+.001)*2.;fr=step(.5,fr);vec2 snap=w.xz-fr*cs*m;w.xz=snap;
  w.y=gh(w.xz)-UV2.y*cs*3.;VERTEX=w-MODEL_MATRIX[3].xyz;NORMAL=vec3(0.,1.,0.);wp=w;}
-// beyond ~170 m a layer collapses to its mean colour: no repeating pattern on the hills, and two cheap reads instead of two anisotropic ones
+// each layer is read at two sizes: as painted up close, and six times larger further out, where the fine one would only average to a flat colour
 void lay(float FAR,int l,vec2 uv,float w,inout vec4 A,inout vec4 N,inout float W){if(w<.004)return;vec4 a,n;
- if(FAR>.99){a=textureLod(atlas_alb,vec3(uv,float(l)),8.);n=vec4(.5,.5,.9,1.);}
- else{a=texture(atlas_alb,vec3(uv,float(l)));n=texture(atlas_nra,vec3(uv,float(l)));if(FAR>.01){a=mix(a,textureLod(atlas_alb,vec3(uv,float(l)),8.),FAR);n=mix(n,vec4(.5,.5,.9,1.),FAR);}}
+ vec2 u2=mat2(vec2(.139,.093),vec2(-.093,.139))*uv;
+ if(FAR>.99){a=texture(atlas_alb,vec3(u2,float(l)));n=texture(atlas_nra,vec3(u2,float(l)));}
+ else{a=texture(atlas_alb,vec3(uv,float(l)));n=texture(atlas_nra,vec3(uv,float(l)));if(FAR>.01){a=mix(a,texture(atlas_alb,vec3(u2,float(l))),FAR);n=mix(n,texture(atlas_nra,vec3(u2,float(l))),FAR);}}
  float k=w*(.12+a.a*a.a*1.4);k=pow(k,1.6);A+=a*k;N+=n*k;W+=k;}
 void fragment(){
- vec2 uvm=wp.xz/4096.+.5;vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);float FAR=smoothstep(28.,170.,dist);float sb=lawn(wp.xz);ca.r=mix(ca.r,max(ca.r,ca.g),sb);ca.g*=1.-sb;
+ vec2 uvm=wp.xz/4096.+.5;vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);float FAR=smoothstep(24.,110.,dist);vec4 fl=texture(far_tex,vec3(uvm,4.));float sb=lawn(wp.xz);ca.r=mix(ca.r,max(ca.r,ca.g),sb);ca.g*=1.-sb;
  vec3 g=gn(wp.xz,2.);vec4 nz=texture(noise_tex,wp.xz*.0091);float n2=texture(noise_tex,wp.xz*.043).r;float n3=texture(noise_tex,wp.xz*.031+.4).r;float bare=smoothstep(.56,.74,n3)*(1.-sb)*ca.r;
  float slope=1.-g.y;float cl=smoothstep(.115,.215,slope+(n2-.5)*.11);float city=0.,road=0.;vec4 A=vec4(0.),N=vec4(0.);float W=1e-5;
  vec2 cc=wp.xz-vec2(1180.,330.);float base=(1.-cl)*(1.-cb.b);float cov=max(max(cb.r,cb.g),cb.a);
@@ -34,6 +36,12 @@ void fragment(){
  float ve=(ca.r+ca.g*.6+ca.b*.35)*base*(1.-cov);float wild=smoothstep(.40,.66,texture(noise_tex,wp.xz*.0131).r)*(1.-sb);float big=nz.r;
  alb*=mix(vec3(1.),mix(vec3(.80,.86,.70),vec3(1.42,1.20,.86),wild),ve*.9);alb*=mix(vec3(1.),mix(vec3(.80,.84,.86),vec3(1.12,1.04,.92),big),ve*.7);alb*=mix(vec3(1.),vec3(.60,.92,.52),sb*ve);alb*=.80+.38*n2;
  alb*=mix(vec3(1.),vec3(.74,.78,.68),ca.g*base*(1.-cov));alb*=mix(vec3(1.),vec3(.66,.66,.62),cb.g*(1.-cb.b));alb*=mix(1.,.72,bare*base*(1.-cov));
+ // the land keeps its grain where the blades and small plants have ended: tussocks, trodden gaps, scrub
+ float gz=smoothstep(45.,130.,dist);if(gz>.01&&ve>.02){float g1=texture(noise_tex,wp.xz*.083).g;vec4 g2=texture(noise_tex,wp.xz*.29);float g3=texture(noise_tex,wp.xz*.021+.13).r;float tus=(g1-.42)*1.1+(g2.r-.5)*.9;
+  alb*=mix(1.,clamp(1.+tus*1.15,.45,1.75),ve*gz*(1.-sb));nx+=(g2.ba-.5)*1.5*ve*gz*(1.-.6*smoothstep(500.,1400.,dist));
+  float scr=smoothstep(.50,.66,g3)*smoothstep(.40,.20,g1)*(1.-sb)*(1.-ca.a);alb=mix(alb,vec3(.040,.047,.021)*(.7+.9*g2.r),scr*gz*.80*max(ve,ca.g*base));}
+ // under trees the floor is shaded litter, and from afar the wood closes over it
+ float wood=fl.r*smoothstep(120.,900.,dist)*(1.-cb.b)*(1.-snowline(wp));alb=mix(alb,mix(vec3(.060,.062,.028),vec3(.100,.082,.034),n2),wood*.62);
  // cliffs: long strata, dark water stains running down, moss on every ledge
  if(cl>.01){float str=texture(noise_tex,vec2(dot(wp.xz,vec2(.0021,.0017)),wp.y*.021+n2*.05)).r;float bx=smoothstep(.35,.65,abs(g.x)/(abs(g.x)+abs(g.z)+1e-4));
   vec2 q0=vec2(wp.z,wp.y),q1=vec2(wp.x,wp.y);float st=mix(texture(noise_tex,q1*vec2(.082,.007)+n2*.02).r,texture(noise_tex,q0*vec2(.082,.007)+n2*.02).r,bx);float jt=mix(texture(noise_tex,q1*vec2(.024,.0045)+n2*.03).g,texture(noise_tex,q0*vec2(.024,.0045)+n2*.03).g,bx);float bd=mix(texture(noise_tex,q1*vec2(.004,.034)+n2*.04).g,texture(noise_tex,q0*vec2(.004,.034)+n2*.04).g,bx);
@@ -56,4 +64,5 @@ void fragment(){
  // caustics under shallow water
  if(wp.y<0.){float t=TIME*.045;vec2 c=wp.xz*.11;float k=min(texture(noise_tex,c+t).g,texture(noise_tex,c*1.27-t*.8).g);em=pow(clamp(1.-k*1.9,0.,1.),5.)*smoothstep(-9.,-.3,wp.y)*(1.-night)*.5;}
  vec3 wn=normalize(vec3(g.x*1.+nx.x*g.y*.85,g.y+led*.55,g.z-nx.y*g.y*.85));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
- ALBEDO=alb*(1.+em);EMISSION=alb*em*.4+alb*cityglow(wp,wn)*1.2;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8);AO_LIGHT_AFFECT=.2;SPECULAR=.4;}
+ ALBEDO=alb*(1.+em);EMISSION=alb*em*.4+alb*cityglow(wp,wn)*1.2;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8)*mix(1.,fl.b,smoothstep(20.,90.,dist));AO_LIGHT_AFFECT=.2;SPECULAR=.4;fsh=mix(1.,far_shadow(wp.xz,0.),far_mix(dist));}
+void light(){float a=ATTENUATION*(LIGHT_IS_DIRECTIONAL?fsh:1.);float nl=clamp(dot(NORMAL,LIGHT),0.,1.);DIFFUSE_LIGHT+=LIGHT_COLOR*(nl*a/PI);{vec3 h=normalize(LIGHT+VIEW);float r=ROUGHNESS*ROUGHNESS;float nh=clamp(dot(NORMAL,h),0.,1.);float q=nh*nh*(r*r-1.)+1.;float g=r*r/(PI*q*q);float lh=clamp(dot(LIGHT,h),0.,1.);SPECULAR_LIGHT+=LIGHT_COLOR*(a*nl*.04*g*.25/max(lh*lh*(r+.5),.05)*SPECULAR_AMOUNT);}}

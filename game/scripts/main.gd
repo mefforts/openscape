@@ -196,6 +196,7 @@ func _shots(path: String) -> void:
 	shot_mode = true; env.env.sky.process_mode = Sky.PROCESS_MODE_QUALITY; var js: Array = JSON.parse_string(FileAccess.get_file_as_string(path)); ui.visible = false
 	for o in js:
 		if o.has("q"): env.set_quality(int(o.q))
+		if o.has("sd"): env.sun.directional_shadow_max_distance = o.sd; env.moonl.directional_shadow_max_distance = o.sd
 		for w in o.get("show", []): var mi := MeshInstance3D.new(); mi.mesh = world.load_asset(w[0]).mesh; add_child(mi); mi.position = Vector3(w[1], w[2] if w[2] > -99. else world.height(w[1], w[3]) + w[2] + 1000., w[3]); mi.rotation.y = w[4]; mi.scale = Vector3.ONE * (w[5] if w.size() > 5 else 1.) # asset turntable
 		if o.has("lod"): get_viewport().mesh_lod_threshold = o.lod
 		if o.has("tour"): # a still from the film
@@ -203,6 +204,14 @@ func _shots(path: String) -> void:
 			for i in 4: world.update(pl.cam.global_position, .3)
 		else: place(o)
 		var tt := Time.get_ticks_msec(); for i in int(o.get("n", 4)): await get_tree().process_frame; print("   frame ", Time.get_ticks_msec() - tt); tt = Time.get_ticks_msec()
+		if o.has("costs"): # switch one part off at a time, going back to the full picture in between so that a drifting clock cannot pass for a saving
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); env.lock = true; await tour._gpu(60); var row := ""
+			for k in ["grass", "sun", "ssao", "volumetric_fog", "glow", "msaa", "smaa", "sky", "lamps", "terrain", "water", "adjust", "half"]:
+				var a: float = await tour._gpu(24); tour._fx(k, false); var b: float = await tour._gpu(30); tour._fx(k, true); var c: float = await tour._gpu(24); row += "  %s %.2f" % [k, (a + c) * .5 - b]
+			env.lock = false; print("cost %s parts:%s" % [o.out.get_file(), row])
+		if o.has("ms"): # what this view costs: the median is steady where an average is not
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var g: Array[float] = []; for i in 40 + int(o.ms): await get_tree().process_frame; if i >= 40: g.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
+			g.sort(); print("cost %s gpu=%.2f ms  p95=%.2f" % [o.out.get_file(), g[g.size() / 2], g[int(g.size() * .95)]])
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(o.out); if o.has("prof"): var vr := get_viewport().get_viewport_rid(); print("prof %s  view %d draws %.2fM   shadow %d draws %.2fM" % [o.out.get_file(), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6])
 		print("shot %s cpu=%.2f setup=%.2f world=%.2f tris=%.2fM draws=%d" % [o.out.get_file(), RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), RenderingServer.get_frame_setup_time_cpu(), wtime, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()
