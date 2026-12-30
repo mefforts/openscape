@@ -203,6 +203,7 @@ func _shots(path: String) -> void:
 		for k in off_: tour._fx(k, true)
 		off_ = str(o.off).split("+") if o.has("off") else PackedStringArray()
 		if o.has("q"): env.set_quality(int(o.q))
+		if o.has("up"): var vu := get_viewport(); vu.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if float(o.up) > 0. else Viewport.SCALING_3D_MODE_FSR; vu.scaling_3d_scale = absf(float(o.up)); if float(o.up) > 0.: vu.msaa_3d = Viewport.MSAA_DISABLED; vu.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED # temporal upscaling, for trying out
 		for k in off_: tour._fx(k, false)
 		if o.has("sd"): env.sun.directional_shadow_max_distance = o.sd; env.moonl.directional_shadow_max_distance = o.sd
 		for w in o.get("show", []): var mi := MeshInstance3D.new(); mi.mesh = world.load_asset(w[0]).mesh; add_child(mi); mi.position = Vector3(w[1], w[2] if w[2] > -99. else world.height(w[1], w[3]) + w[2] + 1000., w[3]); mi.rotation.y = w[4]; mi.scale = Vector3.ONE * (w[5] if w.size() > 5 else 1.) # asset turntable

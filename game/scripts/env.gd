@@ -86,7 +86,7 @@ func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
 	for l in [sun, moonl]: l.light_angular_distance = .5 if q == 3 else 0.; l.directional_shadow_blend_splits = q == 3 # penumbrae that widen with distance, and blended seams: 1 to 2 ms on a laptop card
 	for l in [sun, moonl]: l.directional_shadow_max_distance = [110., 170., 220., 420.][q] # the baked far light carries on from here
 	var vp := get_viewport(); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_SMAA
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q == 0 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = .75 if q == 0 else 1.; vp.mesh_lod_threshold = [3., 1.6, 1., .7][q]
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q <= 1 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = [.75, .80, 1., 1.][q]; vp.mesh_lod_threshold = [3., 1.6, 1., .7][q]
 	world.mat("surface").set_shader_parameter("gi_fill", .30 if q == 3 else 0.); env.sdfgi_read_sky_light = true; env.sdfgi_bounce_feedback = .5
 	world.set_grass([1, 2, 2, 2][q]); world.mat("water").set_shader_parameter("ssr", 0. if q == 0 else 1.)
 
