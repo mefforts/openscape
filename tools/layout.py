@@ -25,6 +25,10 @@ for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset
 for i in 'abcdefghij': asset('tw_'+i,1,4500,150,0,0,'mesh')
 for n,v in dict(block=900,quay=500,canalbridge=900,grocery=190,mono_track=1300,house_a=480,house_b=480,house_c=480).items(): asset(n,1 if n not in('block',) else 256,v,col='mesh')
 for n,v in dict(lamp=330,signal=200,vending=110,stall=150,bench=110,bin=80,hydrant=70,streettree=300,holo_0=350,holo_1=350,holo_2=350,holo_3=350,car_a=240,car_b=240,car_c=240,car_d=240,fence=170,mailbox=100,swing=140,hedge=170,yardlamp=240).items(): asset(n,100,v,col='mesh' if n in('lamp','vending','stall','bench','streettree','car_a','car_b','car_c','car_d','hedge') else '')
+for n,v in dict(rn_chapel=1500,rn_tower=1900,rn_arcade=1100,rn_gate=1100,colossus=2600,greatsword=1700,aq_full=1900,aq_stub=1900,aq_pier=1900).items(): asset(n,4096 if n[:2]!='aq' else 256,v,col='mesh')
+for n,v in dict(bluff_a=1300,bluff_b=1700,bluff_c=700).items(): asset(n,256,v,col='mesh')
+for n,v in dict(mourner=420,wayshrine=260,graves_a=240,graves_b=240,drywall=230,drywall_b=230,battlefield=200).items(): asset(n,96,v,col='mesh' if n!='battlefield' else '')
+asset('elder',1,2600,160,520,1.7,'r');asset('gnarltree',96,900,70,0,.45,'r','wood')
 I={n:[] for n in A}
 def quat(yaw,ux=0,uz=0): # yaw then lean toward surface normal
     y=np.asarray(yaw)/2;q=np.stack([0*y,np.sin(y),0*y,np.cos(y)],-1);t=np.stack([np.asarray(uz)/2+0*y,0*y,-np.asarray(ux)/2+0*y,1+0*y],-1);t/=np.linalg.norm(t,axis=-1,keepdims=True);a,b=t,q
@@ -36,8 +40,8 @@ def jit(step,x0=-2000,x1=2000,z0=-2040,z1=2000):
     gx,gz=np.meshgrid(np.arange(x0,x1,step),np.arange(z0,z1,step));gx=gx.ravel()+rng.random(gx.size)*step*.95;gz=gz.ravel()+rng.random(gz.size)*step*.95;return gx,gz
 def vn(x,z,sc,seed):
     g=np.random.default_rng(seed).random((128,128));u=(x/sc)%128;v=(z/sc)%128;i=u.astype(int);j=v.astype(int);f=u-i;h=v-j;f=f*f*(3-2*f);h=h*h*(3-2*h);a=lambda p,q:g[(j+q)%128,(i+p)%128];return (a(0,0)*(1-f)+a(1,0)*f)*(1-h)+(a(0,1)*(1-f)+a(1,1)*f)*h
-KEEP=[(SPAWN[0],SPAWN[1],15),(BRIDGE[0],BRIDGE[1],62),(CASTLE[0],CASTLE[1],152),(SUBURB[0],SUBURB[1],140)]
-CAMP=(-205.,132.);RUINS=[(-330,-60),(-20,250),(-560,250),(330,-190),(-820,-180),(620,-420),(180,820),(-700,900)];WALLS=[(-120,40),(-420,-330),(260,300),(-300,520),(-640,20)]
+KEEP=[(SPAWN[0],SPAWN[1],15),(BRIDGE[0],BRIDGE[1],62),(CASTLE[0],CASTLE[1],152),(SUBURB[0],SUBURB[1],140)]+[(x,z,dict(colossus=58,elder=46,chapel=40,arcade=34,sword=24,gate=16,gate2=16,field1=26,field2=26).get(k,18)) for k,(x,z,_,_) in SITES.items()]
+CAMP=(-178.,172.);RUINS=[(-820,-180),(620,-420),(-700,900)];WALLS=[]
 FALLEN=[(-60,395,14,-.5,1.),(-930,-420,10,.9,.9),(360,-420,6,2.1,1.),(-360,860,5,1.2,1.)]
 def clear(x,z,pad=0):
     m=smp(D['city'],x,z)<.9
@@ -64,17 +68,43 @@ for sx in(-1,1):
             for k in range(3): put(('fern','bigleaf','bush')[k],x+_r.normal()*4,z+_r.normal()*3,_r.random()*6.28,1.2+.8*_r.random(),lean=.4)
             if tier in(1,2) and i%2: put('palm_a',x+_r.normal()*3,z-2,_r.random()*6.28,.8+.4*_r.random())
 for k in range(16): a=_r.random()*3.14;put('rock_%s'%'abc'[k%3],-1180+np.cos(a)*(8+_r.random()*10),float(566+_r.random()*14),_r.random()*6.28,1.+2.2*_r.random(),sink=.3)
+def pick(n,rmin,ok,seed,box=(-1750,1500,-1500,1800)):
+    """blue-noise picks: points at least rmin apart that satisfy ok()"""
+    r=np.random.default_rng(seed);out=[];x=r.uniform(box[0],box[1],n*60);z=r.uniform(box[2],box[3],n*60);k=ok(x,z)>r.random(x.size)
+    for a,b in zip(x[k],z[k]):
+        if all((a-p)**2+(b-q)**2>rmin*rmin for p,q in out): out.append((a,b))
+        if len(out)>=n: break
+    return out
+def grove():
+    """a mother tree, her children thinning downwind, scrub on the shaded skirt, flowers drifting off the sunny side"""
+    r=np.random.default_rng(404);ok=lambda x,z:gr(x,z)*(H(x,z)>3)*(smp(D['slope'],x,z)<.45)*(1-cold(x,z,H(x,z)))*S(.35,.1,me(x,z))*clear(x,z,14)
+    for i,(x,z) in enumerate(pick(120,74,ok,5)):
+        kind=['oak_b','oak_a','birch','maple','oak_b','blossom','birch','oak_a'][i%8];mum={'oak_a':'oak_b'}.get(kind,kind);put(mum,x,z,r.random()*6.28,1.25+.3*r.random(),sink=.15);n=[0,3,5,7,9][i%5];wd=.6+r.normal()*.35
+        for k in range(n):
+            q=7+k*3.6+r.random()*3;a=wd+r.normal()*.75;xx,zz=x+np.cos(a)*q,z+np.sin(a)*q
+            if clear(np.array([xx]),np.array([zz]),3)[0] and smp(D['slope'],xx,zz)<.6: put('oak_a' if kind=='oak_b' else kind,xx,zz,r.random()*6.28,1.12-.05*k-.12*r.random(),sink=.1)
+        for k in range(4+n): a=wd+np.pi*.5+r.normal()*.9;q=3+r.random()*11;xx,zz=x+np.cos(a)*q,z+np.sin(a)*q;clear(np.array([xx]),np.array([zz]),1)[0] and put(['bush','berry','fern','bush'][k%4],xx,zz,r.random()*6.28,.7+.8*r.random(),lean=.5)
+        i%3==0 and put(['log','stump'][i%2],x-5,z+3,r.random()*6.28,1.1,lean=.9)
+def outcrops():
+    """bedrock breaks through where the ground already falls away; boulders trail downhill from it"""
+    r=np.random.default_rng(405);ok=lambda x,z:(H(x,z)>4)*(1-me(x,z))*(1-ju(x,z)*.6)*(H(x,z)<240)*S(.38,.6,smp(D['slope'],x,z))*S(1.5,.95,smp(D['slope'],x,z))*clear(x,z,20)
+    for i,(x,z) in enumerate(pick(105,58,ok,6)):
+        e=6.;gx=float(H(x+e,z)-H(x-e,z));gz=float(H(x,z+e)-H(x,z-e));th=np.arctan2(-gz,-gx);yw=2.77-th;n=['bluff_b','bluff_a','bluff_a','bluff_c'][i%4];s_=.8+.55*r.random();dx,dz=np.cos(th),np.sin(th);put(n,x-dx*2,z-dz*2,yw,s_,y=float(min(H(x+dx*5,z+dz*5),H(x,z)))-.3)
+        if n!='bluff_c': a=th+1.3;R_=15 if n=='bluff_a' else 22;put('bluff_c',x+np.cos(a)*R_,z+np.sin(a)*R_,yw+.5,.8+.5*r.random(),sink=.4)
+        for k in range(9): q=8+k*2.6+r.random()*4;a=th+r.normal()*.55;xx,zz=x+np.cos(a)*q,z+np.sin(a)*q;clear(np.array([xx]),np.array([zz]),2)[0] and put('rock_'+'abc'[k%3],xx,zz,r.random()*6.28,max(.5,2.4-k*.2)*(.7+.5*r.random()),sink=.25,lean=.6)
+        if i%3==0: a=th+np.pi;put('gnarltree' if i%2 else 'pine_b',x+np.cos(a)*9,z+np.sin(a)*9,r.random()*6.28,1.+.3*r.random(),sink=.1)
+outcrops()
 # woods: thick hearts, ragged edges, real clearings
 scatter(8.2,['oak_a','oak_b','birch','maple'],lambda x,z,h,s:fo(x,z)*flat(s)*(1-cold(x,z,h))*S(.30,.50,vn(x,z,34,1))*.95*S(.4,.12,me(x,z)),.75,1.3,p=[.42,.26,.2,.12],sink=.1)
 scatter(7.6,['pine_a','pine_b','pine_c'],lambda x,z,h,s:np.clip(fo(x,z)*.7+gr(x,z)*.35+.25*(h>70),0,1)*(s<1.0)*cold(x,z,h)*(h<330)*S(.28,.52,vn(x,z,40,2)),.75,1.35,p=[.4,.35,.25],sink=.15)
-scatter(26,['oak_a','birch','maple','blossom'],lambda x,z,h,s:gr(x,z)*flat(s,.5)*(1-cold(x,z,h))*.32*S(.35,.1,me(x,z))*S(-2,2,np.hypot(x-1050,(z+900)*.9)-560+60*vn(x,z,60,33)),.8,1.35,p=[.35,.25,.2,.2],sink=.1,pad=6)
+grove()
 scatter(17,['kapok'],lambda x,z,h,s:ju(x,z)*flat(s,.8)*.75,.7,1.25,sink=.2);scatter(11,['palm_a','palm_b'],lambda x,z,h,s:np.clip(ju(x,z)*.35+snd(x,z)*(z>200)*.5,0,1)*flat(s),.8,1.25,sink=.1)
 scatter(4.2,['bigleaf','fern'],lambda x,z,h,s:ju(x,z)*flat(s,.9)*S(.25,.55,vn(x,z,13,3))*.8,.8,1.7,lean=.6);scatter(6.5,['fern','bush','mushrooms'],lambda x,z,h,s:fo(x,z)*flat(s)*.65,.7,1.3,lean=.7,p=[.62,.3,.08])
 scatter(5.2,['heliconia','bigleaf','orchids'],lambda x,z,h,s:ju(x,z)*flat(s,.9)*S(.40,.60,vn(x,z,21,8))*.85,.8,1.5,lean=.5,p=[.45,.35,.20]);scatter(9.5,['banana'],lambda x,z,h,s:ju(x,z)*flat(s,.7)*S(.42,.62,vn(x,z,34,9))*.8,.8,1.35);scatter(38,['giantroot'],lambda x,z,h,s:ju(x,z)*flat(s,.5)*.75,.75,1.35,sink=.15)
 scatter(11,['bush','berry'],lambda x,z,h,s:gr(x,z)*flat(s)*S(.5,.7,vn(x,z,22,4))*.7,.7,1.3,p=[.75,.25],lean=.5)
-for i,n in enumerate(('flowers_a','flowers_b','flowers_c')): scatter(3.4,[n],lambda x,z,h,s:np.clip(gr(x,z)+(.5*ju(x,z) if i==2 else 0),0,1)*flat(s,.5)*S(.60,.76,vn(x,z,27,5+i))*(1-cold(x,z,h)*.8)*.75,.8,1.4,lean=.5)
-scatter(24,['rock_a','rock_b','rock_c'],lambda x,z,h,s:(1-me(x,z))*(.16+.5*S(.4,.9,s)),.5,1.9,sink=.15,lean=.7);scatter(19,['rock_red','rock_c'],lambda x,z,h,s:me(x,z)*.35,.5,2.2,sink=.15,lean=.7,p=[.85,.15])
-scatter(62,['crag_a','crag_b'],lambda x,z,h,s:(1-me(x,z))*(.03+.55*S(.55,1.1,s)),.6,1.8,sink=1.,lean=.5,ss=4.);scatter(64,['crag_red'],lambda x,z,h,s:me(x,z)*.42,.7,2.3,sink=1.,lean=.2,ss=4.)
+for i,n in enumerate(('flowers_a','flowers_b','flowers_c')): scatter(3.4,[n],lambda x,z,h,s:np.clip(gr(x,z)+(.5*ju(x,z) if i==2 else 0),0,1)*flat(s,.5)*S(.66,.78,vn(x*.55+z*.35,z*.9,38,5+i))*(1-cold(x,z,h)*.8)*.8,.8,1.4,lean=.5)
+scatter(24,['rock_a','rock_b','rock_c'],lambda x,z,h,s:(1-me(x,z))*(.02+.55*S(.4,.9,s)),.5,1.9,sink=.15,lean=.7);scatter(19,['rock_red','rock_c'],lambda x,z,h,s:me(x,z)*.35,.5,2.2,sink=.15,lean=.7,p=[.85,.15])
+scatter(62,['crag_a','crag_b'],lambda x,z,h,s:(1-me(x,z))*(.004+.42*S(.65,1.2,s)),.6,1.8,sink=1.,lean=.5,ss=4.);scatter(64,['crag_red'],lambda x,z,h,s:me(x,z)*.42,.7,2.3,sink=1.,lean=.2,ss=4.)
 scatter(34,['cactus','deadtree'],lambda x,z,h,s:me(x,z)*flat(s,.5)*.6,.8,1.4,p=[.6,.4],sink=.05);scatter(46,['log','stump'],lambda x,z,h,s:(fo(x,z)+ju(x,z)*.6)*flat(s,.45)*.55,.8,1.2,lean=.9,p=[.6,.4])
 scatter(58,['ore_gold','ore_azure','ore_ember'],lambda x,z,h,s:np.clip(.10+.6*S(.4,.8,s)+.3*me(x,z),0,1)*(s<1.2)*.62,.9,1.5,sink=.1,lean=.8,p=[.4,.33,.27])
 # shorelines
@@ -93,8 +123,61 @@ def sea(step,names,lo,hi,sc,sd,t0,pr,smin,smax,p=None,sink=.05,lean=.8):
     for i,n in enumerate(names): q=w==i;q.any() and put(n,x[q],z[q],_r2.random(q.sum())*6.283,smin+(smax-smin)*_r2.random(q.sum()),sink=sink,lean=lean)
 sea(4.2,['coral_a','coral_b','coral_c'],-9,-2.1,30,81,.50,.72,.6,1.7,[.38,.27,.35]);sea(5.6,['kelp'],-14,-6.2,38,82,.52,.8,.65,1.15,lean=.1);sea(21,['rock_a','rock_b','rock_c'],-14,-1.6,50,83,.40,.45,.8,2.6,sink=.25)
 # road furniture: ruins, camp
-[put('ruin_ring',a,b,rng.random()*6.28,1.) for a,b in RUINS];[put('ruin_wall',a,b,rng.random()*6.28,1.,sink=.2) for a,b in WALLS];put('camp',CAMP[0],CAMP[1],.4)
-put('ore_gold',-176,128,1.,1.2);put('ore_azure',-172,120,2.,1.2);put('oak_a',-216,158,0,1.);put('birch',-170,168,1.,1.);put('blossom',-226,120,2.,1.25)
+[put('ruin_ring',a,b,rng.random()*6.28,1.) for a,b in RUINS];put('camp',CAMP[0],CAMP[1],.4)
+put('ore_gold',-150,160,1.,1.2);put('ore_azure',-148,170,2.,1.2)
+# ---- sites. Local frame: +z is the way the thing faces
+_s=np.random.default_rng(909)
+def at(site):
+    x,z,yw,_=SITES[site];c_,s_=np.cos(yw),np.sin(yw);return lambda n,dx,dz,dy=0.,s=1.,**k:put(n,x+dx*c_+dz*s_,z-dx*s_+dz*c_,yw+dy,s,**k)
+def footed(n,site,s=1.,r=6,sink=.3): x,z,yw,_=SITES[site];a=np.linspace(0,6.28,12);put(n,x,z,yw,s,y=float(H(x+np.cos(a)*r,z+np.sin(a)*r).min())-sink)
+q=at('gate');q('rn_gate',0,0,y=float(H(*SITES['gate'][:2]))-.1);q('mourner',-6.5,7,.3);q('mourner',6.5,7,-.3);q('wayshrine',5.6,-7);q('gnarltree',-13,-6,1.,1.1)
+footed('colossus','colossus',1.32,16,.4);q=at('colossus')
+for i in range(5): q('mourner',-19,14+i*9,np.pi/2);q('mourner',19,14+i*9,-np.pi/2) # an avenue of mourners leads up to him
+for a,b,c_ in((-24,4,.3),(25,-3,.5),(-13,22,1.),(12,38,2.),(-4,52,2.6)): q('battlefield',a,b,c_)
+q('graves_a',-31,24,.1);q('graves_b',32,22,-.1);q('graves_b',-32,42,.0);q('gnarltree',-27,-12,0,1.35);q('gnarltree',30,8,2.,1.1);q('wayshrine',-7,58);q('wayshrine',7,58)
+q=at('chapel');q('rn_chapel',0,0,y=float(H(*SITES['chapel'][:2])));q('graves_a',14.5,-2,np.pi/2);q('graves_b',14.5,12,np.pi/2);q('graves_a',-15,-9,-np.pi/2);q('gnarltree',17,-15,1.,1.3);q('oak_b',-19,8,2.,1.3);q('mourner',5.5,20,-.2);q('mourner',-5.5,20,.2);q('wayshrine',0,31)
+for i in range(9):
+    for sx,dz_ in((-23,-19+i*5),(23,-19+i*5)): q('drywall_b' if (i*3+(sx>0))%4==0 else 'drywall',sx,dz_,np.pi/2,lean=1.)
+    if i<4: q('drywall',-20.5+i*5,25,0,lean=1.);q('drywall',5.5+i*5,25,0,lean=1.)
+for k,s_ in(('towerA',1.1),('towerB',1.),('towerC',1.25)): footed('rn_tower',k,s_,6,.4);q=at(k);q('gnarltree',10,8,1.,1.);q('battlefield',-3,-11,1.);q('wayshrine',8,-3,1.)
+q=at('arcade');q('rn_arcade',0,0,y=float(H(*SITES['arcade'][:2]))-.1);q('rn_arcade',4,15,np.pi,s=.92,y=float(H(*SITES['arcade'][:2]))-.2);q('mourner',-13,7.5,np.pi/2);q('gnarltree',20,9,1.);q('bush',-18,2,0.,1.4);q('berry',17,-4,0.,1.2)
+footed('greatsword','sword',1.25,3,.5);q=at('sword')
+for i in range(9): a=i*.7;q('battlefield',np.cos(a)*(7+i*1.3),np.sin(a)*(7+i*1.3),a)
+q('gnarltree',-14,-9,2.,1.2)
+footed('elder','elder',1.,4,.2);q=at('elder')
+for i in range(10): a=i*.6283;q('mourner',np.cos(a)*17,np.sin(a)*17,np.pi/2-a+np.pi);i%2 and q('wayshrine',np.cos(a+.31)*20,np.sin(a+.31)*20,-a)
+for i in range(26): a=i*2.4;d_=6+1.1*i**.9;q('flowers_a',np.cos(a)*d_,np.sin(a)*d_,a,1.2)
+q=at('gate2');q('rn_gate',0,0,y=float(H(*SITES['gate2'][:2]))-.1);q('mourner',6.5,6,-.3)
+for k in('field1','field2'):
+    q=at(k)
+    for i in range(7): a=i*2.4;q('battlefield',np.cos(a)*3.4*i**.7,np.sin(a)*3.4*i**.7,a)
+    q('gnarltree',9,-9,1.,1.15)
+# the aqueduct walks out of the western tableland, crosses the king's valley and fails at the lake
+p0=np.array([-742.,-352.]);p1=np.array([-196.,-281.]);dv=(p1-p0)/np.hypot(*(p1-p0));rdp=catmull(ROADS['castle'],2.);t_=(rdp-p0)@dv;off=np.abs((rdp-p0)@np.array([-dv[1],dv[0]]));tr=t_[off.argmin()];t0=(tr-9)%18;yw=np.arctan2(-dv[1],dv[0]);nq=int(np.hypot(*(p1-p0))//18);kr=int((tr-t0)//18)
+for k in range(nq+4):
+    p=p0+dv*(t0+18*k);n='aq_full' if k not in(kr+4,kr+5,kr+6,nq-1) and k<nq else 'aq_stub' if k in(kr+4,nq-1) else 'aq_pier'
+    if k==kr+6: n='aq_full' if False else 'aq_pier'
+    if k>=nq and k%2: continue
+    put(n,p[0],p[1],yw,1.,y=15.5-.012*k)
+# the causeway of mourners, up to the castle gate
+cr=catmull(ROADS['castle'],2.)
+def along(name,d0,d1,step,offs,fn):
+    """walk a road and call fn(k, side, x, z, yaw facing the road)"""
+    p=catmull(ROADS[name],1.);L_=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];d1=min(d1,L_[-1]-1)
+    for k,d in enumerate(np.arange(d0,d1,step)):
+        i=np.searchsorted(L_,d);t=p[min(i+3,len(p)-1)]-p[max(i-3,0)];t=t/np.hypot(*t);nn=np.array([-t[1],t[0]])
+        for s_ in(-1,1): e=p[min(i,len(p)-1)]+nn*s_*offs;f=-nn*s_;fn(k,s_,e[0],e[1],np.arctan2(f[0],f[1]))
+Lc=np.hypot(*np.diff(cr,axis=0).T).sum()
+along('castle',Lc-175,Lc-8,17,6.6,lambda k,s_,x,z,y_:put('mourner',x,z,y_,1.05,sink=.35))
+along('castle',150,Lc-230,74,6.2,lambda k,s_,x,z,y_:(k+(s_>0))%2 and put('wayshrine',x,z,y_,sink=.1))
+for nm,a,b_ in(('east',40,900),('jungle',60,900),('mesa',50,900)): along(nm,a,b_,92,6.2,lambda k,s_,x,z,y_:(k+(s_>0))%2 and smp(D['city'],x,z)<.3 and np.hypot(x-BRIDGE[0],z-BRIDGE[1])>66 and put('wayshrine',x,z,y_,sink=.1))
+def fieldwall(name,a,b_,side,seed):
+    r=np.random.default_rng(seed)
+    def f(k,s_,x,z,y_):
+        if (side and s_!=side) or r.random()<.10 or smp(D['city'],x,z)>.3 or np.hypot(x-BRIDGE[0],z-BRIDGE[1])<64 or H(x,z)<1.5 or any(np.hypot(x-u,z-v)<9 for u,v in((-217,101),(-640,397))): return
+        put('drywall_b' if r.random()<.2 else 'drywall',x,z,y_,1.,lean=1.,sink=.08)
+    along(name,a,b_,5.05,8.2,f)
+fieldwall('castle',12,112,0,1);fieldwall('east',14,150,0,2);fieldwall('east',420,560,1,3);fieldwall('jungle',14,120,-1,4);fieldwall('mesa',20,110,1,5);fieldwall('castle',150,235,1,6)
 # the Ring
 a=np.array(RING_A);bb=np.array(RING_B);mid=(a+bb)/2;d=bb-a;R=np.hypot(*d)/2;d/=2*R;K=1.65;cy=-70;n=int(np.pi*R/(100*K));yaw0=np.arctan2(-d[1],d[0])
 def rq(yaw,roll): # yaw about y, then roll about local z
@@ -169,7 +252,7 @@ TEMPLE=(-1140.,380.);SHRINE=(-728.,-1202.);put('temple',*TEMPLE,.35,1.,y=float(H
 for i,(a,q,s_) in enumerate(((2.2,33,.8),(4.0,36,.95),(5.4,38,.85),(1.2,42,.9))): put('kapok',TEMPLE[0]+np.cos(a)*q,TEMPLE[1]+np.sin(a)*q,a,s_)
 _r4=np.random.default_rng(41);x=_r4.uniform(-1050,420,9000);z=_r4.uniform(-1700,-960,9000);h=H(x,z);sl=smp(D['slope'],x,z);m=(h>205)&(sl<.75)&(vn(x,z,60,91)>.56)&(np.hypot(x-SHRINE[0],z-SHRINE[1])>14);x,z=x[m],z[m];ia=_r4.random(x.size)<.4
 put('ice_a',x[ia],z[ia],_r4.random(ia.sum())*6.28,.6+1.1*_r4.random(ia.sum()),sink=.5);put('ice_b',x[~ia],z[~ia],_r4.random((~ia).sum())*6.28,.5+1.1*_r4.random((~ia).sum()),sink=.4)
-NAT=[n for n in A if A[n]['r']>0 or n in('fern','bigleaf','bush','berry','heliconia','orchids','giantroot','flowers_a','flowers_b','flowers_c','mushrooms','log','stump','rock_a','rock_b','rock_c','crag_a','crag_b','deadtree','ore_gold','ore_azure','ore_ember')]
+NAT=[n for n in A if A[n]['r']>0 or n in('fern','bigleaf','bush','berry','heliconia','orchids','giantroot','flowers_a','flowers_b','flowers_c','mushrooms','log','stump','rock_a','rock_b','rock_c','crag_a','crag_b','deadtree','gnarltree','ore_gold','ore_azure','ore_ember')]
 for n in NAT: # built after planting, so clear what already grew there
     if I[n]: a=np.vstack(I[n]);kp='kapok'==n;q=np.hypot(a[:,0]-TEMPLE[0],a[:,2]-TEMPLE[1]);k=(q>(32 if kp else 30+6*(A[n]['r']>0)))&(np.hypot(a[:,0]-SHRINE[0],a[:,2]-SHRINE[1])>(27 if A[n]['r']>0 else 13))&~((abs(a[:,0]-SHRINE[0]-.62*(a[:,2]-SHRINE[1]))<9)&(a[:,2]>SHRINE[1])&(a[:,2]<SHRINE[1]+75));cs,sn=np.cos(.35),np.sin(.35);lx=(a[:,0]-TEMPLE[0])*cs-(a[:,2]-TEMPLE[1])*sn;lz=(a[:,0]-TEMPLE[0])*sn+(a[:,2]-TEMPLE[1])*cs;k&=~((abs(lx)<16+4*kp)&(lz>0)&(lz<72));I[n]=[a[k]]
 for n in('flowers_a','flowers_b','flowers_c','fern','berry'): I[n]=[a[smp(D['B'][...,3],a[:,0],a[:,2])<.35] for a in I[n]]

@@ -334,29 +334,36 @@ func _blade_mesh(blades: int, wd: float, hh: float, seg: int) -> ArrayMesh:
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nr; arr[Mesh.ARRAY_TEX_UV] = u; arr[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); return m
 
+const GT := [6., 12., 28.]
 func _grass() -> void:
-	for lv in 2:
-		var tile := [8., 26.][lv] as float; var ct := [620, 1150][lv] as int; var rad := [4, 4][lv] as int
+	if FileAccess.file_exists("res://world/grassmap.bin"): gmap = FileAccess.get_file_as_bytes("res://world/grassmap.bin").decompress(512 * 512, FileAccess.COMPRESSION_DEFLATE)
+	for lv in 3:
+		var tile := GT[lv] as float; var ct := [430, 800, 1150][lv] as int; var rad := [3, 4, 4][lv] as int
 		var m := (mat("grass") if lv == 0 else mat("grass").duplicate()) as ShaderMaterial
-		m.set_shader_parameter("reach", [34., 112.][lv]); m.set_shader_parameter("inner", [0., 29.][lv]); m.set_shader_parameter("tall", [1., 1.12][lv]); mats["grass%d" % lv] = m
-		var mesh := _blade_mesh(6, .021, .46, 3) if lv == 0 else _blade_mesh(5, .05, .46, 1); mesh.surface_set_material(0, m)
+		m.set_shader_parameter("reach", [18.5, 46., 116.][lv]); m.set_shader_parameter("inner", [0., 15., 40.][lv]); m.set_shader_parameter("tall", [1., 1.05, 1.15][lv]); mats["grass%d" % lv] = m
+		var mesh := _blade_mesh([7, 6, 5][lv], [.013, .026, .060][lv], .46, [3, 1, 1][lv]); mesh.surface_set_material(0, m)
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = ct; var r := RandomNumberGenerator.new(); r.seed = 9
 		for i in ct: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf() * tile, 0, r.randf() * tile)))
 		for y in range(-rad, rad + 1): for x in range(-rad, rad + 1):
 			if Vector2(x, y).length() > rad + .6: continue
-			var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("o", Vector2i(x, y)); add_child(g); (grass_n if lv == 0 else grass_f).append(g)
+			var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("o", Vector2i(x, y)); add_child(g); g.set_meta("lv", lv); (grass_n if lv < 2 else grass_f).append(g)
 
+var grass_on := 2
+var gmap: PackedByteArray # 8 m cells: does any grass grow here? lets whole tiles be skipped over streets, sea and snow
+func _grassy(x: float, z: float, T: float) -> bool:
+	if gmap.is_empty(): return true
+	for i in range(floori((x + 2048.) / 8.), floori((x + T + 2048.) / 8.) + 1): for j in range(floori((z + 2048.) / 8.), floori((z + T + 2048.) / 8.) + 1): if i >= 0 and j >= 0 and i < 512 and j < 512 and gmap[j * 512 + i] > 0: return true
+	return false
 func set_grass(on: int) -> void:
-	for g in grass_n: g.visible = on > 0
-	for g in grass_f: g.visible = on > 1
+	grass_on = on
+	for q in [grass_n, grass_f]: for g in q: g.set_meta("c", Vector2i(9999, 0))
 
 func update(cam: Vector3, delta: float) -> void:
 	for l in cpos.size(): var s := pow(2, l + 1); var cp := Vector3(snappedf(cam.x, s), 0, snappedf(cam.z, s)); if cp != cpos[l]: _move_ring(l, cp)
-	for q in [[grass_n, 8.], [grass_f, 26.]]:
-		var b := Vector2i(floori(cam.x / q[1]), floori(cam.z / q[1]))
-		for g in q[0]:
-			var c: Vector2i = b + (g.get_meta("o") as Vector2i)
-			if g.get_meta("c", Vector2i(9999, 0)) != c: g.set_meta("c", c); var p := Vector3(c.x * q[1], 0, c.y * q[1]); g.position = p; var h := height(p.x + q[1] * .5, p.z + q[1] * .5); g.custom_aabb = AABB(Vector3(-1, h - 16, -1), Vector3(q[1] + 2, 34, q[1] + 2))
+	for q in [grass_n, grass_f]:
+		for g in q:
+			var T: float = GT[g.get_meta("lv")]; var c: Vector2i = Vector2i(floori(cam.x / T), floori(cam.z / T)) + (g.get_meta("o") as Vector2i)
+			if g.get_meta("c", Vector2i(9999, 0)) != c: g.set_meta("c", c); var p := Vector3(c.x * T, 0, c.y * T); g.position = p; var h := height(p.x + T * .5, p.z + T * .5); g.custom_aabb = AABB(Vector3(-1, h - T * .7 - 3, -1), Vector3(T + 2, T * 1.4 + 6, T + 2)); g.visible = grass_on > (0 if g.get_meta("lv") < 2 else 1) and _grassy(p.x, p.z, T)
 	stream()
 	time_acc -= delta
 	if time_acc < 0: time_acc = .2; _lights()

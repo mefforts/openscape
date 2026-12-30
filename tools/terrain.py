@@ -37,10 +37,19 @@ karst=smooth(.52,.70,fbm(230,4,33))*(48+fbm(90,4,37)*62); h+=jm*karst*smooth(200
 me=smooth(720,380,np.hypot(X-MESA[0],Z-MESA[1])+wz*.6); mn=fbm(330,5,44); steps=smooth(.50,.545,mn)*62+smooth(.585,.62,mn)*52+smooth(.66,.69,mn)*38
 h+=me*(steps+16)
 h=np.where(coast<.999,h*coast-34*(1-coast),h).astype('f4')
-mask=np.clip(mm+jm*.6+me*.45+.12,0,1).astype('f4'); flow=np.zeros_like(h)
+# heartland relief: tablelands that break off in ragged scarps, hollows between them, and a few authored heights
+lw=np.clip((1-mm*1.4)*(1-jm*.8)*(1-me*1.3),0,1)*coast; tn=fbm(470,5,301,False,X+wx*.7,Z+wz*.7)+(fbm(46,4,302)-.5)*.055; soft=fbm(210,3,303) # soft: where a scarp has collapsed into a slope you can walk
+def step(a,H_): wd=.010+.085*smooth(.50,.64,soft); return smooth(a-wd,a+wd,tn)*H_
+sc=step(.455,15)+step(.555,19)+step(.645,17); h+=lw*(sc-13+(fbm(190,4,304)-.5)*34)
+sd_=dist((-172,176))+(fbm(75,4,305)-.5)*84+(fbm(24,3,308)-.5)*16; sw_=10+95*smooth(-.35,.95,((X+172)*.75+(Z-176)*.66)/(dist((-172,176))+1)); h=np.where(dist(SPAWN)<360,h*(1-smooth(300,150,dist(SPAWN)))+22*smooth(300,150,dist(SPAWN)),h); h+=19*smooth(88+sw_,88-sw_*.45,sd_) # the overlook you wake up on
+vd=np.hypot((X+385)*1.15,(Z+175)*.8)+(fbm(130,4,306)-.5)*110; vk=smooth(300,150,vd); h=h*(1-vk)+(11+(fbm(150,4,307)-.5)*13)*vk # the king's valley, between the overlook and the crag
+for (hx,hz,hr,hh) in ((330,-190,120,34),(-40,232,64,9),(180,820,130,30),(-700,880,110,26)): d_=dist((hx,hz))+(fbm(60,4,int(hx)+900)-.5)*40; h+=hh*smooth(hr,hr*.18,d_)*(.75+.25*smooth(hr*.62,hr*.5,d_)) # tors
+scm=np.clip(np.hypot(*np.gradient(sc))*.5,0,1)*lw
+mask=np.clip(mm+jm*.6+me*.45+scm*.55+.14,0,1).astype('f4'); flow=np.zeros_like(h)
 fp=ctypes.POINTER(ctypes.c_float); P=lambda a:a.ctypes.data_as(fp)
-h=np.ascontiguousarray(h)
+h=np.ascontiguousarray(h,dtype='f4');mask=np.ascontiguousarray(mask,dtype='f4');h0=h.copy()
 lib.erode(P(h),P(mask),P(flow),N,900000,ctypes.c_float(CELL)); lib.thermal(P(h),P(mask),N,10,ctypes.c_float(CELL),ctypes.c_float(1.5))
+h=np.maximum(h,h0-9-70*mm-14*me-20*jm)
 def flat(cx,cz,y,inner,outer,sq=False,nz=0):
     global h
     d=(np.maximum(np.abs(X-cx),np.abs(Z-cz)) if sq else dist((cx,cz)))+nz; m=smooth(outer,inner,d); h=h*(1-m)+y*m; return m
@@ -75,6 +84,8 @@ for name,pts in ROADS.items():
     y=prof[i]; mk=smooth(26,5,d)
     if name=='east': mk=mk*smooth(24,44,np.abs(X-BRIDGE[0])+ (np.abs(Z-BRIDGE[1])>60)*99) if True else mk
     mk*=1-citym; h=h*(1-mk)+y*mk; road=np.maximum(road,smooth(5.5,2.6,d+(fbm(9,3,120)-.5)*2.5)*(1-citym))
+for sx_,sz_,_,sr_ in SITES.values():
+    if sr_: d_=dist((sx_,sz_));y_=np.median(h[d_<sr_]);m=smooth(sr_*1.7,sr_*.85,d_)*(1-road);h=h*(1-m)+y_*m
 h=h+(fbm(16,3,130)-.5)*.7*(1-np.maximum.reduce([citym,castm,subm,road]))
 h=np.round(h*128)/128; h=h.astype('f4')
 gz,gx=np.gradient(h,CELL); slope=np.hypot(gx,gz)
@@ -91,6 +102,7 @@ B[...,2]=np.maximum(B[...,2],np.clip((25.5-np.maximum(abs(_lx),abs(_lz)))/2,0,1)
 os.makedirs(GAME+'/world',exist_ok=True)
 def save(name,a): open(f'{GAME}/world/{name}.bin','wb').write(zlib.compress(a.tobytes(),9))
 save('height',h); q=lambda a:(np.clip(a,0,1)*255+.5).astype('u1'); save('cover_a',q(A)); save('cover_b',q(B))
+_d=((A[...,0]+A[...,1]+A[...,2]+A[...,3]*.3)*(1-B.max(-1).clip(0,1))>.06)&(h>.5);_m=_d.reshape(512,4,512,4).any((1,3));_m=_m|np.roll(_m,1,0)|np.roll(_m,1,1);save('grassmap',(_m*255).astype('u1'))
 np.savez(CACHE+'/terrain.npz',h=h,slope=slope,A=A.astype('f4'),B=B.astype('f4'),flow=flow,road=road,city=citym,sub=subm,cast=castm,jungle=jm,mesa=me,river=rd)
 # map
 lx=np.clip(.55+(-gx*.6-gz*.6)*.45,.15,1.15)[...,None]; C=lambda *c:np.array(c,'f4')

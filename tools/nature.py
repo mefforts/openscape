@@ -13,25 +13,54 @@ def impost(b,ctr,R,H,cell,tint):
     for i in range(4):
         a=i*.785;d=np.array([np.cos(a),0,np.sin(a)]);y=(-.12,.12)[i%2]*R;b.card(ctr+[0,y-R*.85,0],(0,1,0),d,R*2.5,R*1.7,cell,hexc(tint)*(.72+.18*(i%2)),(d[0]*.4,1,d[2]*.4),.75,.1)
     b.card(ctr+[-R*.9,R*.25,0],(1,0,.05),(0,0,1),R*2.2,R*1.8,cell,hexc(tint)*1.05,(0,1,0),1.,.1)
-def broad(name,seed,H,R,tint,cell='broad',nb=7,trunk=.34,tt='ffffff',lean=.06):
-    b=B(seed);P,rr,d=limb(b,(0,-.3,0),(b.r.normal()*lean,1,b.r.normal()*lean),H*.62,trunk,9,6,tint=tt,wig=.09,flare=1.75)
-    for i in range(5): a=i*1.26+b.r.random()*.5;limb(b,(np.cos(a)*trunk*.7,.32,np.sin(a)*trunk*.7),(np.cos(a),-.45,np.sin(a)),trunk*3.4,trunk*.42,5,3,tint=tt,wig=.08)
-    ctr=np.array([P[-1][0],H*.70,P[-1][2]]);tips=[P[-1]]
+def gnarl(b,p,d,L,r0,r1,n,seg,wig=.2,droop=0.,layer='bark',tint='ffffff',knot=.16,twist=0.,flare=1.,cap=False):
+    """a limb that thickens at knots, wanders and twists instead of tapering like a pipe"""
+    P=[np.array(p,float)];d=norm(np.array(d,float));D=[d]
+    for i in range(seg): d=norm(d+b.r.normal(size=3)*wig+np.array([np.sin(i*1.3)*twist,-droop,np.cos(i*1.3)*twist]));P.append(P[-1]+d*L/seg);D.append(d)
+    R=[(r0+(r1-r0)*(i/seg)**.8)*(1+knot*(b.r.random()-.5)*2*(0<i<seg)) for i in range(seg+1)];E=[1+knot*(b.r.random()-.5)*1.6 for _ in R];R[0]*=flare
+    b.loft([(q,a*e,a/e) for q,a,e in zip(P,R,E)],layer,tint,n,cap=cap);return P,R,D
+def broad(name,seed,H,R,tint,cell='broad',nb=4,trunk=.34,tt='ffffff',lean=.10,fork=.34,dens=9,flat=.55,sub=3,roots=6,tw=.10,size=.46,far_n=5):
+    b=B(seed);r=b.r;P,rr,D=gnarl(b,(0,-.4,0),(r.normal()*lean,1,r.normal()*lean),H*fork+.4,trunk*1.15,trunk*.86,10,5,wig=.13,twist=tw,tint=tt,flare=1.7)
+    for i in range(roots): # surface roots gripping the soil
+        a=i*2*np.pi/roots+r.random()*.6;L_=trunk*(3.4+2.8*r.random());c_,s_=np.cos(a),np.sin(a);b.loft([((c_*trunk*.4,.75*trunk+.35,s_*trunk*.4),trunk*.42,trunk*.42),((c_*(trunk*1.2),.20+trunk*.25,s_*(trunk*1.2)),trunk*.34,trunk*.30),((c_*(trunk+L_*.5)-s_*.2*L_*(r.random()-.5),.04,s_*(trunk+L_*.5)+c_*.2*L_*(r.random()-.5)),trunk*.20,trunk*.16),((c_*(trunk+L_),-.22,s_*(trunk+L_)),.03,.03)],'bark',tt,6,cap=False)
+    tips=[];top=P[-1];a0=r.random()*6.28
     for i in range(nb):
-        k=3+i%3;a=i*2.4+b.r.random();p,_,dd=limb(b,P[k],(np.cos(a),.55+.35*b.r.random(),np.sin(a)),R*(.75+.3*b.r.random()),rr[k]*.62,6,4,tint=tt,wig=.16);tips.append(p[-1])
-        for m in range(2): q,_,_=limb(b,p[2+m],(np.cos(a+1.2-2.4*m),.5,np.sin(a+1.2-2.4*m)),R*.42,rr[k]*.3,4,2,tint=tt);tips.append(q[-1])
-    for i,t in enumerate(tips): clump(b,t,R*.36,11,cell,tint,R*.50,ctr)
+        a=a0+i*2*np.pi/nb+r.normal()*.25;up=.55+.75*r.random();L_=R*(.95+.25*r.random())*(1 if i else .8);p,q,dd=gnarl(b,top-D[-1]*.15*i,(np.cos(a),up,np.sin(a)),L_,trunk*(.62-.04*i),trunk*.16,7,5,wig=.20,tint=tt,knot=.2)
+        tips.append(p[-1])
+        for m in range(sub):
+            k=2+m%3;s_=(-1)**m;aa=a+s_*(.7+.5*r.random());p2,_,_=gnarl(b,p[k],(np.cos(aa),.35+.65*r.random(),np.sin(aa)),R*(.42+.26*r.random()),q[k]*.60,.025,5,3,wig=.22,tint=tt);tips.append(p2[-1])
+            if m<2: a3=aa+s_*.9;p3,_,_=gnarl(b,p2[1],(np.cos(a3),.6*r.random(),np.sin(a3)),R*.34,q[k]*.32,.015,4,2,wig=.25,tint=tt);tips.append(p3[-1])
+    pt=np.array(tips);ctr=np.array([pt[:,0].mean(),pt[:,1].min()+.15*np.ptp(pt[:,1]),pt[:,2].mean()]);hi=pt[:,1].max()
+    def pad(t,n,rad,sz):
+        for i in range(n):
+            a=i*2.4+r.random();q=rad*((i+.4)/n)**.5;p=t+np.array([np.cos(a)*q,(r.random()-.35)*rad*flat,np.sin(a)*q]);out=norm(p-ctr);nn=norm(out*.7+np.array([0,.75,0]));f=norm((np.array([r.normal()*.5,1,r.normal()*.5])+out*.5) if i%2 else np.array([np.cos(a*1.7),.25,np.sin(a*1.7)]));up=norm(np.cross(f,r.normal(size=3)));sd=np.cross(up,f);h=(p[1]-ctr[1])/(hi-ctr[1]+1e-6);b.card(p-up*sz/2,up,sd,sz*(.85+.4*r.random()),sz*(.85+.4*r.random()),cell,hexc(tint)*(.72+.38*r.random())*(.80+.34*np.clip(h,0,1)),nn,np.clip(.34+.52*h+.25*np.linalg.norm((p-ctr)[[0,2]])/R,.28,1),-.5)
+    for t in tips: pad(t,dens,R*.34,R*size)
     with b.far():
-        b.loft([(P[0],trunk,trunk),(P[3],trunk*.6,trunk*.6),(P[-1],.06,.06)],'bark',tt,4,cap=False)
-        for t in tips[::2]: clump(b,t,R*.42,4,cell,tint,R*.95,ctr)
-    with b.imp(): impost(b,ctr,R,H,cell,tint)
-    with b.imp(): b.loft([((0,-.3,0),trunk*1.1,trunk*1.1),((ctr[0],ctr[1]-R*.3,ctr[2]),trunk*.7,trunk*.7)],'bark','ffffff',3)
+        b.loft([(P[0],trunk*1.2,trunk*1.2),(P[3],trunk*.95,trunk*.95),(P[-1],trunk*.8,trunk*.8)],'bark',tt,5,cap=False)
+        for i in range(nb): b.loft([(top,trunk*.6,trunk*.6),(tips[i*(1+sub+min(sub,2))],trunk*.12,trunk*.12)],'bark',tt,3,cap=False)
+        for t in tips[::2]: pad(t,far_n,R*.44,R*size*1.75)
+    with b.imp():
+        y0=pt[:,1].min();hh=hi-y0+R*.5
+        for i in range(3): a=i*1.05;d=np.array([np.cos(a),0,np.sin(a)]);b.card(ctr*[1,0,1]+[0,y0-R*.32,0],(0,1,0),d,R*2.5,hh*1.12,cell,hexc(tint)*(.78+.12*(i%2)),(d[0]*.4,1,d[2]*.4),.75,.1)
+        b.card((ctr[0]-R,(y0+hi)/2+.1*R,ctr[2]),(1,0,.05),(0,0,1),R*2.1,R*2.1,cell,hexc(tint)*1.02,(0,1,0),1.,.1);b.loft([((0,-.3,0),trunk*1.1,trunk*1.1),(top+[0,R*.3,0],trunk*.7,trunk*.7)],'bark',tt,3)
     b.save(name)
-def oak_a(): broad('oak_a',1,9.5,3.8,'7d9a3c')
-def oak_b(): broad('oak_b',2,12.5,4.7,'6c8c36',nb=9,trunk=.46)
-def maple(): broad('maple',3,8.6,3.4,'c4702c')
-def birch(): broad('birch',4,10.,2.6,'a8b04a',trunk=.17,tt=(1.9,1.95,2.),lean=.1)
-def blossom(): broad('blossom',5,6.6,3.1,'eaa0b4','bloom',trunk=.26,lean=.2)
+def oak_a(): broad('oak_a',1,9.5,4.1,'98945a',trunk=.36)
+def oak_b(): broad('oak_b',2,13.5,5.4,'7f8450',nb=5,trunk=.52,fork=.30)
+def maple(): broad('maple',3,8.8,3.7,'a8743e',trunk=.32,fork=.36)
+def birch(): broad('birch',4,11.,2.7,'c0a860',nb=4,trunk=.17,tt=(1.7,1.7,1.65),lean=.12,fork=.44,tw=.04,sub=3,dens=7,roots=4)
+def blossom(): broad('blossom',5,6.6,3.3,'d8b8b0','bloom',trunk=.28,lean=.25,fork=.30,tw=.16,dens=11)
+def elder(): broad('elder',6,27,12.5,'e0b04c',nb=7,trunk=1.55,tt='e8dcc8',fork=.32,dens=13,sub=4,roots=11,tw=.16,size=.34,flat=.42,far_n=8)
+def gnarltree(): # bare, storm-bent; for graves, moors and high passes
+    b=B(77);r=b.r;P,R,D=gnarl(b,(0,-.4,0),(.22,1,.05),4.2,.46,.30,9,6,wig=.22,twist=.20,tint='b8aca0',knot=.26,flare=1.9)
+    for i in range(7): a=i*.9;c_,s_=np.cos(a),np.sin(a);b.loft([((c_*.2,.6,s_*.2),.2,.2),((c_*.7,.12,s_*.7),.15,.13),((c_*1.9,-.2,s_*1.9),.03,.03)],'bark','b8aca0',5,cap=False)
+    for i in range(6):
+        a=i*2.4+.4;p,q,_=gnarl(b,P[3+i%4],(np.cos(a)+.5,.55+.3*r.random(),np.sin(a)),3.4+1.2*r.random(),.20,.05,6,6,wig=.34,tint='b8aca0',knot=.3)
+        for m in range(4):
+            aa=a+(-1)**m*1.1;p2,_,_=gnarl(b,p[2+m],(np.cos(aa)+.3,.6*r.random()+.1,np.sin(aa)),1.5+.8*r.random(),.075,.015,4,4,wig=.4,tint='b8aca0');gnarl(b,p2[2],(np.cos(aa-1),.7,np.sin(aa-1)),.8,.03,.008,3,2,wig=.4,tint='b8aca0')
+    with b.far():
+        b.loft([(P[0],.6,.6),(P[3],.42,.42),(P[-1],.28,.28)],'bark','b8aca0',4,cap=False)
+        for i in range(6): a=i*2.4+.4;b.loft([(P[3+i%4],.16,.16),(P[3+i%4]+np.array([np.cos(a)+.4,.7,np.sin(a)])*3.2,.02,.02)],'bark','b8aca0',3,cap=False)
+    b.save('gnarltree')
 def conifer(name,seed,H,R,tint,tiers=13,snow=False):
     b=B(seed);limb(b,(0,-.3,0),(0,1,0),H,H*.028,7,5,wig=.015,flare=1.7);ctr=np.array([0,H*.4,0])
     for lod in(0,1):
@@ -48,9 +77,9 @@ def conifer(name,seed,H,R,tint,tiers=13,snow=False):
     with b.imp():
         for a in(0,1.05,2.1): b.card((0,H*.06,0),(0,1,0),(np.cos(a),0,np.sin(a)),R*2.5,H*.98,'pine',hexc(tint)*.8,(np.cos(a)*.5,.9,np.sin(a)*.5),.8,.1)
     b.save(name)
-def pine_a(): conifer('pine_a',11,15,3.6,'4a7048')
-def pine_b(): conifer('pine_b',12,21,4.4,'3e6244',17)
-def pine_c(): conifer('pine_c',13,9,2.7,'587c4c',10)
+def pine_a(): conifer('pine_a',11,15,3.6,'62705a')
+def pine_b(): conifer('pine_b',12,21,4.4,'54655a',17)
+def pine_c(): conifer('pine_c',13,9,2.7,'6e7858',10)
 def kapok():
     b=B(21);H=27;P,rr,_=limb(b,(0,-.5,0),(0,1,0),H*.72,1.15,11,7,'junglebark',wig=.05,flare=1.5);ctr=np.array([P[-1][0],H*.8,P[-1][2]])
     for i in range(7): # buttress roots: real fins you can walk between
@@ -59,13 +88,13 @@ def kapok():
     tips=[P[-1]]
     for i in range(9):
         a=i*2.4;p,_,_=limb(b,P[4+i%3],(np.cos(a),.42,np.sin(a)),7.5,.42,7,5,'junglebark',wig=.13);tips+=[p[-1],p[3]]
-        for k in range(3): q=p[2+k];b.card(q,(0,-1,0),(np.cos(a+k),0,np.sin(a+k)),1.5,3.5+3*b.r.random(),'vine','5c8a3c',(np.cos(a),.4,np.sin(a)),.7,.8,seg=2)
-    for t in tips: clump(b,t,2.7,12,'broad','4c8038',3.5,ctr,.5)
+        for k in range(3): q=p[2+k];b.card(q,(0,-1,0),(np.cos(a+k),0,np.sin(a+k)),1.5,3.5+3*b.r.random(),'vine','74854c',(np.cos(a),.4,np.sin(a)),.7,.8,seg=2)
+    for t in tips: clump(b,t,2.7,12,'broad','64834a',3.5,ctr,.5)
     for i in range(6): a=i*1.05;b.cyl((np.cos(a)*1.4,-.2,np.sin(a)*1.4),(np.cos(a)*1.0+P[3][0],P[3][1],np.sin(a)*1.0+P[3][2]),.05,.05,'junglebark','8aa060',4,cap=False)
     with b.far():
         b.loft([(P[0],1.6,1.6),(P[2],.9,.9),(P[-1],.4,.4)],'junglebark','ffffff',5,cap=False)
-        for t in tips[::2]: clump(b,t,3.,4,'broad','4c8038',6.4,ctr,.5)
-    with b.imp(): impost(b,ctr,8.2,H,'broad','4c8038')
+        for t in tips[::2]: clump(b,t,3.,4,'broad','64834a',6.4,ctr,.5)
+    with b.imp(): impost(b,ctr,8.2,H,'broad','64834a')
     with b.imp(): b.loft([((0,-.5,0),1.5,1.5),((0,3,0),1.0,1.0),((ctr[0],H*.72,ctr[2]),.7,.7)],'junglebark','ffffff',4)
     b.save('kapok')
 def palm(name,seed,H,lean):
@@ -84,30 +113,30 @@ def palm_a(): palm('palm_a',31,8.5,2.2)
 def palm_b(): palm('palm_b',32,11.5,-1.2)
 def fern():
     b=B(41)
-    for i in range(12): a=i*2.4;b.card((0,0,0),(np.cos(a),1.25-.06*i,np.sin(a)),(-np.sin(a),0,np.cos(a)),.62,1.35,'fern',hexc('6a9a3e')*(.75+.5*b.r.random()),(np.cos(a)*.4,1,np.sin(a)*.4),.85,.35,.85,3)
+    for i in range(12): a=i*2.4;b.card((0,0,0),(np.cos(a),1.25-.06*i,np.sin(a)),(-np.sin(a),0,np.cos(a)),.62,1.35,'fern',hexc('8a9258')*(.75+.5*b.r.random()),(np.cos(a)*.4,1,np.sin(a)*.4),.85,.35,.85,3)
     b.save('fern',0)
 def bigleaf():
     b=B(42)
     for i in range(9):
-        a=i*2.4;h=.8+1.5*b.r.random();t=np.array([np.cos(a)*.45,h,np.sin(a)*.45]);b.cyl((0,0,0),t,.035,.02,'junglebark','90b860',4,cap=False);b.card(t,(np.cos(a),.45,np.sin(a)),(-np.sin(a),0,np.cos(a)),1.05,1.6,'bigleaf',hexc('4e8e44')*(.75+.55*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.4,.8,3)
+        a=i*2.4;h=.8+1.5*b.r.random();t=np.array([np.cos(a)*.45,h,np.sin(a)*.45]);b.cyl((0,0,0),t,.035,.02,'junglebark','90b860',4,cap=False);b.card(t,(np.cos(a),.45,np.sin(a)),(-np.sin(a),0,np.cos(a)),1.05,1.6,'bigleaf',hexc('5e8a50')*(.75+.55*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.4,.8,3)
     b.save('bigleaf',0)
 def bush():
     b=B(43)
     for i in range(6): a=i*1.05;limb(b,(0,0,0),(np.cos(a),1,np.sin(a)),1.1,.05,4,2)
-    for i in range(5): a=i*1.3;clump(b,(np.cos(a)*.5,.75+.15*(i%2),np.sin(a)*.5),.5,8,'broad','6f8f3e',.95,np.array([0,.4,0]))
+    for i in range(5): a=i*1.3;clump(b,(np.cos(a)*.5,.75+.15*(i%2),np.sin(a)*.5),.5,8,'broad','8c8a56',.95,np.array([0,.4,0]))
     b.save('bush',0)
 def berry():
     b=B(44)
-    for i in range(4): a=i*1.6;clump(b,(np.cos(a)*.4,.6,np.sin(a)*.4),.45,9,'broad','55803a',.85,np.array([0,.3,0]))
+    for i in range(4): a=i*1.6;clump(b,(np.cos(a)*.4,.6,np.sin(a)*.4),.45,9,'broad','70784a',.85,np.array([0,.3,0]))
     for i in range(24): d=norm(b.r.normal(size=3)+[0,.5,0]);b.rock(d*np.array([.85,.6,.85])+[0,.6,0],(.045,.045,.045),'paint','d02a48',1,0,2,0)
     b.save('berry',0)
 def flowers(name,seed,cols):
     b=B(seed)
-    for i in range(13): a=b.r.random()*6.28;r=.75*b.r.random()**.5;b.card((np.cos(a)*r,0,np.sin(a)*r),(b.r.normal()*.2,1,b.r.normal()*.2),(np.cos(a*3),0,np.sin(a*3)),.42,.62+.3*b.r.random(),'flower',cols[i%len(cols)],(0,1,0),1.,.4)
+    for i in range(7): a=b.r.random()*6.28;r=.75*b.r.random()**.5;b.card((np.cos(a)*r,0,np.sin(a)*r),(b.r.normal()*.2,1,b.r.normal()*.2),(np.cos(a*3),0,np.sin(a*3)),.62,.60+.25*b.r.random(),'flower',cols[i%len(cols)],(0,1,0),1.,.4)
     b.save(name,0)
-def flowers_a(): flowers('flowers_a',45,['f0c84a','f4f0e4','f0c84a'])
-def flowers_b(): flowers('flowers_b',46,['8a6ae0','c46ad8','6a8af0'])
-def flowers_c(): flowers('flowers_c',47,['ff6a4a','ff3a6a','ffb04a'])
+def flowers_a(): flowers('flowers_a',45,['d8c078','e8e2d0','d0b468'])
+def flowers_b(): flowers('flowers_b',46,['a898c0','b8a0b8','98a4c4'])
+def flowers_c(): flowers('flowers_c',47,['c87868','b85a62','d8a878'])
 def reeds():
     b=B(48)
     for i in range(16):
@@ -292,4 +321,4 @@ def giantroot():
     for i in range(22): a=.35+2.4*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8-.3,.8*np.sin(2*a)]);b.card(p+[0,-.2,(-1)**i*.36],(0,-1,.03),(1,0,r.normal()*.4),.7,1.1+1.3*r.random(),'vine',hexc('6a9a48')*(.8+.4*r.random()),(0,.4,(-1)**i),.9,.4,0,3)
     for i in range(16): a=.5+2.1*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8+.02,.8*np.sin(2*a)]);t=i*2.4;b.card(p,(np.cos(t)*.6,1,np.sin(t)*.6),(-np.sin(t),0,np.cos(t)),.42,.8,'fern',hexc('5e9a40')*(.8+.4*r.random()),(0,1,0),.9,.3,.7,2)
     b.save('giantroot',2.5,12)
-if __name__=='__main__': run([banana,heliconia,orchids,giantroot,oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,kelp,coral_a,coral_b,coral_c,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard])
+if __name__=='__main__': run([elder,gnarltree,banana,heliconia,orchids,giantroot,oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,kelp,coral_a,coral_b,coral_c,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard])

@@ -44,9 +44,9 @@ func _ready() -> void:
 	env.sky = s; env.background_mode = Environment.BG_SKY; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.25; env.tonemap_white = 8.
 	env.glow_enabled = true; env.glow_intensity = .55; env.glow_strength = 1.05; env.glow_bloom = .03; env.glow_hdr_threshold = 1.15; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN; env.set_glow_level(1, .4); env.set_glow_level(2, .8); env.set_glow_level(3, .8); env.set_glow_level(4, .6); env.set_glow_level(5, .4)
-	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_aerial_perspective = .55; env.fog_sky_affect = 0.; env.fog_sun_scatter = .25
+	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_aerial_perspective = .35; env.fog_sky_affect = 0.; env.fog_sun_scatter = .38
 	env.adjustment_enabled = true; env.volumetric_fog_length = 150.; env.volumetric_fog_detail_spread = 1.6; env.volumetric_fog_ambient_inject = .25; env.volumetric_fog_anisotropy = .55; env.volumetric_fog_sky_affect = 0.
-	we.environment = env; add_child(we)
+	we.environment = env; add_child(we); env.adjustment_color_correction = _grade()
 	for l in [sun, moonl]:
 		l.shadow_enabled = true; l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; l.directional_shadow_max_distance = 320.; l.directional_shadow_split_1 = .05; l.directional_shadow_split_2 = .15; l.directional_shadow_split_3 = .40; l.directional_shadow_blend_splits = true; l.shadow_bias = .04; l.shadow_normal_bias = 1.2; l.light_angular_distance = .5; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(l)
 	moonl.light_color = Color(.55, .68, 1.); bolt_l.omni_range = 260; bolt_l.light_color = Color(.75, .82, 1); bolt_l.light_energy = 0; add_child(bolt_l)
@@ -55,6 +55,9 @@ func _ready() -> void:
 	rain = _precip("rain", 5200, Vector2(.012, .85)); snowp = _precip("snow", 9000, Vector2(.06, .06)); dustp = _precip("dust", 1500, Vector2(.5, .16))
 	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle"]:
 		var p := AudioStreamPlayer.new(); var st: AudioStreamWAV = load("res://audio/%s.wav" % n); st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = st.data.size() / 2; p.stream = st; p.volume_db = -80; add_child(p); p.play(); players[n] = p
+
+func _grade() -> GradientTexture1D: # split toning: teal in the shadows, straw in the highlights, a soft toe so black never clips
+	var g := Gradient.new(); g.offsets = PackedFloat32Array([0., .12, .35, .65, 1.]); g.colors = PackedColorArray([Color(.012, .018, .024), Color(.112, .124, .130), Color(.345, .350, .340), Color(.668, .650, .612), Color(1., .985, .935)]); var t := GradientTexture1D.new(); t.gradient = g; t.width = 256; return t
 
 func _precip(kind: String, n: int, sz: Vector2) -> MultiMeshInstance3D:
 	var q := QuadMesh.new(); q.size = sz; var sh := Shader.new()
@@ -96,8 +99,8 @@ func region_at(p: Vector3) -> String:
 	if absf(c.x) > 1900 or absf(c.y) > 1880 or world.height(p.x, p.z) < -8: return "The Shallow Sea"
 	return "Hearthwood"
 const MOOD := { # fog colour, fog density, saturation, contrast, brightness, volumetric density
-	"Hearthwood": [Color(.72, .74, .70), .00016, 1.10, 1.05, 1.0, .012], "Hollowcrown Keep": [Color(.58, .62, .72), .00030, .94, 1.10, .97, .016], "Larkspur": [Color(.80, .76, .70), .00014, 1.12, 1.02, 1.03, .008], "Vantage City": [Color(.52, .50, .68), .00050, 1.16, 1.12, .98, .020],
-	"Embermesa": [Color(.90, .66, .46), .00042, 1.08, 1.06, 1.02, .010], "The Frostspine": [Color(.74, .82, .94), .00034, .92, 1.06, 1.02, .012], "The Verdance": [Color(.46, .66, .54), .00070, 1.16, 1.08, .98, .030], "Mirrormere": [Color(.68, .76, .80), .00024, 1.06, 1.04, 1.0, .016], "The Shallow Sea": [Color(.62, .74, .82), .00020, 1.06, 1.04, 1.0, .006]}
+	"Hearthwood": [Color(.70, .67, .56), .00046, .92, 1.10, .98, .016], "Hollowcrown Keep": [Color(.50, .52, .56), .00070, .82, 1.14, .95, .024], "Larkspur": [Color(.74, .68, .58), .00040, .94, 1.08, 1.0, .012], "Vantage City": [Color(.48, .47, .62), .00072, 1.08, 1.14, .97, .024],
+	"Embermesa": [Color(.86, .62, .42), .00066, .96, 1.10, 1.0, .014], "The Frostspine": [Color(.66, .72, .80), .00056, .80, 1.10, .99, .016], "The Verdance": [Color(.44, .54, .42), .00105, .94, 1.12, .95, .036], "Mirrormere": [Color(.62, .66, .64), .00054, .88, 1.10, .97, .022], "The Shallow Sea": [Color(.62, .70, .74), .00036, .94, 1.08, .99, .010]}
 
 func update(delta: float, cam: Camera3D, p: Vector3) -> void:
 	hour = fposmod(hour + delta * speed, 24.); ct += delta * (1. + cur[6]); var k := 1. - exp(-delta * .45)
@@ -118,8 +121,8 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	if sd.y > -.09: sun.look_at_from_position(sd * 10., Vector3.ZERO)
 	if md.y > -.05: moonl.look_at_from_position(md * 10., Vector3.ZERO)
 	sun.visible = sd.y > -.07; moonl.visible = sd.y <= -.07 and md.y > 0
-	sun.light_color = Color(1., .955, .88).lerp(Color(1., .60, .32), gold); sun.light_energy = 2.5 * sm(-.07, .12, sd.y) * maxf(occ, .10); moonl.light_energy = .38 * sm(0, .2, md.y) * maxf(occ, .2) * sm(-.07, -.16, sd.y)
-	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); env.ambient_light_energy = lerpf(1.45 + gold * .55, 1.9 + city * .9, night); env.ambient_light_sky_contribution = lerpf(1., .6, night); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.42, .30, .62), city)
+	sun.light_color = Color(1., .905, .755).lerp(Color(1., .60, .30), gold); sun.light_energy = 3.1 * sm(-.07, .12, sd.y) * maxf(occ, .10); moonl.light_energy = .38 * sm(0, .2, md.y) * maxf(occ, .2) * sm(-.07, -.16, sd.y)
+	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); env.ambient_light_energy = lerpf(1.18 + gold * .45, 1.9 + city * .9, night); env.ambient_light_sky_contribution = lerpf(1., .6, night); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.42, .30, .62), city)
 	var m: Array = MOOD[region]; var fk := k if delta > .001 else 1.
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	var fc: Color = mood.fog * lerpf(1., .055, night); fc = fc.lerp(Color(1., .62, .40) * .8, gold * .45 * (1. - night)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])
@@ -139,7 +142,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	var cp := cam.global_position; under = 1. if cp.y < -.10 and cp.y > world.height(cp.x, cp.z) else 0.; lens.visible = under > 0.; AudioServer.set_bus_effect_enabled(0, 0, under > 0.)
 	if under > 0.:
 		var dk := exp(cp.y * .055) * lerpf(1., .07, night) * lerpf(1., .5, cur[1]); var wc := (Color(.10, .52, .58) if cp.x > -900 else Color(.10, .56, .48)) * dk; env.fog_light_color = wc; env.fog_density = .034; env.fog_sky_affect = 1.; env.fog_light_energy = 1.; env.fog_sun_scatter = .5; env.fog_height_density = 0.; env.volumetric_fog_density = .02; env.volumetric_fog_albedo = Color(.3, .8, .85); for q in [rain, snowp, dustp]: q.visible = false
-	else: env.fog_sun_scatter = .25
+	else: env.fog_sun_scatter = .38
 	flash = maxf(0., flash - delta * 3.4); bolt_l.light_energy = flash * 26.
 	if cur[1] > .8 and delta > .001:
 		bolt_t -= delta
