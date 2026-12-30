@@ -51,7 +51,7 @@ func hero(d: float, s: Dictionary) -> void:
 	var tp: float = s.get("tp", 0.)
 	match s.tool:
 		"chop": # horizontal timber swing: coil, whip, follow-through
-			var w := _swing(tp); rate = 26.; p("root", -.10, .55 * w); p("spine", -.12, .30 * w); p("chest", -.10 - .12 * (1. - w), .55 * w); p("arm_r", 1.45, .55 * w - .2, .55 + .25 * w); p("fore_r", .45 + .45 * maxf(w, 0.)); p("arm_l", 1.40, .55 * w + .4, .30); p("fore_l", .65); p("hand_r", -.2, 0, -1.25); p("leg_l", .28, .2, -.12); p("shin_l", -.35); p("leg_r", -.22, 0, .12); p("shin_r", -.15)
+			var w := _swing(tp); rate = 26.; var wu := maxf(w, 0.); p("root", -.12, -.42 * w); p("spine", -.12, -.24 * w); p("chest", -.10 - .10 * (1. - w), -.46 * w); p("arm_r", 1.34 + .26 * w, -.25 * w, .10 + .30 * w); p("fore_r", .40 + .75 * wu); p("hand_r", -1.05 + .45 * w, 0, 0); p("leg_l", .30, .1, -.14); p("shin_l", -.38); p("leg_r", -.24, 0, .14); p("shin_r", -.18); p("head", .08, .75 * w)
 		"mine": # overhead arc
 			var w := _swing(tp); rate = 26.; p("root", -.12 + .10 * w); p("spine", -.20 + .28 * w); p("chest", -.22 + .34 * w); p("arm_r", 1.55 + 1.15 * w, 0, -.10); p("fore_r", .45 + .55 * maxf(w, 0.)); p("arm_l", 1.50 + 1.05 * w, 0, .12); p("fore_l", .60 + .4 * maxf(w, 0.)); p("hand_r", -.35 + .5 * w); p("leg_l", .34, .1, -.12); p("shin_l", -.42); p("leg_r", -.18, 0, .12); p("shin_r", -.2); p("head", -.12 * w)
 		"drill":
@@ -71,6 +71,16 @@ func hero(d: float, s: Dictionary) -> void:
 		for i in 4: p("cape%d" % i, -([.75, .35, .1, .0][i] + lag.x * .25 + sin(t * 6.5 - i * 1.05) * fl * (.5 + .4 * i)), 0, sin(t * 3.1 - i * .8) * .05)
 	for i in 3: p("scarf%d" % i, 1.0 * maxf(0., 1. - lag.x * 1.1) * (.9 if i == 0 else .25) * -1. * -1. - sin(t * (5. + lag.x * 6.) - i * 1.2) * (.08 + .13 * lag.x), sin(t * 4.1 - i) * .18 * (.3 + lag.x), 0)
 	root_y(by if s.mount == "" else 0.); flush(d, rate)
+	var gripw := 1. if s.tool in ["chop", "mine", "drill"] else 0.; grip = move_toward(grip, gripw, d * 6.)
+	if grip > .01: # off hand holds the haft: slide toward the head on the wind-up, like a real swing
+		var hr := sk.get_bone_global_pose(b["hand_r"]); var up := clampf(_swing(tp), 0., 1.) * .16 if s.tool != "drill" else 0.; _reach("l", hr * Vector3(0, -.07, -.30 - up) if s.tool != "drill" else hr * Vector3(-.10, .02, -.34), Vector3(-.8, -1, .3), grip)
+
+var grip := 0.
+func _reach(side: String, t: Vector3, pole: Vector3, w: float) -> void: # analytic two-bone IK
+	var a: int = b["arm_" + side]; var f: int = b["fore_" + side]; var h: int = b["hand_" + side]; var S := sk.get_bone_global_pose(a).origin; var r1 := sk.get_bone_rest(f).origin; var r2 := sk.get_bone_rest(h).origin; var l1 := r1.length(); var l2 := r2.length()
+	var v := t - S; var D := clampf(v.length(), absf(l1 - l2) + .01, l1 + l2 - .005); v = v.normalized(); var ax := v.cross(pole.normalized()).normalized(); var al := acos(clampf((l1 * l1 + D * D - l2 * l2) / (2. * l1 * D), -1, 1)); var u := v.rotated(ax, al); var e := S + u * l1; var fd := (S + v * D - e).normalized()
+	var pg := sk.get_bone_global_pose(sk.get_bone_parent(a)).basis.get_rotation_quaternion(); var ga := Quaternion(r1.normalized(), u); var gf := Quaternion(r2.normalized(), fd)
+	sk.set_bone_pose_rotation(a, (q[a] as Quaternion).slerp(pg.inverse() * ga, w)); sk.set_bone_pose_rotation(f, (q[f] as Quaternion).slerp(ga.inverse() * gf, w))
 
 func _swing(t: float) -> float: # +1 wound up, -1 struck
 	if t < .42: return lerpf(-.15, 1., ease(t / .42, -1.8))

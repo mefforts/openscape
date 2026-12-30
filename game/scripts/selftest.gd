@@ -37,6 +37,7 @@ func run(main) -> void:
 	# interiors: floors hold, stairs climb
 	var C := Vector3(-480, 104, -800)
 	for q in [["great hall", C + Vector3(0, 15., -20), 118.4], ["library", C + Vector3(28, 15., -20), 118.4], ["library gallery", C + Vector3(39, 20.2, -20), 123.6], ["bedchamber", C + Vector3(-33, 21., -12), 124.4], ["grocery", Vector3(828, 7, 350), 6.36]]: P.warp(q[1]); await secs(.7); check("stand in " + q[0], absf(P.global_position.y - q[2]) < .5, "y %.2f want %.2f" % [P.global_position.y, q[2]])
-	P.warp(C + Vector3(16.6, 14.8, -31.0), 0.); await secs(.4); P.auto_in = Vector2(0, 1); await secs(3.2); P.auto_in = Vector2.ZERO; check("library stairs climb", P.global_position.y > 122.4, "y %.1f" % P.global_position.y)
+	P.warp(C + Vector3(16.6, 14.8, -31.0), 0.); await secs(.4); P.auto_in = Vector2(0, 1); for i in 8: await secs(.4); print("   at ", P.global_position - C)
+	P.auto_in = Vector2.ZERO; check("library stairs climb", P.global_position.y > 122.4, "y %.1f" % P.global_position.y)
 	P.warp(C + Vector3(0, .6, 42), 0.); await secs(.4); P.auto_in = Vector2(0, 1); await secs(9.); P.auto_in = Vector2.ZERO; check("walk through the front door", P.global_position.z < -803., "z %.1f" % (P.global_position.z + 800))
 	print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1)

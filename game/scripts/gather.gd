@@ -49,7 +49,7 @@ func equip(k: String) -> void:
 func holster() -> void: kind = ""; if held: held.queue_free(); held = null
 func _show_tool() -> void:
 	if held: held.queue_free()
-	held = MeshInstance3D.new(); held.mesh = world.load_asset(TOOLS[kind][variant[kind]].id).mesh; hand.add_child(held); held.position = Vector3(0, -.07, -.01); held.rotation = Vector3(-PI / 2, 0, 0)
+	held = MeshInstance3D.new(); held.mesh = world.load_asset(TOOLS[kind][variant[kind]].id).mesh; hand.add_child(held); held.position = Vector3(0, -.07, -.01); held.basis = Basis(Vector3.RIGHT, -PI / 2) * Basis(Vector3.UP, PI / 2 if kind == "axe" else 0.)
 
 func def() -> Dictionary: return TOOLS[kind][variant[kind]]
 func _unhandled_input(e: InputEvent) -> void:

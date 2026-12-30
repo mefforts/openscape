@@ -46,6 +46,18 @@ def scatter(step,names,prob,smin,smax,sink=.05,lean=0.,pad=0.,p=None,ss=0.):
 c=lambda k,ch:(lambda x,z:smp(D[k][...,ch],x,z));gr,fo,ju,me=[c('A',i) for i in range(4)];snd,pth,pav,sno=[c('B',i) for i in range(4)];S=lambda a,b,x:smooth(a,b,x)
 flat=lambda s,a=.75:(s<a)
 cold=lambda x,z,h:S(-420,-760,z+h*-.6)*(1-me(x,z))
+# broken cliffs shoulder the waterfall; jungle hangs off every ledge
+_r=np.random.default_rng(77)
+for sx in(-1,1):
+    for i in range(9):
+        x=-1180+sx*(11+i*9.5+_r.random()*4)
+        for tier,(hh,sc) in enumerate(((3,1.5),(20,1.7),(38,1.3),(52,.8))):
+            zz=np.arange(440.,640.,1.);hs=H(np.full(zz.size,x),zz);ok=np.where((hs[:-1]>=hh)&(hs[1:]<hh)&(zz[:-1]>500))[0]
+            if not len(ok): continue
+            z=zz[ok[0]]+(_r.random()-.5)*3;s_=sc*(.75+.6*_r.random());put(('crag_a','crag_b')[(i+tier)%2],x,z,_r.random()*6.28,s_,y=float(hh)-1.5-s_*1.5)
+            for k in range(3): put(('fern','bigleaf','bush')[k],x+_r.normal()*4,z+_r.normal()*3,_r.random()*6.28,1.2+.8*_r.random(),lean=.4)
+            if tier in(1,2) and i%2: put('palm_a',x+_r.normal()*3,z-2,_r.random()*6.28,.8+.4*_r.random())
+for k in range(16): a=_r.random()*3.14;put('rock_%s'%'abc'[k%3],-1180+np.cos(a)*(8+_r.random()*10),float(566+_r.random()*14),_r.random()*6.28,1.+2.2*_r.random(),sink=.3)
 # woods: thick hearts, ragged edges, real clearings
 scatter(8.2,['oak_a','oak_b','birch','maple'],lambda x,z,h,s:fo(x,z)*flat(s)*(1-cold(x,z,h))*S(.30,.50,vn(x,z,34,1))*.95,.75,1.3,p=[.42,.26,.2,.12],sink=.1)
 scatter(7.6,['pine_a','pine_b','pine_c'],lambda x,z,h,s:np.clip(fo(x,z)*.7+gr(x,z)*.35+.25*(h>70),0,1)*(s<1.0)*cold(x,z,h)*(h<330)*S(.28,.52,vn(x,z,40,2)),.75,1.35,p=[.4,.35,.25],sink=.15)

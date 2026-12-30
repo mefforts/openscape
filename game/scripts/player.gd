@@ -74,10 +74,10 @@ func _unhandled_input(e: InputEvent) -> void:
 func toggle(n: String) -> void: charms[n] = not charms[n]; msg.emit("%s %s" % [n, "enabled" if charms[n] else "disabled"]); Fx.sound(self, "pick", -14, 1.2 if charms[n] else .8)
 
 func set_mount(m: String) -> void:
-	if busy: return
+	if busy or m == mount: return
 	if m == "horse" and swim: msg.emit("The horse will not swim here"); return
 	mount = m; horse.visible = m == "horse"; grif.visible = m == "griffin"; var cs: CapsuleShape3D = shape.shape; cs.radius = .34 if m == "" else .62; cs.height = 1.8 if m == "" else 2.5; shape.position.y = .92 if m == "" else 1.27
-	Fx.burst(get_parent(), global_position + Vector3.UP, {n = 26, col = Color(1, .85, .55, .6), col2 = Color(.6, .8, 1, .3), size = 1.1, speed = 3.5, spread = 180., grav = Vector3(0, .6, 0), life = .8, box = Vector3(.6, .6, 1), grow = 1.4}); Fx.sound(self, "whoosh", -8)
+	Fx.burst(get_parent(), global_position + Vector3.UP, {n = 30, col = Color(2.4, 1.7, .8, .8), col2 = Color(1.2, .8, .4, .3), size = .13, glow = true, speed = 3.5, spread = 180., grav = Vector3(0, .6, 0), life = .8, box = Vector3(.6, .6, 1), grow = 1.4}); Fx.sound(self, "whoosh", -8)
 	if m != "": zoom_t = maxf(zoom_t, 8.5 if m == "horse" else 11.)
 	else: zoom_t = minf(zoom_t, 6.)
 
@@ -130,7 +130,7 @@ func _process(d: float) -> void:
 		if swim: vy = lerpf(vy, clampf((wy - 1.18 - global_position.y) * 5., -4, 5), 1. - exp(-d * 6.)); jumps = 0
 		else:
 			vy -= 22. * d
-			if charms["Featherfall Mantle"] and vy < -2.2 and not on_g and mount == "": vy = lerpf(vy, -2.2, 1. - exp(-d * 9.)); gliding = true
+			if charms["Featherfall Mantle"] and vy < -2.2 and not on_g and mount == "": vy = minf(-2.2, vy + 70. * d); gliding = true
 			vy = maxf(vy, -48.)
 		velocity = Vector3(h.x, vy, h.z)
 	if busy: velocity = Vector3(0, velocity.y, 0)

@@ -183,11 +183,11 @@ def castle_library():
         with b.indoor():
             W,D=x1-x0-1.4,z1-z0-1.4;cx,cz=(x0+x1)/2+.2,(z0+z1)/2;b.box((cx,F+.03,cz),(W,.1,D),WD,'c89868')
             g=3.4 # gallery ring
-            for c,s in(((cx,M-.15,z1-.7-g/2),(W,.3,g)),((x1-.7-g/2,M-.15,cz),(g,.3,D-2*g)),((x0+1+g/2,M-.15,cz),(g,.3,D-2*g))): b.box(c,s,WD,'a87850',.02)
+            for c,s in(((cx,M-.15,z1-.7-g/2),(W,.3,g)),((x1-.7-g/2,M-.15,cz),(g,.3,D-2*g)),((x0+1+g/2,M-.15,(z0+10.4+z1-.7-g)/2),(g,.3,z1-.7-g-z0-10.4))): b.box(c,s,WD,'a87850',.02)
             b.box((cx+3.2,M-.15,z0+.7+g/2),(W-6.4,.3,g),WD,'a87850',.02);stairs(b,(x0+2.6,F,z0+1.0+8.6),0,2.3,M-F-.02,6.3,17,WD,'b88858');b.box((x0+2.6,M-.15,z0+1.7),(3.4,.3,2.1),WD,'a87850',.02)
             def rail(p,q):
                 p=np.array(p,float);q=np.array(q,float);L_=np.linalg.norm(q-p);n=int(L_/.45);b.cyl(p+[0,1.0,0],q+[0,1.0,0],.05,.05,WD,'8a5a3a',6);[b.cyl(p*(1-i/n)+q*i/n,p*(1-i/n)+q*i/n+[0,1,0],.022,.022,WD,'9a6a44',4) for i in range(n+1)];m=(p+q)/2;d=np.abs(q-p);b.colbox((m[0],m[1]+.5,m[2]),(max(d[0],.1),1,max(d[2],.1)))
-            a0,a1,c0,c1=x0+1+g,x1-.7-g,z0+.7+g,z1-.7-g;o=b.solid;b.solid=False;rail((a0,M,c1),(a1,M,c1));rail((a1,M,c1),(a1,M,c0));rail((a0+1.5,M,c0),(a1,M,c0));rail((a0,M,c0+7),(a0,M,c1));b.solid=o
+            a0,a1,c0,c1=x0+1+g,x1-.7-g,z0+.7+g,z1-.7-g;o=b.solid;b.solid=False;rail((a0,M,c1),(a1,M,c1));rail((a1,M,c1),(a1,M,c0));rail((a0+1.5,M,c0),(a1,M,c0));rail((a0,M,z0+10.5),(a0,M,c1));rail((x0+1,M,z0+10.5),(a0,M,z0+10.5));b.solid=o
             for x in(a0,a1):
                 for z in np.linspace(c0,c1,5): 
                     if x==a0 and z<c0+6: continue

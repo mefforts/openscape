@@ -25,6 +25,7 @@ def broad(name,seed,H,R,tint,cell='broad',nb=7,trunk=.34,tt='ffffff',lean=.06):
         b.loft([(P[0],trunk,trunk),(P[3],trunk*.6,trunk*.6),(P[-1],.06,.06)],'bark',tt,4,cap=False)
         for t in tips[::2]: clump(b,t,R*.42,4,cell,tint,R*.95,ctr)
     with b.imp(): impost(b,ctr,R,H,cell,tint)
+    with b.imp(): b.loft([((0,-.3,0),trunk*1.1,trunk*1.1),((ctr[0],ctr[1]-R*.3,ctr[2]),trunk*.7,trunk*.7)],'bark','ffffff',3)
     b.save(name)
 def oak_a(): broad('oak_a',1,9.5,3.8,'7d9a3c')
 def oak_b(): broad('oak_b',2,12.5,4.7,'6c8c36',nb=9,trunk=.46)
@@ -65,6 +66,7 @@ def kapok():
         b.loft([(P[0],1.6,1.6),(P[2],.9,.9),(P[-1],.4,.4)],'junglebark','ffffff',5,cap=False)
         for t in tips[::2]: clump(b,t,3.,4,'broad','4c8038',6.4,ctr,.5)
     with b.imp(): impost(b,ctr,8.2,H,'broad','4c8038')
+    with b.imp(): b.loft([((0,-.5,0),1.5,1.5),((0,3,0),1.0,1.0),((ctr[0],H*.72,ctr[2]),.7,.7)],'junglebark','ffffff',4)
     b.save('kapok')
 def palm(name,seed,H,lean):
     b=B(seed);n=9;P=[np.array([lean*(i/n)**2,H*i/n-.3,.3*np.sin(i)*.3]) for i in range(n+1)]
