@@ -36,52 +36,136 @@ class P(B):
             for a in range(T.shape[0]):
                 for e in range(3):
                     for q,(bn,x) in enumerate(list(wt(T[a,e]).items())[:2]): j[a,e,q]=IX[bn];w4[a,e,q]=x
+        if callable(tint): t_=np.array([[tint(q) for q in t] for t in T]);tint=np.stack([t_,t_*0,t_*0],-1)
         s.tri(T,NN,None,layer,tint,J=j,W=w4)
         if two: s.tri(T[:,::-1]-NN[:,::-1]*.004,-NN[:,::-1],None,layer,np.asarray(hexc(tint))*.6,J=j[:,::-1],W=w4[:,::-1])
 def skull(y,a,g=0.):
     """a point on the head at height y, angle a (0 = straight ahead), g proud of the skin"""
     q=np.array(HEAD);rx,rz,z=[np.interp(y,q[:,0],q[:,i]) for i in(1,2,3)];return np.array([np.sin(a)*(rx+g),y+(g*.8 if y>1.80 else 0),z-np.cos(a)*(rz+g)])
+G_=lambda x,y,x0,y0,sx,sy: np.exp(-((x-x0)/sx)**2-((y-y0)/sy)**2)
+def face(y,a,o):
+    """a point on the front of the head: the skull, with a face carved into it. Planes and hollows are drawn a little stronger than life"""
+    p=skull(y,a);x,f=p[0],np.clip(np.cos(a)*1.6,0,1);ax=abs(x);w=bool(o.get('lips'));jw=o.get('jaw',1.) if not w else .93;d=0.
+    if y<1.63: p[0]*=1+(jw-1.03)*np.clip((1.63-y)/.05,0,1)
+    d+=(.016 if not w else .012)*G_(x,y,0,1.553,.024*jw,.016)+(.006 if not w else .002)*G_(ax,y,.030,1.562,.020,.016)          # chin, jaw
+    d+=(.0085 if not w else .0045)*G_(ax,y,.028,1.6985,.024,.0095)+.003*G_(x,y,0,1.735,.050,.024)                            # brow, forehead
+    d-=.0165*G_(ax,y,.035,1.669,.0185,.0135)                                                                              # the hollow the eye sits in
+    k=np.clip((1.700-y)/.062,0,1);d+=(.004+.023*k**1.25)*np.exp(-(x/(.0070+.0055*k))**2)*np.clip((y-1.626)/.010,0,1)*np.clip((1.712-y)/.014,0,1)  # nose
+    d+=.0085*G_(ax,y,.0125,1.6355,.0062,.0066)+(.0075 if not w else .0095)*G_(ax,y,.053,1.644,.020,.013)-.006*G_(ax,y,.050,1.602,.018,.018)     # nostrils, cheekbones, the hollow below
+    m=o.get('smile',.004);yy=y-m*np.clip(ax/.024,0,1)**2
+    d+=(.0058 if not w else .0078)*G_(x,yy,0,1.6035,.0180,.0046)+(.0068 if not w else .0088)*G_(x,yy,0,1.5895,.0150,.0058)-.0062*G_(x,yy,0,1.5970,.0240,.0020)-.0035*G_(x,y,0,1.5775,.018,.005) # mouth
+    p[2]-=d*f;return p
+def flesh(p): # how light the skin is, before anyone's own colour goes on
+    x,y,z=p;ax=abs(x)
+    if z>-.05: return .78
+    return .80-.13*G_(ax,y,.035,1.671,.022,.013)+.05*G_(ax,y,.052,1.645,.018,.012)+.045*G_(x,y,0,1.645,.008,.02)-.15*G_(x,y,0,1.5968,.022,.0024)-.05*G_(x,y,0,1.596,.021,.012)-.20*G_(ax,y,.0075,1.6305,.0042,.0028)-.07*np.clip((1.552-y)/.02,0,1)
 def head(b,o):
-    q=HEAD;b.T([((0,y,z),rx*o.get('jaw',1.) if y<1.60 else rx,rz,'head') for y,rx,rz,z in q],'skin',S_(.80),16,sq=.95)
-    b.T([((0,1.40,.012),.062,.060,'chest'),((0,1.455,.008),.050,.052,{'chest':.6,'head':.4}),((0,1.545,-.002),.046,.052,'head')],'skin',S_(.72),10,cap=False)
+    b.T([((0,1.40,.012),.064,.062,'chest'),((0,1.455,.008),.052,.054,{'chest':.6,'head':.4}),((0,1.545,-.002),.049,.055,'head')],'skin',S_(.70),10,cap=False)
+    w0=bool(o.get('lips'))
     if b.lo:
-        with b.on('head'): b.box((0,1.672,-.104),(.085,.014,.012),'paint','3a2a24')
+        b.T([((0,y,z),rx*o.get('jaw',1.) if y<1.60 else rx,rz,'head') for y,rx,rz,z in HEAD],'skin',S_(.80),16,sq=.95)
+        with b.on('head'): [(b.box((x*.034,1.668,-.103),(.022,.011,.012),'paint','34261f'),b.box((x*.036,1.694,-.104),(.036,.008,.012),'fur',H_(.42))) for x in(-1,1)];b.box((0,1.597,-.0985),(.034,.006,.010),'skin',S_(.56) if not w0 else hexc(o['lips']));b.box((0,1.640,-.116),(.020,.040,.020),'skin',S_(.86))
         return
+    w=bool(o.get('lips'));A=np.r_[np.linspace(-np.pi,-1.15,8)[:-1],np.linspace(-1.15,1.15,43),np.linspace(1.15,np.pi,8)[1:]];Y=np.r_[1.522,1.534,np.linspace(1.542,1.715,42),np.linspace(1.735,1.8449,7)]
+    b.shell([[face(y,a,o) for a in A] for y in Y],'skin',flesh,cen=(0,1.68,0));b.T([((0,1.8445,.010),.011,.014,'head'),((0,1.8465,.010),.002,.003,'head')],'skin',S_(.8),8)
+    if w: # lip colour, laid on the mouth itself
+        L_=[[face(y+o.get('smile',.004)*min(abs(a)/.27,1)**2,a,o)+np.array([0,0,-.0007]) for a in np.linspace(-.25,.25,15)] for y in np.linspace(1.5845,1.6085,9)];c=(0,1.5965);keep=lambda q:abs(q[0])/.0255+(abs(q[1]-1.5965)/.0125)**1.4<1.0
+        F=np.array(L_)
+        for k in range(15): u=np.linspace(-1,1,9);h=.0118*np.sqrt(max(0,1-((k-7)/7.)**2))+.0006;yc=1.5965+o.get('smile',.004)*(abs(k-7)/7.)**2;a=(k-7)/7.*.255;F[:,k]=[face(yc+v*h,a,o)+np.array([0,0,-.0008]) for v in u]
+        b.shell(F,'paint',o['lips'],cen=(0,1.5965,0))
     with b.on('head'):
         for x in(-1,1):
-            ex,ey=.0335,1.668
-            b.loft([((x*(ex-.021),ey-.002,-.0965),.002,.002),((x*(ex-.012),ey,-.0985),.0085,.006),((x*ex,ey+.001,-.0975),.0110,.007),((x*(ex+.012),ey+.001,-.0915),.0085,.006),((x*(ex+.021),ey-.001,-.084),.002,.002)],'paint','f2efe8',8) # eyeball
-            b.rock((x*(ex-.001),ey,-.1035),(.0102,.0112,.0034),'paint',o.get('eye','5a3a1e'),1 if b.lo else 2,0,2,0,smooth=True);b.rock((x*(ex-.001),ey,-.1062),(.0058,.0066,.0018),'paint','0a0808',1,0,2,0);b.rock((x*(ex-.001)+.0028,ey+.0036,-.1076),(.0021,.0024,.0009),'paint','ffffff',1,0,2,0,emit=.25)
-            b.loft([((x*(ex-.022),ey-.001,-.0985),.0018,.0022),((x*(ex-.012),ey+.0085,-.1030),.0036,.0044),((x*ex,ey+.0108,-.1030),.0042,.0050),((x*(ex+.012),ey+.0088,-.0965),.0040,.0046),((x*(ex+.024),ey+.0010,-.0835),.0018,.0024)],'paint',o.get('lash','2a1c18'),5) # upper lid
-            t=o.get('brow',.0);b.loft([((x*.014,1.6905+t,-.1045),.0030,.0042),((x*.030,1.6965,-.1045),.0040,.0050),((x*.046,1.6955,-.0975),.0034,.0042),((x*.060,1.688,-.0855),.0014,.0020)],'fur',H_(.42),5)
-            b.loft([((x*.0825,1.700,.004),.006,.010),((x*.0950,1.694,.012),.006,.018),((x*.0960,1.668,.012),.006,.017),((x*.0890,1.642,.004),.007,.010),((x*.0830,1.632,.000),.002,.003)],'skin',S_(.74),7) # ear
-            b.rock((x*.050,1.628,-.0795),(.020,.017,.012),'skin',S_(.84),1,0,2,0,smooth=True) # cheek
-        b.loft([((0,1.686,-.1005),.0075,.006),((0,1.664,-.1110),.0088,.009),((0,1.644,-.1235),.0125,.011),((0,1.633,-.1215),.0150,.010),((0,1.626,-.1070),.0100,.006)],'skin',S_(.86),8)
-        m=o.get('smile',.004);b.loft([((-.0245,1.5995+m,-.0835),.0014,.0016),((-.012,1.5985,-.0955),.0028,.0030),((0,1.5975,-.0990),.0030,.0032),((.012,1.5985,-.0955),.0028,.0030),((.0245,1.5995+m,-.0835),.0014,.0016)],'paint','6a2c28',5)
-        b.loft([((-.015,1.5905,-.0905),.002,.003),((0,1.5885,-.0965),.0052,.005),((.015,1.5905,-.0905),.002,.003)],'skin',np.array([.70,0,0])*1.05 if not o.get('lips') else hexc(o['lips']),6)
+            c=np.array([x*.0350,1.6685,-.0785]);R=.0172 if not w else .0184
+            b.rock(tuple(c),(R,R,R),'paint','e9e6df',2,0,.0,0,smooth=True)
+            g=np.array([-x*.035,.0,-1.]);g/=np.linalg.norm(g);e=lambda q,h:tuple(c+g*(R+q)+np.array([0,h,0]))
+            b.loft([(e(-.0026,-.0002),.0096,.0096),(e(.0004,-.0002),.0092,.0092),(e(.0009,-.0002),.0060,.0060)],'paint',o.get('eye','6a4626'),14,smooth=False);b.loft([(e(.0004,-.0002),.0098,.0098),(e(.0001,-.0002),.0104,.0104)],'paint','1a1210',14,cap=False)
+            b.loft([(e(.0006,-.0002),.0050,.0050),(e(.0014,-.0002),.0046,.0046)],'paint','060505',10,smooth=False);b.rock(e(.0018,.0038)[0:1]+e(.0018,.0038)[1:],(.0021,.0024,.0010),'paint','ffffff',1,0,2,0,emit=.5)
+            def lid(e0,e1,g_,n=12,m=5): # part of a slightly larger ball: elevations e0 at the back to e1 at the rim
+                o_=[]
+                for i in range(m):
+                    row=[]
+                    for t in np.linspace(-1.30,1.30,n):
+                        rim=e1(t);el=e0+(rim-e0)*i/(m-1);ty=t*x;row.append(c+(R+g_)*np.array([np.sin(ty)*np.cos(el),np.sin(el),-np.cos(ty)*np.cos(el)]))
+                    o_.append(row)
+                return o_
+            up=lambda t:.40-.20*(t-.10)**2*1.2+(.10*t if w else .03*t);dn=lambda t:-.52+.16*t*t
+            U=lid(1.45,up,.0016);b.shell(U,'skin',lambda p:.70 if not w else .66,cen=tuple(c));b.shell(lid(-1.45,dn,.0012),'skin',lambda p:.74,cen=tuple(c))
+            q=np.array(U[-1]);th=.0021 if w else .0015;b.loft([(p+np.array([0,.0002,-.0006]),th*k,th*k) for p,k in zip(q[1:-1],np.r_[.3,np.linspace(.8,1.25,len(q)-3)])] if x>0 else [(p+np.array([0,.0002,-.0006]),th*k,th*k) for p,k in zip(q[1:-1],np.r_[.3,np.linspace(.8,1.25,len(q)-3)])],'paint',o.get('lash','1c1210'),5)
+            if w: p=q[-2];b.loft([(p,.0018,.0018),(p+np.array([x*.0060,.0034,.002]),.0002,.0002)],'paint','1c1210',5) # a flick at the corner
+            t=o.get('brow',.0);H=.0062 if not w else .0040;B4=[face(y+t*(k<1.5)-.0,x*a,o)+np.array([0,0,-.0022]) for k,(a,y) in enumerate(((.13,1.6935),(.28,1.6985),(.47,1.7025),(.66,1.6985),(.82,1.6880)))]
+            b.loft([(p,z*H,z*H*.8) for p,z in zip(B4,(.75,1.05,1.,.72,.12))],'fur',H_(.40),6)
+            b.loft([((x*.0820,1.704,.002),.006,.010),((x*.0965,1.699,.012),.007,.020),((x*.0980,1.668,.012),.007,.019),((x*.0900,1.640,.004),.008,.011),((x*.0830,1.629,.000),.002,.003)],'skin',S_(.73),8) # ear
+C0=np.array([0,1.715,.003]);RD=np.array([.088,.130,.110])
+def on3(yaw,el,g): # a place on the scalp: yaw from straight ahead, elevation (past 90 is over the top and down the back), and how far proud
+    a,e=np.radians(yaw),np.radians(el);d=np.array([np.sin(a)*np.cos(e),np.sin(e),-np.cos(a)*np.cos(e)]);return C0+d*RD+norm(d/RD)*g
+def lock(b,Q,w,th,v,tip=.10,n=6,body=None,wt=None):
+    """one thick lock of hair through the points Q, flat to the head"""
+    Q=[np.array(q,float) for q in Q];P0=np.array([2*Q[0]-Q[1],*Q,2*Q[-1]-Q[-2]]);C=[]
+    for i in range(1,len(P0)-2):
+        for t in np.arange(3)/3: a,b_,c,d=P0[i-1:i+3];C.append(.5*(2*b_+(c-a)*t+(2*a-5*b_+4*c-d)*t*t+(3*b_-a-3*c+d)*t**3))
+    C.append(P0[-2]);m=len(C);pr=body or (.55,.95,1.,.92,.62,tip);k=np.interp(np.linspace(0,1,m),np.linspace(0,1,len(pr)),pr);R=[]
+    for p,z in zip(C,k): nx=abs(norm((p-C0)/RD)[0])**1.5;R.append((p,z*(w*(1-nx)+th*nx),z*(th*(1-nx)+w*nx),'head' if wt is None else wt(p)))
+    b.T(R,'fur',H_(v),n)
 def hair(b,o):
-    k=o.get('hair','short')
+    k=o.get('hair','short');hat=o.get('hat')
     if k=='none': return
-    m,n=(3,9) if b.lo else (8,34);g={'short':.016,'crop':.008,'bob':.026,'long':.022,'bun':.014,'pony':.014,'curl':.040}[k];lim={'short':(1.775,1.672,1.575),'crop':(1.780,1.690,1.590),'bob':(1.752,1.560,1.545),'long':(1.762,1.500,1.350),'bun':(1.765,1.670,1.590),'pony':(1.765,1.670,1.590),'curl':(1.765,1.610,1.560)}[k];F=[]
-    for i in range(m):
+    if hat in('coif','cowl','veil'): k='bun'
+    m,n=(3,9) if b.lo else (8,30);g={'short':.010,'crop':.009,'bob':.018,'long':.016,'bun':.008,'pony':.008,'curl':.030}[k];lim={'short':(1.768,1.690,1.590),'crop':(1.772,1.692,1.590),'bob':(1.752,1.640,1.560),'long':(1.762,1.600,1.500),'bun':(1.766,1.672,1.590),'pony':(1.766,1.672,1.590),'curl':(1.765,1.640,1.580)}[k];F=[]
+    if b.lo and k in('bob','long'): g+=.014;lim=(lim[0],1.560,1.545) if k=='bob' else (lim[0],1.500,1.380)
+    for i in range(m): # what lies under the locks
         row=[];u=i/(m-1)
         for j in range(n):
-            a=2*np.pi*j/(n-1);ca=np.cos(a);side=np.sin(a)**2;f=lim[0] if ca>.62 else lim[0]+(lim[1]-lim[0])*np.clip((.62-ca)/.42,0,1)**.7 if ca>.2 else lim[1]+(lim[2]-lim[1])*np.clip((.2-ca)/.9,0,1)
-            if k in('bob','long') and .35<ca<.62: f=min(f,lim[0]-(.62-ca)/.27*(lim[0]-lim[1]))
-            y=1.868-(1.868-f)*u**(1.25);part=o.get('part',.35);lock=.0055*np.cos(a*11+u*3)+.004*np.cos(a*17-u*5+1);gg=g*(1-.45*(u>.98))+lock*(0 if b.lo else 1)*min(1,u*2)+(.012*np.clip(ca,0,1)*np.sin(u*3.1)*(1+.6*np.sin(a+part)))
-            yy=max(y,1.600);p=skull(min(yy,1.8449),a,gg)
+            a=2*np.pi*j/(n-1);ca=np.cos(a);f=lim[0] if ca>.62 else lim[0]+(lim[1]-lim[0])*np.clip((.62-ca)/.42,0,1)**.7 if ca>.2 else lim[1]+(lim[2]-lim[1])*np.clip((.2-ca)/.9,0,1);y=1.868-(1.868-f)*u**1.25;gg=g*(1-.55*(u>.98));p=skull(min(max(y,1.600),1.8449),a,gg)
             if y>1.845: s_=np.sqrt(max(0,(1.868-y)/.024));p=np.array([np.sin(a)*(.010+.030*s_),1.845+g+.010*(1-s_),.010-np.cos(a)*(.013+.040*s_)])
-            if y<1.60: d=1.60-y;p=skull(1.60,a,gg);p[1]=y;p[2]+=.02*(ca<.3)+d*.10;p[0]*=1+d*(.25 if k=='long' else -.35)
+            if y<1.60: d=1.60-y;p=skull(1.60,a,gg);p[1]=y;p[2]+=.02*(ca<.3)+d*.10;p[0]*=1-d*.35
             row.append(p)
         F.append(row)
-    b.shell(F,'fur',H_(.62),cen=(0,1.70,0),two=k in('bob','long') and not b.lo,wt=None if k!='long' else lambda p:{'head':np.clip((p[1]-1.38)/.14,.35,1),'chest':1-np.clip((p[1]-1.38)/.14,.35,1)})
-    with b.on('head'):
-        if k=='bun': b.rock((0,1.800,.112),(.050,.048,.046),'fur',H_(.66),1 if b.lo else 2,.05,2,2,smooth=True)
-        if k=='pony': b.loft([((0,1.765,.105),.018,.018),((0,1.775,.150),.030,.030),((0,1.715,.190),.034,.032),((0,1.620,.195),.028,.026),((0,1.535,.180),.004,.004)],'fur',H_(.60),b.n(9));b.loft([((0,1.768,.100),.023,.023),((0,1.772,.114),.023,.023)],'paint','c84a5a',b.n(9))
-        if k=='curl' and not b.lo:
-            for i in range(46): a=i*2.4;y=1.62+.235*((i*.618)%1);ca=np.cos(a);(ca<.45 or y>1.775) and b.rock(skull(min(y,1.84),a,.034),(.024,.024,.024),'fur',H_(.50+.22*b.r.random()),1,.1,2,1,smooth=True)
-        if o.get('beard') and not b.lo:
-            F=[[skull(1.622-.090*v+.020*np.cos(t*2.2),t,.010+.010*v) + np.array([0,-.018*v*np.cos(t),-.004*v]) for t in np.linspace(-1.75,1.75,17)] for v in np.linspace(0,1,5)];F=[[p if abs(np.sin(t))>.24 or i>1 else p+np.array([0,-.018,0]) for p,t in zip(r_,np.linspace(-1.75,1.75,17))] for i,r_ in enumerate(F)];b.shell(F,'fur',H_(.55),two=True,cen=(0,1.6,0))
+    hw=lambda p:{'head':np.clip((p[1]-1.38)/.14,.35,1),'chest':1-np.clip((p[1]-1.38)/.14,.35,1)}
+    b.shell(F,'fur',H_(.50),cen=(0,1.70,0),two=k in('bob','long') and not b.lo,wt=None if k!='long' else hw)
+    if hat in('coif','cowl','veil'):
+        if not b.lo:
+            for x in(-1,1): lock(b,[on3(x*4,50,.006),on3(x*26,40,.012),on3(x*44,20,.013),on3(x*52,-8,.012),on3(x*54,-34,.010)],.022,.010,.58,tip=.2)
+        return
+    if b.lo:
+        with b.on('head'):
+            if k=='bun': b.rock((0,1.805,.118),(.058,.055,.052),'fur',H_(.62),1,.05,2,2,smooth=True)
+            if k=='pony': b.loft([((0,1.775,.110),.02,.02),((0,1.76,.175),.048,.046),((0,1.62,.215),.040,.036),((0,1.50,.19),.004,.004)],'fur',H_(.58),4)
+            if k=='short' and not hat: b.loft([((0,1.79,-.088),.050,.018),((0,1.850,-.080),.058,.026),((0,1.868,-.01),.052,.018)],'fur',H_(.60),5)
+        if o.get('beard'):
+            with b.on('head'): b.loft([((0,1.612,-.070),.058,.040),((0,1.56,-.068),.052,.046),((0,1.505,-.074),.012,.012)],'fur',H_(.50),6)
+        return
+    q=b.r;V=lambda i:.50+.16*((i*.618)%1);top=not hat
+    under=lambda y,z,i,g1=.012: lock(b,[on3(y,24,g1),on3(y+(4 if y>0 else -4),6,g1+.006),on3(y+(8 if y>0 else -8),-12,g1+.004),on3(y+(10 if y>0 else -10),z,.002)],.021,.011,V(i))
+    if k=='short':
+        if top:
+            for i,y in enumerate((-58,-40,-22,-5,12,29,46,62)): h=1.-abs(y-10)/95;lock(b,[on3(y,33,.000),on3(y+3,48,.024*h+.006),on3(y+7,68,.038*h+.004),on3(y+10,92,.026*h+.004),on3(y+12,114,.008)],.023,.017,V(i))
+            for i,y in enumerate((150,180,210,125,235)): lock(b,[on3(y,82,.012),on3(y,56,.021),on3(y,28,.019),on3(y,2,.012),on3(y,-16,.002)],.030,.014,V(i+3))
+        for i,y in enumerate((70,92,114,136,158,-70,-92,-114,-136,-158,180)): under(y,-26,i)
+    if k=='crop' and top:
+        for i,y in enumerate((-50,-30,-10,10,30,50)): lock(b,[on3(y,35,.002),on3(y,52,.016),on3(y,78,.018),on3(y,104,.012),on3(y,122,.004)],.022,.011,V(i),tip=.4)
+    if k in('bob','long'):
+        dn=1.545 if k=='bob' else 1.40
+        for i,y in enumerate((52,74,96,118,140,162,180,-162,-140,-118,-96,-74,-52)):
+            e=on3(y,-8,.026);z=dn+(.03 if abs(y)<60 else 0)-(.03 if k=='long' and abs(y)>120 else 0);out=np.array([np.sin(np.radians(y)),0,-np.cos(np.radians(y))]);mid=np.array([e[0],(e[1]+z)/2,e[2]])+out*(.010 if k=='bob' else .012);end=np.array([e[0],z,e[2]])-out*(.020 if k=='bob' else .004)
+            lock(b,[on3(y,74 if top else 30,.010),on3(y,44 if top else 20,.024),on3(y,14,.030),e,mid,end],.030,.015,V(i),tip=.18,wt=hw if k=='long' else None)
+        if top:
+            for i,y in enumerate((-44,-26,-8,10,28,46)): lock(b,[on3(y*.7-8,74,.012),on3(y*.9-2,56,.026),on3(y+7,38,.022),on3(y+14,22+abs(y)*.10,.012)],.022,.012,V(i+2),tip=.2)
+    if k in('bun','pony'):
+        if top:
+            for i,y in enumerate((-66,-48,-30,-12,6,24,42,62)): lock(b,[on3(y,33,.000),on3(y*.95,50,.014),on3(y*.85,76,.018),on3(y*.7,104,.015),on3(y*.4,132,.008)],.022,.012,V(i),tip=.5)
+        for i,y in enumerate((74,98,122,146,-74,-98,-122,-146)): x_=np.sign(y);lock(b,[on3(y,-8+abs(y)*.02,.004),on3(y+x_*14,12,.012),on3(y+x_*34,28,.012),on3(180-x_*8,40,.008)],.022,.010,V(i),tip=.5)
+        for x in(-1,1): lock(b,[on3(x*46,44,.004),on3(x*58,24,.016),on3(x*62,2,.016),on3(x*62,-22,.014)+[x*.004,0,-.004],on3(x*58,-38,.014)+[0,-.02,0]],.013,.008,.62,tip=.1)
+        if k=='bun': b.r.random();[lock(b,[np.array([0,1.812,.122])+.058*np.array([np.cos(a)*np.cos(t)*1.05,np.sin(t),np.sin(a)*np.cos(t)*.8+.2]) for t in np.linspace(-1.1,1.3,4)],.026,.022,V(i)) for i,a in enumerate(np.linspace(-.4,3.6,6))]
+        else:
+            with b.on('head'): b.loft([((0,1.768,.100),.027,.027),((0,1.772,.126),.027,.027)],'paint','e85a4a',12)
+            for i,(dx,l) in enumerate(((0,1.),(.026,.86),(-.026,.86),(.012,.72),(-.012,.72))): lock(b,[(dx*.4,1.772,.118),(dx*1.1,1.796-.010*(i>2),.165),(dx*1.7,1.735,.215+.012*(i>2)),(dx*1.6,1.66,.225),(dx*1.1,1.775-.27*l,.190)],.028,.024,V(i),tip=.08,body=(.5,.9,1.15,1.05,.7,.08))
+    if k=='curl':
+        with b.on('head'):
+            for i in range(58): a=i*2.4;y=1.60+.262*((i*.618)%1);ca=np.cos(a);(ca<.40 or y>1.785) and b.rock(skull(min(y,1.84),a,.036+.012*((i*.37)%1)),(.034,.032,.034),'fur',H_(.44+.22*((i*.618)%1)),1,.06,2,1,smooth=True)
+    if o.get('beard'):
+        for i,a in enumerate(np.linspace(-1.35,1.35,11)):
+            c=np.cos(a);p=skull(1.628,a,.004);p1=skull(1.592,a,.014);p2=np.array([p1[0]*.92,1.552+.012*(1-c),p1[2]*.98-.006*c]);p3=np.array([p1[0]*.62,1.520-.030*c**3+.03*(1-c),p1[2]*.92-.004]);lock(b,[p,p1,p2,p3],.017,.013,V(i)-.04,tip=.15)
+        lock(b,[(-.045,1.6235,-.092),(-.030,1.6145,-.112),(-.010,1.6190,-.1235),(0,1.6200,-.1255)],.0085,.0075,.44,tip=.8,body=(.15,.8,1.,1.,.9,.8));lock(b,[(.045,1.6235,-.092),(.030,1.6145,-.112),(.010,1.6190,-.1235),(0,1.6200,-.1255)],.0085,.0075,.44,tip=.8,body=(.15,.8,1.,1.,.9,.8))
 def hand(b,s,x,gl=None):
     t=S_(.80) if gl is None else gl;f='fore_'+s
     if b.lo: b.T([((x*.240,.925,0),.024,.030,f),((x*.244,.80,-.015),.020,.030,f)],'skin',t,6);return
@@ -91,9 +175,9 @@ def hand(b,s,x,gl=None):
 def arms(b,o,W):
     t=o.get('sleeve','long');c=A_(.78);m=o.get('arm',1.)
     for s,x in(('l',-1),('r',1)):
-        a,f='arm_'+s,'fore_'+s;R=[((x*(W-.085),1.415,0),.030,.052,'chest'),((x*(W-.050),1.408,0),.048,.064,{'chest':.8,a:.2}),((x*(W-.010),1.392,0),.058*m,.068*m,{'chest':.35,a:.65}),((x*(W+.012),1.33,0),.054*m,.061*m,a),((x*.222,1.20,0),.046*m,.050*m,{a:.75,f:.25}),((x*.227,1.12,-.001),.044*m,.048*m,{a:.25,f:.75}),((x*.233,1.02,-.002),.040*m,.043*m,f),((x*.238,.945,-.002),.034*m,.037*m,f)]
-        if t=='long': b.T(R,'fabric',c,10);b.T([((x*.2365,.968,-.002),.0375*m,.0405*m,f),((x*.2385,.935,-.002),.0385*m,.0415*m,f)],'fabric',o.get('cuff',A_(.52)),10)
-        elif t=='short': b.T([*R[:4],((x*.216,1.255,0),.057*m,.061*m,a)],'fabric',c,10);b.T([((x*.215,1.28,0),.041*m,.044*m,a),((x*.222,1.20,0),.036*m,.040*m,{a:.75,f:.25}),((x*.227,1.12,-.001),.035*m,.039*m,{a:.25,f:.75}),((x*.233,1.02,-.002),.031,.034,f),((x*.238,.935,-.002),.023,.026,f)],'skin',S_(.80),10)
+        a,f='arm_'+s,'fore_'+s;R=[((x*(W-.085),1.415,0),.030,.052,'chest'),((x*(W-.052),1.411,0),.044,.063,{'chest':.8,a:.2}),((x*(W-.026),1.404,0),.052*m,.067*m,{'chest':.5,a:.5}),((x*(W-.008),1.388,0),.057*m,.069*m,{'chest':.3,a:.7}),((x*(W+.003),1.364,0),.058*m,.067*m,{'chest':.12,a:.88}),((x*(W+.011),1.325,0),.055*m,.062*m,a),((x*.222,1.20,0),.046*m,.050*m,{a:.75,f:.25}),((x*.227,1.12,-.001),.044*m,.048*m,{a:.25,f:.75}),((x*.233,1.02,-.002),.040*m,.043*m,f),((x*.238,.945,-.002),.034*m,.037*m,f)]
+        if t=='long': b.T(R,'fabric',c,10);b.T([((x*.2355,.995,-.002),.0400*m,.0430*m,f),((x*.236,.988,-.002),.0450*m,.0480*m,f),((x*.2385,.944,-.002),.0450*m,.0480*m,f),((x*.2387,.936,-.002),.0400*m,.0430*m,f)],'fabric',o.get('cuff',A_(.50)),10)
+        elif t=='short': b.T([*R[:6],((x*.216,1.262,0),.058*m,.062*m,a),((x*.217,1.250,0),.061*m,.065*m,a),((x*.217,1.244,0),.055*m,.059*m,a)],'fabric',c,10);b.T([((x*.215,1.28,0),.041*m,.044*m,a),((x*.222,1.20,0),.036*m,.040*m,{a:.75,f:.25}),((x*.227,1.12,-.001),.035*m,.039*m,{a:.25,f:.75}),((x*.233,1.02,-.002),.031,.034,f),((x*.238,.935,-.002),.023,.026,f)],'skin',S_(.80),10)
         elif t=='wide': b.T([*R[:5],((x*.228,1.12,.002),.054,.060,{a:.25,f:.75}),((x*.236,.99,.010),.068,.082,f),((x*.240,.93,.016),.076,.096,f)],'fabric',c,11,cap=False);b.T([((x*.232,1.05,0),.030,.033,f),((x*.2385,.935,0),.025,.028,f)],'fabric',o.get('cuff','e8e0cc'),8)
         hand(b,s,x,o.get('glove'))
         if o.get('pad') and not b.lo:
@@ -111,7 +195,7 @@ def legs(b,o):
         c=o.get('shoe','3a2a20');bt=o.get('boot',0)
         if bt: b.T([((x*.099,.38,.006),.062,.072,h),((x*.099,.36,.006),.058,.068,h),((x*.100,.20,.008),.045,.054,h),((x*.100,.11,.006),.044,.052,{h:.5,f:.5}),((x*.100,.05,.010),.044,.056,f)],'leather',c,10)
         b.T([((x*.100,.095,.028),.036,.034,f),((x*.100,.072,.018),.043,.052,f),((x*.101,.052,-.045),.046,.045,f),((x*.103,.044,-.115),.046,.036,f),((x*.104,.036,-.165),.034,.026,f),((x*.104,.032,-.185),.010,.012,f)],'leather',c,10)
-        with b.on(f): b.box((x*.102,.011,-.058),(.092,.022,.255),'paint',o.get('sole','2c2622'),.010 if not b.lo else 0)
+        with b.on(f): b.box((x*.102,.015,-.058),(.098,.030,.262),'paint',o.get('sole','2c2622'),.012 if not b.lo else 0)
 def leg_mix(p,k=1.): x=np.clip(p[0]/.12,-1,1);u=np.clip((.94-p[1])/.42,0,1)*k;return {'leg_l' if x<0 else 'leg_r':u*(.5+.5*abs(x)),'root':1-u*(.5+.5*abs(x))}
 def skirt(b,y0,y1,r0,r1,tint,layer='fabric',fold=.012,n=30,nf=9,zk=.86):
     m=4 if b.lo else 8;n=11 if b.lo else n;rr=lambda u:r0+(r1-r0)*u**.8+.016*min(u*4,1)-.008
@@ -126,29 +210,66 @@ def torso(b,o):
     R=[((0,1.492,.008),.056,.056,'chest'),((0,1.468,.008),.092,.076,'chest'),((0,1.448,.006),.128,.090,'chest'),((0,1.415,.002),W-.022,.106*d,'chest'),((0,1.35,-.004-bust*.3),W-.008,.119*d+bust*.5,'chest'),((0,1.28,-.004-bust*.5),W*.93,.120*d+bust,'chest'),((0,1.18,0),(w+W*.9)/2,.110*d,{'chest':.8,'root':.2}),((0,1.08,0),w,.104*d,{'chest':.45,'root':.55}),((0,.99,0),(w+hp)/2,.112*d,'root'),((0,max(y,.93),0),hp,.122*d,'root')]
     b.T(R,L_,c,16,sq=.90)
     if y<.93: skirt(b,.965,y,hp+.012,o.get('flare',.215)+.008,c,L_,o.get('fold',.008))
-    if b.lo: return W
+    if b.lo: # what still reads from across a street
+        zq=lambda y_:-np.interp(y_,[q[0][1] for q in R[::-1]],[q[2]-q[0][2] for q in R[::-1]])-.012
+        if o.get('shirt'):
+            vb=o.get('vee',1.24)
+            with b.on('chest'): b.poly([(-.052,1.462,zq(1.462)),(.052,1.462,zq(1.462)),(.040,1.40,zq(1.40)),(-.040,1.40,zq(1.40)),(0,vb,zq(vb))],[(0,1,2,3),(3,2,4)],'fabric',o['shirt'],orient=False);b.poly([(-.052,1.462,zq(1.462)),(.052,1.462,zq(1.462)),(.040,1.40,zq(1.40)),(-.040,1.40,zq(1.40)),(0,vb,zq(vb))],[(3,2,1,0),(4,2,3)],'fabric',o['shirt'],orient=False);o.get('tie') and b.box((0,1.35,zq(1.35)-.004),(.030,.20,.008),'fabric',o['tie'])
+        if o.get('belt'): b.T([((0,1.030,0),(w+hp)/2+.016,.132*d,'root'),((0,.990,0),(w+hp)/2+.020,.138*d,'root')],'paint',o['belt'],14,cap=False,sq=.9)
+        if 'pipe' in o.get('t',()):
+            with b.on('chest'): b.box((0,1.336,zq(1.336)-.004),(W*1.5,.014,.008),'paint',o.get('glow') or 'ffb050',emit=1.1)
+        if o.get('stripe'):
+            for y_ in o['stripe'][1:]: b.T([((0,y_+.022,-.003),W+.004,.140*d,'chest'),((0,y_-.022,-.003),W+.002,.140*d,'chest')],'fabric',o['stripe'][0],14,cap=False,sq=.9)
+        if any(k in o.get('x',()) for k in('pack','box')):
+            with b.on('chest'): [b.box((x*.112,1.36,zq(1.36)-.004),(.036,.20,.012),'fabric','2a2c34') for x in(-1,1)]
+        return W
     zf=lambda y_:-np.interp(y_,[q[0][1] for q in R[::-1]],[q[2]-q[0][2] for q in R[::-1]])
     if o.get('shirt'): # open at the neck: what is worn beneath, and the lapels
-        vb=o.get('vee',1.24);V=[(-.052,1.470,-.066),(.052,1.470,-.066),(.040,1.40,zf(1.40)-.004),(-.040,1.40,zf(1.40)-.004),(.022,(1.4+vb)/2,zf((1.4+vb)/2)-.005),(-.022,(1.4+vb)/2,zf((1.4+vb)/2)-.005),(0,vb,zf(vb)-.003)]
+        vb=o.get('vee',1.24);ys=(1.484,1.462,1.446,1.40,(1.4+vb)/2,vb);hw=(.040,.050,.050,.040,.022,.0005);V=[(x*h,y_,zf(y_)-.005) for y_,h in zip(ys,hw) for x in(-1,1)];Fv=[(2*i,2*i+1,2*i+3,2*i+2) for i in range(5)]
         with b.on('chest'):
-            b.poly(V,[(0,1,2,3),(3,2,4,5),(5,4,6)],'fabric',o['shirt'],orient=False);b.poly(V,[(3,2,1,0),(5,4,2,3),(6,4,5)],'fabric',o['shirt'],orient=False)
-            for x in(-1,1): q=[(x*.060,1.492,-.052),(x*.092,1.440,zf(1.44)*.80-.004),(x*.074,1.385,zf(1.385)-.010),(x*.058,1.365,zf(1.365)-.014),(x*.006,vb-.015,zf(vb)-.008),(x*.044,1.40,zf(1.40)-.013)];b.poly(q,[(0,1,2,3,5),(5,3,4)],L_,A_(.44),orient=False);b.poly(q,[(5,3,2,1,0),(4,3,5)],L_,A_(.44),orient=False)
-            if o.get('tie'): b.loft([((0,1.455,-.075),.012,.008),((0,1.44,-.088),.010,.007),((0,1.33,zf(1.33)-.010),.018,.004),((0,vb+.01,zf(vb)-.008),.014,.004)],'fabric',o['tie'],6)
+            b.poly(V,Fv,'fabric',o['shirt'],orient=False);b.poly(V,[t[::-1] for t in Fv],'fabric',o['shirt'],orient=False)
+            for x in(-1,1): q=[(x*.054,1.490,zf(1.49)-.006),(x*.092,1.440,zf(1.44)*.84-.006),(x*.074,1.385,zf(1.385)-.010),(x*.058,1.365,zf(1.365)-.014),(x*.006,vb-.015,zf(vb)-.008),(x*.044,1.40,zf(1.40)-.013)];b.poly(q,[(0,1,2,3,5),(5,3,4)],L_,A_(.44),orient=False);b.poly(q,[(5,3,2,1,0),(4,3,5)],L_,A_(.44),orient=False)
+            if o.get('tie'): b.loft([((0,1.470,zf(1.47)-.010),.016,.010),((0,1.445,zf(1.445)-.012),.011,.008),((0,1.33,zf(1.33)-.010),.018,.004),((0,vb+.01,zf(vb)-.008),.014,.004)],'fabric',o['tie'],6)
     if o.get('collar',False) is not False: b.T([((0,1.452,.004),.082,.076,'chest'),((0,1.505,.012),.072,.070,{'chest':.7,'head':.3}),((0,1.515,.012),.064,.062,{'chest':.7,'head':.3})],L_,o['collar'] if not isinstance(o['collar'],bool) else A_(.60),14,cap=False)
     if o.get('zip'):
-        with b.on('chest'): b.loft([((0,y_,zf(y_)-.004),.0045,.004) for y_ in(1.44,1.36,1.28,1.18,1.13)],'brushed','b8bcc0',4)
-        with b.on('root'): b.loft([((0,y_,zf(y_)-.004),.0045,.004) for y_ in(1.13,1.05,.99,.945)],'brushed','b8bcc0',4)
+        with b.on('chest'): b.loft([((0,y_,zf(y_)-.007),.0055,.005) for y_ in(1.44,1.36,1.28,1.18,1.13)],'brushed','b8bcc0',4)
+        with b.on('root'): b.loft([((0,y_,zf(y_)-.007),.0055,.005) for y_ in(1.13,1.05,.99,.945)],'brushed','b8bcc0',4)
     if o.get('buttons'):
         for y_ in np.arange(o.get('vee',1.24)-.02,max(y,.80),-.085):
             with b.on('chest' if y_>1.12 else 'root'): b.rock((.004,y_,zf(max(y_,.93))-.004-(.93-min(y_,.93))*.20),(.0085,.0085,.005),'gold' if o['buttons']=='gold' else 'paint','c8a860' if o['buttons']=='gold' else '241c18',1,0,2,0)
-    if o.get('belt'): b.T([((0,1.030,0),(w+hp)/2-.003,.115*d,'root'),((0,.990,0),(w+hp)/2+.004,.121*d,'root')],'leather',o['belt'],16,cap=False,sq=.9)
+    if o.get('belt'): b.T([((0,1.030,0),(w+hp)/2+.014,.130*d,'root'),((0,.990,0),(w+hp)/2+.018,.136*d,'root')],'paint',o['belt'],16,cap=False,sq=.9)
     if o.get('belt'):
-        with b.on('root'): b.box((0,1.010,-.122*d),(.042,.036,.010),'gold','c8a860',.005)
+        with b.on('root'): b.box((0,1.010,-.134*d),(.056,.052,.014),'gold','c8a860',.005)
     if o.get('stripe'):
         for y_ in o['stripe'][1:]: b.T([((0,y_+.022,zf(y_)*0-.003),np.interp(y_,[1.08,1.28,1.36],[w,W*.93,W-.006])+.003,-zf(y_)+.003,'chest'),((0,y_-.022,-.003),np.interp(y_,[1.08,1.28,1.36],[w,W*.93,W-.006])+.003,-zf(y_)+.003,'chest')],'fabric',o['stripe'][0],16,cap=False,sq=.9)
     if o.get('pockets') :
         with b.on('root'): [b.box((x*.095,.985,-.100*d),(.070,.018,.018),L_,A_(.55),.004) for x in(-1,1)]
     return W
+def trims(b,o):
+    """the thick, readable pieces that tell you who someone is from across a square"""
+    X=o.get('t',());lo=b.lo;W=o.get('W',.190);d=o.get('deep',1.);g=o.get('glow')
+    if 'yoke' in X: b.T([((0,1.486,.008),.072,.066,'chest'),((0,1.468,.008),.100,.082,'chest'),((0,1.448,.006),.136,.097,'chest'),((0,1.415,.002),W-.013,.113*d,'chest'),((0,1.355,-.003),W+.002,.127*d,'chest'),((0,1.345,-.003),W-.004,.121*d,'chest')],'fabric',o.get('yoke',B_(.80)),16,sq=.9,cap=False)
+    if 'pipe' in X and not lo: b.T([((0,1.342,-.004),W+.001,.126*d,'chest'),((0,1.330,-.004),W+.001,.126*d,'chest')],'paint',g or 'ffb050',16,sq=.9,cap=False,emit=1.1)
+    if 'neck' in X: b.T([((0,1.448,.006),.098,.090,'chest'),((0,1.500,.014),.092,.088,{'chest':.7,'head':.3}),((0,1.532,.020),.086,.084,{'chest':.6,'head':.4}),((0,1.534,.020),.074,.072,{'chest':.6,'head':.4}),((0,1.47,.012),.070,.066,'chest')],o.get('layer','fabric'),o.get('ncol',A_(.58)),14,cap=False)
+    if 'hood' in X: b.T([((-.105,1.470,-.055),.030,.030,'chest'),((-.118,1.480,.030),.042,.040,'chest'),((-.070,1.478,.105),.050,.050,'chest'),((0,1.470,.135),.056,.058,'chest'),((.070,1.478,.105),.050,.050,'chest'),((.118,1.480,.030),.042,.040,'chest'),((.105,1.470,-.055),.030,.030,'chest')],'fabric',A_(.66),8)
+    if 'hem' in X: y=max(o.get('hem',.93),.90);b.T([((0,y+.060,0),o.get('hip',.165)+.008,.128*d,'root'),((0,y+.050,0),o.get('hip',.165)+.018,.138*d,'root'),((0,y+.004,0),o.get('hip',.165)+.018,.138*d,'root'),((0,y-.004,0),o.get('hip',.165)+.008,.128*d,'root')],'fabric',A_(.52),16,sq=.9,cap=False)
+    for s,x in(('l',-1),('r',1)):
+        if 'pads' in X:
+            with b.on('arm_'+s):
+                c=o['pad2'];b.loft([((x*(W-.062),1.496,0),.018,.040),((x*(W-.020),1.500,0),.070,.086),((x*(W+.028),1.452,0),.076,.092),((x*(W+.052),1.392,0),.066,.082),((x*(W+.050),1.384,0),.054,.070)],'brushed' if not isinstance(c,tuple) else c[1],c if not isinstance(c,tuple) else c[0],6 if lo else 12)
+                if not lo: b.loft([((x*(W+.041),1.418+.0,z),.0075,.0075) for z in(-.075,-.04,0,.04,.075)] if 0 else [((x*(W+.058),1.398,.078*np.sin(a)),.0085,.0085) for a in np.linspace(-1.2,1.2,7)],'gold' if not g else 'paint','d8b060' if not g else g,5,emit=0. if not g else 1.2)
+        if 'gaunt' in X:
+            f='fore_'+s;c=o.get('gcol','4a3426');b.T([((x*.2385,.930,-.002),.034,.038,f),((x*.2370,.955,-.002),.046,.050,f),((x*.2320,1.050,-.002),.060,.066,f),((x*.2310,1.075,-.002),.063,.069,f),((x*.2310,1.078,-.002),.050,.056,f)],o.get('glay','paint'),c,10,sq=.9)
+            if not lo:
+                with b.on(f): b.box((x*.297,1.010,-.002),(.016,.080,.050),'gold' if not g else 'paint','c8a860' if not g else g,.005,emit=0. if not g else .9)
+        if 'knees' in X:
+            with b.on('shin_'+s): b.loft([((x*.099,.565,-.052),.030,.012),((x*.099,.545,-.074),.052,.020),((x*.099,.495,-.082),.056,.022),((x*.099,.445,-.070),.042,.016),((x*.099,.425,-.055),.020,.008)],o.get('glay','paint'),o.get('gcol','4a3426'),8,sq=.85)
+        if 'pouch' in X and not lo:
+            with b.on('root'): b.box((x*(o.get('hip',.165)+.034),.985,-.030),(.050,.085,.080),'paint',o.get('pcol','4a3426'),.012);b.box((x*(o.get('hip',.165)+.038),1.012,-.030),(.054,.034,.086),'paint',np.asarray(hexc(o.get('pcol','4a3426')))*1.6,.010);b.box((x*.105,.985,-.134*d),(.056,.066,.044),'paint',o.get('pcol','4a3426'),.010)
+    if 'goggles' in X and not lo:
+        with b.on('head'):
+            b.loft([((np.sin(a)*.118,1.776,.004-np.cos(a)*.142),.005,.013) for a in np.linspace(0,2*np.pi,25)],'fabric','20242c',5,cap=False)
+            for x in(-1,1): c=np.array([x*.038,1.778,-.136]);b.loft([(c+[0,0,.010],.034,.030),(c+[0,0,-.010],.034,.030),(c+[0,0,-.014],.028,.024)],'paint','30343c',10);b.loft([(c+[0,0,-.0145],.026,.022),(c+[0,.001,-.018],.018,.015)],'paint',g or '6ad8ff',10,emit=.9)
 def extras(b,o):
     X=o.get('x',());lo=b.lo
     if 'scarf' in X: b.T([((0,1.455,-.004),.094,.090,'chest'),((0,1.490,-.004),.100,.098,{'chest':.6,'head':.4}),((0,1.525,-.004),.082,.084,{'chest':.4,'head':.6})],'fabric',B_(.9),14,cap=False);b.T([((.055,1.475,-.090),.030,.014,'chest'),((.062,1.36,-.130),.034,.012,'chest'),((.066,1.22,-.128),.034,.010,'chest'),((.066,1.205,-.127),.030,.006,'chest')],'fabric',B_(.82),8)
@@ -212,30 +333,37 @@ def person(name,seed,**o):
     for lo in(False,True):
         b=P(seed,lo);W=torso(b,o);arms(b,o,W);head(b,o);hair(b,o)
         if o.get('skirt'): y1,fl,t,fo=o['skirt'];skirt(b,1.03,y1,o.get('waist',.145)+.014,fl,B_(.82) if t=='B' else A_(.80) if t=='A' else hexc(t),fold=fo,nf=o.get('nf',9))
-        legs(b,o);extras(b,o);out.append(pack(b,lo))
+        legs(b,o);trims(b,o);extras(b,o);out.append(pack(b,lo,W,bool(o.get('lips'))))
     print(f'{name:10s} near {len(out[0][1])//3:6d}  far {len(out[1][1])//3:5d} tris');return name,out
-def pack(b,lo):
+def pack(b,lo,W0=.19,fem=False):
     for d in b.k['s']: # the head sits lower and broader than it was drawn
         h=((d['j']==IX['head'])*d['w']).sum(-1)[...,None];q=(d['p']-[0,1.5,0])*[1.10,1.,1.06]+[0,1.452,0];d['p']=d['p']*(1-h)+q*h
-    al={'s':b.k['s']};b.bake_ao(al,8 if lo else 22,.35,True);g={q:np.concatenate([d[q] for d in al['s']]).reshape(-1,al['s'][0][q].shape[-1]).astype('f4') for q in al['s'][0]}
+        # drawn as mannequins, worn as characters: broad hands and boots, forearms and shins that widen on the way down, a narrower middle
+        W_=lambda *n:sum(((d['j']==IX[i])*d['w']).sum(-1) for i in n);p=d['p'];y=p[...,1]
+        for s,x in(('l',-1),('r',1)):
+            f,a=W_('fore_'+s),W_('arm_'+s);ax=x*np.interp(y,[.80,.945,1.155,1.42],[.2435,.2385,.225,.19]);q=np.hypot(p[...,0]-ax,p[...,2]);near=np.clip((.115-q)/.02,0,1)
+            k=1+(np.interp(y,[.78,.92,.95,.99,1.08,1.17],[.46,.46,.34,.30,.24,.12])*f+(.13 if not fem else .02)*a)*near;p[...,0]=ax+(p[...,0]-ax)*k;p[...,2]*=k;p[...,1]-=(np.clip(.945-y,0,.2)*.20)*f*near;p[...,0]+=x*(.017 if not fem else .004)*(f+a)
+            l=W_('leg_'+s,'shin_'+s,'foot_'+s);ax=x*.0995;q=np.abs(p[...,0]-ax);near=np.clip((.11-q)/.02,0,1)*l;y=p[...,1];k=1+np.interp(y,[0,.10,.24,.40,.52,.72,.95],[.25,.27,.27,.19,.05,.05,.03])*near;p[...,0]=ax+(p[...,0]-ax)*k;p[...,2]=.004+(p[...,2]-.004)*k;p[...,1]=y*(1+np.interp(y,[0,.12,.30],[.22,.20,0.])*near);y=p[...,1]
+        t=W_('chest','root');body=np.clip((W0+.075-np.abs(p[...,0]))/.02,0,1)*(np.abs(p[...,2])<.19)*t;k=1+np.interp(y,[.86,.98,1.09,1.17,1.29,1.40,1.47],[0,-.02,-.12,-.07,.07,.075,0] if not fem else [0,.05,-.13,-.10,.02,.0,0])*body;p[...,0]*=k;p[...,2]*=1+(k-1)*.7;d['p']=p
+    al={'s':b.k['s']};b.bake_ao(al,8 if lo else 26,.35,True);g={q:np.concatenate([d[q] for d in al['s']]).reshape(-1,al['s'][0][q].shape[-1]).astype('f4') for q in al['s'][0]}
     c=g['c'][:,:3];z=c<1e-6;slot=np.zeros(len(c));v=c.max(1);slot[z[:,1]&~z[:,0]&~z[:,2]]=1;slot[z[:,0]&~z[:,1]&~z[:,2]]=2;slot[z[:,2]&~z[:,0]&~z[:,1]]=3;slot[z[:,1]&z[:,2]&~z[:,0]]=4;col=np.where(slot[:,None]>0,v[:,None],c);j,w=g['j'],g['w'];o=np.argsort(-w,1)[:,:2];r=np.arange(len(w));ja,jb=j[r,o[:,0]],j[r,o[:,1]];wa,wb=w[r,o[:,0]],w[r,o[:,1]];wa=wa/(wa+wb)
     al=np.round(np.hstack([g['p'],norm(g['n']),g['uv'],g['u2'],np.clip(col,0,1),g['c'][:,3:4],np.stack([ja,np.where(wa>.999,ja,jb),wa,slot],1)]),4).astype('f4');u,inv=np.unique(al,axis=0,return_inverse=True);return u,inv.reshape(-1).astype('i4')
 FOLK=[ # name, seed, what they wear. City first, then the castle
- ('jacket',1,dict(W=.200,hem=.90,flare=.172,fold=0.,shirt='f0ece2',vee=1.16,collar=False,pockets=1,hair='short',sole='f0ece2',shoe='f0ece4',part=.5)),
- ('hoodie',2,dict(W=.196,deep=1.06,arm=1.08,zip=1,collar=A_(.62),hair='crop',legs='trousers',sole='f0ece2',shoe='d83a30',x=('pack','phones'),pockets=1)),
- ('coat',3,dict(W=.176,waist=.128,hip=.160,bust=.016,hem=.50,flare=.225,fold=.010,shirt='e8dccc',vee=1.26,buttons='dark',hair='bob',boot=1,shoe='2a1c1a',legs='tuck',x=('tote','scarf'),lips='a8443c')),
- ('dress',4,dict(W=.168,waist=.120,hip=.150,bust=.018,sleeve='short',skirt=(.56,.265,'A',.018),hair='pony',legs='bare',bare=1,sole='f0ece2',shoe='f0ece4',belt='6a3a28',lips='c04a48',x=('glasses',))),
- ('suit',5,dict(W=.202,hem=.86,flare=.180,fold=0.,shirt='f4f2ec',tie='8a2c34',vee=1.18,buttons='dark',hair='short',part=-.8,shoe='1c1614',sole='1c1614',x=('case',),jaw=1.06)),
- ('curl',6,dict(W=.172,waist=.126,hip=.168,bust=.018,sleeve='short',stripe=('f4efe4',1.30,1.20),hair='curl',legs='wide',sole='f0ece2',shoe='e8c040',x=('tote',),lips='8a3c38')),
- ('courier',7,dict(W=.194,zip=1,collar=A_(.6),hair='crop',hat='cap',legs='tuck',boot=1,shoe='2c3038',sole='f0a030',glove=hexc('24282e'),x=('box',))),
- ('elder',8,dict(W=.186,waist=.162,hip=.172,deep=1.10,hem=.72,flare=.205,fold=.004,buttons='dark',shirt='d8ccb4',vee=1.30,hair='crop',beard=1,hat='fedora',shoe='4a3020',x=('scarf','glasses'),brow=.002)),
- ('beanie',9,dict(W=.180,waist=.140,hip=.162,bust=.012,deep=1.08,arm=1.10,hem=.88,flare=.180,fold=0.,collar=A_(.66),hair='long',hat='beanie',legs='trousers',shoe='2c2c34',x=(),lips='b8544c')),
- ('smith',10,dict(W=.206,waist=.158,hip=.168,deep=1.06,sleeve='short',arm=1.16,belt='3a2418',hair='short',beard=1,legs='tuck',boot=1,shoe='4a3222',sole='2a1c14',hem=.84,flare=.190,x=('sash',),jaw=1.08)),
- ('goodwife',11,dict(W=.172,waist=.130,hip=.165,bust=.018,skirt=(.07,.330,'B',.022),nf=11,hair='bun',hat='coif',legs='none',shoe='4a3222',sole='2a1c14',x=('apron','basket'),lips='a8504a')),
- ('merchant',12,dict(W=.192,waist=.178,hip=.186,deep=1.20,sleeve='wide',hem=.16,flare=.270,fold=.014,belt='5a3420',buttons='gold',hair='short',beard=1,hat='tall',legs='none',shoe='3a2418',sole='2a1c14',x=())),
- ('guard',13,dict(W=.202,waist=.158,hip=.170,deep=1.06,hem=.58,flare=.215,fold=.010,belt='3a2418',collar='7a7c80',cuff=hexc('8a8e94'),glove=hexc('4a3426'),pad='b4b8bc',hair='crop',hat='kettle',legs='tuck',boot=1,shoe='3a2a20',sole='2a1c14',x=('spear','shield'),brow=-.003,smile=-.001)),
- ('pilgrim',14,dict(W=.184,waist=.156,hip=.170,sleeve='wide',hem=.10,flare=.285,fold=.016,belt='c8b080',hair='crop',hat='cowl',legs='none',shoe='5a4030',sole='2a1c14',x=())),
- ('maid',15,dict(W=.166,waist=.120,hip=.155,bust=.017,sleeve='wide',cuff='f0e8d8',hem=.12,flare=.310,fold=.020,belt='b89048',hair='long',hat='veil',legs='none',shoe='4a3222',sole='2a1c14',x=(),lips='b8544c')),
+ ('jacket',1,dict(W=.204,zip=1,hem=.90,flare=.172,fold=0.,pockets=1,hair='short',sole='f0ece2',shoe='f0ece4',part=.5,t=('yoke','pipe','neck','hem'),glow='58e0ff',jaw=1.05)),
+ ('hoodie',2,dict(W=.196,deep=1.06,arm=1.08,zip=1,hair='crop',legs='trousers',sole='f0ece2',shoe='d83a30',x=('pack','phones'),pockets=1,t=('hood','hem','pipe'),glow='ffa040',eye='3a2412')),
+ ('coat',3,dict(W=.176,waist=.128,hip=.160,bust=.016,hem=.50,flare=.225,fold=.010,shirt='e8dccc',vee=1.26,buttons='dark',hair='bob',boot=1,shoe='2a1c1a',legs='tuck',x=('tote','scarf'),lips='a8443c',t=('neck','gaunt'),gcol='2a1c1a',eye='3f6a4a')),
+ ('dress',4,dict(W=.168,waist=.120,hip=.150,bust=.018,sleeve='short',skirt=(.56,.265,'A',.018),hair='pony',legs='bare',bare=1,sole='f0ece2',shoe='f0ece4',belt='6a3a28',lips='c04a48',x=('glasses',),t=('neck',),ncol='f4efe4',eye='3a6a9a')),
+ ('suit',5,dict(W=.202,hem=.86,flare=.180,fold=0.,shirt='f4f2ec',tie='8a2c34',vee=1.18,buttons='dark',hair='short',part=-.8,shoe='1c1614',sole='1c1614',x=('case',),jaw=1.10,t=('neck',),ncol='f4f2ec')),
+ ('curl',6,dict(W=.172,waist=.126,hip=.168,bust=.018,sleeve='short',stripe=('f4efe4',1.30,1.20),hair='curl',legs='wide',sole='f0ece2',shoe='e8c040',x=('tote',),lips='8a3c38',t=('gaunt',),gcol='e8c040',glay='fabric',eye='4a2a14')),
+ ('courier',7,dict(W=.194,zip=1,collar=A_(.6),hair='crop',hat='cap',legs='tuck',boot=1,shoe='2c3038',sole='f0a030',glove=hexc('24282e'),x=('box',),t=('pads','gaunt','knees','pouch','goggles','pipe'),pad2=('f0a030','paint'),gcol='2c3038',glow='6ad8ff',jaw=1.04)),
+ ('elder',8,dict(W=.186,waist=.162,hip=.172,deep=1.10,hem=.72,flare=.205,fold=.004,buttons='dark',shirt='d8ccb4',vee=1.30,hair='crop',beard=1,hat='fedora',shoe='4a3020',x=('scarf','glasses'),brow=.002,t=('neck',),eye='5a7a8a')),
+ ('beanie',9,dict(W=.180,waist=.140,hip=.162,bust=.012,deep=1.08,arm=1.10,hem=.88,flare=.180,fold=0.,hair='long',hat='beanie',legs='trousers',shoe='2c2c34',x=(),lips='b8544c',t=('neck','hem'),eye='7a5a2a')),
+ ('smith',10,dict(W=.206,waist=.158,hip=.168,deep=1.06,sleeve='short',arm=1.16,belt='3a2418',hair='short',beard=1,legs='tuck',boot=1,shoe='4a3222',sole='2a1c14',hem=.84,flare=.190,x=('sash',),jaw=1.14,t=('gaunt','pouch','knees'),gcol='5a3a24',eye='4a6a7a')),
+ ('goodwife',11,dict(W=.172,waist=.130,hip=.165,bust=.018,skirt=(.07,.330,'B',.022),nf=11,hair='bun',hat='coif',legs='none',shoe='4a3222',sole='2a1c14',x=('apron','basket'),lips='a8504a',t=('neck',),ncol='efe8d8',eye='6a4a2a')),
+ ('merchant',12,dict(W=.192,waist=.178,hip=.186,deep=1.20,sleeve='wide',hem=.16,flare=.270,fold=.014,belt='5a3420',buttons='gold',hair='short',beard=1,hat='tall',legs='none',shoe='3a2418',sole='2a1c14',x=(),t=('neck','pads'),pad2=('e0b050','gold'),ncol='e8dcc0')),
+ ('guard',13,dict(W=.202,waist=.158,hip=.170,deep=1.06,hem=.58,flare=.215,fold=.010,belt='3a2418',collar='7a7c80',cuff=hexc('8a8e94'),glove=hexc('4a3426'),hair='crop',hat='kettle',legs='tuck',boot=1,shoe='3a2a20',sole='2a1c14',x=('spear','shield'),brow=-.003,smile=-.001,t=('pads','gaunt','knees','pouch'),pad2='c4c8cc',gcol='9a9ea4',glay='brushed',jaw=1.10)),
+ ('pilgrim',14,dict(W=.184,waist=.156,hip=.170,sleeve='wide',hem=.10,flare=.285,fold=.016,belt='c8b080',hair='crop',hat='cowl',legs='none',shoe='5a4030',sole='2a1c14',x=(),t=('neck',))),
+ ('maid',15,dict(W=.166,waist=.120,hip=.155,bust=.017,sleeve='wide',cuff='f0e8d8',hem=.12,flare=.310,fold=.020,belt='b89048',hair='long',hat='veil',legs='none',shoe='4a3222',sole='2a1c14',x=(),lips='b8544c',t=('neck',),ncol='d8b060',eye='3a7a5a')),
 ]
 if __name__=='__main__':
     from concurrent.futures import ThreadPoolExecutor

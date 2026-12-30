@@ -27,12 +27,12 @@ void vertex(){
  else{
   float t=clock+seed*31.;vec3 J[13];for(int i=0;i<13;i++)J[i]=vec3(0.);vec3 lift=vec3(0.);float br=sin(t*1.6);
   float ph=went*4.19/sz*(b1.x<0.?-1.:1.)+seed*6.28;float a=sin(ph),c=cos(ph);
-  J[3].z=-.09;J[5].z=.09; // arms a little off the ribs
+  J[3].z=-.13;J[5].z=.13;J[4].z=.06;J[6].z=-.06; // arms off the ribs, as if they had some weight to them
   if(walks){float g=clamp(abs(b1.x)/1.25,.6,1.25);lift.y=(abs(c)*.034-.022)*g;lift.x=a*.012;J[0]=vec3(-.035*g,a*.09*g,c*.025*g);J[1]=vec3(-.02+br*.01,-a*.17*g,-c*.03*g);J[2]=vec3(.05,a*.08*g+wob(t*.31,seed)*.28*step(.4,hs(seed+3.)),0.);
    J[7].x=a*.43*g+.05;J[8].x=-(.08+max(c,0.)*.92*g+.12*max(a,0.));J[9].x=max(a,0.)*.24-max(-c,0.)*.10+max(c,0.)*-.22;J[10].x=-a*.43*g+.05;J[11].x=-(.08+max(-c,0.)*.92*g+.12*max(-a,0.));J[12].x=max(-a,0.)*.24-max(c,0.)*.10+max(-c,0.)*-.22;
    J[3].x=-a*.42*g*arms.x;J[5].x=a*.42*g*arms.y;J[4].x=(.20+.22*max(-a,0.)*g)*max(arms.x,.25);J[6].x=(.20+.22*max(a,0.)*g)*max(arms.y,.0);
    if(hs(seed+9.)<.16&&arms.y>.9){J[5].x=.42;J[6].x=1.72;J[5].z=-.02;J[2].x=-.34;J[2].y=0.;}} // reading something as they go
-  else{float sw=wob(t*.42,seed);lift.x=sw*.022;J[0]=vec3(0.,sw*.05,sw*.030);J[1]=vec3(br*.012,wob(t*.33,seed+.3)*.09,-sw*.035);J[2]=vec3(-.02+wob(t*.5,seed+.6)*.06,wob(t*.27,seed+.1)*.55,0.);J[7]=vec3(.03,0.,-sw*.03-.03);J[10]=vec3(-.03,0.,-sw*.03+.03);J[8].x=-.05-.12*max(sw,0.);J[11].x=-.05-.12*max(-sw,0.);J[3].x=.04+br*.015;J[5].x=.04+br*.015;J[4].x=.18*arms.x;J[6].x=.18*arms.y;
+  else{float sw=wob(t*.42,seed);lift.x=sw*.022;J[0]=vec3(0.,sw*.05,sw*.030);J[1]=vec3(br*.012,wob(t*.33,seed+.3)*.09,-sw*.035);J[2]=vec3(-.02+wob(t*.5,seed+.6)*.06,wob(t*.27,seed+.1)*.55,0.);float cs=hs(seed+5.)<.5?-1.:1.;J[0]+=vec3(-.02,cs*.10,cs*.045);J[1]+=vec3(.045,-cs*.10,-cs*.075);J[2].z=cs*.035;lift.x-=cs*.018;lift.y=-.012;bool lf=cs>0.;J[7]=vec3(lf?.12:.0,lf?.30:.06,-sw*.03-(lf?.13:.085)-cs*.045);J[10]=vec3(lf?.0:.12,lf?-.06:-.30,-sw*.03+(lf?.085:.13)-cs*.045);J[8].x=-(lf?.20:.03)-.10*max(sw,0.);J[11].x=-(lf?.03:.20)-.10*max(-sw,0.);J[9]=vec3(lf?.08:.03,0.,.06);J[12]=vec3(lf?.03:.08,0.,-.06);J[3].x=-.03+br*.015;J[5].x=-.03+br*.015;J[3].z-=.05;J[5].z+=.05;J[4].x=(.36+.10*hs(seed+6.))*arms.x;J[6].x=(.36+.10*hs(seed+8.))*arms.y;if(pose==1&&hs(seed+11.)<.35&&arms.x>.9){float hd=cs;if(hd>0.){J[5]=vec3(-.42,0.,.62);J[6]=vec3(.35,.0,-1.62);}else{J[3]=vec3(-.42,0.,-.62);J[4]=vec3(.35,0.,1.62);}}
    if(pose==2){float go=smoothstep(.0,.5,sin(t*.37+seed*9.));float w1=sin(t*2.7)*.5+sin(t*4.3+1.)*.3,w2=sin(t*2.2+2.)*.5+sin(t*3.7)*.3;J[2].y=wob(t*.27,seed)*.16;J[2].x=sin(t*2.1)*.05*go;J[5].x=mix(J[5].x,.34+.16*w1,go*arms.y);J[6].x=mix(J[6].x,1.15+.38*w2,go*arms.y);J[6].y=.35*w1*go*arms.y;J[3].x=mix(J[3].x,.30+.14*w2,go*arms.x*.8);J[4].x=mix(J[4].x,1.05+.34*w1,go*arms.x*.8);}
    if(pose==3){lift.y=-.40;J[0]=vec3(.05,0.,0.);J[1]=vec3(-.05+br*.012,wob(t*.21,seed)*.10,0.);J[7]=vec3(1.50,0.,-.09);J[10]=vec3(1.50,0.,.09);J[8].x=-1.46-.12*hs(seed+1.);J[11].x=-1.46+.20*hs(seed+2.);J[3].x=.42;J[5].x=.42;J[4]=vec3(.82,.25,0.);J[6]=vec3(.82,-.25,0.);if(hs(seed+4.)<.4&&arms.y>.9){J[6].x=1.45;J[2].x=-.36;J[2].y*=.2;}}
    if(pose==4){J[5].x=.42;J[6].x=1.74;J[5].z=-.02;J[2].x=-.36+.03*sin(t*.7);J[2].y*=.15;}
@@ -40,7 +40,7 @@ void vertex(){
    if(pose==6){lift.x=0.;J[0]=vec3(0.);J[1]=vec3(br*.010,0.,0.);J[2].x=0.;J[2].y=wob(t*.23,seed)*.75;J[7]=vec3(0.,0.,-.05);J[10]=vec3(0.,0.,.05);J[8].x=-.02;J[11].x=-.02;}
   }
   float seen=smoothstep(6.5,3.5,d)*same;vec2 dl=normalize(to.xz+1e-4);float ang=atan(-dot(dl,rt),dot(dl,f));seen*=smoothstep(2.0,1.5,abs(ang)); // look at whoever comes close
-  J[2].y=mix(J[2].y,clamp(ang,-1.15,1.15),seen);J[2].x=mix(J[2].x,.02,seen);
+  J[2].y=mix(J[2].y,clamp(ang,-1.15,1.15),seen);J[2].x=mix(J[2].x,.02,seen);J[2].z*=1.-seen;
   float hail=smoothstep(4.2,3.2,d)*smoothstep(1.2,.7,abs(ang))*step(hs(seed+7.),.4)*arms.y*same*(walks||pose==3||pose==5?0.:1.);J[5]=mix(J[5],vec3(.35,0.,1.95),hail);J[6]=mix(J[6],vec3(.25,0.,.55+.40*sin(t*7.)),hail);
   int ja=int(CUSTOM0.x+.5),jb=int(CUSTOM0.y+.5);vec3 v0=VERTEX,n0=NORMAL,v1=v0,n1=n0;
   for(int q=0;q<6&&ja>=0;q++){mat3 R=rot(J[ja]);v0=R*(v0-PIV[ja])+PIV[ja];n0=R*n0;ja=UP[ja];}
@@ -54,5 +54,5 @@ void vertex(){
 void fragment(){vec4 a=texture(atlas_alb,vec3(UV,layer));vec4 n=texture(atlas_nra,vec3(UV,layer));if(layer==23.)n.ba=mix(n.ba,textureLod(atlas_nra,vec3(UV,layer),7.).ba,.8);a.rgb=mix(a.rgb,textureLod(atlas_alb,vec3(UV,layer),7.).rgb,skin_>.5?.9:.80);
  vec3 alb=a.rgb*col;float ao=COLOR.a;vec2 nx=(n.xy*2.-1.)*(skin_>.5?.15:.20);float rough=mix(n.b,.52,skin_);float metal=METAL[int(layer)];weather(wp,wn,.6*smoothstep(.12,.45,ao),a.a,alb,rough,metal,nx,TIME);
  vec3 dp1=dFdx(VERTEX),dp2=dFdy(VERTEX);vec2 d1=dFdx(UV),d2=dFdy(UV);vec3 p2=cross(dp2,NORMAL),p1=cross(NORMAL,dp1);vec3 T=p2*d1.x+p1*d2.x,Bt=p2*d1.y+p1*d2.y;float im=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-12));NORMAL=normalize(NORMAL+(T*nx.x-Bt*nx.y)*im);
- ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.4;AO=ao*n.a;AO_LIGHT_AFFECT=.35;RIM=.30;RIM_TINT=.6;BACKLIGHT=skin_*vec3(.16,.05,.03);
+ float hi=max(alb.r,max(alb.g,alb.b));alb*=min(1.,mix(1.,.40/max(hi,.001),smoothstep(.26,.62,hi)));/* no cloth is brighter than plaster in the sun */ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.4;AO=ao*n.a;AO_LIGHT_AFFECT=.35;RIM=.16;RIM_TINT=.7;BACKLIGHT=skin_*vec3(.16,.05,.03);
  EMISSION=col*max(UV2.y,0.)*(1.35+1.25*night)+alb*cityglow(wp,wn)*ao*1.2;}

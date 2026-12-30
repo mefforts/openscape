@@ -1,10 +1,11 @@
 class_name People extends Node3D
 ## The townsfolk. tools/people.py makes the figures, tools/crowd.py decides who is where and lays the footpaths, shaders/people.gdshader does the walking.
 ## All this has to do is hand the graphics card everyone who could be in view, and only when the player has moved on a little.
-const NEAR := 26. # metres: nearer than this, the full figure
+const NEAR := 17. # metres: nearer than this, the full figure
+const SHADE := 42. # and beyond this, nobody could make out a shadow
 const FAR := 170.
 const STRIDE := 25 # numbers per person in crowd.bin
-const CAP := [48, 160] # how many of one figure, near and far
+const CAP := [48, 96, 160]
 var w: World
 var names: Array[String] = []
 var mats := [] # per figure [near, far]
@@ -29,10 +30,10 @@ func setup(world: World) -> void:
 		var g := FileAccess.get_file_as_bytes("res://world/crowd.bin").decompress_dynamic(64000000, FileAccess.COMPRESSION_DEFLATE); var pw := g.decode_u32(0); var ph := g.decode_u32(4); var e := 12 + pw * ph * 16; way = g.slice(12, e).to_float32_array(); wide = pw; paths = ImageTexture.create_from_image(Image.create_from_data(pw, ph, false, Image.FORMAT_RGBAF, g.slice(12, e))); folk = g.slice(e, e + g.decode_u32(8) * STRIDE * 4).to_float32_array()
 	for i in range(0, head.size(), 2):
 		names.append(head[i][0]); var ms := []; var mm := []
-		for k in 2:
-			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/people.gdshader"); mt.set_shader_parameter("near_far", Vector2(0, NEAR) if k == 0 else Vector2(NEAR, FAR)); mt.set_shader_parameter("arms", {guard = Vector2(0, 0), suit = Vector2(1, .35), goodwife = Vector2(.12, 1)}.get(head[i][0], Vector2.ONE)); mt.set_shader_parameter("paths", paths)
-			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = _mesh(b, head[i + k]); m.instance_count = CAP[k]; m.visible_instance_count = 0
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.custom_aabb = AABB(Vector3(-FAR, -60, -FAR), Vector3(FAR * 2, 160, FAR * 2)); mi.top_level = true; mi.visible = false; if k == 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for k in 3: # the full figure, the simple one with a shadow, the simple one without
+			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/people.gdshader"); mt.set_shader_parameter("near_far", [Vector2(0, NEAR), Vector2(NEAR, SHADE), Vector2(SHADE, FAR)][k]); mt.set_shader_parameter("arms", {guard = Vector2(0, 0), suit = Vector2(1, .35), goodwife = Vector2(.12, 1)}.get(head[i][0], Vector2.ONE)); mt.set_shader_parameter("paths", paths)
+			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = _mesh(b, head[i + mini(k, 1)]); m.instance_count = CAP[k]; m.visible_instance_count = 0
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.custom_aabb = AABB(Vector3(-FAR, -60, -FAR), Vector3(FAR * 2, 160, FAR * 2)); mi.top_level = true; mi.visible = false; if k == 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi); ms.append(mt); mm.append(mi)
 		mats.append(ms); mms.append(mm)
 
@@ -47,7 +48,8 @@ func _mesh(b: PackedByteArray, h: Array) -> ArrayMesh: # position 3, normal 3, u
 ## crowd.bin, per person: 0 figure, 1 middle x, 2 middle z, 3 reach, 4..15 the instance transform, 16..19 the dyes, 20 walking, 21 height, 22..24 spare
 func update(d: float, eye: Vector3) -> void:
 	clock += d
-	for m in mats: m[0].set_shader_parameter("clock", clock); m[1].set_shader_parameter("clock", clock)
+	for m in mats:
+		for mt in m: mt.set_shader_parameter("clock", clock)
 	var town := 1. - smoothstep(420., 640., Vector2(eye.x - 1180., eye.z - 330.).length()); var s := clampf(lerpf(1., lerpf(.38, .86, town), w.night) - .3 * wet, .2, 1.) # the city never learned to sleep
 	if (eye.distance_to(last) < 7. and absf(s - share) < .04 and absf(clock - when) < 2.) or folk.is_empty(): return
 	last = eye; share = s; when = clock; _gather(eye)
@@ -59,7 +61,7 @@ func _sort() -> void: # by squares of 128 m, so that a step in the castle does n
 	blocks = d.values()
 func _gather(eye: Vector3) -> void:
 	var bufs := []; var n := []; count = 0; close.clear(); var hum := 0.
-	for i in names.size(): bufs.append([PackedFloat32Array(), PackedFloat32Array()]); n.append([0, 0])
+	for i in names.size(): bufs.append([PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]); n.append([0, 0, 0])
 	if blocks.is_empty(): _sort()
 	for b in blocks:
 		if Vector2(b[0] - eye.x, b[1] - eye.z).length() > FAR + 10. + b[2]: continue
@@ -72,10 +74,11 @@ func _gather(eye: Vector3) -> void:
 				if far_ > FAR + 10.: continue
 			if far_ < 42.: close.append(i); hum += 1. - far_ / 42.
 			var k := int(folk[i]); count += 1; var row := folk.slice(i + 4, i + 20)
-			if n[k][1] < CAP[1]: bufs[k][1].append_array(row); n[k][1] += 1
+			if far_ > SHADE - 10. and n[k][2] < CAP[2]: bufs[k][2].append_array(row); n[k][2] += 1
+			if far_ < SHADE + 10. and n[k][1] < CAP[1]: bufs[k][1].append_array(row); n[k][1] += 1
 			if far_ < NEAR + 10. and n[k][0] < CAP[0]: bufs[k][0].append_array(row); n[k][0] += 1
 	din = clampf(hum / 16., 0., 1.)
-	for k in names.size(): for q in 2:
+	for k in names.size(): for q in 3:
 		var mi: MultiMeshInstance3D = mms[k][q]; mi.visible = n[k][q] > 0
 		if n[k][q] == 0: continue
 		var bf: PackedFloat32Array = bufs[k][q]; bf.resize(CAP[q] * 16); mi.multimesh.buffer = bf; mi.multimesh.visible_instance_count = n[k][q]; mi.global_position = Vector3.ZERO; mi.custom_aabb = AABB(eye - Vector3(FAR, 80, FAR), Vector3(FAR * 2, 200, FAR * 2))
