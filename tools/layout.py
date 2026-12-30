@@ -112,6 +112,7 @@ put('bridge',BRIDGE[0],BRIDGE[1],y=0.)
 for x,z,n_ in((-30,30,'blossom'),(30,30,'blossom'),(-34,48,'oak_a'),(34,54,'maple'),(-44,72,'birch'),(46,78,'birch'),(-84,80,'pine_c'),(84,-30,'pine_a'),(-84,-60,'pine_a'),(80,-74,'pine_b'),(-60,-84,'pine_c')): put(n_,CASTLE[0]+x,CASTLE[1]+z,rng.random()*6,.85,y=CASTLE_Y)
 [put('flowers_'+'abc'[i%3],CASTLE[0]+np.cos(i)*7.4,CASTLE[1]+48+np.sin(i)*7.4,i,1.,y=CASTLE_Y) for i in range(24)]
 # ---- Vantage City
+rng=np.random.default_rng(2077) # own seed: planting changes must not reshuffle the city
 hgt=dict(tw_a=150,tw_b=96,tw_c=128,tw_d=84,tw_e=190,tw_f=240,tw_g=62,tw_h=46,tw_i=120,tw_j=72);GY=CITY_Y;y0=GY+.18;holo=0;hp=np.pi/2
 for i in range(-7,7):
     for j in range(-7,7):
@@ -133,17 +134,19 @@ for i in range(-7,7):
                     s=1. if sz[0]<=38 else 38/sz[0];put(q,cx+u*21,cz+v*21,(np.pi if v<0 else 0),s*(.95+.05*rng.random()),y=y0)
         for s in(-1,1):
             for q in(-28,0,28): put('lamp',cx+s*40.8,cz+q,s*hp,1.,y=y0);q and put('lamp',cx+q,cz+s*40.8,0 if s>0 else np.pi,1.,y=y0)
-            for q in(-14,14): rng.random()<.6 and put('streettree',cx+q,cz+s*39.4,0,.8,y=y0);rng.random()<.5 and put('streettree',cx+s*39.4,cz+q,0,.8,y=y0)
+            for q in(-14,14): rng.random()<.6 and put('streettree',cx+q,cz+s*40.6,0,.8,y=y0);rng.random()<.5 and put('streettree',cx+s*40.6,cz+q,0,.8,y=y0)
             for q in(-34,-20,8,21,35):
                 if rng.random()<.42: put('car_'+'abcd'[rng.integers(4)],cx+s*44.2,cz+q,0 if s>0 else np.pi,1.,y=GY)
                 if rng.random()<.22: put('car_'+'abcd'[rng.integers(4)],cx+q,cz+s*44.2,hp*s,1.,y=GY)
             if _r3.random()<.45: put('shelter',cx+s*40.2,cz+_r3.choice([-15,14]),s*hp,1.,y=y0)
-            for n_,p_,o_ in(('scooters',.5,40.6),('terminal',.55,39.4),('rubbish',.75,36.6),('vent',.45,38.2)): _r3.random()<p_ and put(n_,cx+s*o_,cz+_r3.uniform(-37,37),s*hp,1.,y=y0);_r3.random()<p_ and put(n_,cx+_r3.uniform(-37,37),cz+s*o_,0 if s>0 else np.pi,1.,y=y0)
+            for n_,p_,o_ in(('scooters',.5,40.6),('terminal',.55,41.)): _r3.random()<p_ and put(n_,cx+s*o_,cz+_r3.uniform(-37,37),s*hp,1.,y=y0);_r3.random()<p_ and put(n_,cx+_r3.uniform(-37,37),cz+s*o_,0 if s>0 else np.pi,1.,y=y0)
+            if not(shop or plaza): # the alleys between towers collect steam and rubbish
+                for n_,p_,w_ in(('rubbish',.8,1.3),('vent',.6,.6),('rubbish',.5,1.4)): _r3.random()<p_ and put(n_,cx+s*_r3.uniform(12,38),cz+_r3.uniform(-w_,w_),_r3.random()*6.28,1.,y=y0);_r3.random()<p_ and put(n_,cx+_r3.uniform(-w_,w_),cz+s*_r3.uniform(12,38),_r3.random()*6.28,1.,y=y0)
             if _r3.random()<.16: put('roadworks',cx+s*44.4,cz+_r3.uniform(-30,30),s*hp,1.,y=GY)
             for q in(-22,8,26):
                 if s>0 and _r3.random()<.6: put('cables',cx+50,cz+q+_r3.uniform(-4,4),0,1.,y=GY)
                 if s>0 and _r3.random()<.45: put('cables',cx+q+_r3.uniform(-4,4),cz+50,hp,1.,y=GY)
-            for n_,p_ in(('vending',.5),('bin',.8),('hydrant',.6),('bench',.6)): rng.random()<p_ and put(n_,cx+s*39.6,cz+rng.integers(-36,36),s*hp,1.,y=y0)
+            for n_,p_ in(('vending',.5),('bin',.8),('hydrant',.6),('bench',.6)): rng.random()<p_ and put(n_,cx+s*40.8,cz+rng.integers(-36,36),s*hp,1.,y=y0)
             if rng.random()<.35 and r<420: put(f'holo_{holo%4}',cx+s*38.7,cz+rng.integers(-30,30),s*hp,1.,y=y0+.2);holo+=1
         for s,t in((1,1),(-1,-1)): put('signal',cx+s*41,cz+t*41,0 if s>0 else np.pi,1.,y=y0)
 for q in range(8):
