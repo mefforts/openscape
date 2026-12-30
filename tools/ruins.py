@@ -266,4 +266,49 @@ def colossus():
         b.card(p,(0,-1,0),(-np.sin(a),0,np.cos(a)),1.3,2.2+3*r.random(),'vine',hexc('70783c')*(.7+.5*r.random()),(np.cos(a),.3,np.sin(a)),.9,.4,0,3)
     b.mark('fire',(0,2.9,10.4));b.lathe([(.5,1.4),(.4,2.0),(.9,2.5),(1.0,2.8)],'brushed','4a4238',10,(0,0,10.4));[b.loft([((q*.2,2.6,10.4),.3,.3),((q*.15,3.2,10.4),.26,.26),((0,3.9,10.4),.01,.01)],'paint','ff9038',6,emit=2.6) for q in(-1,1)]
     b.save('colossus',5.,16,split=3.4)
-if __name__=='__main__': run([chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])
+def oldpave():
+    """the king's road: slabs laid two carts wide, sunk, heaved and robbed out. a = mostly whole, b = broken, c = a last few stones"""
+    for nm,sd,keep in(('oldpave_a',231,.93),('oldpave_b',232,.66),('oldpave_c',233,.30)):
+        b=B(sd);r=b.r;z=-2.2
+        while z<2.1:
+            dz=.72+.42*r.random();x=-2.35+.5*r.random()
+            while x<2.2:
+                w=.75+.75*r.random();edge=abs(x+w/2)/2.5
+                if r.random()<keep*(1.12-.5*edge**3):
+                    y=-.050+.028*r.random()-.040*edge-(.018 if .55<abs(x+w/2)<1.25 else 0)
+                    with b.at((x+w/2,y,z+dz/2),(r.normal()*1.0,r.normal()*3.,r.normal()*1.0)):
+                        c=.07+.10*r.random();q=[(-w/2+c*r.random(),-dz/2+c*r.random()),(w/2-c*r.random(),-dz/2+c*r.random()),(w/2-c*r.random()*.6,dz/2-c),(w/2-c-.05,dz/2-c*.4),(-w/2+c*r.random(),dz/2-c*r.random())];k=.93;t=hexc(W[r.integers(4)])*(.62+.22*r.random());n=5
+                        b.poly([(X,-.14,Z) for X,Z in q]+[(X,.045,Z) for X,Z in q]+[(X*k,.075,Z*k) for X,Z in q],[tuple(range(10,15))]+[(a,(a+1)%n,(a+1)%n+5,a+5) for a in range(n)]+[(a+5,(a+1)%n+5,(a+1)%n+10,a+10) for a in range(n)],'flagstone',t)
+                x+=w+.05
+            z+=dz+.045
+        for i in range(7 if nm[-1]!='a' else 3): a=(r.random()-.5)*4.4;c_=(r.random()-.5)*4.2;b.rock((a,.0,c_),(.10+.12*r.random(),.07,.09+.10*r.random()),'flagstone',hexc(W[r.integers(4)])*.7,1,.15,.8,3)
+        b.save(nm,.6,10)
+def waking():
+    """where you wake: a roundel of worn slabs with the broken ring let into it in gold, candles burnt low around the edge"""
+    b=B(251);r=b.r;s_=b.solid
+    with b.collide(): A=np.arange(20)/20*2*np.pi;b.poly([(np.cos(a)*q,y,np.sin(a)*q) for q,y in((4.05,-.30),(3.7,.03)) for a in A]+[(0,.05,0)],[(k,(k+1)%20,(k+1)%20+20,k+20) for k in range(20)]+[(k+20,(k+1)%20+20,40) for k in range(20)],'dirt','8a7a64')
+    def slab(r0,r1,a0,a1,y,t):
+        g=.022;n=max(2,int((a1-a0)/.22)+1);A=np.linspace(a0+g/max(r0,.4),a1-g/r1,n);P=[(np.cos(a)*r0,np.sin(a)*r0) for a in A]+[(np.cos(a)*(r1-g*2),np.sin(a)*(r1-g*2)) for a in A[::-1]];m=len(P);c=np.mean(P,0);Q=[c+(np.array(p)-c)*.965 for p in P]
+        with b.at((c[0],y,c[1]),(r.normal()*.8,0,r.normal()*.8)): b.poly([(x-c[0],-.12,z-c[1]) for x,z in P]+[(x-c[0],.075,z-c[1]) for x,z in P]+[(x-c[0],.095,z-c[1]) for x,z in Q],[tuple(range(2*m,3*m))]+[(k,(k+1)%m,(k+1)%m+m,k+m) for k in range(m)]+[(k+m,(k+1)%m+m,(k+1)%m+2*m,k+2*m) for k in range(m)],'flagstone',t)
+    b.lathe([(.78,-.1),(.78,.13),(.74,.15),(.01,.155)],'flagstone','a8a090',14,smooth=False)
+    for j,(r0,r1,n) in enumerate(((.80,1.72,7),(1.74,2.02,18),(2.04,3.0,13),(3.02,3.72,19))):
+        o=r.random()
+        for k in range(n):
+            if j==3 and r.random()<.34 or j==2 and r.random()<.07: continue
+            slab(r0,r1,(k+o)*2*np.pi/n,(k+1+o)*2*np.pi/n,.03-.05*(j==3)*r.random()+.012*r.normal(),hexc('c9b27a' if j==1 else W[r.integers(4)])*((.50 if j==1 else .60)+.2*r.random()))
+    for k in range(30): # the ring, broken where the real one is
+        a0=k*2*np.pi/36+.4;a1=a0+2*np.pi/36*.94;b.poly([(np.cos(a)*q,y,np.sin(a)*q) for y in(.10,.148) for q,a in((1.80,a0),(1.97,a0),(1.97,a1),(1.80,a1))],[(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'gold','c8a050',emit=.55)
+    for k,(a,q,h) in enumerate(((.35,3.25,.30),(.52,3.38,.18),(.44,3.02,.10),(2.5,3.3,.24),(2.66,3.12,.13),(4.1,3.35,.20),(5.3,3.2,.27),(5.42,3.42,.12))):
+        x,z=np.cos(a)*q,np.sin(a)*q;b.lathe([(.075,0),(.055,.02),(.048,h),(.0,h-.012)],'plaster','d8c8a0',7,(x,.10,z));b.loft([((x,.10+h,z),.004,.004),((x,.135+h,z),.017,.017),((x,.20+h,z),.002,.002)],'paint','ffb050',5,emit=3.2)
+    b.mark('candle',(np.cos(.44)*3.2,.5,np.sin(.44)*3.2));b.mark('candle',(np.cos(4.1)*3.3,.5,np.sin(4.1)*3.3))
+    b.save('waking',.8,14)
+def crown():
+    """the strip of grass between two wheel ruts, with whatever the carts kicked aside"""
+    for nm,sd,cols in(('crown_a',241,['a89a5c','8a8a4c','c0a868']),('crown_b',242,['8a8a4c','7a8448','b0a060'])):
+        b=B(sd);r=b.r
+        for i in range(26):
+            z=-2.+4.*(i+r.random())/26;x=r.normal()*.20;a=r.random()*6.28;h=.16+.20*r.random();c=hexc(cols[i%3])
+            for q in range(3): s=np.array([np.cos(a+q*2.1),0,np.sin(a+q*2.1)]);p=np.array([x,-.02,z])+s*.05;t=p+[s[0]*.12+r.normal()*.05,h,s[2]*.12+r.normal()*.05];w=np.array([-s[2],0,s[0]])*.022;T=[[p-w,p+w,t],[p+w,p-w,t]];b.tri(T,np.tile([0,1.,0],(2,3,1)),None,'fabric',np.array([[c*.35,c*.35,c]]*2))
+        for i in range(9): sd_=(-1)**i;b.rock((sd_*(1.35+.35*r.random()),.0,-2+4*r.random()),(.05+.07*r.random(),.045,.05+.06*r.random()),'cliff',hexc('b8b0a0')*(.6+.4*r.random()),1,.15,.8,3)
+        b.save(nm,0)
+if __name__=='__main__': run([waking,oldpave,crown,chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])

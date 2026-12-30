@@ -94,7 +94,7 @@ for name,pts in ROADS.items():
     y=prof[i]; mk=smooth(26,5,d)
     if name=='castle': wd_=smooth(3.,9.,prof[i]-h); mk=mk*(1-wd_)+smooth(9.5,7.,d)*wd_ # where the road stands proud of the land it is a walled causeway, not a bank
     if name=='east': mk=mk*smooth(24,44,np.abs(X-BRIDGE[0])+ (np.abs(Z-BRIDGE[1])>60)*99) if True else mk
-    mk*=1-citym; h=h*(1-mk)+y*mk; road=np.maximum(road,smooth(5.5,2.6,d+(fbm(9,3,120)-.5)*2.5*(1-subm))*smooth(10,14,cdist))
+    mk*=1-citym; h=h*(1-mk)+y*mk; rw=(4.6,2.0) if name!='lane' else (5.5,2.6);road=np.maximum(road,smooth(rw[0]+.9*subm,rw[1]+.6*subm,d+(fbm(9,3,120)-.5)*3.4*(1-subm))*smooth(10,14,cdist))
 for sx_,sz_,_,sr_ in SITES.values():
     if sr_: d_=dist((sx_,sz_));y_=np.median(h[d_<sr_]);m=smooth(sr_*1.7,sr_*.85,d_)*(1-road);h=h*(1-m)+y_*m
 h=h+(fbm(16,3,130)-.5)*.7*(1-np.maximum.reduce([citym,castm,subm,road]))

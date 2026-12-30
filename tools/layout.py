@@ -31,7 +31,7 @@ for n,v in dict(mourner=420,wayshrine=260,graves_a=240,graves_b=240,drywall=230,
 for n in('rampart','rampart_b'): asset(n,256,1500,col='mesh')
 for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,col='mesh' if n!='lanedash' else '',shadow=0)
 for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
-for n,v in dict(bandstand=600,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110,lanecorner=190).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping') else '',shadow=int(n!='stepping'))
+for n,v in dict(bandstand=600,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110,lanecorner=190,waking=260,oldpave_a=230,oldpave_b=210,oldpave_c=170,crown_a=95,crown_b=95).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping','oldpave_a','oldpave_b','oldpave_c','crown_a','crown_b') else '',shadow=int(n!='stepping' and n[:3] not in('old','cro')))
 for n in('bluff_red','bluff_red_b'): asset(n,256,2000,col='mesh')
 asset('elder',1,2600,160,520,1.7,'r');asset('gnarltree',96,900,70,0,.45,'r','wood')
 I={n:[] for n in A}
@@ -342,6 +342,16 @@ for n in('flowers_a','flowers_b','flowers_c','fern','berry'): I[n]=[a[smp(D['B']
 for k in range(26): # wet boulders round the plunge pool and the mouth of the channel
     a=np.pi*(k/25)*1.25-.4;q=1.05+.22*_r4.random();x_,z_=-1180+np.cos(a)*22*q,538+np.sin(a)*17*q
     if abs(x_+1181)>11 or z_<548: put('rock_%s'%'abc'[k%3],x_,z_,_r4.random()*6.28,.7+1.5*_r4.random()**2,sink=.35)
+SITES_ON=[(SITES[k][0],SITES[k][1]) for k in('gate','colossus','gate2','bridgeward','field1')]+[(-480,-640)];_r6=np.random.default_rng(67);_nc=0
+for name,pv in(('castle',1.),('east',.55),('jungle',.42),('mesa',.25)): # the old paving: whole near the works of the king, a rumour everywhere else, cart ruts in between
+    p=catmull(ROADS[name],1.);L_=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];_pv=np.array([[x,z] for x,z in SITES_ON])
+    for d in np.arange(6.6 if name=='castle' else 7.,L_[-1]-3,4.5):
+        i=int(np.searchsorted(L_,d));q=p[i];t=p[min(i+2,len(p)-1)]-p[max(i-2,0)];t=t/np.hypot(*t)
+        if np.hypot(q[0]-BRIDGE[0],q[1]-BRIDGE[1])<64 or smp(D['city'],*q)>.05 or smp(D['cdist'],*q)<20 or np.hypot(q[0]-SUBURB[0],q[1]-SUBURB[1])<180 or np.hypot(q[0]-CASTLE[0],q[1]-CASTLE[1])<136 or H(*q)<2.2: continue
+        near_=np.exp(-(np.hypot(_pv[:,0]-q[0],_pv[:,1]-q[1]).min()/46.)**2);f=pv*(.40+.75*vn(q[0],q[1],34,77))+near_*.7-.08;yw=np.arctan2(t[0],t[1]);n_='oldpave_a' if f>.74 else 'oldpave_b' if f>.50 else 'oldpave_c' if f>.33 else ''
+        if n_: put(n_,q[0],q[1],yw+np.pi*int(_r6.integers(2)),1.,lean=1.,sink=-.015);_nc+=1
+        if n_ in('','oldpave_c'): put('crown_a' if _r6.random()<.5 else 'crown_b',q[0]+_r6.normal()*.1,q[1],yw,1.+.15*_r6.random(),lean=1.)
+put('waking',SPAWN[0],SPAWN[1],0.,1.,sink=.02);print('paving',_nc)
 # write
 out=[];groups=[];names=list(A);st=0
 for ai,n in enumerate(names):
