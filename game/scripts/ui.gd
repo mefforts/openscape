@@ -21,7 +21,7 @@ var hint: Label
 var title_tw: Tween
 const LAND := [ # places that announce themselves once, and are inked on the map from then on: name, line, x, z, reach
 	["The Kneeling King", "he put the crown down himself", -420, -148, 46], ["Chapel of the Last Lantern", "someone still trims the wick", -42, 232, 30], ["The Lantern Oak", "older than the ring, and in better health", 330, -190, 42],
-	["The Drowned Arcade", "the lake took the other half", -84, -232, 28], ["The Planted Sword", "nobody has asked for it back", -506, 262, 24], ["Fountain of the Drowned Kings", "four of them pour, and it never fills", -480, -752, 15],
+	["The Sleeper of Mirrormere", "the water rose to his lip, and thought better of it", -95, -385, 95], ["The Drowned Arcade", "the lake took the other half", -84, -232, 28], ["The Planted Sword", "nobody has asked for it back", -506, 262, 24], ["Fountain of the Drowned Kings", "four of them pour, and it never fills", -480, -752, 15],
 	["Tomb of the Last King", "he would not lie down", 1040, -878, 44], ["Temple of Four Faces", "it sleeps with its eyes closed in every direction", -1140, 380, 48], ["Veilfall", "you hear it before you believe it", -1180, 556, 52],
 	["The Frozen Vigil", "a watch with nobody left to relieve it", -728, -1202, 44], ["Larkspur Green", "they built the houses round the piece that fell", 503, 596, 26], ["The Counting Gate", "it opens for everyone, and it remembers", 660, 530, 30]]
 var found := {}

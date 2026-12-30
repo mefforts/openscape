@@ -1,6 +1,6 @@
 shader_type spatial;
 // a living flame: rising noise bitten out of a tongue shape. It turns about its own upright to face the camera.
-render_mode unshaded,blend_premul_alpha,depth_draw_never,cull_disabled,shadows_disabled;
+render_mode unshaded,blend_premul_alpha,depth_draw_never,cull_disabled,shadows_disabled,fog_disabled;
 global uniform sampler2D noise_tex:repeat_enable,filter_linear_mipmap;
 varying vec3 wh;varying float lod;
 void vertex(){wh=INSTANCE_CUSTOM.xyz;vec3 o=MODEL_MATRIX[3].xyz;vec3 d=CAMERA_POSITION_WORLD-o;float l=length(d);vec3 f=normalize(vec3(d.x,0.,d.z)+vec3(1e-4));vec3 r=vec3(f.z,0.,-f.x);vec3 u=normalize(mix(vec3(0.,1.,0.),cross(f,r),0.));

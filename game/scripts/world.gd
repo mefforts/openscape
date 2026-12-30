@@ -391,12 +391,12 @@ func update(cam: Vector3, delta: float) -> void:
 	var t := Time.get_ticks_msec() * .001
 	for l in pool:
 		var tg: float = l.get_meta("t", 0.0); var e: float = move_toward(l.get_meta("e", 0.0), tg, delta * 3.0); l.set_meta("e", e); l.visible = e > .01
-		if l.visible: l.light_energy = e * (1.0 if l.get_meta("k", "") != "fire" else .86 + .14 * sin(t * 11. + l.position.x) * sin(t * 7.3 + l.position.z))
+		if l.visible: l.light_energy = e * (1.0 if l.get_meta("k", "") not in ["fire", "beacon"] else .86 + .14 * sin(t * 11. + l.position.x) * sin(t * 7.3 + l.position.z))
 		elif l.has_meta("next"): var nx: Array = l.get_meta("next"); l.remove_meta("next"); _assign(l, nx)
 
-const LK := {fire = [Color(1, .58, .26), 13., 3.4], warm = [Color(1, .72, .42), 15., 2.2], cool = [Color(.45, .85, 1), 17., 2.4], street = [Color(1, .82, .60), 15., 3.6], home = [Color(1, .76, .46), 9., 1.7], shop = [Color(1, .95, .86), 17., 1.7], stall = [Color(1, .55, .35), 9., 2.4], lantern = [Color(1, .8, .5), 9., 1.]}
+const LK := {beacon = [Color(1, .60, .30), 62., 9.], fire = [Color(1, .58, .26), 13., 3.4], warm = [Color(1, .72, .42), 15., 2.2], cool = [Color(.45, .85, 1), 17., 2.4], street = [Color(1, .82, .60), 15., 3.6], home = [Color(1, .76, .46), 9., 1.7], shop = [Color(1, .95, .86), 17., 1.7], stall = [Color(1, .55, .35), 9., 2.4], lantern = [Color(1, .8, .5), 9., 1.]}
 func _assign(l: OmniLight3D, q: Array) -> void:
-	var k: Array = LK.get(q[1], LK.warm); l.position = q[0]; l.light_color = k[0]; l.omni_range = k[1]; l.set_meta("k", q[1]); l.set_meta("q", q); l.set_meta("t", k[2] * (night if q[1] == "street" else 1.0))
+	var k: Array = LK.get(q[1], LK.warm); l.position = q[0]; l.light_color = k[0]; l.omni_range = k[1]; l.set_meta("k", q[1]); l.set_meta("q", q); l.set_meta("t", k[2] * (night if q[1] == "street" else .12 + .88 * night if q[1] == "beacon" else 1.0))
 
 func _lights() -> void:
 	var c := Vector2i(floori(focus.x / 32.), floori(focus.z / 32.)); var a := []

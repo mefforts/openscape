@@ -778,10 +778,10 @@ def castle_village():
             b.cyl((-83.4,5.3,z),(-73.2,5.3,z),.015,.015,'thatch','ffffff',3)
             for k in range(6): x=-82.2+k*1.5;b.box((x,4.75,z),(1.0,1.05,.02),'fabric',['f4ead4','8aa8c8','d8a0a0','f4ead4','a8c0a0','e8d08a'][k])
     b.save('castle_village',2.5,14,split=5.)
-def visage(b,k=1.,seed=0,layer=ST,tint='c4ccac'):
+def visage(b,k=1.,seed=0,layer=ST,tint='c4ccac',res=1,wear=0.,stain=None,deep=1.15):
     """a serene stone face as wide as a doorway: a height field carved by hand, eyes closed, faint smile, banded crown. Origin at the chin, looking along +z; about 2.6k wide and 3.6k tall."""
     from common import smooth as S
-    nu,nv=31,41;u,v=np.meshgrid(np.linspace(-1,1,nu),np.linspace(0,1,nv));g=lambda x,s_:np.exp(-(x/s_)**2);au=np.abs(u)
+    nu,nv=30*res+1,40*res+1;u,v=np.meshgrid(np.linspace(-1,1,nu),np.linspace(0,1,nv));g=lambda x,s_:np.exp(-(x/s_)**2);au=np.abs(u)
     W=.60+.40*S(0,.34,v)-.05*S(.7,1.,v);z=.95*np.sqrt(np.clip(1-(au*.97)**2.6,0,1))*(.80+.20*S(0,.22,v))
     z=z+.13*g(v-.655-.03*(1-au/.5),.030)*S(.80,.45,au)*S(.02,.14,au)            # brow
     z=z-.15*g(au-.37,.20)*g(v-.585,.055)+.115*g(au-.37,.165)*g(v-.570+.05*(au-.37)**2*4,.036)-.05*g(au-.37,.20)*g(v-.538,.011)  # sockets, lids, lash line
@@ -789,11 +789,16 @@ def visage(b,k=1.,seed=0,layer=ST,tint='c4ccac'):
     z=z+.07*g(au-.50,.17)*g(v-.43,.10);sm=v+.055*S(.10,.42,au)*-1.
     z=z+.125*g(sm-.300,.021)*g(u,.27)+.135*g(sm-.243,.024)*g(u,.23)-.05*g(sm-.272,.008)*S(.44,.36,au)-.05*g(v-.205,.02)*g(u,.2)+.10*g(v-.10,.06)*g(u,.24)
     cr=S(.795,.81,v);z=z+cr*(.13+.035*np.cos(u*24)*S(.84,.86,v)*S(.97,.95,v))-.06*g(v-.785,.010)
-    rr=np.random.default_rng(seed);z=z+rr.normal(size=z.shape)*.006
-    P=np.stack([u*W*1.30,v*3.6,z*1.15],-1)*k;V=P.reshape(-1,3);ix=np.arange(nu*nv).reshape(nv,nu);F=[]
+    rr=np.random.default_rng(seed);z=z+rr.normal(size=z.shape)*.006/res
+    if wear: # centuries of weather: bedding planes, flutes where the rain runs, one great wound through cheek and brow
+        o=lambda s_,f:np.sin(u*f*1.7+s_*3+np.sin(v*f*1.3+s_)*1.4)*np.sin(v*f*2.1+s_*5+np.sin(u*f+s_*2)*1.2);w0=o(1,3)*.6+o(2,6)*.4
+        z=z-wear*(.022*np.abs(np.sin(v*31+w0*2.))**8+.012*w0+.014*np.maximum(0,np.sin(u*29+w0*2))**6*S(.95,.2,v));ln=u-(.52+.10*np.sin(v*9)+.05*np.sin(v*23)-.30*(v-.5));z=z-wear*(.15*g(au-.37,.20)*g(v-.600,.045)-.10*g(au-.37,.17)*g(v-.566+.05*(au-.37)**2*4,.034)+.07*g(au-.37,.20)*g(v-.533,.013)+.10*g(ln,.05)+.05*S(.0,.26,ln)*S(.30,.42,v)*S(.98,.86,v))
+    P=np.stack([u*W*1.30,v*3.6,z*deep],-1)*k;V=P.reshape(-1,3);ix=np.arange(nu*nv).reshape(nv,nu);F=[]
     for j in range(nv-1):
         for i in range(nu-1): F+= [(ix[j,i],ix[j,i+1],ix[j+1,i+1]),(ix[j,i],ix[j+1,i+1],ix[j+1,i])]
-    T=V[np.array(F)];col=hexc(tint)*(.90+.12*S(-.1,.25,(z-z.mean())).reshape(-1)[np.array(F)].mean(1))[:,None];b.tri(T,None,None,layer,np.repeat(col[:,None],3,1))
+    T=V[np.array(F)];col=hexc(tint)*(.90+.12*S(-.1,.25,(z-z.mean())).reshape(-1)[np.array(F)].mean(1))[:,None]
+    if stain is not None: col=stain(T,col)
+    b.tri(T,None,None,layer,np.repeat(col[:,None],3,1))
     for q in(-1,1): # long ears and a disc in each lobe
         b.loft([((q*1.24*k,1.05*k,.10*k),.09*k,.10*k),((q*1.33*k,1.25*k,.12*k),.13*k,.15*k),((q*1.36*k,1.75*k,.05*k),.11*k,.24*k),((q*1.36*k,2.25*k,.02*k),.12*k,.27*k),((q*1.30*k,2.5*k,.02*k),.05*k,.12*k)],layer,tint,7,smooth=False);b.cyl((q*1.30*k,1.10*k,.16*k),(q*1.42*k,1.10*k,.18*k),.17*k,.17*k,'mossrock','a8b490',8)
 def temple():

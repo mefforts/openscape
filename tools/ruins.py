@@ -266,6 +266,53 @@ def colossus():
         b.card(p,(0,-1,0),(-np.sin(a),0,np.cos(a)),1.3,2.2+3*r.random(),'vine',hexc('70783c')*(.7+.5*r.random()),(np.cos(a),.3,np.sin(a)),.9,.4,0,3)
     b.mark('fire',(0,2.9,10.4));b.lathe([(.5,1.4),(.4,2.0),(.9,2.5),(1.0,2.8)],'brushed','4a4238',10,(0,0,10.4));b.rock((0,2.72,10.4),(.8,.15,.8),'paint','ff6a20',1,.3,3,3,emit=1.4);b.flame((0,2.62,10.4),1.4,2.4)
     b.save('colossus',5.,16,split=3.4)
+def sleeper():
+    """a drowned colossus standing asleep in the lake, water to his lower lip, one hand still reaching for the ring. Water is y=0; he faces +z"""
+    b=B(311);r=b.r;K=11.;MT='bcbcaa'
+    def stain(T,col): # x across, y chin to crown, z out. Wet and dark at the waterline, green where rain sits, two dark tracks under the eyes
+        c=T.mean(1);n=norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]));fl=smooth(.30,.80,n[:,1])*.7;wl=smooth(13.6,9.8,c[:,1]);tr=np.exp(-((np.abs(c[:,0])-4.7-.35*np.sin(c[:,1]*.9))/.75)**2)*smooth(22.6,21.2,c[:,1])*smooth(11,15,c[:,1])
+        return (col*(1-.58*wl-.38*tr*(1-wl))[:,None])*(1-fl[:,None])+fl[:,None]*np.array(hexc('7c8c58'))*(1-.45*wl)[:,None]
+    with b.collide():
+        with b.at((0,-9.6,0),(-17,0,0)):
+            visage(b,K,3,MR,MT,2,.8,stain,1.36)
+            b.loft([((0,-8,-6),7.5,7),((0,1,-4.5),10.4,9.4),((0,8,-3.2),14.8,12.6),((0,20,-2.8),16.4,14.6),((0,31,-2.8),16.1,14.2),((0,37.4,-2.8),15.,13.4),((0,40.2,-2.4),13.6,11.8),((0,40.5,-2.4),2,2)],MR,'9c9c86',22,smooth=False)
+            for i in range(11): # a circlet of blades, most of them snapped
+                a=(-200+22*i)*np.pi/180 if 0 else (12+i*15.6)*np.pi/180;L_=[3.,7.5,2.6,9.,10.5,13.,3.4,9.8,2.6,6.8,2.4][i];q=np.array([np.cos(a)*12.6,35.6,np.sin(a)*13.-1.]);d=norm(np.array([np.cos(a)*.30,1.,np.sin(a)*.22]))
+                b.loft([(q-d*2.4,1.35,.95),(q+d*L_*.35,1.2,.75),(q+d*L_*.8,.72,.45)]+([(q+d*L_,.10,.10)] if L_>5 else [(q+d*(L_*.8+.3)+r.normal(size=3)*.2,.5,.3)]),MR,'b0b098',6,smooth=False)
+            Rh=33.;CY=26. # the halo he was carved with, broken high on his right
+            for a0,a1 in((-62,112),(133,150),(156,242)):
+                n=max(3,int((a1-a0)/7));A=np.radians(np.linspace(a0,a1,n));b.loft([((np.cos(a)*Rh,CY+np.sin(a)*Rh,-12.),1.7,2.0) for a in A],MR,'c0bca6',6,smooth=False);b.loft([((np.cos(a)*(Rh-2.5),CY+np.sin(a)*(Rh-2.5),-11.3),.45,.5) for a in A],'gold','94845a',5,smooth=False)
+            for q in range(-1,13):
+                a=np.radians(q*16-6);g=Rh+5.5+(q%2)*3.4
+                if q not in(8,): b.loft([((np.cos(a)*(Rh+1.4),CY+np.sin(a)*(Rh+1.4),-12.),1.15,1.35),((np.cos(a)*g,CY+np.sin(a)*g,-12.),.10,.12)],MR,'aca892',4,smooth=False)
+            for q in(-1,0,1): b.loft([((q*11,CY+(1-abs(q))*11+q*q*2,-9),1.3,1.3),((q*Rh*.98,CY+(1-abs(q))*Rh*.98+q*q*4,-12),1.1,1.1)],MR,'94947e',6,smooth=False) # struts from the skull
+            for i in range(26): # what has seeded itself along the band of the crown
+                u=-.92+1.84*(i+r.random()*.8)/26;x=u*14.2;z=14.2*np.sqrt(max(0,1-abs(u*.97)**2.6))+1.;b.card((x,31.4+.3*r.random(),z),(0,1 if i%3 else -1,.35),(1,0,-u),1.5+.9*r.random(),1.3+1.2*r.random(),'broad' if i%3 else 'vine',hexc('88985c')*(.7+.4*r.random()),None,.8,.6)
+        b.loft([((-37,-3.4,34),1.9,1.4),((-32,.1,38.5),1.9,1.4),((-26,.7,41),1.8,1.3),((-20,-2.2,42.5),1.6,1.2)],MR,'9c9c84',6,smooth=False);b.loft([((-32.4,.2,37.4),.36,.42),((-26,.8,39.8),.36,.42)],'gold','94845a',5,smooth=False) # the missing piece, where it fell
+        for c,z,t in(((25,-8.6,1),(12,10.2,11),'98a07c'),((31,-9.2,13),(10,9.9,10),'a0a484'),((15,-9.3,27),(6,10.2,6),'98a07c'),((-14,-9.3,28),(6,10.2,6),'90987a'),((-26,-9.4,-3),(12,10.1,11),'90987a')): b.rock(c,z,MR,t,3,.10,.6,5,smooth=False) # shoulders, just awash
+        with b.at((-41,0,17),(0,14,0)): # the hand
+            b.loft([((5,-17,-5),3.8,3.4),((2.6,-8,-2.4),3.3,3.),((.6,0,-.4),2.75,2.4),((0,4.2,0),2.4,1.9)],MR,'8c9078',11,smooth=False)
+            for q in(0,1): b.loft([((0,2.2+q*1.3-.12,0),2.95-q*.2,2.5-q*.2),((0,2.2+q*1.3+.5,0),2.95-q*.2,2.5-q*.2)],MR,'a8a48c',11,smooth=False)
+            b.loft([((0,3.6,0),2.4,1.8),((.1,6.,.05),3.2,1.75),((.2,8.4,.2),4.0,1.7),((.2,10.6,.55),4.1,1.45),((.1,11.5,.75),3.8,1.2)],MR,'a4a68c',12,smooth=False,sq=.8)
+            for i,(x,L_,cu) in enumerate(((-2.95,5.6,.50),(-1.0,7.2,.32),(1.05,7.6,.22),(3.0,6.4,.42))): # fingers, each curling a little less than the last
+                p=np.array([x,11.,.7]);t=.10+cu*.3;fan=(x/3.)*.13;g=[(p,1.02,.98)]
+                for j,f in enumerate((.42,.32,.26) if i!=3 else (.42,.20)):
+                    d=norm(np.array([np.sin(fan),np.cos(t),np.sin(t)]));p=p+d*L_*f;w=(.92,.80,.55)[j];g+=[(p-d*.35,w*1.02,w*.96),(p,w*1.08,w*1.04)];t+=cu
+                if i!=3: g.append((p+d*.35,.22,.22))
+                b.loft(g,MR,['a8aa90','b0b098','a4a88c','9ca088'][i],8,smooth=False)
+            b.loft([((3.0,5.6,.5),1.35,1.2),((5.0,7.4,1.5),1.25,1.15),((5.9,9.4,2.5),1.05,1.0),((5.9,11.2,3.1),.75,.75),((5.8,11.7,3.2),.2,.2)],MR,'a0a288',8,smooth=False)
+    for q in(-14,15): # two bowls that nobody admits to lighting
+        z=27.5;b.cyl((q,.5,z),(q,1.6,z),.75,.45,MR,'a8a890',8);b.lathe([(.4,0),(1.15,.35),(1.5,.95),(1.35,.95),(1.0,.5),(.05,.45)],'brushed','4a4640',10,(q,1.6,z),smooth=False);b.flame((q,2.1,z),1.9,3.);b.mark('beacon',(q*.8,5.,z+4.))
+    for i in range(44): # sedge on the shoulders
+        c=((25,1),(31,13),(-26,-3))[i%3];a=r.random()*6.28;q=3.9*r.random()**.6;b.card((c[0]+np.cos(a)*q,1.35-q*.10+.1*r.random(),c[1]+np.sin(a)*q),(r.normal()*.3,1,r.normal()*.3),(np.cos(a*3),0,np.sin(a*3)),.9+.7*r.random(),.7+.6*r.random(),['flower','broad','flower'][i%5%3],hexc('98a868')*(.7+.4*r.random()),None,.8,.6)
+    # someone still rows out here: a skiff drawn up on his shoulder
+    with b.at((33.5,.25,20.4),(5,28,-6)):
+        S_=[(-2.3,.10,.62),(-1.5,.62,.22),(0,.80,.10),(1.4,.66,.20),(2.4,.06,.70)]
+        for sg in(-1,1):
+            for (z0,w0,y0),(z1,w1,y1) in zip(S_[:-1],S_[1:]): b.poly([(sg*w0*.55,y0-.05,z0),(sg*w1*.55,y1-.05,z1),(sg*w1,.78+y1*.4,z1),(sg*w0,.78+y0*.4,z0)],[(0,1,2,3),(3,2,1,0)],'planks','8a7258',orient=False);b.poly([(0,y0-.05,z0),(0,y1-.05,z1),(sg*w1*.55,y1-.05,z1),(sg*w0*.55,y0-.05,z0)],[(0,1,2,3),(3,2,1,0)],'planks','74604a',orient=False)
+        for z in(-.9,.6): b.box((0,.58,z),(1.35,.06,.28),'planks','9a8060',.01)
+        b.cyl((-.5,.75,-1.9),(.35,.85,1.9),.035,.035,'planks','a08a68',5);b.cyl((0,.3,2.1),(0,1.9,2.3),.03,.03,'planks','5a4a38',5);b.box((0,1.75,2.55),(.20,.28,.20),'paint','ffc878',.02,emit=2.4);b.mark('lantern',(0,1.75,2.6))
+    b.save('sleeper',6.,14,split=8.)
 def kingtomb():
     """rock-cut tomb at the end of the red road: a sleeping face inside a broken sun, two colossal mourners, and a hall you can walk into. Origin on the facade line, front is +z."""
     b=B(260);r=b.r;RR='redrock';C='f2d8bc';D='d8b494';F=1.2;box=lambda x0,x1,y0,y1,z0,z1,l=RR,t=D,bv=0.:b.box(((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),(x1-x0,y1-y0,z1-z0),l,t,bv)
@@ -439,4 +486,4 @@ def crown():
             for q in range(3): s=np.array([np.cos(a+q*2.1),0,np.sin(a+q*2.1)]);p=np.array([x,-.02,z])+s*.05;t=p+[s[0]*.12+r.normal()*.05,h,s[2]*.12+r.normal()*.05];w=np.array([-s[2],0,s[0]])*.022;T=[[p-w,p+w,t],[p+w,p-w,t]];b.tri(T,np.tile([0,1.,0],(2,3,1)),None,'fabric',np.array([[c*.35,c*.35,c]]*2))
         for i in range(9): sd_=(-1)**i;b.rock((sd_*(1.35+.35*r.random()),.0,-2+4*r.random()),(.05+.07*r.random(),.045,.05+.06*r.random()),'cliff',hexc('b8b0a0')*(.6+.4*r.random()),1,.15,.8,3)
         b.save(nm,0)
-if __name__=='__main__': run([kingtomb,waking,oldpave,crown,chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])
+if __name__=='__main__': run([sleeper,kingtomb,waking,oldpave,crown,chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])
