@@ -83,10 +83,13 @@ for nm,(x,z,yaw,R,y) in SITES2.items():
     if R: y_=y if y is not None else float(np.median(h[dist((x,z))<R]));flat(x,z,max(y_,LAVY+3.),R,R*1.45+8);m=smooth(R*1.2,R,dist((x,z)));felm*=1-m;lava*=1-m;cr_*=1-m
 road=np.zeros_like(h)
 for name,pts in ROADS2.items():
-    d,i,c=polydist(pts);gi=np.clip(((c+SIZE/2)/CELL).astype(int),0,N-1);prof=np.maximum(h[gi[:,1],gi[:,0]],LAVY+4.);prof=np.where(np.hypot(c[:,0]-C[0],c[:,1]-C[1])<172,THRONE_Y,prof);k=61;prof=np.convolve(np.pad(prof,k//2,'edge'),np.ones(k)/k,'valid')
-    for _ in range(400): # no steeper than a horse will climb
-        dp=np.diff(prof);ex=np.clip(np.abs(dp)-.62,0,None)*np.sign(dp)*.5;prof[:-1]+=ex;prof[1:]-=ex
-    prof=np.where(np.hypot(c[:,0]-C[0],c[:,1]-C[1])<140,THRONE_Y,prof)
+    d,i,c=polydist(pts);gi=np.clip(((c+SIZE/2)/CELL).astype(int),0,N-1);prof=np.maximum(h[gi[:,1],gi[:,0]],LAVY+4.);prof=np.where(np.hypot(c[:,0]-C[0],c[:,1]-C[1])<172,THRONE_Y,prof);k=61;h0,h1=[float(h[gi[e,1],gi[e,0]]) for e in(0,-1)];prof=np.convolve(np.pad(prof,k//2,'edge'),np.ones(k)/k,'valid')
+    G=.24;s_=np.r_[0,np.cumsum(np.hypot(*np.diff(c,axis=0).T))];pin=[(0.,h0)] if name!='pilgrim' else [(0.,h0)];pin+=[(s_[-1],h1)] if name!='south' else [];th=np.flatnonzero(np.hypot(c[:,0]-C[0],c[:,1]-C[1])<150);pin+=[(s_[k_],THRONE_Y) for k_ in(th[0],th[-1])] if len(th) else []
+    for q in(1,-1): # no steeper than a horse will climb: cut down to the line from every low point
+        for k_ in range(1,len(c))[::1]: a_,b_=(k_,k_-1) if q>0 else (len(c)-1-k_,len(c)-k_);prof[a_]=min(prof[a_],prof[b_]+G*abs(s_[a_]-s_[b_]))
+    for q0,y0 in pin: prof=np.clip(prof,y0-G*np.abs(s_-q0),y0+G*np.abs(s_-q0))
+    prof=np.convolve(np.pad(prof,8,'reflect',reflect_type='odd'),np.ones(17)/17,'valid')
+    if len(th): prof[th]=THRONE_Y
     y=prof[i];bank=smooth(8,24,d)*smooth(90,34,d);lim=y+np.maximum(d-8,0)*(.42+.9*fbm(70,3,1741))+(fbm(34,4,1742,True)-.35)*13*bank+(fbm(11,3,1743)-.5)*3*bank;cut=smooth(110,60,d);h=np.where(d<110,h*(1-cut)+np.minimum(h,np.maximum(lim,y))*cut,h);mk=smooth(15,7,d);h=h*(1-mk)+y*mk;felm*=1-smooth(11,8,d);lava*=1-smooth(11,8,d);cr_*=1-smooth(9,6,d);road=np.maximum(road,smooth(6.4,3.2,d+(fbm(9,3,1740)-.5)*3.6))
 h=h-cr_*5.5; felm=np.maximum(felm,smooth(.55,.9,cr_)*.95)
 h=h+(fbm(15,3,1750)-.5)*.8*(1-np.maximum.reduce([felm,lava,road,mesa]))*(1-hexm)

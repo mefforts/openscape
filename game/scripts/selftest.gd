@@ -48,7 +48,7 @@ func run(main) -> void:
 		while m.ga.wait > 0 and tm < 12.: await m.get_tree().process_frame; tm += minf(m.get_process_delta_time(), .05)
 		var n0: int = m.ga.bag.values().reduce(func(a, b): return a + b, 0); m.ga.use(); await secs(2.6); check("rod variant %d lands a fish" % v, m.ga.bag.values().reduce(func(a, b): return a + b, 0) == n0 + 1)
 	# the film hands the player back exactly where it found them
-	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.size() == 13); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
+	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.size() == 16); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
 	# interiors: floors hold, stairs climb
 	var C := Vector3(-480, 104, -800)
 	for q in [["tomb of the last king", Vector3(1074.68, 105.9, -900.02), 105.25], ["great hall", C + Vector3(0, 15., -20), 118.4], ["library", C + Vector3(30.1, 15., -20), 118.4], ["library side bay", C + Vector3(23.1, 15., -16.), 118.4], ["kitchen", C + Vector3(-27, 15., -9), 118.4], ["library gallery", C + Vector3(39, 20.2, -20), 123.6], ["bedchamber", C + Vector3(-33, 21., -12), 124.4], ["grocery", Vector3(828, 7, 350), 6.36]]: P.warp(q[1]); await secs(.7); check("stand in " + q[0], absf(P.global_position.y - q[2]) < .5, "y %.2f want %.2f" % [P.global_position.y, q[2]])
@@ -89,7 +89,14 @@ func west(P: Player, W: World) -> void:
 		while j < 10 and at > SS[j + 1]: j += 1
 		worst = maxf(worst, lerpf(SY[j], SY[j + 1], clampf((at - SS[j]) / float(SS[j + 1] - SS[j]), 0., 1.)) - P.global_position.y)
 	P.auto_in = Vector2.ZERO; P.stage.horse = 0; P.set_mount(""); check("cross the Forsworn Span", P.global_position.x <= -2536. and worst < 9., "%.0f s, x %.0f, lowest %.1f m under the line" % [tb, P.global_position.x, worst])
-	for q in [["the Unmade Throne", Vector3(-3796, 0, 150), Vector3(.779, 0, -.627), 82., 60., 7.5], ["the Hall of the Everkiln", Vector3(-4956, 0, 700), Vector3(.653, 0, -.757), 88., 1.5, 5.]]:
+	var RD: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/roads.json"))
+	for rn in ["pilgrim", "west", "south", "coastw"]: # every road the island has a name for, at a gallop
+		var R: Array = RD[rn]; P.warp(Vector3(R[1][0], W.height(R[1][0], R[1][1]) + .3, R[1][1])); P.set_mount("horse"); P.stage.horse = 2; await secs(.5); var k := 2; var t2 := 0.; var idle := 0.; P.auto_in = Vector2(0, 1)
+		while k < R.size() - {"pilgrim": 4, "west": 5, "south": 1, "coastw": 3}[rn] and t2 < 130. and idle < 5.:
+			await m.get_tree().process_frame; var d2 := minf(m.get_process_delta_time(), .05); t2 += d2; idle += d2; var to := Vector2(R[k][0] - P.global_position.x, R[k][1] - P.global_position.z); P.yaw = atan2(-to.x, -to.y); P.cyaw = P.yaw
+			if to.length() < 5.: k += 1; idle = 0.
+		P.auto_in = Vector2.ZERO; P.stage.horse = 0; P.set_mount(""); check("ride the %s road" % rn, k >= R.size() - {"pilgrim": 4, "west": 5, "south": 1, "coastw": 3}[rn], "%d of %d points in %.0f s, stopped at %.0v" % [k, R.size(), t2, P.global_position])
+	for q in [["the Unmade Throne", Vector3(-3796, 0, 150), Vector3(.779, 0, -.627), 82., 60., 7.5], ["the Hall of the Everkiln", Vector3(-4956, 0, 700), Vector3(.481, 0, -.877), 88., 1.5, 5.]]:
 		var s0: Vector3 = q[1] + q[2] * q[3]; P.warp(Vector3(s0.x, W.height(s0.x, s0.z) + .4, s0.z), atan2(q[2].x, q[2].z)); await secs(.6); var from := P.global_position; P.auto_in = Vector2(0, 1); var nr := 99.
 		for i in 40:
 			await secs(.4); if "--west" in OS.get_cmdline_user_args(): print("   %.1v" % P.global_position)

@@ -98,7 +98,7 @@ func _fountain() -> void: # still water in the basin, and a stream from every pa
 func _flames() -> void: # every hearth, brazier and torch burns: one camera-facing sheet each, all in one draw
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var qm := QuadMesh.new(); qm.size = Vector2(1, 1); qm.center_offset = Vector3(0, .5, 0); mm.mesh = qm; mm.instance_count = world.flames.size()
 	for i in world.flames.size(): var f: Array = world.flames[i]; mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, f[0])); mm.set_instance_custom_data(i, Color(f[1], f[2], fposmod(f[0].x * .37 + f[0].z * .71, 1.), 0.))
-	var h := MultiMeshInstance3D.new(); h.multimesh = mm; h.material_override = ShaderMaterial.new(); h.material_override.shader = load("res://shaders/flame.gdshader"); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.custom_aabb = AABB(Vector3(-2600, -300, -2600), Vector3(5200, 2200, 5200)); add_child(h)
+	var h := MultiMeshInstance3D.new(); h.multimesh = mm; h.material_override = ShaderMaterial.new(); h.material_override.shader = load("res://shaders/flame.gdshader"); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.custom_aabb = AABB(Vector3(-6700, -300, -2600), Vector3(9300, 2200, 5200)); add_child(h)
 
 func _halo() -> void: # the ring as a beacon: air glowing round every span, embers falling from the broken end
 	var at := []; var tip := Vector3.ZERO; var n := 0
@@ -113,7 +113,7 @@ func _halo() -> void: # the ring as a beacon: air glowing round every span, embe
 	for i in at.size(): mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 330.), at[i])); mm.set_instance_color(i, Color(1., 0, 0))
 	if n: tip /= n
 	mm.set_instance_transform(at.size(), Transform3D(Basis.from_scale(Vector3.ONE * 620.), tip)); mm.set_instance_color(at.size(), Color(1.6 if n else 0., 0, 0))
-	var h := MultiMeshInstance3D.new(); h.multimesh = mm; h.material_override = ShaderMaterial.new(); h.material_override.shader = load("res://shaders/halo.gdshader"); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.custom_aabb = AABB(Vector3(-2600, -300, -2600), Vector3(5200, 2200, 5200)); add_child(h)
+	var h := MultiMeshInstance3D.new(); h.multimesh = mm; h.material_override = ShaderMaterial.new(); h.material_override.shader = load("res://shaders/halo.gdshader"); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.custom_aabb = AABB(Vector3(-6700, -300, -2600), Vector3(9300, 2200, 5200)); add_child(h)
 	if n: var e := Fx.burst(self, tip, {n = 130, col = Color(4.2, 2.2, .7), col2 = Color(2.6, .7, .15), size = 3.4, speed = 5., spread = 180., grav = Vector3(1.2, -2.1, .6), life = 17., loop = true, glow = true, box = Vector3(75, 45, 75)}); e.visibility_aabb = AABB(Vector3(-500, -900, -500), Vector3(1000, 1100, 1000))
 
 func _fall(q: Array, smt: ShaderMaterial) -> void:

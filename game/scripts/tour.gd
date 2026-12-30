@@ -1,5 +1,5 @@
 class_name Tour extends CanvasLayer
-## The guided film and the benchmark are the same flight: thirteen chapters baked by tools/flight.py, which proves the camera never touches geometry.
+## The guided film and the benchmark are the same flight: sixteen chapters baked by tools/flight.py, which proves the camera never touches geometry.
 var m: Node
 var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://world/tour.json"))
 var black := ColorRect.new()

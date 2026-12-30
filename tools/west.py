@@ -65,7 +65,7 @@ def place(asset,I):
         t=k*.70+.2;d=170+46*(k%3);at(f'vl_float_{k%3}',THRONE[0]+np.cos(t)*d,THRONE[1]+np.sin(t)*d,t*2,1.+.35*(k%2),y=120.+58*((k*2)%5)+20*(k%2))
     for x,z,y,k,s in((1180,-560,190,1,1.3),(1010,-330,230,0,1.2),(820,380,210,1,1.5),(1330,60,170,2,1.6),(560,820,190,0,1.4),(150,-760,240,1,1.4),(420,-1060,200,2,1.8),(1080,760,180,0,1.),(1590,-1080,120,2,1.4),(1640,-600,150,0,.8)): at(f'vl_float_{k}',x,z,x,s,y=float(y))
     # the burning country
-    at('kn_gate',*S['firegate'][:2],0.,1.,y=float(HW(*S['firegate'][:2]))-.4);at('kn_hall',*S['kilnhall'][:2],.86,1.15,y=float(HW(*S['kilnhall'][:2]))-.2);at('kn_anvil',*S['anvil'][:2],2.2);at('kn_circle',*S['circle'][:2],.3);at('kn_shrine',*S['shrine'][:2],.2)
+    at('kn_gate',*S['firegate'][:2],0.,1.,y=float(HW(*S['firegate'][:2]))-.4);at('kn_hall',*S['kilnhall'][:2],1.07,1.15,y=float(HW(*S['kilnhall'][:2]))-.2);at('kn_anvil',*S['anvil'][:2],2.2);at('kn_circle',*S['circle'][:2],.3);at('kn_shrine',*S['shrine'][:2],.2)
     lv=np.clip(V['B'][...,3],0,1);c=lv[::8,::8];k_=np.ones((9,9));best=None
     for j in range(5,c.shape[0]-5):
         for i in range(5,c.shape[1]-5):
@@ -99,6 +99,7 @@ def place(asset,I):
     print()
 
 def write(A,I):
+    json.dump({n:[[round(float(x)+X2,1),round(float(z),1)] for x,z in catmull(q,2.)[::9]]+[[q[-1][0]+X2,q[-1][1]]] for n,q in ROADS2.items()},open(GAME+'/world/roads.json','w')) # for the ride the checks take
     """instances.bin and world.json, for both islands"""
     out=[];groups=[];names=list(A);st=0
     for ai,n in enumerate(names):

@@ -4,10 +4,11 @@ The result is checked independently: no sample closer than MIN metres, and no su
 import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
 import json,struct,zlib,math
+ORDER='wake king keep hall mere chapel larkspur city mesa jungle frost sea span vile kiln elder'.split()
 if os.name=='nt' and '--one' not in sys.argv: # no fork here: six quiet Blenders solve a chapter each (run this with Blender's own python.exe)
     import subprocess,tempfile
     from build import blender
-    d=tempfile.mkdtemp();out=GAME+'/world/tour.json';old={c['id']:c for c in json.load(open(out))};ids=[i for i in old if len(sys.argv)<2 or i in sys.argv[1:]];run_=[];todo=list(ids);bad=0;import time
+    d=tempfile.mkdtemp();out=GAME+'/world/tour.json';old={c['id']:c for c in json.load(open(out))};ids=[i for i in ORDER if len(sys.argv)<2 or i in sys.argv[1:]];run_=[];todo=list(ids);bad=0;import time
     while todo or run_:
         while todo and len(run_)<int(os.environ.get('JOBS','6')): i=todo.pop(0);run_.append((i,subprocess.Popen([blender(),'-b','--factory-startup','--python-exit-code','3','-P',os.path.abspath(__file__),'--','--one',i,d],stdout=subprocess.DEVNULL,stderr=open(f'{d}/{i}.err','w'))))
         for q in list(run_):
@@ -16,15 +17,17 @@ if os.name=='nt' and '--one' not in sys.argv: # no fork here: six quiet Blenders
             if q[1].returncode: bad+=1;print('FAILED',q[0],open(f'{d}/{q[0]}.err').read()[-600:]);continue
             a,rep=json.load(open(f'{d}/{q[0]}.json'));old[q[0]]=a;print(rep,flush=True);bad+=not rep['ok']
         time.sleep(.2)
-    json.dump([old[i] for i in old],open(out,'w'),separators=(',',':'));sys.exit(bool(bad))
+    json.dump([old[i] for i in ORDER if i in old],open(out,'w'),separators=(',',':'));sys.exit(bool(bad))
 import bpy
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 from concurrent.futures import ProcessPoolExecutor
 D=dict(np.load(CACHE+'/terrain.npz'));W=json.load(open(GAME+'/world/world.json'));IN=np.frombuffer(zlib.decompress(open(GAME+'/world/instances.bin','rb').read()),'f4').reshape(-1,8)
-SKIP={'fern','flowers_a','flowers_b','flowers_c','mushrooms','reeds','lily','orchids','kelp','coral_a','coral_b','coral_c','rubbish','heliconia','battlefield'};MIN=.55
+SKIP={'fern','flowers_a','flowers_b','flowers_c','mushrooms','reeds','lily','orchids','kelp','coral_a','coral_b','coral_c','rubbish','heliconia','battlefield','vl_beam','kn_vent'};MIN=.55
+H2=np.load(CACHE+'/vile.npz')['h']
 def H(x,z):
-    u=np.clip((x+2048)/2-.5,0,N-1.001);v=np.clip((z+2048)/2-.5,0,N-1.001);i,j=int(u),int(v);fx,fz=u-i,v-j;a=D['h'];return (a[j,i]*(1-fx)+a[j,i+1]*fx)*(1-fz)+(a[j+1,i]*(1-fx)+a[j+1,i+1]*fx)*fz
+    west=x<-2048;x=x+4096 if west else x
+    u=np.clip((x+2048)/2-.5,0,N-1.001);v=np.clip((z+2048)/2-.5,0,N-1.001);i,j=int(u),int(v);fx,fz=u-i,v-j;a=H2 if west else D['h'];return (a[j,i]*(1-fx)+a[j,i+1]*fx)*(1-fz)+(a[j+1,i]*(1-fx)+a[j+1,i+1]*fx)*fz
 def glb(n):
     r=open(f'{GAME}/models/{n}.glb','rb').read();l=struct.unpack('<I',r[12:16])[0];j=json.loads(r[20:20+l]);b=r[28+l:];V=[];F=[];o=0
     def acc(i): a=j['accessors'][i];w=j['bufferViews'][a['bufferView']];return np.frombuffer(b,{5126:'f4',5125:'u4'}[a['componentType']],a['count']*(3 if a['type']=='VEC3' else 1),w['byteOffset'])
@@ -59,6 +62,11 @@ def crosses(a,b,cand):
 def P(x,z,h,ab=0): return np.array([x,h if ab else max(H(x,z),0)+h,z],float)
 def loc(site,dx,dz): x,z,y,_=SITES[site];c,s=np.cos(y),np.sin(y);return x+dx*c+dz*s,z-dx*s+dz*c
 _cr=catmull(ROADS['castle'],1.);R_=lambda back,h:P(*_cr[-back],h);col=SITES['colossus'];K=lambda x,y,z:P(-480+x,-800+z,104+y,1);f=lambda s,x,z,h:P(*loc(s,x,z),h);el=lambda a,r,h:P(330+np.cos(a)*r,-190+np.sin(a)*r,H(330,-190)+h,1)
+def SP(s,u,h): q=span(s);r=spanframe(s)[:,0];return np.array([q[0]+r[0]*u,q[1]+h,q[2]+r[2]*u])
+def _along(name): p=catmull(ROADS2[name],2.);return p,np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
+_RD={n:_along(n) for n in('pilgrim','west')}
+def _rd(n,d,h): p,s=_RD[n];i=min(int(np.searchsorted(s,d)),len(p)-1);return P(X2+p[i][0],p[i][1],h)
+VR=lambda d,h:_rd('pilgrim',d,h);KR=lambda d,h:_rd('west',d,h);HK=H(X2-860,700);D1=(.481,-.877);D3=(-.877,-.481);KH=lambda d,r,h:P(X2-860+d[0]*r,700+d[1]*r,max(HK,H(X2-860+d[0]*r,700+d[1]*r))+h,1);VT=lambda a,r,y:P(X2+THRONE[0]+np.sin(a+1.35)*r,THRONE[1]+np.cos(a+1.35)*r,y,1)
 ei=np.array(json.loads(json.dumps([1,1])))
 CH=[ # id, title, subtitle, hour, weather, seconds, clearance, waypoints, looks [(from, to, target)]
  dict(id='wake',title='Hearthwood',sub='where the fire is still warm',h=16.7,w='Clear',t=15,c=1.6,p=[P(-168,186,2.),P(-184,160,2.6),P(-203,126,3.),f('gate',0,0,3.6),P(-238,60,6.),P(-268,6,9.),P(-306,-56,11)],look=[(.62,1.1,P(-420,-148,26))]),
@@ -73,6 +81,9 @@ CH=[ # id, title, subtitle, hour, weather, seconds, clearance, waypoints, looks 
  dict(id='jungle',title='The Verdance',sub='everything here is older than its name',h=9.4,w='Clear',t=18,c=1.3,p=[P(-1192,712,2.2,1),P(-1182,640,2.,1),P(-1180,592,6.,1),P(-1180,566,24,1),P(-1178,544,48,1),P(-1172,508,76,1),P(-1140,474,82,1),P(-1114,450,16),P(-1121,432,9),P(-1126,418,7.)],look=[(.30,1.3,P(-1140,380,26))]),
  dict(id='frost',title='The Frozen Vigil',sub='they are still standing watch',h=7.0,w='Clouds',t=20,c=1.3,p=[P(-692,-1144,13.),P(-698,-1154,8.),P(-704,-1164,4.),P(-711,-1175,2.6),P(-716,-1184,2.6),P(-712,-1191,2.8),P(-705,-1200,3.4),P(-704,-1213,5.),P(-710,-1226,8.),P(-722,-1236,12.)],look=[(-.1,.52,P(-728,-1202,5)),(.70,1.3,P(-728,-1202,4))]),
  dict(id='sea',title='The Shallow Sea',sub='hold your breath',h=13.2,w='Clear',t=20,c=1.0,p=[P(921,1168,-1.6,1),P(927,1188,-3.0,1),P(937,1186,-4.2,1),P(947,1176,-5.,1),P(953,1190,-5.2,1),P(952,1210,-5.4,1),P(949,1228,-5.6,1),P(947,1246,-5.2,1)],look=[(-.1,.34,P(908,1206,-4)),(.5,1.3,P(947,1266,-1.5))]),
+ dict(id='span',title='The Forsworn Span',sub='it was a promise at one end',h=10.4,w='Clear',t=27,c=1.35,p=[P(-560,-800,107.6,1),P(-573,-800,107.6,1),P(-586,-800,107.8,1),P(-606,-800,108.4,1),SP(60,0,4),SP(180,0,4),SP(330,0,4.4),SP(480,2,7),SP(600,24,16),SP(740,40,24),SP(880,40,22),SP(990,36,18),SP(1100,34,14),SP(1200,32,14),SP(1290,24,14),SP(1335,11,8),SP(1372,2,4.4),SP(1420,0,4),SP(1480,0,4.4),SP(1600,0,4.4),SP(1720,0,4.4),SP(1830,0,4.4),SP(1905,0,5)],look=[(.34,.60,SP(1190,0,5)),(.93,1.2,P(-2580,-800,88,1))]),
+ dict(id='vile',title='The Vilemarch',sub='something was invited here',h=13.4,w='Clear',t=25,c=2.2,g=2.4,p=[VR(560,4.5),VR(640,4.5),VR(720,4.6),VR(800,5.),VR(880,5.),VR(960,5.5),VR(1040,6.),VR(1120,6.),VT(.90,150,60),VT(.93,112,60),VT(1.25,92,72),VT(1.9,86,96),VT(2.8,92,124),VT(3.6,110,150)],look=[(.30,.80,P(X2+300,150,112,1)),(.90,1.3,P(X2-860,560,30,1))]),
+ dict(id='kiln',title='The Everkiln',sub='the fire that lit all the others',h=13.6,w='Clear',t=25,c=2.0,g=2.4,p=[KR(690,5.),KR(740,4.8),KR(790,4.6),KR(850,4.8),KR(920,5.),KR(1000,5.),KR(1080,5.),KR(1150,5.6),KH(D1,84,7.),KH(D1,52,8.6),KH(D1,36,9),KH((-.28,-.96),33,9.4),KH(D3,36,9.6),KH(D3,52,10),KH(D3,78,20),P(X2-926,604,HK+42,1),P(X2-962,556,HK+66,1),P(X2-990,480,HK+92,1),P(X2-1010,400,HK+112,1)],look=[(.44,.74,P(X2-860,700,HK+13,1)),(.78,.93,P(X2-1007,641,HK+44,1)),(.93,1.3,P(X2-900,-560,190,1))]),
  dict(id='elder',title='Openscape',sub='go anywhere',h=17.66,dr=.024,w='Clear',t=20,c=2.0,p=[el(2.5,22,4),el(3.3,30,7),el(4.3,36,11),el(5.4,42,16),el(6.4,46,17),el(6.93,60,21)],look=[(-.1,1.2,P(330,-190,15))]),
 ]
 def spline(W_,n):
