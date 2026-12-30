@@ -59,3 +59,4 @@ def catmull(pts,step=2.0):
         n=max(2,int(np.linalg.norm(p[i+1]-p[i])/step)); t=np.linspace(0,1,n,endpoint=False)[:,None]
         a,b,c,d=p[i-1:i+3]; out.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
     return np.vstack(out+[p[-2][None]])
+TOMB=(1062.,-892.);TOMB_YAW=-1.007;TOMB_Y=104. # the rock-cut tomb; its front looks back down the red road

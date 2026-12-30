@@ -98,6 +98,11 @@ for name,pts in ROADS.items():
 for sx_,sz_,_,sr_ in SITES.values():
     if sr_: d_=dist((sx_,sz_));y_=np.median(h[d_<sr_]);m=smooth(sr_*1.7,sr_*.85,d_)*(1-road);h=h*(1-m)+y_*m
 h=h+(fbm(16,3,130)-.5)*.7*(1-np.maximum.reduce([citym,castm,subm,road]))
+# the tomb: a level court before it, and a notch in the cliff for the cut rock to sit in
+_c,_s=np.cos(TOMB_YAW),np.sin(TOMB_YAW);_x,_z=X-TOMB[0],Z-TOMB[1];_u=_x*_s+_z*_c;_v=_x*_c-_z*_s;_near=(abs(_u)<200)&(abs(_v)<160)
+_cl=smooth(-36,-50,_u)*smooth(75,45,abs(_v))*smooth(-120,-95,_u);h=np.where(_near,np.maximum(h,h*(1-_cl)+(TOMB_Y+62+(n0:=fbm(40,3,181)-.5)*26)*_cl),h)
+_sd=smooth(33,42,abs(_v))*smooth(62,48,abs(_v))*smooth(6,-8,_u)*smooth(-70,-50,_u);h=np.maximum(h,h*(1-_sd)+(TOMB_Y+44+n0*22)*_sd)
+_ct=np.where(_u>-6,smooth(38+10*n0,27+10*n0,abs(_v))*smooth(92,68,_u),smooth(39,33,abs(_v))*smooth(-44,-38,_u));h=h*(1-_ct)+TOMB_Y*_ct
 h=np.round(h*128)/128; h=h.astype('f4')
 gz,gx=np.gradient(h,CELL); slope=np.hypot(gx,gz)
 # ground cover: A = grass, forest, jungle, redrock ; B = sand, dirt path, paving, snow
@@ -119,6 +124,7 @@ _dn*=castm;_tf*=castm;B[...,2]*=(1-.92*_dn)*(1-_tf);B[...,1]=np.maximum(B[...,1]
 _x,_z=X-512.,Z-588.;_r=np.hypot(_x,_z);_w=smooth(2.3,.9,abs(_r-30.))
 for _a in(.5,2.45,4.3): _al=_x*np.sin(_a)+_z*np.cos(_a);_w=np.maximum(_w,smooth(2.0,.7,abs(_x*np.cos(_a)-_z*np.sin(_a)))*(_al>5)*(_al<30.5))
 B[...,1]=np.maximum(B[...,1],_w*.95*subm)
+B[...,1]=np.maximum(B[...,1],_ct*(_u>-2)*.35*(n2>.5));B[...,0]=np.maximum(B[...,0],_ct*.32*smooth(.45,.65,fbm(14,3,182)))
 os.makedirs(GAME+'/world',exist_ok=True)
 def save(name,a): open(f'{GAME}/world/{name}.bin','wb').write(zlib.compress(a.tobytes(),9))
 save('height',h); q=lambda a:(np.clip(a,0,1)*255+.5).astype('u1'); save('cover_a',q(A)); save('cover_b',q(B))

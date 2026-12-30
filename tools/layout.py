@@ -12,7 +12,7 @@ for n,r in dict(oak_a=.42,oak_b=.55,maple=.42,birch=.25,blossom=.34,pine_a=.42,p
 asset('arch_red',1,2400,col='mesh');asset('hoodoo_a',256,1300,col='mesh');asset('hoodoo_b',256,900,col='mesh')
 for n,v in dict(kelp=95,coral_a=60,coral_b=80,coral_c=60).items(): asset(n,48,v,shadow=int(n=='kelp'))
 asset('banana',64,380,38,0,.2,'r');asset('heliconia',48,95);asset('orchids',48,75,shadow=0);asset('giantroot',96,700,col='mesh')
-asset('temple',4096,2600,col='mesh');asset('ice_shrine',4096,2600,col='mesh');asset('ice_a',256,1100,col='mesh');asset('ice_b',256,600,col='mesh')
+asset('temple',4096,2600,col='mesh');asset('kingtomb',4096,2800,col='mesh');asset('ice_shrine',4096,2600,col='mesh');asset('ice_a',256,1100,col='mesh');asset('ice_b',256,600,col='mesh')
 asset('kapok',128,2600,110,320,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
 for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
 for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,col='mesh')
@@ -45,7 +45,7 @@ def jit(step,x0=-2000,x1=2000,z0=-2040,z1=2000):
     gx,gz=np.meshgrid(np.arange(x0,x1,step),np.arange(z0,z1,step));gx=gx.ravel()+rng.random(gx.size)*step*.95;gz=gz.ravel()+rng.random(gz.size)*step*.95;return gx,gz
 def vn(x,z,sc,seed):
     g=np.random.default_rng(seed).random((128,128));u=(x/sc)%128;v=(z/sc)%128;i=u.astype(int);j=v.astype(int);f=u-i;h=v-j;f=f*f*(3-2*f);h=h*h*(3-2*h);a=lambda p,q:g[(j+q)%128,(i+p)%128];return (a(0,0)*(1-f)+a(1,0)*f)*(1-h)+(a(0,1)*(1-f)+a(1,1)*f)*h
-KEEP=[(SPAWN[0],SPAWN[1],15),(BRIDGE[0],BRIDGE[1],62),(CASTLE[0],CASTLE[1],152),(512,585,72)]+[(x,z,33) for x,z in catmull(ROADS['lane'],9.)]+[(x,z,31) for x,z in catmull(ROADS['east'],9.) if x>415]+[(x,z,dict(colossus=58,elder=46,chapel=40,arcade=34,sword=24,gate=16,gate2=16,field1=26,field2=26).get(k,18)) for k,(x,z,_,_) in SITES.items()]
+KEEP=[(TOMB[0]+np.sin(TOMB_YAW)*q,TOMB[1]+np.cos(TOMB_YAW)*q,r_) for q,r_ in((-20,46),(16,40),(45,32),(70,26))]+[(SPAWN[0],SPAWN[1],15),(BRIDGE[0],BRIDGE[1],62),(CASTLE[0],CASTLE[1],152),(512,585,72)]+[(x,z,33) for x,z in catmull(ROADS['lane'],9.)]+[(x,z,31) for x,z in catmull(ROADS['east'],9.) if x>415]+[(x,z,dict(colossus=58,elder=46,chapel=40,arcade=34,sword=24,gate=16,gate2=16,field1=26,field2=26).get(k,18)) for k,(x,z,_,_) in SITES.items()]
 CW=catmull(ROADS['castle'],9.);KEEP+=[(x,z,9.5) for x,z in CW]+[(-379,-97,9),(-385,-105,8),(-1172,508,24),(-1142,476,24),(-1116,450,20),(-1180,592,31),(-92,-196,12),(-100,-180,12)] # nothing grows across the king's road
 CAMP=(-178.,172.);RUINS=[(-820,-180),(620,-420),(-700,900)];WALLS=[]
 FALLEN=[(-60,395,14,-.5,1.),(-930,-420,10,.9,.9),(360,-420,6,2.1,1.),(-360,860,5,1.2,1.)]
@@ -337,7 +337,7 @@ for i in _cr: # where the two lanes meet, every corner of grass gets a flower be
                 break
 print('corners',len(_cn),[tuple(np.round(c)) for c in _cn])
 # landmarks away from the beaten track: the drowned-green temple, the frozen shrine and its icefields
-TEMPLE=(-1140.,380.);SHRINE=(-728.,-1202.);put('temple',*TEMPLE,.35,1.,y=float(H(*TEMPLE)));put('ice_shrine',*SHRINE,.6,1.,y=float(H(*SHRINE))+1.6)
+put('kingtomb',*TOMB,TOMB_YAW,1.,y=TOMB_Y+.05);TEMPLE=(-1140.,380.);SHRINE=(-728.,-1202.);put('temple',*TEMPLE,.35,1.,y=float(H(*TEMPLE)));put('ice_shrine',*SHRINE,.6,1.,y=float(H(*SHRINE))+1.6)
 for i,(a,q,s_) in enumerate(((2.2,33,.8),(4.0,36,.95),(5.4,38,.85),(1.2,42,.9))): put('kapok',TEMPLE[0]+np.cos(a)*q,TEMPLE[1]+np.sin(a)*q,a,s_)
 _r4=np.random.default_rng(41);x=_r4.uniform(-1050,420,9000);z=_r4.uniform(-1700,-960,9000);h=H(x,z);sl=smp(D['slope'],x,z);m=(h>205)&(sl<.75)&(vn(x,z,60,91)>.56)&(np.hypot(x-SHRINE[0],z-SHRINE[1])>14);x,z=x[m],z[m];ia=_r4.random(x.size)<.4
 put('ice_a',x[ia],z[ia],_r4.random(ia.sum())*6.28,.6+1.1*_r4.random(ia.sum()),sink=.5);put('ice_b',x[~ia],z[~ia],_r4.random((~ia).sum())*6.28,.5+1.1*_r4.random((~ia).sum()),sink=.4)
