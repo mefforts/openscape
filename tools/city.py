@@ -138,7 +138,13 @@ def tower(name,seed,w,d,H,st,tint,shape):
     elif shape=='wedge':
         n=6;ww=w
         for i in range(n): t=seg((i-2.5)*0+w*.04*i,0,fsnap(w*(1-.13*i),st),d,H/n);y=t
-        b.poly([(w*.2-3,t,-d/2),(w*.2+6,t,-d/2),(w*.2+6,t+16,-d/2),(w*.2-3,t,d/2),(w*.2+6,t,d/2),(w*.2+6,t+16,d/2)],[(0,1,2),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)],'glassdark','a0c0e0');b.box((w*.2+6.1,t+8,0),(.3,16,d*.9),'paint',NE[seed%6],emit=2.);top=t+16
+        b.poly([(w*.2-3,t,-d/2),(w*.2+6,t,-d/2),(w*.2+6,t+16,-d/2),(w*.2-3,t,d/2),(w*.2+6,t,d/2),(w*.2+6,t+16,d/2)],[(0,1,2),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)],'glassdark','a0c0e0');bw=d*.9;c1,c2=NE[seed%6],NE[(seed+4)%6];top=t+16
+        with b.at((w*.2+6.1,t+8,0),(0,90,0)): # the rooftop screen: a travel poster for somewhere with weather
+            b.box((0,0,0),(bw,16,.3),'glassdark','141c30',.05);[b.box((q*bw/2,0,.1),(.35,16.6,.6),'brushed','40485a',.05) for q in(-1,1)];[b.box((0,q*8.1,.1),(bw+.6,.35,.6),'brushed','40485a',.05) for q in(-1,1)];[b.box((0,q*7.6,.22),(bw-.6,.12,.1),'paint',c1,emit=2.2) for q in(-1,1)]
+            b.poly([(np.cos(a)*3.5-bw*.12,2.4+np.sin(a)*3.5,.22) for a in np.arange(18)*np.pi/9],[tuple(range(18))],'paint','ffb870',emit=1.7,orient=False);[b.box((-bw*.12,q,.25),(8.,.16+.09*k,.05),'glassdark','141c30') for k,q in enumerate((2.6,1.8,.9,-.1))]
+            b.loft([((np.cos(a)*5.9-bw*.12,2.4+np.sin(a)*5.9,.26),.13,.05) for a in np.linspace(-.5,3.9,22)],'paint','ffe6b0',4,emit=1.8)
+            b.poly([(-bw/2+.4,-3.6,.30),(-bw*.30,.2,.30),(-bw*.16,-1.6,.30),(bw*.06,1.2,.30),(bw*.22,-1.4,.30),(bw*.36,.0,.30),(bw/2-.4,-2.4,.30),(bw/2-.4,-3.6,.30)],[(0,1,2),(0,2,7),(2,3,4),(2,4,7),(4,5,6),(4,6,7)],'paint','2a4a78',emit=.75,orient=False);b.box((0,-3.7,.30),(bw-.8,.14,.06),'paint',c2,emit=1.8)
+            [glyph(b,(-bw/2+2.2+q*(bw-4.4)/5,-5.6,.28),0,1.7,'fff0d8',seed*17+q,1.7) for q in range(6)]
     elif shape=='round':
         R=w/2;n=16;fw=2*np.pi*R/n
         for i in range(n):
