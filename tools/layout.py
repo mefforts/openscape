@@ -32,6 +32,7 @@ for n in('rampart','rampart_b'): asset(n,256,1500,col='mesh')
 for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,col='mesh' if n!='lanedash' else '',shadow=0)
 for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
 for n,v in dict(bandstand=600,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping') else '',shadow=int(n!='stepping'))
+for n in('bluff_red','bluff_red_b'): asset(n,256,2000,col='mesh')
 asset('elder',1,2600,160,520,1.7,'r');asset('gnarltree',96,900,70,0,.45,'r','wood')
 I={n:[] for n in A}
 def quat(yaw,ux=0,uz=0): # yaw then lean toward surface normal
@@ -101,7 +102,7 @@ def outcrops():
 outcrops()
 # woods: thick hearts, ragged edges, real clearings
 scatter(8.2,['oak_a','oak_b','birch','maple'],lambda x,z,h,s:fo(x,z)*flat(s)*(1-cold(x,z,h))*S(.30,.50,vn(x,z,34,1))*.95*S(.4,.12,me(x,z)),.75,1.3,p=[.42,.26,.2,.12],sink=.1)
-scatter(7.6,['pine_a','pine_b','pine_c'],lambda x,z,h,s:np.clip(fo(x,z)*.7+gr(x,z)*.35+.25*(h>70),0,1)*(s<1.0)*cold(x,z,h)*(h<330)*S(.28,.52,vn(x,z,40,2)),.75,1.35,p=[.4,.35,.25],sink=.15)
+scatter(7.6,['pine_a','pine_b','pine_c'],lambda x,z,h,s:np.clip(fo(x,z)*.7+gr(x,z)*.35+.25*(h>70),0,1)*(s<1.0)*cold(x,z,h)*(h<330)*(me(x,z)<.2)*S(.28,.52,vn(x,z,40,2)),.75,1.35,p=[.4,.35,.25],sink=.15)
 grove()
 scatter(17,['kapok'],lambda x,z,h,s:ju(x,z)*flat(s,.8)*.75,.7,1.25,sink=.2);scatter(11,['palm_a','palm_b'],lambda x,z,h,s:np.clip(ju(x,z)*.35+snd(x,z)*(z>200)*.5,0,1)*flat(s),.8,1.25,sink=.1)
 scatter(4.2,['bigleaf','fern'],lambda x,z,h,s:ju(x,z)*flat(s,.9)*S(.25,.55,vn(x,z,13,3))*.8,.8,1.7,lean=.6);scatter(6.5,['fern','bush','mushrooms'],lambda x,z,h,s:fo(x,z)*flat(s)*.65,.7,1.3,lean=.7,p=[.62,.3,.08])
@@ -115,6 +116,15 @@ scatter(58,['ore_gold','ore_azure','ore_ember'],lambda x,z,h,s:np.clip(.10+.6*S(
 # shorelines
 x,z=jit(3.2);h=H(x,z);rv=np.minimum(D['river'].min()*0+smp(D['river'],x,z),np.minimum(np.hypot(x-LAKE[0],z-LAKE[1])-130,np.hypot(x-LAGOON[0],z-LAGOON[1])-70));m=(h>-.55)&(h<.35)&(rv<120)&(vn(x,z,12,9)>.45)&(rng.random(x.size)<.7)&(smp(D['city'],x,z)<.01)&(np.hypot(x-BRIDGE[0],z-BRIDGE[1])>14);put('reeds',x[m],z[m],rng.random(m.sum())*6.28,.8+.5*rng.random(m.sum()))
 m=(h>-2.6)&(h<-.6)&(rv<90)&(vn(x,z,15,10)>.60)&(rng.random(x.size)<.35);put('lily',x[m],z[m],rng.random(m.sum())*6.28,.8+.8*rng.random(m.sum()),y=0.)
+def buttress(n,seed): # columns of caprock standing proud of the canyon walls, at the foot of the steepest faces
+    r=np.random.default_rng(seed);K=[];rd_=catmull(ROADS['mesa'],6.);AR=[(860,-560),(720,-640),(1000,-505),(790,-520),(1392,-690),(1205,-985)]
+    x=r.uniform(420,1700,n);z=r.uniform(-1560,-360,n);m=(me(x,z)>.8)&(smp(D['slope'],x,z)>1.15)&(H(x,z)<92);x,z=x[m],z[m]
+    for a,b_ in zip(x,z):
+        e=6.;g=np.array([float(H(a+e,b_)-H(a-e,b_)),float(H(a,b_+e)-H(a,b_-e))]);L_=np.hypot(*g)
+        if L_<8 or any((a-u)**2+(b_-v)**2<(15*s0+9)**2 for u,v,s0 in K) or np.hypot(rd_[:,0]-a,rd_[:,1]-b_).min()<22 or min(np.hypot(a-u,b_-v) for u,v in AR)<38: continue
+        d=-g/L_;up=float(H(a-d[0]*9,b_-d[1]*9));dn=float(H(a+d[0]*9,b_+d[1]*9));big=up-dn>17;s_=np.clip((up-dn+2.)/(21. if big else 12.),.62,1.5);put('bluff_red' if big else 'bluff_red_b',a-d[0]*3*s_,b_-d[1]*3*s_,2.77-np.arctan2(d[1],d[0])+r.normal()*.2,s_,y=dn-1.);K.append((a,b_,s_))
+    print('buttresses',len(K))
+buttress(26000,17)
 # Embermesa: arches and hoodoo gardens on the red basin
 for x,z,yw,s_ in((860,-560,.5,1.15),(720,-640,1.5,.8),(1000,-505,-.35,.7),(790,-520,2.3,.55),(1392,-690,.9,1.0),(1205,-985,1.15,1.5)): put('arch_red',x,z,yw,s_,y=float(min(H(x+np.cos(yw)*21*s_,z-np.sin(yw)*21*s_),H(x-np.cos(yw)*21*s_,z+np.sin(yw)*21*s_)))-.4)
 _h=np.random.default_rng(5);_n=0

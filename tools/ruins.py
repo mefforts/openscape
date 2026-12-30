@@ -175,8 +175,8 @@ def drywall():
         b.save(nm,1.2,14)
 def bluff():
     """jointed bedrock: vertical joints split the mass into columns, uneven beds split those into blocks, and every block has weathered back by its own amount"""
-    for nm,sd,R,hh in(('bluff_a',213,8.5,9.5),('bluff_b',214,13.,15.5),('bluff_c',215,4.6,4.6)):
-        b=B(sd);r=b.r;nb=[11,14,8][['bluff_a','bluff_b','bluff_c'].index(nm)];g=r.uniform(.45,1.7,nb);J=np.r_[0,np.cumsum(g/g.sum()*2*np.pi)];T=[];BL=[]
+    for nm,sd,R,hh in(('bluff_a',213,8.5,9.5),('bluff_b',214,13.,15.5),('bluff_c',215,4.6,4.6),('bluff_red',216,12.,21.),('bluff_red_b',217,9.,12.)):
+        red='red' in nm;RK='redrock' if red else 'cliff';b=B(sd);r=b.r;nb=dict(bluff_a=11,bluff_b=14,bluff_c=8,bluff_red=17,bluff_red_b=13)[nm];g=r.uniform(.45,1.7,nb);J=np.r_[0,np.cumsum(g/g.sum()*2*np.pi)];T=[];BL=[]
         for k in range(nb):
             for u in(.03,.36,.68,.97): T.append(J[k]+(J[k+1]-J[k])*u);BL.append(k)
         T=np.array(T);BL=np.array(BL);m=len(T);ph=r.random(6)*6.28;base=1+.20*np.sin(2*T+ph[0])+.13*np.sin(3*T+ph[1])+.05*r.normal(size=m);mid=(J[:-1]+J[1:])/2
@@ -191,12 +191,12 @@ def bluff():
         with b.collide():
             for k,(y0,y1) in enumerate(beds):
                 live=crown>y0+.2;rec=rec+np.where(live,(r.random(nb)**2.2)*.13,0);rec=np.maximum(rec,0);rad=np.where(live,1-rec,np.clip(.50-.05*(y0-crown),.16,.5))[BL];rad=R*base*rad*(1-.012*np.maximum(y0,0)/hh*3)+wob[k]*.022*R**.7;rad=rad if prev is None else np.minimum(rad,pr);lo=P(rad);pr=rad*(1-.03*r.random(m));hi=P(pr);ya=y0+tl(lo)*(y0>0);yb=y1+tl(hi)+wob[k+1]*.05
-                tt=[hexc(W[(BL[i]+k)%4])*(.72+.34*((BL[i]*7+k*5)%9)/9) for i in range(m)]
-                if prev is not None: quad(prev[0],prev[1],lo,ya*0+prev[1]*.5+ya*.5,MR,[hexc('b4b4a0')]*m,True);ya=ya*.5+prev[1]*.5
-                quad(lo,ya,hi,yb,'cliff',tt);prev=(hi,yb)
-            c0=np.tile(prev[0].mean(0),(m,1));quad(prev[0],prev[1],c0,np.full(m,prev[1].mean()+.2),MR,[hexc('b4b4a0')]*m,True)
-            for i in range(10 if R>6 else 5): a=2.77+r.normal()*.8;q=R*(1.10+.45*r.random());b.rock((np.cos(a)*q*1.18,-.1,np.sin(a)*q*.84),tuple(R**.6*(.28+.42*r.random(3))),MR if i%2 else 'cliff',W[i%4],1,.3,.5,6)
-        for i in range(12): a=r.random()*6.28;q=R*(1.02+.2*r.random());t=i*2.4;b.card((np.cos(a)*q*1.18,0,np.sin(a)*q*.84),(np.cos(t)*.4,1,np.sin(t)*.4),(-np.sin(t),0,np.cos(t)),.8,.9,'fern','7c8048',(0,1,0),.85,.3,.6,2)
+                tt=[hexc(['e8d8c8','ffffff','b89088','ffe8d0','a87870'][int(abs(y0)*1.7)%5] if red else W[(BL[i]+k)%4])*(.72+.34*((BL[i]*7+k*5)%9)/9) for i in range(m)]
+                if prev is not None: quad(prev[0],prev[1],lo,ya*0+prev[1]*.5+ya*.5,'redrock' if red else MR,[hexc('d8c0b0' if red else 'b4b4a0')]*m,True);ya=ya*.5+prev[1]*.5
+                quad(lo,ya,hi,yb,RK,tt);prev=(hi,yb)
+            c0=np.tile(prev[0].mean(0),(m,1));quad(prev[0],prev[1],c0,np.full(m,prev[1].mean()+.2),'redrock' if red else MR,[hexc('d8c0b0' if red else 'b4b4a0')]*m,True)
+            for i in range(10 if R>6 else 5): a=2.77+r.normal()*.8;q=R*(1.10+.45*r.random());b.rock((np.cos(a)*q*1.18,-.1,np.sin(a)*q*.84),tuple(R**.6*(.28+.42*r.random(3))),RK if red or i%2==0 else MR,'e0c8b8' if red else W[i%4],1,.3,.5,6)
+        for i in range(0 if red else 12): a=r.random()*6.28;q=R*(1.02+.2*r.random());t=i*2.4;b.card((np.cos(a)*q*1.18,0,np.sin(a)*q*.84),(np.cos(t)*.4,1,np.sin(t)*.4),(-np.sin(t),0,np.cos(t)),.8,.9,'fern','7c8048',(0,1,0),.85,.3,.6,2)
         b.save(nm,4.,14,split=4.)
 def rampart():
     """a bay of the king's causeway: battered retaining wall, buttress, blind arch, parapet. Top is road level; it goes down 34 m"""

@@ -112,10 +112,16 @@ def card(kind,seed):
             leaf(x0,y0,a,L*.9,1.1,.30)
         tw+=[(128+r.normal()*20,128+r.normal()*20,r.random()*6.28,0) for _ in range(46)];r.shuffle(tw)
         for q,(x,y,a,k) in enumerate(tw): leaf(x,y,a+r.choice([-1,1])*(.5+.6*r.random()),13+8*r.random(),4.2+2.*r.random(),(.46+.40*q/len(tw))*(.85+.3*r.random()))
-    if kind=='pine':
-        for t in np.linspace(0,1,34):
-            for s in(-1,1): leaf(128,240-t*215,-np.pi/2+s*(1.15-.5*t),20+88*(1-t)**.8,3.4,.6+.4*r.random())
-            leaf(128,240-t*215,-np.pi/2+r.normal()*.5,22,3,.8)
+    if kind=='pine': # a bough: twigs off a stem, each twig fringed with needles, some of them lost
+        for t in np.linspace(0,.97,15):
+            for s in(-1,1):
+                if r.random()<.07 and t>.1: continue
+                L_=(20+92*(1-t)**.75)*(.72+.38*r.random());a0=-np.pi/2+s*(1.18-.50*t+r.normal()*.07);x0,y0=128,244-t*220;n=int(L_/4.2)
+                for i in range(n):
+                    q=i/n;a1=a0-s*.28*q;x=x0+np.cos(a1)*L_*q;y=y0+np.sin(a1)*L_*q
+                    for z in(-1,1): leaf(x,y,a1+z*(.62-.25*q),15*(1-.45*q)*(.8+.4*r.random()),2.5,.46+.42*r.random()+.12*q)
+                leaf(x,y,a1,13,2.6,.95)
+        for t in np.linspace(0,1,46): leaf(128,244-t*222,-np.pi/2+r.normal()*.55,17,2.6,.55+.35*r.random())
     if kind=='fern':
         for t in np.linspace(0,1,24):
             for s in(-1,1): leaf(128,250-t*236,-np.pi/2+s*(1.2-.4*t),(14+84*np.sin(np.pi*(t*.82+.14))),7*(1-t*.5),.6+.35*t,.7)

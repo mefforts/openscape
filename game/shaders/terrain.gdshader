@@ -38,6 +38,8 @@ void fragment(){
  if(cl>.01){float str=texture(noise_tex,vec2(dot(wp.xz,vec2(.0021,.0017)),wp.y*.021+n2*.05)).r;float bx=smoothstep(.35,.65,abs(g.x)/(abs(g.x)+abs(g.z)+1e-4));
   vec2 q0=vec2(wp.z,wp.y),q1=vec2(wp.x,wp.y);float st=mix(texture(noise_tex,q1*vec2(.045,.004)).r,texture(noise_tex,q0*vec2(.045,.004)).r,bx);float jt=mix(texture(noise_tex,q1*vec2(.024,.0045)+n2*.03).g,texture(noise_tex,q0*vec2(.024,.0045)+n2*.03).g,bx);float bd=mix(texture(noise_tex,q1*vec2(.004,.034)+n2*.04).g,texture(noise_tex,q0*vec2(.004,.034)+n2*.04).g,bx);
   float crk=max(smoothstep(.10,.0,abs(jt-.5)),smoothstep(.13,.0,abs(bd-.5)))*smoothstep(.35,.6,n3);float rk=cl*(1.-cb.b)*(1.-cb.a);alb*=mix(1.,(.50+.58*str)*(1.-.42*smoothstep(.50,.72,st))*(1.-.45*crk),rk);alb=mix(alb,vec3(dot(alb,vec3(.3,.6,.1)))*vec3(.96,.98,1.),rk*.35*(1.-ca.a));nx+=vec2(jt-.5,(bd-.5)*2.)*rk*1.3;
+  if(ca.a>.02){ // painted beds: cream, ochre, rust and maroon, level across the whole basin
+   float yy=wp.y+(texture(noise_tex,wp.xz*.0016).r-.5)*9.+(n2-.5)*1.2+dot(wp.xz,vec2(.010,-.006));float b1=texture(noise_tex,vec2(.37,yy*.0065)).r,b2=texture(noise_tex,vec2(.71,yy*.024)).g;vec3 pb=mix(vec3(.62,.44,.40),vec3(1.05,.92,.84),smoothstep(.40,.50,b1));pb=mix(pb,vec3(1.30,1.62,1.85),smoothstep(.52,.57,b1)*.85);pb=mix(pb,vec3(.50,.38,.40),smoothstep(.53,.58,b2)*.65);alb*=mix(vec3(1.),pb,rk*ca.a);}
   float mo=smoothstep(.55,.75,n2+g.y*.35-.10)*cl*(1.-ca.a)*(1.-cb.a)*(1.-cb.b);alb=mix(alb,vec3(.052,.060,.028)*(.7+.6*n2),mo*.62);}
  float ex=1.;weather(wp,g,ex,A.a,alb,rough,metal,nx,TIME);
  // wind-carved ridges and glitter on settled snow
