@@ -719,5 +719,14 @@
 "far1":{"pos": [-480, 60, -420], "yaw": 0, "pitch": 2, "h": 10, "fov": 45},
 "far2":{"pos": [-300, 40, -560], "yaw": 40, "pitch": 6, "h": 16, "fov": 60},
 "far3":{"pos": [-480, 60, -420], "yaw": 0, "pitch": 2, "h": 20.5, "fov": 45},
-"far4":{"tour": "jungle", "at": 0.2}
+"far4":{"tour": "jungle", "at": 0.2},
+"n_jungle":{"tour": "jungle", "at": 0.45, "nosh": "fig,kapok,palm,bigleaf+banana+fern,crag+bluff,giantroot,bush+berry+heliconia+reeds,temple,oak+maple+birch,rock,bamboo,castle", "tris": 40},
+"n_jungle2":{"tour": "jungle", "at": 0.75, "nosh": "fig,kapok,palm,bigleaf+banana+fern,crag+bluff,giantroot,bush+berry+heliconia+reeds,temple,oak+maple+birch,rock,bamboo,castle"},
+"n_wake":{"tour": "wake", "at": 0.45, "nosh": "oak+maple+birch,castle,crag+bluff,rampart,rn_,pine,rock,sleeper+colossus"},
+"s_a":{"tour": "jungle", "at": 0.75},
+"s_b":{"tour": "jungle", "at": 0.6},
+"s_c":{"tour": "elder", "at": 0.3},
+"s_d":{"tour": "mere", "at": 0.7},
+"s_e":{"tour": "king", "at": 0.3},
+"s_f":{"tour": "frost", "at": 0.2}
 }
