@@ -17,6 +17,6 @@ void vertex(){vec3 o=MODEL_MATRIX[3].xyz;vec2 p=o.xz;float d=distance(p,CAMERA_P
    VERTEX=(inverse(MODEL_MATRIX)*vec4(vec3(p.x,hy-.03,p.y)+v,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*normalize(n+vec3(v.x,0.,v.z)*.25));
    vec3 lo=mix(vec3(.040,.042,.018),vec3(.016,.030,.014),a.b);vec3 green=mix(vec3(.150,.165,.058),vec3(.105,.125,.050),nz.g);vec3 straw=mix(vec3(.400,.325,.150),vec3(.470,.400,.235),r.x);
    vec3 hi=mix(green,straw,clamp(wild*.80+(r.y-.5)*.5,0.,1.)*(1.-sb*.8));hi=mix(hi,vec3(.085,.150,.055),a.b);hi=mix(hi,vec3(.150,.145,.055),a.g*.6);hi=mix(hi,vec3(.40,.29,.16),a.a);
-   lo=mix(lo,hi*.60,fb);col=mix(lo,hi*(.72+.5*r.x),y*(.55+.45*y));col=mix(col,vec3(.72,.77,.84),clamp(snowfall*y*1.2+b.a*y,0.,1.));col+=gg*vec3(.040,.036,.016)*y;k=y;fa=fb;}}
+   hi=mix(hi,mix(vec3(.075,.135,.036),vec3(.115,.175,.050),r.x),sb);lo=mix(lo,hi*.60,fb);col=mix(lo,hi*(.72+.5*r.x),y*(.55+.45*y));col=mix(col,vec3(.72,.77,.84),clamp(snowfall*y*1.2+b.a*y,0.,1.));col+=gg*vec3(.040,.036,.016)*y;k=y;fa=fb;}}
  if(!live)VERTEX=vec3(0.,-9999.,0.);}
 void fragment(){if(!FRONT_FACING)NORMAL=-NORMAL;ALBEDO=col*mix(1.,.70,wetness);ROUGHNESS=mix(.75,.35,wetness);SPECULAR=.2;AO=mix(.35+.65*k,1.,fa);AO_LIGHT_AFFECT=.7;BACKLIGHT=col*vec3(1.,.95,.45)*.85*k;}

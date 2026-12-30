@@ -19,7 +19,7 @@ def gnarl(b,p,d,L,r0,r1,n,seg,wig=.2,droop=0.,layer='bark',tint='ffffff',knot=.1
     for i in range(seg): d=norm(d+b.r.normal(size=3)*wig+np.array([np.sin(i*1.3)*twist,-droop,np.cos(i*1.3)*twist]));P.append(P[-1]+d*L/seg);D.append(d)
     R=[(r0+(r1-r0)*(i/seg)**.8)*(1+knot*(b.r.random()-.5)*2*(0<i<seg)) for i in range(seg+1)];E=[1+knot*(b.r.random()-.5)*1.6 for _ in R];R[0]*=flare
     b.loft([(q,a*e,a/e) for q,a,e in zip(P,R,E)],layer,tint,n,cap=cap);return P,R,D
-def broad(name,seed,H,R,tint,cell='broad',nb=4,trunk=.34,tt='ffffff',lean=.10,fork=.34,dens=9,flat=.55,sub=3,roots=6,tw=.10,size=.46,far_n=5):
+def broad(name,seed,H,R,tint,cell='broad',nb=4,trunk=.34,tt='ffffff',lean=.10,fork=.34,dens=9,flat=.55,sub=3,roots=6,tw=.10,size=.46,far_n=5,hang=None):
     b=B(seed);r=b.r;P,rr,D=gnarl(b,(0,-.4,0),(r.normal()*lean,1,r.normal()*lean),H*fork+.4,trunk*1.15,trunk*.86,10,5,wig=.13,twist=tw,tint=tt,flare=1.7)
     for i in range(roots): # surface roots gripping the soil
         a=i*2*np.pi/roots+r.random()*.6;L_=trunk*(3.4+2.8*r.random());c_,s_=np.cos(a),np.sin(a);b.loft([((c_*trunk*.4,.75*trunk+.35,s_*trunk*.4),trunk*.42,trunk*.42),((c_*(trunk*1.2),.20+trunk*.25,s_*(trunk*1.2)),trunk*.34,trunk*.30),((c_*(trunk+L_*.5)-s_*.2*L_*(r.random()-.5),.04,s_*(trunk+L_*.5)+c_*.2*L_*(r.random()-.5)),trunk*.20,trunk*.16),((c_*(trunk+L_),-.22,s_*(trunk+L_)),.03,.03)],'bark',tt,6,cap=False)
@@ -43,13 +43,25 @@ def broad(name,seed,H,R,tint,cell='broad',nb=4,trunk=.34,tt='ffffff',lean=.10,fo
         y0=pt[:,1].min();hh=hi-y0+R*.5
         for i in range(3): a=i*1.05;d=np.array([np.cos(a),0,np.sin(a)]);b.card(ctr*[1,0,1]+[0,y0-R*.32,0],(0,1,0),d,R*2.5,hh*1.12,cell,hexc(tint)*(.78+.12*(i%2)),(d[0]*.4,1,d[2]*.4),.75,.1)
         b.card((ctr[0]-R,(y0+hi)/2+.1*R,ctr[2]),(1,0,.05),(0,0,1),R*2.1,R*2.1,cell,hexc(tint)*1.02,(0,1,0),1.,.1);b.loft([((0,-.3,0),trunk*1.1,trunk*1.1),(top+[0,R*.3,0],trunk*.7,trunk*.7)],'bark',tt,3)
+    if hang: hang(b,tips)
     b.save(name)
 def oak_a(): broad('oak_a',1,9.5,4.1,'98945a',trunk=.36)
 def oak_b(): broad('oak_b',2,13.5,5.4,'7f8450',nb=5,trunk=.52,fork=.30)
 def maple(): broad('maple',3,8.8,3.7,'a8743e',trunk=.32,fork=.36)
 def birch(): broad('birch',4,11.,2.7,'c0a860',nb=4,trunk=.17,tt=(1.7,1.7,1.65),lean=.12,fork=.44,tw=.04,sub=3,dens=7,roots=4)
 def blossom(): broad('blossom',5,6.6,3.3,'d8b8b0','bloom',trunk=.28,lean=.25,fork=.30,tw=.16,dens=11)
-def elder(): broad('elder',6,27,12.5,'e0b04c',nb=7,trunk=1.55,tt='e8dcc8',fork=.32,dens=13,sub=4,roots=11,tw=.16,size=.34,flat=.42,far_n=8)
+def lanterns(b,tips):
+    """every traveller who came through left a light in this tree"""
+    r=np.random.default_rng(12);k=0
+    for t in tips:
+        for i in range(3):
+            p=t+np.array([r.normal()*1.6,-.6+r.normal()*.5,r.normal()*1.6]);L_=1.+5.5*r.random()**1.5
+            if p[1]-L_<3.4: L_=max(p[1]-3.4-r.random()*3,.4)
+            q=p-[0,L_,0];z=.13+.09*r.random();c=['ffb850','ffd080','ff9a48','ffe0a8'][k%4];b.cyl(p,q,.012,.012,'leather','2c2620',3,cap=False);b.box(q-[0,z,0],(z*1.5,z*2,z*1.5),'paint',c,z*.3,emit=3.2);b.box(q+[0,.02,0],(z*2.1,z*.3,z*2.1),'brushed','4a4038',.01)
+            with b.far(): b.box(q-[0,z,0],(z*2.4,z*2.8,z*2.4),'paint',c,emit=3.2)
+            k+=1
+    for i in range(7): a=i*.9;b.mark('lantern',(np.cos(a)*(4+i),7.+i%3*2.2,np.sin(a)*(4+i)))
+def elder(): broad('elder',6,27,12.5,'e0b04c',nb=7,trunk=1.55,tt='e8dcc8',fork=.32,dens=13,sub=4,roots=11,tw=.16,size=.34,flat=.42,far_n=8,hang=lanterns)
 def gnarltree(): # bare, storm-bent; for graves, moors and high passes
     b=B(77);r=b.r;P,R,D=gnarl(b,(0,-.4,0),(.22,1,.05),4.2,.46,.30,9,6,wig=.22,twist=.20,tint='b8aca0',knot=.26,flare=1.9)
     for i in range(7): a=i*.9;c_,s_=np.cos(a),np.sin(a);b.loft([((c_*.2,.6,s_*.2),.2,.2),((c_*.7,.12,s_*.7),.15,.13),((c_*1.9,-.2,s_*1.9),.03,.03)],'bark','b8aca0',5,cap=False)

@@ -45,7 +45,7 @@ func _ready() -> void:
 	env.sky = s; env.background_mode = Environment.BG_SKY; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.25; env.tonemap_white = 8.
 	env.glow_enabled = true; env.glow_intensity = .55; env.glow_strength = 1.05; env.glow_bloom = .03; env.glow_hdr_threshold = 1.15; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN; env.set_glow_level(1, .4); env.set_glow_level(2, .8); env.set_glow_level(3, .8); env.set_glow_level(4, .6); env.set_glow_level(5, .4)
-	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_aerial_perspective = .35; env.fog_sky_affect = 0.; env.fog_sun_scatter = .38
+	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_aerial_perspective = .60; env.fog_sky_affect = 0.; env.fog_sun_scatter = .38
 	env.adjustment_enabled = true; env.volumetric_fog_length = 150.; env.volumetric_fog_detail_spread = 1.6; env.volumetric_fog_ambient_inject = .25; env.volumetric_fog_anisotropy = .55; env.volumetric_fog_sky_affect = 0.
 	we.environment = env; add_child(we); env.adjustment_color_correction = _grade()
 	for l in [sun, moonl]:

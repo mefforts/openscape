@@ -12,7 +12,7 @@ void fragment(){
  float mv=texture(noise_tex,(wp.xz+wp.y*.7)*.017).r;vec3 alb=a.rgb*COLOR.rgb*var*(.80+.4*mv);
  float ao=COLOR.a;float inside=step(UV2.y,-.5);float ex=(1.-inside)*snow_ok*smoothstep(.12,.45,ao);
  // age: rain streaks down walls, moss and damp climbing from the soil, lichen on ledges. Only on old masonry and wood outdoors
- if(inside<.5&&layer>7.5&&layer<18.5&&layer!=7.){float inc=smoothstep(640.,720.,length(wp.xz-vec2(1180.,330.)));float vert=1.-smoothstep(.35,.75,abs(wn.y));float bx=smoothstep(.35,.65,abs(wn.x)/(abs(wn.x)+abs(wn.z)+1e-4));vec2 q0=vec2(wp.z,wp.y),q1=vec2(wp.x,wp.y);
+ if(inside<.5&&layer>7.5&&layer<18.5&&length(wp.xz-vec2(520.,560.))>235.){float inc=smoothstep(640.,720.,length(wp.xz-vec2(1180.,330.)));float vert=1.-smoothstep(.35,.75,abs(wn.y));float bx=smoothstep(.35,.65,abs(wn.x)/(abs(wn.x)+abs(wn.z)+1e-4));vec2 q0=vec2(wp.z,wp.y),q1=vec2(wp.x,wp.y);
   float st=mix(texture(noise_tex,q1*vec2(.047,.0075)).r,texture(noise_tex,q0*vec2(.047,.0075)).r,bx);float st2=mix(texture(noise_tex,q1*vec2(.137,.013)).r,texture(noise_tex,q0*vec2(.137,.013)).r,bx);alb*=1.-vert*(.34*smoothstep(.48,.74,st)+.20*smoothstep(.52,.75,st2));
   float gd=wp.y-gh(wp.xz);float mn=texture(noise_tex,mix(q1,q0,step(.5,bx))*.19).r;float lo=smoothstep(3.2,.0,gd+(mn-.5)*5.)*step(-2.,gd);float led=smoothstep(.55,.85,wn.y)*smoothstep(.44,.62,mn);float mo=clamp(lo*smoothstep(.36,.60,mn)+led*.8,0.,1.)*inc*(1.-snowline(wp))*(1.-smoothstep(560.,460.,length(wp.xz-vec2(1050.,-960.))));
   alb=mix(alb,mix(vec3(.060,.068,.026),vec3(.135,.130,.055),a.a),mo*.78);alb*=1.-.35*smoothstep(1.2,.0,gd)*step(-1.,gd)*vert;}

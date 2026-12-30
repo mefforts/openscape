@@ -140,7 +140,7 @@ func _shots(path: String) -> void:
 		for w in o.get("show", []): var mi := MeshInstance3D.new(); mi.mesh = world.load_asset(w[0]).mesh; add_child(mi); mi.position = Vector3(w[1], w[2] if w[2] > -99. else world.height(w[1], w[3]) + w[2] + 1000., w[3]); mi.rotation.y = w[4]; mi.scale = Vector3.ONE * (w[5] if w.size() > 5 else 1.) # asset turntable
 		if o.has("lod"): get_viewport().mesh_lod_threshold = o.lod
 		if o.has("tour"): # a still from the film
-			var c: Dictionary = tour.data.filter(func(x): return x.id == o.tour)[0]; tour.begin(false); tour.visible = false; tour.enter(c); tour.pose(c, c.secs * o.at)
+			var c: Dictionary = tour.data.filter(func(x): return x.id == o.tour)[0]; tour.begin(false); tour.visible = false; tour.enter(c); tour.pose(c, c.secs * o.at); env.hour = c.hour + c.drift * c.secs * o.at; env.snap(pl.cam, pl.cam.global_position)
 			for i in 4: world.update(pl.cam.global_position, .3)
 		else: place(o)
 		var tt := Time.get_ticks_msec(); for i in int(o.get("n", 4)): await get_tree().process_frame; print("   frame ", Time.get_ticks_msec() - tt); tt = Time.get_ticks_msec()

@@ -19,8 +19,8 @@ void fragment(){
  vec3 wn=normalize(gm+vec3(n.x,0.,n.y));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
  float me=-VERTEX.z;float bed=ld(SCREEN_UV,INV_PROJECTION_MATRIX);vec2 off=(VIEW_MATRIX*vec4(wn,0.)).xy*.06*clamp(bed-me,0.,3.)/(1.+me*.06);vec2 ru=clamp(SCREEN_UV+off,.002,.998);float rb=ld(ru,INV_PROJECTION_MATRIX);if(rb<me){ru=SCREEN_UV;rb=bed;}
  float col=max(rb-me,0.);float down=max(wp.y-gh(p),0.);col=min(col,down*6.+.3);
- vec3 bg=textureLod(scr,ru,clamp(col*.12,0.,2.5)).rgb;vec3 jung=vec3(.03,.30,.27);float warm=smoothstep(-700.,-950.,p.x);vec3 ab=mix(vec3(.42,.115,.075),vec3(.36,.07,.075),warm);vec3 tr=exp(-col*ab*mix(.75,.5,sea));
- vec3 sc=mix(vec3(.012,.085,.105),jung*.45,warm);sc=mix(sc,vec3(.006,.045,.085),sea);float day=1.-night*.94;vec3 lit=sc*day*(1.+max(crest,0.)*2.2);
+ vec3 bg=textureLod(scr,ru,clamp(col*.12,0.,2.5)).rgb;vec3 jung=vec3(.018,.150,.128);float warm=smoothstep(-700.,-950.,p.x);vec3 ab=mix(vec3(.46,.17,.135),vec3(.38,.090,.085),warm);vec3 tr=exp(-col*ab*mix(.75,.5,sea));
+ vec3 sc=mix(vec3(.008,.036,.040),jung*.45,warm);sc=mix(sc,vec3(.004,.030,.046),sea);float day=1.-night*.94;vec3 lit=sc*day*(1.+max(crest,0.)*2.2);
  // screen-space reflections, marched here because the engine's own SSR skips transparent water
  vec3 R=reflect(-VIEW,NORMAL);float hit=0.;vec3 rc=vec3(0.);
  if(ssr>.5&&R.z<.25){float st=.35+me*.018;vec3 q=VERTEX;q+=R*st*h12(FRAGCOORD.xy);for(int i=0;i<30;i++){q+=R*st;st*=1.17;vec4 c=PROJECTION_MATRIX*vec4(q,1.);if(c.w<=0.)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;float d=ld(u,INV_PROJECTION_MATRIX);float df=-q.z-d;if(df>0.&&df<st*2.2+.4&&d>me*.5){vec2 ed=smoothstep(vec2(0.),vec2(.12),u)*smoothstep(vec2(0.),vec2(.12),1.-u);hit=ed.x*ed.y;rc=textureLod(scr,u,1.).rgb;break;}}}

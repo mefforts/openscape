@@ -36,9 +36,16 @@ func _spots() -> void:
 	for i in 5: c.append([Vector2(-1180, 640), TAU * i / 5. + 1.1, 170.])
 	for p in [Vector2(110, -60), Vector2(130, 40), Vector2(140, 170), Vector2(90, 300), Vector2(-30, 480), Vector2(-60, 700), Vector2(40, 920), Vector2(1230, 300), Vector2(1230, 480), Vector2(1230, 660), Vector2(1230, 840)]: for s in [0., PI]: c.append([p, s, 80.])
 	for q in c:
-		var d := Vector2(cos(q[1]), sin(q[1])); var k := 0.; while k < q[2] and world.height(q[0].x + d.x * k, q[0].y + d.y * k) < -1.6: k += 1.
-		if k < 4. or k >= q[2]: continue
-		var o: Vector2 = q[0] + d * (k - 3.5); var n := Node3D.new(); n.position = Vector3(o.x, 0, o.y); add_child(n); n.visible = false; var fish: Array = []; var nm: String = ["fish_trout", "fish_koi", "fish_trout"][r.randi() % 3] if q[0].x < 900 else "fish_glow"
+		# find a bank you can stand on with water deep enough within a cast of it; swing round the shore until there is one
+		var o := Vector2.INF
+		for j in 9:
+			var an: float = q[1] + (.07 if q[2] > 100. else .12) * ceilf(j / 2.) * (1. if j % 2 else -1.); var d := Vector2(cos(an), sin(an)); var k := 2.
+			while k < q[2] and world.height(q[0].x + d.x * k, q[0].y + d.y * k) < .35: k += 1.
+			if k >= q[2] or world.height(q[0].x + d.x * (k + 3.), q[0].y + d.y * (k + 3.)) > 4.: continue
+			for back in [7., 9., 11.]: if k > back and world.height(q[0].x + d.x * (k - back), q[0].y + d.y * (k - back)) < -.9: o = q[0] + d * (k - back); break
+			if o != Vector2.INF: break
+		if o == Vector2.INF: continue
+		var n := Node3D.new(); n.position = Vector3(o.x, 0, o.y); add_child(n); n.visible = false; var fish: Array = []; var nm: String = ["fish_trout", "fish_koi", "fish_trout"][r.randi() % 3] if q[0].x < 900 else "fish_glow"
 		for i in 6: var f := MeshInstance3D.new(); f.mesh = world.load_asset(nm).mesh; f.scale = Vector3.ONE * r.randf_range(1.2, 2.); n.add_child(f); fish.append([f, r.randf() * TAU, r.randf_range(.6, 1.7), r.randf_range(.7, 1.4) * (1 if r.randf() < .5 else -1), r.randf_range(-.75, -.3)])
 		spots.append({pos = n.position, node = n, fish = fish, name = nm, next = r.randf() * 5., cool = 0.})
 
@@ -63,9 +70,10 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func find() -> void:
 	target = -1; spot = -1; var p := pl.global_position; var f := Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)); target = world.nearest_gather(p, f)
-	if target < 0:
+	if target < 0 or kind == "rod":
 		var bd := 15.
 		for i in spots.size(): var d := Vector2(spots[i].pos.x - p.x, spots[i].pos.z - p.z).length(); if d < bd and spots[i].cool <= 0 and absf(p.y) < 7: bd = d; spot = i
+		if spot >= 0: target = -1 # rod in hand: the water comes first
 
 func use() -> void:
 	if state == "wait": _reel(wait < 0.); return

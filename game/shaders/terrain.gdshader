@@ -20,7 +20,7 @@ void fragment(){
  vec2 cc=wp.xz-vec2(1180.,330.);float base=(1.-cl)*(1.-cb.b);float cov=max(max(cb.r,cb.g),cb.a);
  float s2=mix(1.,.17,smoothstep(30.,160.,dist)*.0);
  lay(FAR,0,wp.xz/2.7,ca.r*(1.-bare*.75)*base*(1.-cov),A,N,W);lay(FAR,5,wp.xz/3.4,bare*.8*base*(1.-cov),A,N,W);lay(FAR,1,wp.xz/3.1,ca.g*base*(1.-cov),A,N,W);lay(FAR,2,wp.xz/3.3,ca.b*base*(1.-cov),A,N,W);lay(FAR,3,wp.xz/6.,ca.a*base*(1.-cov),A,N,W);
- lay(FAR,4,wp.xz/4.,cb.r*(1.-cb.b)*(1.-cl*.7),A,N,W);lay(FAR,5,wp.xz/3.,cb.g*base*(1.-sb),A,N,W);lay(FAR,19,wp.xz/4.,smoothstep(.35,.6,cb.g)*base*sb*1.6,A,N,W);lay(FAR,0,wp.xz/2.7,cb.g*(1.-smoothstep(.35,.6,cb.g))*base*sb,A,N,W);lay(FAR,7,wp.xz/5.,cb.a*(1.-cl*.85),A,N,W);
+ lay(FAR,4,wp.xz/4.,cb.r*(1.-cb.b)*(1.-cl*.7),A,N,W);lay(FAR,5,wp.xz/3.,cb.g*base*(1.-sb),A,N,W);lay(FAR,19,wp.xz/4.,smoothstep(.40,.46,cb.g)*base*sb*3.,A,N,W);lay(FAR,0,wp.xz/2.7,cb.g*(1.-smoothstep(.40,.46,cb.g))*base*sb*2.,A,N,W);lay(FAR,7,wp.xz/5.,cb.a*(1.-cl*.85),A,N,W);
  if(cl>.01){vec3 bw=pow(abs(g),vec3(4.));bw.y*=.3;bw/=bw.x+bw.y+bw.z;int rl=ca.a>.5?3:(ca.b>.4?9:8);float sc=rl==3?13.:11.;float c2=cl*(1.-cb.b);lay(FAR,rl,wp.zy/sc*vec2(1.,-1.),bw.x*c2,A,N,W);lay(FAR,rl,wp.xy/sc*vec2(1.,-1.),bw.z*c2,A,N,W);}
  vec3 tint=vec3(1.);float em=0.;
  if(cb.b>.01){ if(length(cc)<760.&&wp.z>-420.){ // streets are drawn analytically so markings stay razor sharp at any distance
@@ -32,7 +32,7 @@ void fragment(){
  A/=W;N/=W;vec3 alb=A.rgb*tint;vec2 nx=N.xy*2.-1.;float rough=N.b;float metal=0.;
  // straw and olive drifts, matching the grass blades, at landscape scale
  float ve=(ca.r+ca.g*.6+ca.b*.35)*base*(1.-cov);float wild=smoothstep(.40,.66,texture(noise_tex,wp.xz*.0131).r)*(1.-sb);float big=nz.r;
- alb*=mix(vec3(1.),mix(vec3(.80,.86,.70),vec3(1.42,1.20,.86),wild),ve*.9);alb*=mix(vec3(1.),mix(vec3(.80,.84,.86),vec3(1.12,1.04,.92),big),ve*.7);alb*=.80+.38*n2;
+ alb*=mix(vec3(1.),mix(vec3(.80,.86,.70),vec3(1.42,1.20,.86),wild),ve*.9);alb*=mix(vec3(1.),mix(vec3(.80,.84,.86),vec3(1.12,1.04,.92),big),ve*.7);alb*=mix(vec3(1.),vec3(.60,.92,.52),sb*ve);alb*=.80+.38*n2;
  alb*=mix(vec3(1.),vec3(.74,.78,.68),ca.g*base*(1.-cov));alb*=mix(vec3(1.),vec3(.66,.66,.62),cb.g*(1.-cb.b));alb*=mix(1.,.72,bare*base*(1.-cov));
  // cliffs: long strata, dark water stains running down, moss on every ledge
  if(cl>.01){float str=texture(noise_tex,vec2(dot(wp.xz,vec2(.0021,.0017)),wp.y*.021+n2*.05)).r;float bx=smoothstep(.35,.65,abs(g.x)/(abs(g.x)+abs(g.z)+1e-4));

@@ -281,6 +281,16 @@ def yard():
     b=B(3);[b.cyl((s*1.8,0,z),(s*1.6,2.4,0),.06,.06,'paint','c84a34',6) for s in(-1,1) for z in(-.8,.8)];b.cyl((-1.7,2.4,0),(1.7,2.4,0),.06,.06,'paint','c84a34',6);[(b.cyl((x+s*.22,2.4,0),(x+s*.22,.5,.1),.012,.012,'brushed','a0a0a0',3),b.box((x,.5,.1),(.5,.05,.24),'planks','d8a040',.01)) for x in(-.7,.7) for s in(-1,1)];b.save('swing',.6)
     b=B(4);[__import__('nature').clump(b,(-1.6+i*.8,.65,0),.48,8,'broad','5a8a3c',.9,np.array([-1.6+i*.8,.2,0]),.85) for i in range(5)];b.colbox((0,.6,0),(4,1.2,.8));b.k['s']=[] if 's' in b.k else [];b.k.pop('s',None);b.save('hedge',0)
     b=B(5);b.lathe([(.12,0),(.06,.3),(.05,2.7)],'brushed','2c4038',7);b.lathe([(.05,2.7),(.18,2.8),(.2,3.15),(.03,3.4)],'paint','ffd890',7,emit=2.2);b.lathe([(.26,3.12),(.05,3.4)],'brushed','2c4038',7);b.mark('street',(0,3.1,0));b.save('yardlamp',0)
+def pavement():
+    """kerb, verge and flagged sidewalk, 4 m a piece; a concrete drive; painted centre line"""
+    b=B(71)
+    with b.collide():
+        b.box((0,.06,-.0),(4.04,.30,.22),'concrete','c4c0b8',.03);[b.box((-1.36+i*1.36,.09,-2.15),(1.32,.26,1.35),'concrete',['b8b4aa','c0bcb2','b0aca4'][i],.02) for i in range(3)]
+    b.save('sidewalk',.6,10)
+    b=B(72)
+    with b.collide(): [b.box((s*.86,.05,-4.4+i*2.2),(1.66,.26,2.14),'concrete',['a8a49c','b4b0a8','bcb8ae'][(i+(s>0))%3],.02) for i in range(5) for s in(-1,1)]
+    b.box((.5,.185,1.2),(.9,.01,1.3),'asphalt','404040');b.save('driveway',.6,10)
+    b=B(73);b.box((0,.03,0),(.14,.03,2.6),'paint','d8c070');b.save('lanedash',0)
 def clutter():
     """street furniture for the lower city: shelter, hover-scooters, terminal, roadworks, steam vent, rubbish, overhead cables"""
     MT='brushed'
@@ -316,4 +326,4 @@ def clutter():
         if c is not None:
             for i in range(1,14): p=P[i];b.lathe([(.04,.0),(.17,-.08),(.20,-.24),(.17,-.40),(.05,-.46)][::-1],'paint',(['ff5a3a','ffb040'][i%2] if c==0 else ['40d8ff','ff4a9a'][i%2]),7,(p[0],p[1]-.05,p[2]),emit=1.5)
     b.save('cables',0,ground=False)
-if __name__=='__main__': run(TW+[block,quay,canalbridge,lamp,signal,clutter,car_a,car_b,car_c,car_d,fly_a,fly_b,street,mono,koi,grocery,house_a,house_b,house_c,yard])
+if __name__=='__main__': run(TW+[block,quay,canalbridge,lamp,signal,clutter,pavement,car_a,car_b,car_c,car_d,fly_a,fly_b,street,mono,koi,grocery,house_a,house_b,house_c,yard])

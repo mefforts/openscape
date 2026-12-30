@@ -48,7 +48,7 @@ func play() -> void:
 		for i in 3: await get_tree().process_frame
 		var t := 0.; var T: float = c.secs
 		while t < T and not skip and not stop:
-			await get_tree().process_frame; t += minf(get_process_delta_time(), .05); pose(c, t); m.env.hour = c.hour + .010 * t; var last: bool = c == data[-1]
+			await get_tree().process_frame; t += minf(get_process_delta_time(), .05); pose(c, t); m.env.hour = c.hour + c.drift * t; var last: bool = c == data[-1]
 			black.color.a = maxf(1. - t / .9, smoothstep(T - .8, T, t)); title.modulate.a = smoothstep(.9, 2.4, t) * (1. if last else 1. - smoothstep(5.2, 6.6, t)); sub.modulate.a = smoothstep(1.8, 3.2, t) * (1. if last else 1. - smoothstep(5.2, 6.6, t))
 		if stop: break
 	finish()
@@ -74,7 +74,7 @@ func bench(rate := 2., probe := true) -> void: ## same flight at double speed, u
 		for i in 20: await get_tree().process_frame
 		black.color.a = 0.; var ms: Array[float] = []; var g := 0.; var cp := 0.; var t := 0.; var last := Time.get_ticks_usec()
 		while t < c.secs and not stop:
-			await get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000.; last = now; t += d * .001 * rate; pose(c, t); ms.append(d); g += RenderingServer.viewport_get_measured_render_time_gpu(id); cp += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu()
+			await get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000.; last = now; t += d * .001 * rate; pose(c, t); m.env.hour = c.hour + c.drift * t; ms.append(d); g += RenderingServer.viewport_get_measured_render_time_gpu(id); cp += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu()
 		if stop: break
 		all.append_array(ms); ms.sort(); var a: float = ms.reduce(func(x, y): return x + y) / ms.size(); out += line % [c.title, 1000. / a, a, ms[int(ms.size() * .99)], g / ms.size(), cp / ms.size()]
 	if not stop:

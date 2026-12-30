@@ -29,6 +29,7 @@ for n,v in dict(rn_chapel=1500,rn_tower=1900,rn_arcade=1100,rn_gate=1100,colossu
 for n,v in dict(bluff_a=1300,bluff_b=1700,bluff_c=700).items(): asset(n,256,v,col='mesh')
 for n,v in dict(mourner=420,wayshrine=260,graves_a=240,graves_b=240,drywall=230,drywall_b=230,battlefield=200).items(): asset(n,96,v,col='mesh' if n!='battlefield' else '')
 for n in('rampart','rampart_b'): asset(n,256,1500,col='mesh')
+for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,col='mesh' if n!='lanedash' else '',shadow=0)
 asset('elder',1,2600,160,520,1.7,'r');asset('gnarltree',96,900,70,0,.45,'r','wood')
 I={n:[] for n in A}
 def quat(yaw,ux=0,uz=0): # yaw then lean toward surface normal
@@ -42,7 +43,7 @@ def jit(step,x0=-2000,x1=2000,z0=-2040,z1=2000):
 def vn(x,z,sc,seed):
     g=np.random.default_rng(seed).random((128,128));u=(x/sc)%128;v=(z/sc)%128;i=u.astype(int);j=v.astype(int);f=u-i;h=v-j;f=f*f*(3-2*f);h=h*h*(3-2*h);a=lambda p,q:g[(j+q)%128,(i+p)%128];return (a(0,0)*(1-f)+a(1,0)*f)*(1-h)+(a(0,1)*(1-f)+a(1,1)*f)*h
 KEEP=[(SPAWN[0],SPAWN[1],15),(BRIDGE[0],BRIDGE[1],62),(CASTLE[0],CASTLE[1],152),(SUBURB[0],SUBURB[1],140)]+[(x,z,dict(colossus=58,elder=46,chapel=40,arcade=34,sword=24,gate=16,gate2=16,field1=26,field2=26).get(k,18)) for k,(x,z,_,_) in SITES.items()]
-CW=catmull(ROADS['castle'],9.);KEEP+=[(x,z,9.5) for x,z in CW]+[(-1172,508,24),(-1142,476,24),(-1116,450,20),(-1180,600,16),(-92,-196,12),(-100,-180,12)] # nothing grows across the king's road
+CW=catmull(ROADS['castle'],9.);KEEP+=[(x,z,9.5) for x,z in CW]+[(-1172,508,24),(-1142,476,24),(-1116,450,20),(-1180,592,31),(-92,-196,12),(-100,-180,12)] # nothing grows across the king's road
 CAMP=(-178.,172.);RUINS=[(-820,-180),(620,-420),(-700,900)];WALLS=[]
 FALLEN=[(-60,395,14,-.5,1.),(-930,-420,10,.9,.9),(360,-420,6,2.1,1.),(-360,860,5,1.2,1.)]
 def clear(x,z,pad=0):
@@ -272,7 +273,19 @@ for idx in range(6,len(pts)-6,2):
         c=p+nn*s*16.5
         if np.hypot(pts[:,0]-c[0],pts[:,1]-c[1]).min()<13.5 or any(np.hypot(*(c-u))<18.5 for u in used) or smp(D['city'],*c)>.93: continue
         used.append(c);f=-nn*s;yw=np.arctan2(f[0],f[1]);y=float(H(*c));L=lambda a,b_:c+t*a+f*b_;put('house_'+'abc'[hi%3],*c,yw,1.,y=y+.02);hi+=1;ty=np.arctan2(-t[1],t[0])
-        q=L(7.6,9.2);put('mailbox',*q,yw);q=L(6.9,3.0);put('car_'+'abcd'[hi%4],*q,yw+np.pi,.95) if hi%3 else put('blossom',*q,0,.6);q=L(-6.6,7.);put('yardlamp',*q,0);[put('hedge',*L(a,8.6),ty,1.) for a in(-5.6,)];[put('fence',*L(a,-9.5),ty,1.) for a in(-6,-2,2,6)];[put('fence',*L(s2*8.1,b_),ty+hp,1.) for s2 in(-1,1) for b_ in(-7.5,-3.5)];hi%2 and put('swing',*L(-3.5,-7),ty);put(['oak_a','maple','birch'][hi%3],*L(5,-7.4),hi,.62);[put('flowers_'+'abc'[(hi+k)%3],*L(-3+k*1.2,6.4),k,.8) for k in range(3)]
+        q=L(7.6,9.2);put('mailbox',*q,yw);q=L(6.9,6.6);put('driveway',*q,yw);q=L(6.9,3.0);put('car_'+'abcd'[hi%4],*q,yw+np.pi,.95) if hi%3 else put('blossom',*q,0,.6);q=L(-6.6,7.);put('yardlamp',*q,0);[put('hedge',*L(a,8.6),ty,1.) for a in(-5.6,)];[put('fence',*L(a,-9.5),ty,1.) for a in(-6,-2,2,6)];[put('fence',*L(s2*8.1,b_),ty+hp,1.) for s2 in(-1,1) for b_ in(-7.5,-3.5)];hi%2 and put('swing',*L(-3.5,-7),ty);put(['oak_a','maple','birch'][hi%3],*L(5,-7.4),hi,.62);[put('flowers_'+'abc'[(hi+k)%3],*L(-3+k*1.2,6.4),k,.8) for k in range(3)]
+lp,ep=catmull(ROADS['lane'],2.),catmull(ROADS['east'],2.)
+def kerbs(p,other,keep):
+    L_=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
+    for d in np.arange(3.,L_[-1]-2,4.):
+        i=int(np.searchsorted(L_,d));t=p[min(i+2,len(p)-1)]-p[max(i-2,0)];t=t/np.hypot(*t);nn=np.array([-t[1],t[0]])
+        if not keep(p[i]) or smp(D['city'],*p[i])>.9: continue
+        for s in(-1,1):
+            e=p[i]+nn*s*4.15
+            if np.hypot(other[:,0]-e[0],other[:,1]-e[1]).min()>7.4: put('sidewalk',e[0],e[1],np.arctan2(-nn[0]*s,-nn[1]*s),1.,lean=1.)
+        if int(d/4)%2==0 and np.hypot(other[:,0]-p[i][0],other[:,1]-p[i][1]).min()>7: put('lanedash',p[i][0],p[i][1],np.arctan2(t[0],t[1]),1.,lean=1.)
+insub=lambda q:np.hypot(q[0]-SUBURB[0],q[1]-SUBURB[1])<176
+kerbs(lp,ep,insub);kerbs(ep,lp,insub)
 # landmarks away from the beaten track: the drowned-green temple, the frozen shrine and its icefields
 TEMPLE=(-1140.,380.);SHRINE=(-728.,-1202.);put('temple',*TEMPLE,.35,1.,y=float(H(*TEMPLE)));put('ice_shrine',*SHRINE,.6,1.,y=float(H(*SHRINE))+1.6)
 for i,(a,q,s_) in enumerate(((2.2,33,.8),(4.0,36,.95),(5.4,38,.85),(1.2,42,.9))): put('kapok',TEMPLE[0]+np.cos(a)*q,TEMPLE[1]+np.sin(a)*q,a,s_)
