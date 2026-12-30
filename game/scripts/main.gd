@@ -11,6 +11,7 @@ var life := Life.new()
 var ready_ := false
 var reads: Array = []
 var arcade := Arcade.new()
+var mending := Mending.new()
 var who := -1 # the townsperson in reach, as a place in people.folk
 var tales: Array = [] # [key, x, z] of the stones on the second island
 var tale := ""
@@ -30,7 +31,7 @@ func _ready() -> void:
 	await get_tree().process_frame; await get_tree().process_frame
 	var t0 := Time.get_ticks_msec(); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	add_child(world); env.world = world; add_child(env); var cf := ConfigFile.new(); env.set_quality(cf.get_value("g", "q", 2) if cf.load("user://settings.cfg") == OK else 2)
-	pl.world = world; pl.process_mode = Node.PROCESS_MODE_INHERIT; add_child(pl); pl.set_process(false); ga.world = world; ga.pl = pl; add_child(ga); ui.pl = pl; ui.env = env; ui.world = world; ui.ga = ga; add_child(ui); env.struck.connect(_struck); _life(); _reads(); add_child(arcade); arcade.setup(self); life.env = env; add_child(life)
+	pl.world = world; pl.process_mode = Node.PROCESS_MODE_INHERIT; add_child(pl); pl.set_process(false); ga.world = world; ga.pl = pl; add_child(ga); ui.pl = pl; ui.env = env; ui.world = world; ui.ga = ga; add_child(ui); env.struck.connect(_struck); _life(); _reads(); add_child(arcade); arcade.setup(self); add_child(mending); mending.setup(self); life.env = env; add_child(life)
 	print("  systems    %d ms" % (Time.get_ticks_msec() - t0)); pl.warp(Vector3(-190, world.height(-190, 150) + .1, 150), 1.05); print("  warp    %d ms" % (Time.get_ticks_msec() - t0)); env.snap(pl.cam, pl.global_position); pl.set_process(true); world.update(pl.global_position, 0.); ready_ = true; print("loaded in %d ms" % (Time.get_ticks_msec() - t0))
 	tour = Tour.new(self); add_child(tour)
 	for i in 8: await get_tree().process_frame
@@ -161,7 +162,7 @@ func _process(d: float) -> void:
 	arcade.update(d); _graze(d, pl.cam.global_position); z = world.slow(z, "all grazing")
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
 	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
-	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
+	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -169,7 +170,8 @@ func _process(d: float) -> void:
 	if ga.state == "" and pl.mount == "":
 		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; tale = ""; break
 		for r in tales: if Vector2(p.x - r[1], p.z - r[2]).length_squared() < 12.: near_book = true; tale = r[0]; ui.prompt.text = "E   Read the stone"; break
-		if not arcade.playing and arcade.seek(p, pl.yaw): near_book = true; tale = "#"; ui.prompt.text = "E   Play  " + Arcade.NAMES[arcade.spots[arcade.near][1]]
+		var todo := mending.seek(p); if todo != "": near_book = true; tale = "~"; ui.prompt.text = todo
+		elif not arcade.playing and arcade.seek(p, pl.yaw): near_book = true; tale = "#"; ui.prompt.text = "E   Play  " + Arcade.NAMES[arcade.spots[arcade.near][1]]
 		if not near_book and ga.target < 0 and not pl.ui_open:
 			who = people.beside(p, pl.yaw); if who >= 0 and ui.hush < .2: near_book = true; tale = "@"; ui.prompt.text = "E   Speak"
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
@@ -185,7 +187,8 @@ func _process(d: float) -> void:
 func _input(e: InputEvent) -> void:
 	if ready_ and not benching and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_T: tour.play(); get_viewport().set_input_as_handled(); return
 	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open:
-		if tale == "#": arcade.play()
+		if tale == "~": mending.act()
+		elif tale == "#": arcade.play()
 		elif tale == "@": var l := Talk.line(people.names[int(people.folk[who])], env.region, pl.global_position, ui.LAND, ui.found, world.night, env.cur[2]); var fg := people.names[int(people.folk[who])]; ui.speak(l[0], l[1], (1.32 if fg in ["dress", "curl", "goodwife", "maid", "coat"] else .84) * (.93 + .14 * people.folk[who + 14]))
 		else: ui.read(tale)
 		get_viewport().set_input_as_handled()
@@ -289,6 +292,19 @@ func _shots(path: String) -> void:
 			arcade.posed = true; arcade.near = int(o.play[0]); var sp: Array = arcade.spots[arcade.near]; arcade.glass.transform = (sp[0] as Transform3D).translated_local(Vector3(0, 0, .0135)); arcade.glass.visible = true; arcade.view.render_target_update_mode = SubViewport.UPDATE_ALWAYS; seed(4); arcade.game.show_title(sp[1])
 			if o.play[1] > 0.: arcade.game.bot = true; arcade.game.start(sp[1]); for i in int(o.play[1] * 40.): arcade.game.step(.025)
 			pl.cam.global_transform = Transform3D(Basis(Vector3.UP, atan2(sp[0].basis.z.x, sp[0].basis.z.z)) * Basis(Vector3.RIGHT, -.10), sp[0].origin + sp[0].basis.z * 1.5 + Vector3(0, .1, 0)).interpolate_with(Transform3D(sp[0].basis, sp[0].origin + sp[0].basis.z * .47), o.play[2]); pl.cam.fov = 58.; world.focus = pl.cam.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position); print("machines ", arcade.spots.size())
+		if o.has("woken") or o.has("mend"): # how many notes are awake; seconds into the film of the ring closing, seen from where the film sees it unless "from" is false
+			for i in 5: mending.woken[i] = i < int(o.get("woken", 5))
+			mending.whole = false; mending._state()
+			if o.has("mend"):
+				for id in mending.debris(): world.set_hidden(id, true)
+				var mt_: float = o.mend
+				for sh in mending._shots():
+					if mt_ < sh[0] or sh[0] > 12.:
+						if o.get("from", true): var su: float = minf(mt_ / sh[0], 1.); su = su * su * (3. - 2. * su); pl.cam.global_position = (sh[1] as Vector3).lerp(sh[2], su); pl.cam.look_at((sh[3] as Vector3).lerp(sh[4], su))
+						break
+					mt_ -= sh[0]
+				mending.film(o.mend); world.focus = pl.cam.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position)
+			mending.update(0., pl.cam.global_position)
 		if o.has("giant"): # where the camera is from the Sleepwalker, right, up and ahead of him, and how high on him it looks
 			var gw := motion.walker; var gb := Basis(gw.dir(gw.s).cross(Vector3.UP), Vector3.UP, gw.dir(gw.s)); pl.cam.global_position = gw.at(gw.s) + gb * Vector3(o.giant[0], o.giant[1], o.giant[2]); pl.cam.look_at(gw.at(gw.s) + Vector3.UP * o.giant[3]); world.focus = pl.cam.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position); motion.update(0., pl.cam.global_position); print("giant at ", gw.at(gw.s), " of ", gw.length)
 		if o.has("lord"): fiends.lord_a = o.lord; fiends._lord(0., pl.cam.global_position, pl.cam.global_position)

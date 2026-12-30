@@ -118,10 +118,20 @@ func run(main) -> void:
 	check("the Sleepwalker walks his round without sliding or running aground", slip < .8 and reach_ < 2.5 and shallow < -7. and hits.is_empty(), "%.1f km, foot slides %.2f m, misses its place by %.2f, shallowest %.0f m, in the way: %s" % [WK.length * .001, slip, reach_, shallow, hits])
 	WK.ahead = 0.; MO.update(0., P.global_position); P.warp(WK.tf * Vector3(2, 122.5, 5)); P.deck = -1; await secs(5.); var up1: bool = P.on_deck; var g_a: Vector3 = WK.tf.affine_inverse() * P.global_position; var w_a := P.global_position; await secs(4.); var g_b: Vector3 = WK.tf.affine_inverse() * P.global_position
 	check("he will carry you too", up1 and P.on_deck and g_a.distance_to(g_b) < .4 and w_a.distance_to(P.global_position) > 25., "standing %s and %s, slid %.2f m on the grass, carried %.0f m" % [up1, P.on_deck, g_a.distance_to(g_b), w_a.distance_to(P.global_position)])
+	# the notes, and what they are for
+	var ME: Mending = m.mending; var rung := 0; var tolds := 0
+	for i in 5:
+		MO.update(0., P.global_position); ME.update(0., P.global_position); var fk: Vector3 = ME.forks[i].global_position; if i == 4: P.warp(MO.walker.tf * Vector3(-15, 123., 4.6)); P.deck = -1
+		else: P.warp(fk + Vector3(2.9, 1.5, 0))
+		await secs(1.2); if ui_prompt(m).contains("Wake"): tolds += 1
+		key.call(KEY_E); await secs(.3); if ME.woken[i]: rung += 1
+	P.warp(Vector3(-5336 + 24, W.height(-5312, 1010) + 1., 1010)); await secs(1.); var last_ := ui_prompt(m); key.call(KEY_E); await secs(3.4); var showing: bool = m.tour.on; await secs(1.); m.tour.stop = true; await secs(.5)
+	check("five notes and one blow mend the ring", rung == 5 and tolds == 5 and last_.contains("Strike") and showing and ME.whole and not m.tour.on and ME.spans[2].visible and P.global_position.distance_to(Vector3(-5312, P.global_position.y, 1010)) < 6. and ME.debris().size() == 9, "%d of 5 woken, %d prompts, anvil: %s, film %s, whole %s, %d loose pieces gone" % [rung, tolds, last_, showing, ME.whole, ME.debris().size()])
+	ME.busy = true; ME.whole = false; ME.woken = [false, false, false, false, false]; ME._state(); P.warp(Vector3(0, W.height(0, 300) + 1., 300)); await secs(.5)
 	MO.clock = c0; MO.leapt = -1.; check("the sea-whale leaps where the water is deep", top > 9. and shoal < -20., "%.1f m up, shallowest %.0f m" % [top, shoal])
-	await west(P, W)
+	if not "--east" in OS.get_cmdline_user_args(): await west(P, W)
 	# finding a landmark names it and inks the map
-	m.ui.found.clear(); P.warp(Vector3(-42, W.height(-42, 250) + .5, 250)); await secs(5.2); check("landmarks announce themselves", m.ui.found.has("Chapel of the Last Lantern") and m.ui.region.text == "Chapel of the Last Lantern", str(m.ui.found.keys()))
+	m.ui.found.clear(); m.ui.look_t = 0.; P.warp(Vector3(-42, W.height(-42, 250) + .5, 250)); await secs(5.2); check("landmarks announce themselves", m.ui.found.has("Chapel of the Last Lantern") and m.ui.region.text == "Chapel of the Last Lantern", str(m.ui.found.keys()))
 	# mouse: right turns camera and character, left turns camera only
 	P.warp(Vector3(700, W.height(700, 330) + .1, 330), 0.); await secs(.3); var mb := func(b: int, on: bool): var e := InputEventMouseButton.new(); e.button_index = b; e.pressed = on; e.position = Vector2(600, 300); m.get_viewport().push_input(e)
 	var mv := func(x: float, y: float): var e := InputEventMouseMotion.new(); e.relative = Vector2(x, y); e.position = Vector2(600, 300); m.get_viewport().push_input(e)
@@ -174,3 +184,4 @@ func west(P: Player, W: World) -> void:
 			nr = minf(nr, Vector2(P.global_position.x - q[1].x, P.global_position.z - q[1].z).length())
 			if nr < 21.: break
 		P.auto_in = Vector2.ZERO; check("walk into " + q[0], nr < 21. and P.global_position.y > (q[4] if q[4] > 9. else W.height(q[1].x, q[1].z) + q[4]), "%.1f m from the middle, %.1f m up, from %.1v" % [nr, P.global_position.y - W.height(q[1].x, q[1].z), from])
+func ui_prompt(m_) -> String: return m_.ui.prompt.text

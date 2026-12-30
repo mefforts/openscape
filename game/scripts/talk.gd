@@ -10,6 +10,10 @@ const WHALES := ["The big one has stones off the ring grown into its back. It we
 const NIGHT := ["You're out late. So are the lights over the mountains. Look north.", "It's never properly dark now. Not since that green storm opened in the west."]
 const RAIN := ["The rain's from the sea. The bad kind comes from the west, and it doesn't make puddles.", "Lovely weather if you're a fish. Try the lake with a rod while it lasts."]
 const WIND := ["North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"]
+const HUM := ["You hear that? No, listen. %s. One long note. My gran said there were five of them, and that they were waiting.", "There's a tuning fork taller than my house %s. Nobody dares touch it. You look like you might.", "It hums at night, %s. The dogs sit and face it.", "The ring stopped on a note, they say, and the note went somewhere. Try %s."]
+const AFTER := ["Did you see it close? I was hanging out the washing. I just stood there with a sock.", "I'd got used to the gap. I keep looking for it.", "It hums now. Low. The baby sleeps right through.", "My grandmother always said she'd live to see it whole. She's telling everyone she did it.", "They'll want to know who struck it. I'll say it was somebody passing through."]
+static var notes := [] # the forks still asleep (game/scripts/mending.gd)
+static var whole := false
 static var last := {}
 
 static func _one(a: Array, key: String) -> String: # never the same line twice running
@@ -27,9 +31,13 @@ static func point(from: Vector3, marks: Array, found: Dictionary) -> String:
 	return "You've not seen %s? %s of here, %s. My aunt used to say %s." % [nm, way, how, m[1]]
 static func line(kind: String, region: String, at: Vector3, marks: Array, found: Dictionary, night: float, rain: float) -> Array:
 	var s := ""; var r := randf()
-	if r < .42: s = point(at, marks, found)
-	elif r < .54: s = _one(WHALES, "w")
-	elif r < .62 and rain > .3: s = _one(RAIN, "r")
+	if whole and r < .40: s = _one(AFTER, "a")
+	elif r < .24 and notes.size(): # the nearest that still sleeps
+		var n: Array = notes.reduce(func(a, b): return a if Vector2(a[3] - at.x, a[4] - at.z).length() < Vector2(b[3] - at.x, b[4] - at.z).length() else b) if notes.size() > 1 and randf() < .7 else notes.pick_random(); var moves: bool = n[3] == 0. and n[4] == 0.
+		s = _one(HUM, "h") % (n[2] if moves else "%s of here, %s" % [bearing(at, Vector2(n[3], n[4])).to_lower(), n[2]])
+	elif r < .50: s = point(at, marks, found)
+	elif r < .58: s = _one(WHALES, "w")
+	elif r < .65 and rain > .3: s = _one(RAIN, "r")
 	elif r < .70 and night > .6: s = _one(NIGHT, "n")
 	elif r < .82 and KIND.has(kind): s = _one(KIND[kind], kind)
 	if s == "": s = _one(PLACE.get(region, PLACE["Larkspur"]), region)

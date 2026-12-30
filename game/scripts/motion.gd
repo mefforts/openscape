@@ -7,6 +7,7 @@ const GAPS := [[.985, 1.445], [2.05, 2.31]] # where it is broken, as angles
 const EYE := Vector3(-3796, 0, 150) # the throne
 const CLOUD := 1650.
 var w: World
+var flow: ShaderMaterial
 var env
 var rubble := [] # [multimesh, node, data, middle, reach]
 var next := 2.
@@ -36,7 +37,7 @@ var leapt := -1.
 func at_ring(t: float) -> Vector3: return MID - DIR * cos(t) * RAD + Vector3.UP * sin(t) * RAD
 
 func setup(world: World, e) -> void:
-	w = world; env = e; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/current.gdshader")
+	w = world; env = e; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/current.gdshader"); flow = mt
 	walker = Wader.new(); add_child(walker); walker.setup(w); _bolts(); _cone(); _wisps(); _pylons(); _drift(); _desert(); _pod(); _lone(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5: # each stream winds round the ring from one foot to the other
 		var pts := PackedVector3Array(); var r0: float = [47., 58., 52., 72., 64.][k]; var turns: float = [5., -4., 7., 3., -6.][k]

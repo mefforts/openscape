@@ -55,7 +55,6 @@ def wader():
             a=i*np.pi/4;h=[7.,7.,7.,7.,3.1,7.,1.4,7.][i];p=np.array([tx+np.cos(a)*4.9,ty+1.3,tz+np.sin(a)*4.9]);b.cyl(p,p+[0,h,0],.55,.47,'castle','d8d0bc',10);b.box(p+[0,.2,0],(1.5,.4,1.5),'castle','ccc4b0',.05)
             if h==7.: b.box(p+[0,h+.2,0],(1.5,.45,1.5),'castle','ccc4b0',.05)
         A=np.linspace(-np.pi/4*1.15,np.pi/4*3.15,16);b.loft([((tx+np.cos(a)*4.9,ty+9.3,tz+np.sin(a)*4.9),.85,.75) for a in A],'castle','d0c8b4',4,smooth=False)
-        b.lathe([(.9,1.3),(.7,2.),(.5,2.4),(.9,3.0)],'castle','c8c0ac',10,(tx,ty,tz),smooth=False);b.rock((tx,ty+3.7,tz),(.6,.8,.6),'paint',BLUE,1,.1,.9,4,emit=2.4)
         for (x,z,h,k) in((16,9,9.,1.),(21,4,6.5,.75),(10,14,7.5,.85),(3,12,5.,.6),(-24,3,6.,.7)): # what has seeded itself
             y=garden(x,z)-.4;lean=np.array([.10*x/16*h,0,.08*h]);top=np.array([x,y+h*.72,z])+lean;b.loft([((x,y,z),.62*k,.62*k),(np.array([x,y+h*.4,z])+lean*.5,.42*k,.42*k),(top,.2*k,.2*k)],'bark','8a7860',7);R_=h*.48
             for i in range(int(70*k)):

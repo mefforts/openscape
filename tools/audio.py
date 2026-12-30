@@ -23,6 +23,20 @@ def job(n):
         x+=band(m,50,300,r,.5)*.10*np.convolve(np.abs(x),np.ones(4000)/4000,'same');y=x.copy()
         for d,g in((.31,.42),(.73,.36),(1.21,.30),(1.97,.24),(2.9,.17)): i=int(d*SR);z=np.convolve(x,np.ones(14)/14,'same');y[i:]+=z[:-i]*g
         save(n,y*np.clip((13-q)/2.5,0,1),.8)
+    if n=='fork': # one struck prong: nearly a pure tone, slow to die, with the blow itself on the front
+        q=T(8.);x=sum(np.sin(2*np.pi*f*q+p)*a*np.exp(-q*k) for f,p,a,k in((220,0,1.,.42),(220.7,1,.6,.42),(440.5,2,.22,.7),(1378,0,.30,1.9),(3861,0,.10,5.)))*np.minimum(q*400,1)+band(len(q),900,5000,r)*np.exp(-q*60)*.5;y=x.copy()
+        for d,g in((.29,.30),(.61,.22),(1.13,.15)): i=int(d*SR);y[i:]+=x[:-i]*g
+        save(n,y*np.clip((8-q)/2,0,1),.7)
+    if n=='mend': # the five of them, one after another, and then the ring itself: the note it stopped on, coming up again
+        q=T(24.);m=len(q);x=np.zeros(m)
+        for k,(f,at) in enumerate(((220,0.),(247.5,.9),(275,1.8),(330,2.7),(366.7,3.6))): z=T(11.);i=int(at*SR);v=(np.sin(2*np.pi*f*z)+.6*np.sin(2*np.pi*f*1.003*z)+.25*np.sin(2*np.pi*f*6.26*z)*np.exp(-z*2))*np.exp(-z*.33)*np.minimum(z*300,1)*.30;x[i:i+len(v)]+=v[:m-i]
+        up=np.clip((q-3)/9,0,1)**1.6*np.clip((24-q)/7,0,1)
+        for f,a in((55,.9),(82.5,.5),(110,.55),(165,.36),(220,.40),(275,.24),(330,.24),(440,.16),(550,.10),(660,.08)):
+            for d in(-.0025,0,.0028): x+=np.sin(2*np.pi*f*(1+d)*q+r.random()*6+.4*np.sin(2*np.pi*.21*q+f))*a*.30*up
+        for at,g in((5.,.8),(7.,.9),(12.,1.)): z=T(5.);i=int(at*SR);x[i:i+len(z)]+=(np.sin(2*np.pi*(34*z+16*(1-np.exp(-z*9))))*np.exp(-z*1.1)*1.5+band(len(z),40,500,r,.4)*np.exp(-z*1.8)*.6)[:m-i]*g
+        y=x.copy()
+        for d,g in((.37,.28),(.83,.22),(1.49,.16)): i=int(d*SR);y[i:]+=x[:-i]*g
+        save(n,np.tanh(y*.8),.85)
     if n=='crowd': # a street full of voices, none of them saying anything
         b=np.zeros(L)
         for _ in range(34):
@@ -118,4 +132,4 @@ def job(n):
     dur=dict(thunder=5,fall=2.4,splash=.8,whoosh=.5,blink=.45,pick=.8,flap=.5)
     if n in one: save(n,one[n](T(dur.get(n,.35))))
 if __name__=='__main__':
-    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire chop mine step splash whoosh blink thunder fall pick flap hoof cast growl snort flare stomp song crowd mumbleA mumbleB mumbleC'.split()))
+    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire fork mend chop mine step splash whoosh blink thunder fall pick flap hoof cast growl snort flare stomp song crowd mumbleA mumbleB mumbleC'.split()))

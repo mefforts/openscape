@@ -109,7 +109,7 @@ func _ink(n: String) -> void: # a found place, drawn on the chart in the mapmake
 		var l := big(Label.new(), 26, Color(.66, .07, .04)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(.93, .85, .66)); l.text = "◆"; l.size = Vector2(26, 30); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.position = _chart(q[2], q[3]) - Vector2(13, 15); map_t.add_child(l)
 		l.mouse_filter = Control.MOUSE_FILTER_PASS; var fo: Label = map_t.get_meta("foot"); l.mouse_entered.connect(func(): fo.text = "%s,  %s" % [q[0], q[1]]); l.mouse_exited.connect(func(): fo.text = _tally())
 	(map_t.get_meta("foot") as Label).text = _tally()
-func _tally() -> String: return "%d of %d places found.  Click anywhere to travel there" % [found.size(), LAND.size()]
+func _tally() -> String: return "%d of %d places found%s.  Click anywhere to travel there" % [found.size(), LAND.size(), ",  %d of 5 notes woken" % (5 - Talk.notes.size()) if Talk.notes.size() < 5 and not Talk.whole else ""]
 func announce(t: String, line: String, size := 72) -> void:
 	region.text = t; region.add_theme_font_size_override("font_size", size); sub.text = line; if title_tw: title_tw.kill()
 	title_tw = create_tween().set_parallel(); var w := 0.
