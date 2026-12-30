@@ -82,6 +82,8 @@ func place(o: Dictionary) -> void:
 	env.auto_weather = false; env.weather = o.get("w", "Clear"); env.hour = o.get("h", 17.); env.speed = 0; pl.cam.global_position = v; pl.cam.rotation = Vector3(deg_to_rad(o.get("pitch", 0.)), deg_to_rad(o.get("yaw", 0.)), 0); pl.cam.fov = o.get("fov", 58.)
 	if o.has("hero"): var h: Array = o.hero; pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)
 	else: pl.global_position = v + Vector3(0, -400, 0)
+	ui.visible = o.get("ui", false); if o.get("ui", false): ui.open(""); ui.region.text = o.get("title", ""); ui.sub.text = UI.SUBT.get(ui.region.text, ""); ui.region.modulate.a = 1; ui.sub.modulate.a = 1; ui.seen = env.region_at(v)
+	if o.has("panel"): ui.open(o.panel)
 	world.focus = v; world.stream(true); world.last_cell = Vector2i(99999, 9); env.snap(pl.cam, v)
 	for i in 12: world.update(v, .3)
 	if o.has("hero"):

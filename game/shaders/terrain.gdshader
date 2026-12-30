@@ -10,13 +10,13 @@ void vertex(){ // geometry clipmap: UV2.x = ring cell size, CUSTOM morph near th
  w.y=gh(w.xz)-UV2.y*cs*3.;VERTEX=w-MODEL_MATRIX[3].xyz;NORMAL=vec3(0.,1.,0.);wp=w;}
 void lay(int l,vec2 uv,float w,inout vec4 A,inout vec4 N,inout float W){if(w<.004)return;vec4 a=texture(atlas_alb,vec3(uv,float(l)));float k=w*(.12+a.a*a.a*1.4);k=pow(k,1.6);A+=a*k;N+=texture(atlas_nra,vec3(uv,float(l)))*k;W+=k;}
 void fragment(){
- vec2 uvm=wp.xz/4096.+.5;vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);
+ vec2 uvm=wp.xz/4096.+.5;vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);float sb=lawn(wp.xz);ca.r=mix(ca.r,max(ca.r,ca.g),sb);ca.g*=1.-sb;
  vec3 g=gn(wp.xz,2.);vec4 nz=texture(noise_tex,wp.xz*.0091);float n2=texture(noise_tex,wp.xz*.043).r;
  float slope=1.-g.y;float cl=smoothstep(.20,.34,slope+(n2-.5)*.10);float city=0.,road=0.;vec4 A=vec4(0.),N=vec4(0.);float W=1e-5;
  vec2 cc=wp.xz-vec2(1180.,330.);float base=(1.-cl)*(1.-cb.b);float cov=max(max(cb.r,cb.g),cb.a);
  float s2=mix(1.,.17,smoothstep(30.,160.,dist)*.0);
  lay(0,wp.xz/2.7,ca.r*base*(1.-cov),A,N,W);lay(1,wp.xz/3.1,ca.g*base*(1.-cov),A,N,W);lay(2,wp.xz/3.3,ca.b*base*(1.-cov),A,N,W);lay(3,wp.xz/6.,ca.a*base*(1.-cov),A,N,W);
- lay(4,wp.xz/4.,cb.r*(1.-cb.b)*(1.-cl*.7),A,N,W);lay(5,wp.xz/3.,cb.g*base,A,N,W);lay(7,wp.xz/5.,cb.a*(1.-cl*.85),A,N,W);
+ lay(4,wp.xz/4.,cb.r*(1.-cb.b)*(1.-cl*.7),A,N,W);lay(5,wp.xz/3.,cb.g*base*(1.-sb),A,N,W);lay(19,wp.xz/4.,smoothstep(.35,.6,cb.g)*base*sb*1.6,A,N,W);lay(0,wp.xz/2.7,cb.g*(1.-smoothstep(.35,.6,cb.g))*base*sb,A,N,W);lay(7,wp.xz/5.,cb.a*(1.-cl*.85),A,N,W);
  if(cl>.01){vec3 bw=pow(abs(g),vec3(4.));bw.y*=.3;bw/=bw.x+bw.y+bw.z;int rl=ca.a>.5?3:(ca.b>.4?9:8);float sc=rl==3?11.:8.;float c2=cl*(1.-cb.b);lay(rl,wp.zy/sc*vec2(1.,-1.),bw.x*c2,A,N,W);lay(rl,wp.xy/sc*vec2(1.,-1.),bw.z*c2,A,N,W);}
  vec3 tint=vec3(1.);float em=0.;
  if(cb.b>.01){ if(length(cc)<760.&&wp.z>-420.){ // streets are drawn analytically so markings stay razor sharp at any distance

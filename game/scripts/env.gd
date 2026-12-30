@@ -31,6 +31,7 @@ var ct := 0.0
 var quality := 2
 var night := 0.0
 var indoor := 0.0
+var city := 0.0
 var scorch: Array = []
 signal struck(p: Vector3)
 
@@ -46,7 +47,7 @@ func _ready() -> void:
 	for l in [sun, moonl]:
 		l.shadow_enabled = true; l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; l.directional_shadow_max_distance = 320.; l.directional_shadow_split_1 = .05; l.directional_shadow_split_2 = .15; l.directional_shadow_split_3 = .40; l.directional_shadow_blend_splits = true; l.shadow_bias = .04; l.shadow_normal_bias = 1.2; l.light_angular_distance = .5; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(l)
 	moonl.light_color = Color(.55, .68, 1.); bolt_l.omni_range = 260; bolt_l.light_color = Color(.75, .82, 1); bolt_l.light_energy = 0; add_child(bolt_l)
-	rain = _precip("rain", 5200, Vector2(.012, .85)); snowp = _precip("snow", 5200, Vector2(.045, .045)); dustp = _precip("dust", 1500, Vector2(.5, .16))
+	rain = _precip("rain", 5200, Vector2(.012, .85)); snowp = _precip("snow", 9000, Vector2(.06, .06)); dustp = _precip("dust", 1500, Vector2(.5, .16))
 	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle"]:
 		var p := AudioStreamPlayer.new(); var st: AudioStreamWAV = load("res://audio/%s.wav" % n); st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = st.data.size() / 2; p.stream = st; p.volume_db = -80; add_child(p); p.play(); players[n] = p
 
@@ -59,7 +60,7 @@ void vertex(){float id=float(INSTANCE_ID);vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h
  vec3 up=%s;vec3 vd=normalize(p);vec3 sd=normalize(cross(up,vd));vec3 w=c+p+sd*VERTEX.x+up*VERTEX.y;f=step(h(id*5.3),amount)*smoothstep(B.x*.5,B.x*.3,length(p))*smoothstep(.4,1.6,length(p))*(1.-inside);if(f<.01)w=vec3(0.,-9999.,0.);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
 void fragment(){vec2 q=UV-.5;float a=%s;ALBEDO=tint.rgb;ALPHA=a*f*tint.a;}""" % ({
 	"rain": ["mix", "34.,22.,34.", "3.2", "17.", "3.2", "", "normalize(v)", "smoothstep(.5,.1,abs(q.x))*smoothstep(.5,.2,abs(q.y))"],
-	"snow": ["mix", "30.,20.,30.", "2.6", "1.5", "2.6", "+vec3(sin(clock*1.3+r.x*40.),0.,cos(clock*1.1+r.z*40.))*.45", "normalize(cross(vd_(p),vec3(1.,0.,.2)))", "smoothstep(.5,.15,length(q))"],
+	"snow": ["mix", "26.,16.,26.", "3.4", "1.7", "3.4", "+vec3(sin(clock*1.3+r.x*40.),0.,cos(clock*1.1+r.z*40.))*.45", "normalize(cross(vd_(p),vec3(1.,0.,.2)))", "smoothstep(.5,.15,length(q))"],
 	"dust": ["mix", "46.,14.,46.", "9.", ".2", "9.", "+vec3(0.,sin(clock+r.x*30.)*.6,0.)", "normalize(cross(vd_(p),normalize(vec3(wind.x,0.,wind.z)+1e-3)))", "smoothstep(.5,.0,abs(q.x))*smoothstep(.5,.0,abs(q.y))"]}[kind] as Array)
 	sh.code = sh.code.replace("float h(float n)", "vec3 vd_(vec3 p){return normalize(p);}\nfloat h(float n)")
 	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("tint", {"rain": Color(.72, .80, .90, .34), "snow": Color(1, 1, 1, .9), "dust": Color(.86, .62, .38, .22)}[kind]); q.material = m
@@ -112,7 +113,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	if md.y > -.05: moonl.look_at_from_position(md * 10., Vector3.ZERO)
 	sun.visible = sd.y > -.07; moonl.visible = sd.y <= -.07 and md.y > 0
 	sun.light_color = Color(1., .955, .88).lerp(Color(1., .60, .32), gold); sun.light_energy = 2.5 * sm(-.07, .12, sd.y) * maxf(occ, .10); moonl.light_energy = .38 * sm(0, .2, md.y) * maxf(occ, .2) * sm(-.07, -.16, sd.y)
-	env.ambient_light_energy = lerpf(1.45 + gold * .55, 1.9, night); env.ambient_light_sky_contribution = lerpf(1., .6, night); env.ambient_light_color = Color(.16, .20, .36)
+	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); env.ambient_light_energy = lerpf(1.45 + gold * .55, 1.9 + city * .9, night); env.ambient_light_sky_contribution = lerpf(1., .6, night); env.ambient_light_color = Color(.16, .20, .36).lerp(Color(.42, .30, .62), city)
 	var m: Array = MOOD[region]; var fk := k if delta > .001 else 1.
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	var fc: Color = mood.fog * lerpf(1., .055, night); fc = fc.lerp(Color(1., .62, .40) * .8, gold * .45 * (1. - night)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])

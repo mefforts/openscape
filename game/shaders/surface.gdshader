@@ -6,7 +6,7 @@ varying flat float layer; varying vec3 wp; varying vec3 wn; varying flat float v
 const float METAL[32]={0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,.0,.92,.12,0.,.95,0.,0.,0.,0.,.15,.6,0.};
 void vertex(){layer=floor(UV2.x+.5);wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=normalize(mat3(MODEL_MATRIX)*NORMAL);var=h12(floor(MODEL_MATRIX[3].xz*3.7))*.22+.89;}
 void fragment(){
- vec4 a=texture(atlas_alb,vec3(UV,layer));vec4 n=texture(atlas_nra,vec3(UV,layer));
+ vec4 a=texture(atlas_alb,vec3(UV,layer));if(layer==10.)a.rgb=mix(a.rgb,textureLod(atlas_alb,vec3(UV,10.),6.).rgb*1.04,.42);vec4 n=texture(atlas_nra,vec3(UV,layer));
  // macro variation breaks tiling at distance
  float mv=texture(noise_tex,(wp.xz+wp.y*.7)*.017).r;vec3 alb=a.rgb*COLOR.rgb*var*(.80+.4*mv);
  float ao=COLOR.a;float inside=step(UV2.y,-.5);float ex=(1.-inside)*snow_ok*smoothstep(.12,.45,ao);
@@ -16,5 +16,5 @@ void fragment(){
  // grime gathers in occluded corners
  alb*=mix(vec3(.62,.58,.56),vec3(1.),smoothstep(.15,.75,ao));
  ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.45;AO=ao*n.a;AO_LIGHT_AFFECT=.35;
- float em=max(UV2.y,0.);EMISSION=COLOR.rgb*em*(1.6+2.6*night)*(.75+.25*a.a)+alb*cityglow(wp,wn)*ao*(1.-inside);
+ float em=max(UV2.y,0.);EMISSION=COLOR.rgb*em*(1.35+1.25*night)*(.75+.25*a.a)+alb*cityglow(wp,wn)*ao*(1.-inside);
 }

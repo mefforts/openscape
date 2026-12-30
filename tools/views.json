@@ -407,5 +407,103 @@
 "yaw": 10,
 "pitch": 3,
 "h": 16.8
+},
+"ui1": {
+"pos": [
+-480,
+3,
+-690
+],
+"yaw": 0,
+"pitch": 10,
+"h": 10,
+"ui": true,
+"title": "Hollowcrown Keep"
+},
+"ui_map": {
+"pos": [
+-60,
+3,
+-230
+],
+"yaw": 14,
+"pitch": 2,
+"h": 18.4,
+"ui": true,
+"panel": "map"
+},
+"ui_world": {
+"pos": [
+-60,
+3,
+-230
+],
+"yaw": 14,
+"pitch": 2,
+"h": 18.4,
+"ui": true,
+"panel": "world"
+},
+"ui_help": {
+"pos": [
+-60,
+3,
+-230
+],
+"yaw": 14,
+"pitch": 2,
+"h": 18.4,
+"ui": true,
+"panel": "help"
+},
+"cafe": {
+"pos": [
+1120,
+1.8,
+396
+],
+"yaw": 70,
+"pitch": 6,
+"h": 21.5
+},
+"tower_top": {
+"pos": [
+1210,
+120,
+560
+],
+"yaw": 22,
+"pitch": -14,
+"h": 20.6
+},
+"house": {
+"pos": [
+426,
+1.9,
+502
+],
+"yaw": 140,
+"pitch": 3,
+"h": 18.1
+},
+"suburb_street": {
+"pos": [
+424,
+2.0,
+440
+],
+"yaw": 175,
+"pitch": 1,
+"h": 10
+},
+"suburb_air": {
+"pos": [
+360,
+38,
+400
+],
+"yaw": -140,
+"pitch": -14,
+"h": 17.0
 }
 }

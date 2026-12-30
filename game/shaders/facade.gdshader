@@ -11,7 +11,7 @@ void fragment(){
  vec2 e=smoothstep(mg.xz-fw,mg.xz+fw,f)*smoothstep(mg.yw-fw,mg.yw+fw,1.-f);float win=e.x*e.y;float mull=style<2.5?smoothstep(.012+fw.x,.012,abs(f.x-.5)):0.;win*=1.-mull;
  vec3 dp1=dFdx(VERTEX),dp2=dFdy(VERTEX);vec2 d1=dFdx(UV),d2=dFdy(UV);vec3 p2=cross(dp2,NORMAL),p1=cross(NORMAL,dp1);vec3 T=normalize(p2*d1.x+p1*d2.x),Bt=normalize(p2*d1.y+p1*d2.y);
  vec3 V=vec3(dot(-VIEW,T),dot(-VIEW,Bt),-dot(-VIEW,NORMAL));V.z=max(V.z,.02);
- float r=h12(id+iseed*7.7),r2=h12(id.yx*1.3+iseed*3.1+9.),fl=h12(vec2(id.y,iseed));float on=step(r,mix(.16,.62,night)+(fl-.5)*.3);
+ float r=h12(id+iseed*7.7),r2=h12(id.yx*1.3+iseed*3.1+9.),fl=h12(vec2(id.y,iseed));float on=step(r,mix(.14,.46,night)+(fl-.5)*.34);
  // box-room intersection
  vec3 room=vec3(rm,4.);vec3 o=vec3(f*rm,0.);vec3 tt=(step(vec3(0.),V)*room-o)/V;float th=min(min(tt.x,tt.y),tt.z);vec3 h=o+V*th;vec3 hn=h/room;
  vec3 pal=r2<.3?vec3(.95,.62,.32):r2<.62?vec3(.92,.80,.62):r2<.82?vec3(.45,.72,.95):vec3(.95,.45,.70);vec3 wall=mix(vec3(.55),pal,.45)*(.55+.45*r);vec3 c=wall;
