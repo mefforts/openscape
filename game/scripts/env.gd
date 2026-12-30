@@ -80,6 +80,7 @@ func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
 	quality = q; env.ssao_enabled = q >= 1; env.ssao_radius = 1.6; env.ssao_intensity = 2.0; env.ssao_power = 1.4; env.ssil_enabled = q >= 3; env.ssil_intensity = .8
 	env.ssr_enabled = q >= 2; env.ssr_max_steps = 40 if q == 2 else 72; env.ssr_fade_out = 1.6; env.volumetric_fog_enabled = q >= 2; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = 1.35; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
 	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 8192][q], q < 3); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
+	for l in [sun, moonl]: l.light_angular_distance = .5 if q == 3 else 0.; l.directional_shadow_blend_splits = q == 3 # penumbrae that widen with distance, and blended seams: 1 to 2 ms on a laptop card
 	for l in [sun, moonl]: l.directional_shadow_max_distance = [110., 170., 220., 420.][q] # the baked far light carries on from here
 	var vp := get_viewport(); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_SMAA
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q == 0 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = .75 if q == 0 else 1.; vp.mesh_lod_threshold = [3., 1.6, 1., .7][q]

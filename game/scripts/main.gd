@@ -206,7 +206,7 @@ func _shots(path: String) -> void:
 		var tt := Time.get_ticks_msec(); for i in int(o.get("n", 4)): await get_tree().process_frame; print("   frame ", Time.get_ticks_msec() - tt); tt = Time.get_ticks_msec()
 		if o.has("costs"): # switch one part off at a time, going back to the full picture in between so that a drifting clock cannot pass for a saving
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); env.lock = true; await tour._gpu(60); var row := ""
-			for k in ["grass", "sun", "ssao", "volumetric_fog", "glow", "msaa", "smaa", "sky", "lamps", "terrain", "water", "adjust", "half"]:
+			for k in (["grass", "sun", "ssao", "volumetric_fog", "glow", "msaa", "smaa", "sky", "lamps", "terrain", "water", "adjust", "half"] if o.costs is not String else o.costs.split(",")):
 				var a: float = await tour._gpu(24); tour._fx(k, false); var b: float = await tour._gpu(30); tour._fx(k, true); var c: float = await tour._gpu(24); row += "  %s %.2f" % [k, (a + c) * .5 - b]
 			env.lock = false; print("cost %s parts:%s" % [o.out.get_file(), row])
 		if o.has("ms"): # what this view costs: the median is steady where an average is not
