@@ -146,6 +146,8 @@ func _show(gi: int) -> void:
 	var lods: Array = [[e.mesh, 0.0, float(a.view)]]
 	if a.imp > 0 and e.imp: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.imp]] # beyond that, _forest() draws merged billboards
 	elif a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]]
+	elif a.shadow != 0 and a.view >= 80 and a.view <= 700: # street furniture and the like stop casting where their shadow would be a few pixels; the object itself stays
+		var ma: AABB = e.mesh.get_aabb(); var sh_r := 45. + 14. * maxf(ma.position.length(), ma.end.length()); if sh_r < a.view - 20.: lods = [[e.mesh, 0.0, sh_r], [e.mesh, sh_r, float(a.view) + (0. if a.cell <= 1 else minf(a.cell * .5, 60.)), true]]
 	var tw: bool = a.name.begins_with("tw_") and e.far != null; if tw: lods.append([e.far, 0.0, float(a.far)]) # plain massing casts the shadow of a detailed tower
 	var box := _gbox(gi)
 	var rids := []; var mms := []; if e.det: _detail(e.det, a, g, buf, o, rids, mms)
@@ -155,7 +157,7 @@ func _show(gi: int) -> void:
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o))
 		RenderingServer.instance_set_custom_aabb(r, AABB(box.position - o, box.size)); var near: float = l[1]; var fr: float = l[2]
 		RenderingServer.instance_geometry_set_visibility_range(r, near, fr + (pad if near == 0.0 and lods.size() == 1 else 0.0), 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
-		if a.shadow == 0 or (l[0] == e.imp): RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+		if a.shadow == 0 or (l[0] == e.imp) or l.size() > 3: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		if tw and l[1] == 0.0: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF if l[0] == e.mesh else RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		if a.cell >= 4096 or a.name.begins_with("tw_"): RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
 		rids.append(r); mms.append(mm)
