@@ -442,9 +442,25 @@ func _grass() -> void:
 			if Vector2(x, y).length() > rad + .6: continue
 			var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("o", Vector2i(x, y)); add_child(g); g.set_meta("lv", lv); (grass_n if lv < 2 else grass_f).append(g)
 
+	# loose stones, near and nearer: same idea, a rock in place of a tuft
+	for lv in 2:
+		var rk := SphereMesh.new(); rk.radius = 1.; rk.height = 2.; rk.radial_segments = [7, 5][lv]; rk.rings = [3, 2][lv]; var st := SurfaceTool.new(); st.create_from(rk, 0); st.deindex(); var am := st.commit(); var md := MeshDataTool.new(); md.create_from_surface(am, 0); var nz := func(v: Vector3) -> Vector3: return v * (1. + .30 * sin(v.x * 3.1 + 1.) * cos(v.z * 2.7) + .16 * sin(v.y * 5. + v.x * 4.))
+		for i in range(0, md.get_vertex_count(), 3):
+			var a: Vector3 = nz.call(md.get_vertex(i)); var b: Vector3 = nz.call(md.get_vertex(i + 1)); var c: Vector3 = nz.call(md.get_vertex(i + 2)); var n := (c - a).cross(b - a).normalized()
+			for k in 3: md.set_vertex(i + k, [a, b, c][k]); md.set_vertex_normal(i + k, n)
+		am.clear_surfaces(); md.commit_to_surface(am); var m := mat("pebble").duplicate() as ShaderMaterial; m.set_shader_parameter("reach", PR[lv]); mats["pebble%d" % lv] = m; am.surface_set_material(0, m)
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = am; mm.instance_count = 420; var r := RandomNumberGenerator.new(); r.seed = 21 + lv
+		for i in 420: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf() * PT[lv], 0, r.randf() * PT[lv])))
+		for y in range(-2, 3): for x in range(-2, 3):
+			var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("o", Vector2i(x, y)); g.set_meta("lv", lv); add_child(g); stones.append(g)
+
+const PT := [10., 30.]
+const PR := [20., 58.]
+var stones := []
 var grass_on := 2
 var gmap: PackedByteArray # 8 m cells: does any grass grow here? lets whole tiles be skipped over streets, sea and snow
 func _grassy(x: float, z: float, T: float) -> bool:
+	if x < -2048.: return x > -6144. and absf(z) < 2048. and maxf(maxf(height(x, z), height(x + T, z + T)), maxf(height(x + T, z), height(x, z + T))) > 1. # the second island keeps no such map
 	if gmap.is_empty(): return true
 	for i in range(floori((x + 2048.) / 8.), floori((x + T + 2048.) / 8.) + 1): for j in range(floori((z + 2048.) / 8.), floori((z + T + 2048.) / 8.) + 1): if i >= 0 and j >= 0 and i < 512 and j < 512 and gmap[j * 512 + i] > 0: return true
 	return false
@@ -460,6 +476,9 @@ func update(cam: Vector3, delta: float) -> void:
 		for g in q:
 			var T: float = GT[g.get_meta("lv")]; var c: Vector2i = Vector2i(floori(cam.x / T), floori(cam.z / T)) + (g.get_meta("o") as Vector2i)
 			if g.get_meta("c", Vector2i(9999, 0)) != c: g.set_meta("c", c); var p := Vector3(c.x * T, 0, c.y * T); g.position = p; var h := height(p.x + T * .5, p.z + T * .5); g.custom_aabb = AABB(Vector3(-1, h - T * .7 - 3, -1), Vector3(T + 2, T * 1.4 + 6, T + 2)); g.visible = grass_on > (0 if g.get_meta("lv") < 2 else 1) and _grassy(p.x, p.z, T)
+	for g in stones:
+		var T: float = PT[g.get_meta("lv")]; var c: Vector2i = Vector2i(floori(cam.x / T), floori(cam.z / T)) + (g.get_meta("o") as Vector2i)
+		if g.get_meta("c", Vector2i(9999, 0)) != c: g.set_meta("c", c); var p := Vector3(c.x * T, 0, c.y * T); g.position = p; var h := height(p.x + T * .5, p.z + T * .5); g.custom_aabb = AABB(Vector3(-1, h - T * .8 - 3, -1), Vector3(T + 2, T * 1.6 + 6, T + 2)); g.visible = grass_on > 0 and h > -8.
 	stream()
 	time_acc -= delta
 	if time_acc < 0: time_acc = .2; _lights()
