@@ -24,26 +24,26 @@ def hero():
     b=B(1);R=[('root','',(0,1.0,0)),('spine','root',(0,1.12,0)),('chest','spine',(0,1.30,0)),('neck','chest',(0,1.50,0)),('head','neck',(0,1.58,-.01))]
     for s,x in(('l',-1),('r',1)): R+=[('arm_'+s,'chest',(x*.195,1.435,0)),('fore_'+s,'arm_'+s,(x*.235,1.165,0)),('hand_'+s,'fore_'+s,(x*.25,.925,-.02)),('leg_'+s,'root',(x*.095,.97,0)),('shin_'+s,'leg_'+s,(x*.105,.52,0)),('foot_'+s,'shin_'+s,(x*.105,.09,.01))]
     for i in range(4): R.append((f'cape{i}','chest' if i==0 else f'cape{i-1}',(0,1.42-.30*i,.13+.025*i)))
-    R+=[('scarf0','neck',(.08,1.49,.09)),('scarf1','scarf0',(.12,1.42,.32)),('scarf2','scarf1',(.12,1.36,.56))]
+    R+=[('scarf0','neck',(.13,1.49,.09)),('scarf1','scarf0',(.19,1.42,.32)),('scarf2','scarf1',(.19,1.36,.56))]
     JN,ix=J(R);T=lambda *p,**k:tube(b,ix,list(p),*k.pop('m'),**k)
-    coat='5c5142';mail='4c4a48';iron='6e6a64';edge='a08a5c';lea='4a3222';dark='2e2a28';cloak='4e4a3e';lining='241f1c';wine='6e2a22';skin='b98562'
+    coat='3a4250';mail='4a4e56';iron='9aa2ac';iron2='7c848e';edge='e0b050';lea='5a3826';dark='262a34';cloak='1c5a68';lining='9a4a22';wine='b8342c';skin='c98f68';glow='7af0ff'
     # quilted coat, mail showing at the hem, breastplate over it
     T(((0,1.50,0),.075,.07,'neck'),((0,1.465,0),.165,.105,'chest'),((0,1.38,-.005),.20,.135,'chest'),((0,1.24,0),.172,.125,{'chest':.5,'spine':.5}),((0,1.10,0),.145,.112,{'spine':.6,'root':.4}),((0,1.0,0),.172,.13,'root'),m=('fabric',coat),n=12,sq=.85)
     T(((0,1.475,-.004),.128,.092,'chest'),((0,1.43,-.008),.176,.132,'chest'),((0,1.36,-.014),.200,.156,'chest'),((0,1.27,-.012),.190,.150,{'chest':.8,'spine':.2}),((0,1.185,-.004),.162,.130,{'chest':.5,'spine':.5}),((0,1.165,-.004),.170,.138,{'chest':.4,'spine':.6}),m=('brushed',iron),n=14,cap=False,sq=.9)
     stick(b,ix,'chest',lambda:[b.loft([((0,1.455,-.112),.010,.012),((0,1.38,-.166),.012,.016),((0,1.27,-.160),.010,.012),((0,1.20,-.134),.006,.006)],'brushed',iron,5),*[b.loft([((x*.03,1.44,-.118),.006,.008),((x*.10,1.405,-.146),.007,.010),((x*.165,1.40,-.088),.006,.008)],'gold',edge,4) for x in(-1,1)]])
-    for r,(y,w,z,bn) in enumerate(((1.15,.172,.140,{'spine':.5,'root':.5}),(1.085,.180,.148,{'spine':.3,'root':.7}))): T(((0,y+.045,-.002),w-.012,z-.012,bn),((0,y,-.002),w,z,bn),((0,y-.012,-.002),w-.004,z-.004,bn),m=('brushed',iron if r else '625e58'),n=14,cap=False,sq=.9)
+    for r,(y,w,z,bn) in enumerate(((1.15,.172,.140,{'spine':.5,'root':.5}),(1.085,.180,.148,{'spine':.3,'root':.7}))): T(((0,y+.045,-.002),w-.012,z-.012,bn),((0,y,-.002),w,z,bn),((0,y-.012,-.002),w-.004,z-.004,bn),m=('brushed',iron if r else iron2),n=14,cap=False,sq=.9)
     for s,x in(('l',-1),('r',1)):
         T(((x*.06,1.04,0),.115,.13,'root'),((x*.09,.86,0),.13,.15,{'root':.55,'leg_'+s:.45}),((x*.112,.72,.01),.140,.165,{'root':.35,'leg_'+s:.65}),((x*.116,.66,.015),.144,.172,{'root':.3,'leg_'+s:.7}),m=('fabric',coat),n=9,cap=False)
         T(((x*.110,.74,.012),.128,.152,{'root':.35,'leg_'+s:.65}),((x*.116,.60,.015),.135,.160,{'root':.28,'leg_'+s:.72}),m=('brushed',mail),n=9,cap=False)
         def tass(): # overlapping hip plates
             for k,(y0,h,o) in enumerate(((1.02,.13,0),(.92,.13,.012),(.82,.12,.022))):
-                V=[(x*(.055),y0,-.128-o),(x*.15,y0,-.098-o),(x*(.205+o),y0,-.01),(x*.052,y0-h,-.150-o),(x*(.165),y0-h,-.118-o),(x*(.222+o),y0-h+.012,-.012)];b.tri([[V[a] for a in t] for t in((0,1,4),(0,4,3),(1,2,5),(1,5,4),(4,1,0),(3,4,0),(5,2,1),(4,5,1))],None,None,'brushed',iron if k%2 else '625e58')
+                V=[(x*(.055),y0,-.128-o),(x*.15,y0,-.098-o),(x*(.205+o),y0,-.01),(x*.052,y0-h,-.150-o),(x*(.165),y0-h,-.118-o),(x*(.222+o),y0-h+.012,-.012)];b.tri([[V[a] for a in t] for t in((0,1,4),(0,4,3),(1,2,5),(1,5,4),(4,1,0),(3,4,0),(5,2,1),(4,5,1))],None,None,'brushed',iron if k%2 else iron2)
         n0={k:len(v) for k,v in b.k.items()};tass()
         for k,v in b.k.items():
             for d in v[n0.get(k,0):]: f=d['p'].shape[:2];d['j']=np.tile([ix['root'],ix['leg_'+s],0,0],f+(1,)).astype(float);y=np.clip((1.0-d['p'][...,1])/.36,0,.7);d['w']=np.stack([1-y,y,y*0,y*0],-1)
         T(((x*.09,.95,0),.088,.095,'leg_'+s),((x*.10,.74,0),.078,.085,'leg_'+s),((x*.105,.54,-.005),.058,.064,{'leg_'+s:.5,'shin_'+s:.5}),((x*.105,.44,.005),.060,.068,'shin_'+s),m=('fabric',dark),n=8,cap=False)
         T(((x*.105,.47,0),.075,.082,'shin_'+s),((x*.105,.43,.002),.070,.078,'shin_'+s),((x*.105,.30,.012),.064,.072,'shin_'+s),((x*.105,.13,.01),.050,.056,{'shin_'+s:.6,'foot_'+s:.4}),((x*.105,.03,.0),.052,.07,'foot_'+s),m=('leather',lea),n=9)
-        stick(b,ix,'shin_'+s,lambda:[b.loft([((x*.105,.485,-.030),.062,.058),((x*.105,.40,-.026),.066,.064),((x*.105,.26,-.012),.058,.062),((x*.105,.14,-.006),.044,.054)],'brushed',iron,8),b.rock((x*.105,.515,-.052),(.056,.058,.036),'brushed','7a766e',2,0,2,0),*[b.cyl((x*.105,y,.012),(x*.105,y-.018,.012),.074-.03*(.42-y),.074-.03*(.42-y),'leather','2e2018',9) for y in(.40,.24)]])
+        stick(b,ix,'shin_'+s,lambda:[b.loft([((x*.105,.485,-.030),.062,.058),((x*.105,.40,-.026),.066,.064),((x*.105,.26,-.012),.058,.062),((x*.105,.14,-.006),.044,.054)],'brushed',iron,8),b.rock((x*.105,.515,-.052),(.056,.058,.036),'brushed','b4bcc6',2,0,2,0),*[b.cyl((x*.105,y,.012),(x*.105,y-.018,.012),.074-.03*(.42-y),.074-.03*(.42-y),'leather','2e2018',9) for y in(.40,.24)]])
         T(((x*.105,.075,.06),.045,.05,'foot_'+s),((x*.105,.065,-.04),.052,.055,'foot_'+s),((x*.107,.05,-.13),.048,.04,'foot_'+s),((x*.107,.04,-.185),.026,.025,'foot_'+s),m=('leather',lea),n=8)
         stick(b,ix,'foot_'+s,lambda:b.box((x*.106,.012,-.04),(.098,.026,.26),'leather','1c1410',.008))
         T(((x*.15,1.45,0),.06,.07,'chest'),((x*.20,1.44,0),.072,.078,{'chest':.4,'arm_'+s:.6}),((x*.215,1.32,0),.060,.064,'arm_'+s),((x*.233,1.18,0),.048,.052,{'arm_'+s:.5,'fore_'+s:.5}),((x*.242,1.06,-.008),.046,.050,'fore_'+s),m=('fabric',coat),n=9)
@@ -51,10 +51,12 @@ def hero():
         T(((x*.250,.95,-.018),.030,.036,'hand_'+s),((x*.252,.89,-.022),.026,.044,'hand_'+s),((x*.250,.83,-.028),.022,.040,'hand_'+s),((x*.244,.795,-.034),.012,.026,'hand_'+s),m=('leather',lea),n=7)
         T(((x*.238,.915,-.055),.013,.015,'hand_'+s),((x*.230,.87,-.078),.012,.013,'hand_'+s),m=('leather',lea),n=5)
         def pauldron():
-            for k in range(3 if x<0 else 2): b.loft([((x*(.165+.022*k),1.490-.045*k,0),.030,.040),((x*(.200+.016*k),1.478-.048*k,0),.066-.004*k,.084-.004*k),((x*(.236+.010*k),1.430-.050*k,0),.062-.004*k,.080-.004*k),((x*(.244+.009*k),1.405-.050*k,0),.050-.004*k,.068-.004*k)],'brushed',('7a766e',iron,'5c5852')[k],9)
-            b.loft([((x*.170,1.497,-.055),.007,.007),((x*.205,1.520,0),.008,.008),((x*.170,1.497,.055),.007,.007)],'gold',edge,5)
+            for k in range(3): b.loft([((x*(.160+.022*k),1.512-.050*k,0),.034,.046),((x*(.205+.016*k),1.500-.053*k,0),.080-.004*k,.102-.004*k),((x*(.250+.010*k),1.444-.055*k,0),.076-.004*k,.098-.004*k),((x*(.262+.009*k),1.408-.055*k,0),.064-.004*k,.086-.004*k)],'brushed',('b4bcc6',iron,iron2)[k],12)
+            b.loft([((x*(.262+.062*np.cos(a)**2-.0),1.414,.092*np.sin(a)),.0095,.0095) for a in np.linspace(-1.45,1.45,13)],'gold',edge,6);b.loft([((x*.165,1.512,-.075),.009,.009),((x*.205,1.560,-.03),.010,.010),((x*.205,1.560,.03),.010,.010),((x*.165,1.512,.075),.009,.009)],'gold',edge,6)
+            b.rock((x*.316,1.462,0),(.014,.026,.030),'paint',glow,1,0,2,0,emit=1.6)
         stick(b,ix,'arm_'+s,pauldron)
-        T(((x*.236,1.20,.0),.050,.054,'arm_'+s),((x*.236,1.17,-.0),.060,.066,{'arm_'+s:.5,'fore_'+s:.5}),((x*.238,1.135,-.002),.050,.054,'fore_'+s),m=('brushed','7a766e'),n=8)
+        stick(b,ix,'fore_'+s,lambda:[b.box((x*.300,1.035,-.010),(.014,.120,.022),'paint',glow,.004,emit=1.4),b.loft([((x*.244+.062*np.cos(a),1.100,-.008+.067*np.sin(a)),.006,.006) for a in np.linspace(0,2*np.pi,15)],'gold',edge,5)])
+        T(((x*.236,1.20,.0),.050,.054,'arm_'+s),((x*.236,1.17,-.0),.060,.066,{'arm_'+s:.5,'fore_'+s:.5}),((x*.238,1.135,-.002),.050,.054,'fore_'+s),m=('brushed','b4bcc6'),n=8)
     # belts, satchel, lantern, sword hilt's empty hanger, wine-dark sash
     T(((0,1.062,0),.176,.142,{'spine':.3,'root':.7}),((0,1.015,0),.184,.148,'root'),m=('leather',lea),n=12,cap=False,sq=.85)
     T(((0,1.02,0),.180,.146,'root'),((0,.985,0),.188,.154,'root'),m=('fabric',wine),n=12,cap=False,sq=.85)
@@ -64,15 +66,16 @@ def hero():
     T(((-.115,1.485,-.095),.022,.008,'chest'),((-.085,1.44,-.150),.022,.008,'chest'),((-.045,1.385,-.186),.022,.008,'chest'),((0,1.32,-.190),.022,.008,'chest'),((.05,1.24,-.176),.022,.008,{'chest':.5,'spine':.5}),((.10,1.16,-.158),.022,.008,'spine'),((.155,1.075,-.115),.022,.008,{'spine':.4,'root':.6}),((.185,1.03,-.05),.022,.008,'root'),m=('leather','5a3a24'),n=4)
     # head, face in the shade of the hood
     T(((0,1.46,.005),.055,.055,'chest'),((0,1.56,0),.050,.052,'neck'),m=('fabric',dark),n=8,cap=False)
-    T(((0,1.545,-.025),.026,.030,'head'),((0,1.575,-.028),.056,.070,'head'),((0,1.625,-.018),.072,.090,'head'),((0,1.69,-.010),.078,.096,'head'),((0,1.75,-.004),.072,.090,'head'),((0,1.80,.004),.040,.052,'head'),m=('skin',skin),n=12,sq=.92)
-    def face():
-        for x in(-1,1):
-            b.rock((x*.030,1.670,-.092),(.013,.0075,.007),'paint','c8c4b8',1,0,2,0);b.rock((x*.030,1.670,-.0975),(.0062,.0066,.0035),'glassdark','20282e',1,0,2,0);b.loft([((x*.012,1.684,-.102),.005,.006),((x*.034,1.690,-.099),.006,.007),((x*.056,1.682,-.082),.003,.004)],'skin','94664a',5)
-        b.poly([(-.011,1.632,-.098),(.011,1.632,-.098),(0,1.636,-.124),(0,1.682,-.099),(0,1.626,-.096)],[(0,2,3),(1,3,2),(0,4,2),(1,2,4)],'skin','ac7856')
-        for i in range(9): x=(i-4)*.017;b.loft([((x*.9,1.755,-.080),.012,.010),((x*1.25,1.725-.004*(i%3),-.100+abs(x)*.25),.010,.007),((x*1.5+.006*(i%2),1.695-.010*(i%2),-.096+abs(x)*.4),.002,.002)],'fur',hexc('2e221c')*(.8+.4*b.r.random()),4)
-    stick(b,ix,'head',face)
+    import people as PP
+    q=PP.P(11,False);o=dict(hair='short',hat='hood',eye='3f8f9a',jaw=1.04,smile=.003,brow=-.001);PP.head(q,o)
+    for i,(y,a,z) in enumerate(((-34,62,40),(-14,64,34),(6,66,30),(26,64,36),(44,60,30))): PP.lock(q,[PP.on3(y-6,a,.004),PP.on3(y,a-12,.022),PP.on3(y+7,z+2,.022),PP.on3(y+12,z-14,.010)],.024,.013,.44+.12*(i%2),tip=.12)
+    for x in(-1,1): PP.lock(q,[PP.on3(x*48,40,.006),PP.on3(x*60,22,.014),PP.on3(x*62,0,.014),PP.on3(x*60,-26,.012)],.018,.010,.50,tip=.15)
+    for d in q.k['s']:
+        p=(d['p']-[0,1.668,0])*[.99,.96,.97]+[0,1.655,.004];c=d['c'].copy();z=c[...,:3]<1e-6;v=c[...,:3].max(-1,keepdims=True)*1.25
+        for t,m in((skin,z[...,1]&z[...,2]&~z[...,0]),('3a241a',z[...,2]&~z[...,0]&~z[...,1])): c[...,:3]=np.where(m[...,None],v*np.asarray(hexc(t)),c[...,:3])
+        j=np.zeros_like(d['j']);j[...,0]=ix['head'];w=np.zeros_like(d['w']);w[...,0]=1;b.k.setdefault('s',[]).append({**d,'p':p,'c':c,'j':j,'w':w})
     # hood: rings from the crown of the head forward to a rim that throws the brow into shadow
-    H=[(.232,1.560,.008,.010),(.190,1.585,.040,.050),(.140,1.622,.074,.092),(.080,1.652,.097,.122),(.015,1.664,.106,.136),(-.050,1.672,.106,.138),(-.105,1.680,.099,.132),(-.132,1.686,.088,.122)];n=16
+    H=[(.238,1.560,.010,.012),(.205,1.592,.060,.072),(.160,1.634,.098,.122),(.090,1.660,.114,.146),(.015,1.668,.118,.146),(-.050,1.676,.120,.152),(-.100,1.684,.116,.150),(-.128,1.690,.108,.144)];n=16
     def shell(grow,flip,tint):
         V=np.array([[(np.sin(t)*(w+grow),y+np.cos(t)*(h+grow)*(1.0 if np.cos(t)>0 else 1.22)+(.020 if abs(np.sin(t))<.2 and np.cos(t)>0 else -.010 if .5<abs(np.sin(t))<.9 and np.cos(t)>0 else 0)*(z<.16),z-(.030*np.cos(t) if z<0 else 0)+(.030*max(0,-np.cos(t)))*(z<.05)) for t in np.arange(n)/n*2*np.pi] for z,y,w,h in H])
         Q=[]
@@ -83,7 +86,7 @@ def hero():
         Q[bad]=Q[bad][:,::-1];Vn=norm((V-ct)*[1,1,.8]);b.tri(Q,norm((Q-ct)*[1,1,.7])*(-1 if flip else 1),None,'fabric',tint)
         return V
     def hood():
-        V=shell(.006,False,cloak);shell(-.004,True,lining);r=V[-1];L_=[(r[k%n]+[0,0,.004],.008,.010) for k in range(n+1)];b.loft(L_,'fabric','3c382e',5,cap=False)
+        V=shell(.006,False,cloak);shell(-.004,True,lining);r=V[-1];L_=[(r[k%n]+[0,0,.004],.011,.013) for k in range(n+1)];b.loft(L_,'gold',edge,6,cap=False)
     stick(b,ix,'head',hood)
     # shoulder mantle with a ragged edge, then the wound scarf
     def cloth(rows,cw,span,nn,tint,lin,fold,tear):
@@ -95,14 +98,37 @@ def hero():
             for k in range(nn-1):
                 q=[(i,k),(i+1,k),(i+1,k+1),(i,k+1)]
                 for t in((0,1,2),(0,2,3)): Tt.append([V[q[g][0]][q[g][1]] for g in t]);D=[cw[q[g][0]] for g in t];jj.append([([ix[a] for a in d]+[0]*4)[:4] for d in D]);ww.append([(list(d.values())+[0]*4)[:4] for d in D])
-        Tt=np.array(Tt);jj=np.array(jj,float);ww=np.array(ww,float);sh=np.array([hexc(tint)*q for q in np.linspace(1.08,.66,m)]);b.tri(Tt,None,None,'fabric',tint,J=jj,W=ww);b.tri((Tt*[.965,1,.965])[:,::-1],None,None,'fabric',lin,J=jj[:,::-1],W=ww[:,::-1])
+        Tt=np.array(Tt);jj=np.array(jj,float);ww=np.array(ww,float);sh=np.array([hexc(tint)*q for q in np.linspace(1.08,.66,m)]);b.tri(Tt,None,None,'fabric',tint,J=jj,W=ww);b.tri((Tt*[.965,1,.965])[:,::-1],None,None,'fabric',lin,J=jj[:,::-1],W=ww[:,::-1]);return V,cw,rows
     r=np.random.default_rng(5);nn=15;tear=np.where(np.arange(nn)%3==1,.10,0.)+r.random(nn)*.11-.06
-    cloth([(1.500,.150,.130),(1.40,.232,.186),(1.24,.262,.204),(1.06,.290,.214),(.88,.318,.224),(.70,.346,.238),(.52,.372,.252),(.36,.392,.264)],[{'chest':1.},{'chest':.4,'cape0':.6},{'cape0':.8,'cape1':.2},{'cape0':.2,'cape1':.8},{'cape1':.5,'cape2':.5},{'cape2':.8,'cape3':.2},{'cape3':1.},{'cape3':1.}],2.9,nn,cloak,lining,.030,tear)
+    CL=cloth([(1.500,.150,.130),(1.40,.232,.186),(1.24,.262,.204),(1.06,.290,.222),(.88,.322,.246),(.70,.352,.264),(.52,.376,.268),(.36,.392,.264)],[{'chest':1.},{'chest':.4,'cape0':.6},{'cape0':.8,'cape1':.2},{'cape0':.2,'cape1':.8},{'cape1':.5,'cape2':.5},{'cape2':.8,'cape3':.2},{'cape3':1.},{'cape3':1.}],2.9,nn,cloak,lining,.030,tear)
+    def laid(P0,P1,layer,tint,em=0.,g=.010): # two rows of (t along the cloth 0..1, how far down 0..1) made into a ribbon lying on it
+        V,cw,rows=CL;m=len(rows);T_=[];jj=[];ww=[]
+        def at(t,u):
+            a=np.clip(u*(m-1),0,m-1.001);i=int(a);f=a-i;c=np.clip(t*(nn-1),0,nn-1.001);k=int(c);e=c-k;p=(V[i][k]*(1-e)+V[i][k+1]*e)*(1-f)+(V[i+1][k]*(1-e)+V[i+1][k+1]*e)*f;W={}
+            for q,z in((cw[i],1-f),(cw[i+1],f)):
+                for n_,x_ in q.items(): W[n_]=W.get(n_,0)+x_*z
+            W=sorted(W.items(),key=lambda x:-x[1])[:4];return p+norm(p*[1,0,1])*g,[ix[a] for a,_ in W]+[0]*(4-len(W)),[x for _,x in W]+[0]*(4-len(W))
+        for i in range(len(P0)-1):
+            q=[at(*P0[i]),at(*P0[i+1]),at(*P1[i+1]),at(*P1[i])]
+            for t in((0,1,2),(0,2,3)):
+                v=[q[k] for k in t]
+                if np.cross(v[1][0]-v[0][0],v[2][0]-v[0][0])@(v[0][0]*[1,0,1])<0: v=v[::-1]
+                T_.append([x[0] for x in v]);jj.append([x[1] for x in v]);ww.append([x[2] for x in v])
+        b.tri(np.array(T_),None,None,layer,tint,emit=em,J=np.array(jj,float),W=np.array(ww,float))
+    ts=np.linspace(0,1,43);laid([(t,.905) for t in ts],[(t,.945) for t in ts],'gold',edge);laid([(t,.87) for t in ts],[(t,.882) for t in ts],'gold',edge)
+    ring=lambda a,r_:(.5+r_*np.sin(a)*.115,.520-r_*np.cos(a)*.118);aa=np.linspace(-1.75,3.55,33);laid([ring(a,1.) for a in aa],[ring(a,.76) for a in aa],'paint','ffc45c',.28,.012) # the broken ring, worn on the back
+    for a0 in(-1.35,0.,1.35,2.7): laid([ring(a0-.10,1.28),ring(a0+.10,1.28)],[ring(a0-.05,1.08),ring(a0+.05,1.08)],'paint','ffc45c',.28,.012)
     nn=19;tear=np.where(np.arange(nn)%2==1,.045,-.02)+r.random(nn)*.03
-    cloth([(1.545,.086,.090),(1.515,.150,.128),(1.475,.222,.168),(1.40,.282,.196),(1.30,.305,.214)],[{'neck':.6,'chest':.4},{'chest':1.},{'chest':1.},{'chest':1.},{'chest':.7,'cape0':.3}],4.3,nn,'5a5546',lining,.014,tear)
+    cloth([(1.545,.086,.090),(1.515,.150,.128),(1.475,.222,.168),(1.40,.282,.196),(1.30,.305,.214)],[{'neck':.6,'chest':.4},{'chest':1.},{'chest':1.},{'chest':1.},{'chest':.7,'cape0':.3}],4.3,nn,'2a7484',lining,.014,tear)
     T(((0,1.485,-.010),.132,.124,'chest'),((0,1.525,-.008),.122,.122,{'chest':.6,'neck':.4}),((0,1.560,-.012),.098,.104,'neck'),((0,1.575,-.008),.080,.086,'neck'),m=('fabric',wine),n=13,cap=False)
-    T(((.01,1.500,-.004),.126,.124,'chest'),((-.01,1.540,-.018),.118,.122,{'chest':.4,'neck':.6}),((0,1.556,-.02),.092,.10,'neck'),m=('fabric','5a221c'),n=11,cap=False)
-    T(((.05,1.535,.10),.05,.02,'neck'),((.08,1.50,.20),.055,.014,'scarf0'),((.12,1.42,.36),.06,.012,{'scarf0':.5,'scarf1':.5}),((.12,1.36,.56),.065,.010,{'scarf1':.4,'scarf2':.6}),((.12,1.31,.78),.050,.008,'scarf2'),((.14,1.30,.86),.012,.004,'scarf2'),m=('fabric',wine),n=6)
+    T(((.01,1.500,-.004),.126,.124,'chest'),((-.01,1.540,-.018),.118,.122,{'chest':.4,'neck':.6}),((0,1.556,-.02),.092,.10,'neck'),m=('fabric','8e261f'),n=11,cap=False)
+    T(((.10,1.535,.10),.05,.02,'neck'),((.15,1.50,.20),.055,.014,'scarf0'),((.19,1.42,.36),.06,.012,{'scarf0':.5,'scarf1':.5}),((.19,1.36,.56),.065,.010,{'scarf1':.4,'scarf2':.6}),((.19,1.31,.78),.050,.008,'scarf2'),((.21,1.30,.86),.012,.004,'scarf2'),m=('fabric',wine),n=6)
+    for d in b.k['s']:
+        W_=lambda *n:sum(((d['j']==ix[i])*d['w']).sum(-1) for i in n);p=d['p'].copy();y=p[...,1]
+        for s,x in(('l',-1),('r',1)):
+            f=W_('fore_'+s,'hand_'+s)*(np.hypot(p[...,0]-x*.245,p[...,2]+.015)<.13);k=1+np.interp(y,[.80,.93,.96,1.05,1.16],[.34,.32,.22,.18,.04])*f;p[...,0]=x*.245+(p[...,0]-x*.245)*k;p[...,2]=-.015+(p[...,2]+.015)*k
+            l=W_('shin_'+s,'foot_'+s);k=1+np.interp(y,[0,.12,.30,.44,.56],[.26,.28,.28,.20,.08])*l;p[...,0]=x*.107+(p[...,0]-x*.105)*k;p[...,2]*=k
+        d['p']=p
     b.save('hero',.5,24,JN,ground=False)
 def quad(R,h,front,rear,x=.17):
     for s,q in(('l',-1),('r',1)): R+=[('f1'+s,'chest',(q*x,h,front)),('f2'+s,'f1'+s,(q*x,h*.55,front+.02)),('f3'+s,'f2'+s,(q*x,h*.22,front)),('h1'+s,'hips',(q*x,h*1.02,rear)),('h2'+s,'h1'+s,(q*x,h*.58,rear+.02)),('h3'+s,'h2'+s,(q*x,h*.26,rear+.10))]
