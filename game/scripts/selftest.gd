@@ -58,6 +58,11 @@ func run(main) -> void:
 	var lot := func(a: float, b: float, y := .5) -> Vector3: return Vector3(1151. + b, 6.32 + y, 359. - a)
 	P.warp(lot.call(7.4, 21.5), PI / 2); await secs(.4); P.auto_in = Vector2(0, 1); await secs(1.4); P.auto_in = Vector2.ZERO; var shop_x := P.global_position.x
 	P.warp(lot.call(10.2, 9.95), PI); await secs(.4); P.auto_in = Vector2(0, 1); await secs(2.4); P.auto_in = Vector2.ZERO; await secs(.2); var up_y := P.global_position.y - 6.32
+	var AR: Arcade = m.arcade; var key := func(k: int) -> void: var ke := InputEventKey.new(); ke.physical_keycode = k; ke.keycode = k; ke.pressed = true; Input.parse_input_event(ke)
+	var machine: Transform3D = AR.spots[AR.spots.find_custom(func(q): return q[0].origin.distance_to(lot.call(8., -10.)) < 14. and q[1] == 0)][0]; P.warp(machine.origin + Vector3(machine.basis.z.x, 0, machine.basis.z.z) * .85 - Vector3.UP * 1.3, atan2(machine.basis.z.x, machine.basis.z.z)); await secs(.5); var woke: bool = AR.near >= 0 and AR.glass.visible
+	key.call(KEY_E); await secs(.4); var on_: bool = AR.playing; AR.game.bot = true; await secs(1.2); var close_: float = P.cam.global_position.distance_to(AR.glass.global_position); key.call(KEY_ESCAPE); await secs(.2); var back: bool = not AR.playing and not P.cam_free; var pts := []
+	for k in 4: AR.game.start(k); for q in 1200: AR.game.step(.025); if q == 1199: pts.append(AR.game.score)
+	AR.game.bot = false; AR.game.show_title(0); check("the arcade machines can be played", woke and on_ and close_ < .6 and back and pts.min() > 0 and AR.spots.size() > 200, "%d machines, woke %s, played %s, face %.2f m from the glass, let go %s, half a minute of each: %s" % [AR.spots.size(), woke, on_, close_, back, pts])
 	P.warp(lot.call(18.4, -8.7), PI); await secs(.4); P.auto_in = Vector2(0, 1); await secs(3.); P.auto_in = Vector2.ZERO; var yard_at := 359. - P.global_position.z
 	check("shops you can walk into", shop_x < 1166.5 and up_y > 3.6 and up_y < 4.2 and yard_at < 4.6, "bookshop: %.1f m past the door, gallery %.2f m up; arcade: %.1f m past the back door" % [1168. - shop_x, up_y, 5.6 - yard_at])
 	P.warp(C + Vector3(0, .6, 42), 0.); await secs(.4); P.auto_in = Vector2(0, 1); await secs(9.); P.auto_in = Vector2.ZERO; check("walk through the front door", P.global_position.z < -803., "z %.1f" % (P.global_position.z + 800))

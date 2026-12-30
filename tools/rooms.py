@@ -194,7 +194,7 @@ def arcade(b,r):
                     elif q==2: [b.box((-W*.42+W*.105*i,-.20+.045*j,.008),(W*.09,.038,.004),'paint',NEON[(i*j+i)%6],emit=1.9) for i in range(9) for j in range(int(r.integers(1,7)))]
                     else: [b.box((s_*W*.24,-.05+.05*j,.008),(.05+.05*(j%2),.045,.004),'paint',['40e0ff','ff7040'][s_>0],emit=2.2) for s_ in(-1,1) for j in range(4)];[b.box((s_*W*.25,.18,.008),(W*.4,.024,.004),'paint','8cff70',emit=2.2) for s_ in(-1,1)]
                 b.box((0,1.86,.29),(w-.02,.22,.03),'paint',n,emit=1.7);[glyph(b,(-.20+.2*i,1.86,.31),0,.13,'14141c',990+k*3+i,0) for i in range(3)];b.box((0,1.0,-.39),(w-.02,1.96,.03),'paint',hexc(c)*.7)
-                b.colbox((0,1.,-.03),(w,2.,.76))
+                b.colbox((0,1.,-.03),(w,2.,.76));b.mark('play'+'ABCD'[k%4]+'nesw'[int(yaw//90)%4],(0,1.38,.045))
         k=0
         for i in range(8): # along the back wall, with a gap at the yard door
             z=z0+1.25+.98*i+(2.6 if i>=6 else 0)+(0 if i<6 else .6);cab(x0+.85,z,90,k);k+=1
