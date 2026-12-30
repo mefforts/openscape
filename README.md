@@ -75,4 +75,4 @@ The benchmark is also a button in the Tab panel.
 
 - There are no people, enemies, quests or progression. The world comes first.
 - City shops are fully modelled windows, but only the grocery store can be entered.
-- The target is 300 fps and more. On an RTX 4050 Laptop GPU at 1920x1009 on High, the tour benchmark averaged 146 fps on 2026-12-30, up from 117 earlier that day.
+- The target is 300 fps and more. On an RTX 4050 Laptop GPU at 1920x1009 on High, the tour benchmark averaged 141 fps on 2026-12-30, up from 117 earlier that day. `HANDOFF.md` has the full table.

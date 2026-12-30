@@ -24,7 +24,7 @@ void fragment(){
  float vd=length(wp-CAMERA_POSITION_WORLD);float t=TIME;vec2 p=wp.xz;float ch=mix(.55,1.,sea)*(1.+.5*clamp(length(wind)-.7,0.,2.));
  // wind writes on water in lanes and patches: ruffled where a gust touches down, glassy in between, still under the banks
  vec2 wd=normalize(wind.xz+vec2(1e-4,0.));vec2 pl=vec2(dot(p,wd),dot(p,vec2(-wd.y,wd.x)));float down=max(wp.y-gh(p),0.);float lee=mix(smoothstep(.2,3.5,down),1.,sea);
- vec2 ls=mix(vec2(.0052,.0170),vec2(.0021,.0074),sea);float lane=texture(noise_tex,pl*ls-vec2(t*.0030,0.)).r*.42+texture(noise_tex,pl*ls*vec2(2.3,3.7)-vec2(t*.008,0.)+.4).r*.34+texture(noise_tex,pl*ls*vec2(5.1,9.7)-vec2(t*.016,0.)+.7).r*.24;float ruf=smoothstep(.36,.63,lane+.10*(length(wind)-.8))*lee;ch*=mix(mix(.30,.72,sea),1.18,ruf);
+ vec2 ls=vec2(.0017,.0098);/* one scale everywhere: blending it by depth curls the lanes */float lane=texture(noise_tex,pl*ls-vec2(t*.0030,0.)).r*.42+texture(noise_tex,pl*ls*vec2(2.3,3.7)-vec2(t*.008,0.)+.4).r*.34+texture(noise_tex,pl*ls*vec2(5.1,9.7)-vec2(t*.016,0.)+.7).r*.24;float ruf=mix(.5,smoothstep(.31,.69,lane+.10*(length(wind)-.8)),mix(.70,.90,sea))*lee;ch*=mix(mix(.30,.72,sea),1.18,ruf);
  vec2 n=(texture(noise_tex,p*.021+wind.xz*t*.010).ba-.5)+(texture(noise_tex,p*.063-wind.zx*t*.017+.3).ba-.5)*.8+(texture(noise_tex,p*.23+vec2(-.03,.04)*t).ba-.5)*.6*exp(-vd*.02);
  vec3 gm=normalize(cross(dFdy(wp),dFdx(wp)));if(gm.y<0.)gm=-gm;n*=ch*.62*mix(1.,.42,smoothstep(60.,900.,vd));n+=ripples(p*1.3,t)*raining*.22*exp(-vd*.04);
  vec3 wn=normalize(gm+vec3(n.x,0.,n.y));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
