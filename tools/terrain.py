@@ -73,6 +73,8 @@ def basin(c,R,depth,seed):
     global h
     d=dist(c)+(fbm(110,4,seed)-.5)*R*.7; b=smooth(R+120,R,d); h=h*(1-b)+np.minimum(h,3+np.maximum(d-R,0)*.09)*b; k=smooth(R+6,R*.35,d); h=h*(1-k)-depth*k
 basin(LAKE,150,15,95); basin(LAGOON,92,9,97)
+# plunge pool under the falls, spilling into the lagoon through a gap in the beach
+_pe=np.hypot((X+1180)/21,(Z-538)/15.5);_pc=np.hypot((X+1181+4*np.sin((Z-540)*.09))/9.5,np.clip(np.maximum(545-Z,Z-584),0,None)/8);_pk=np.maximum(smooth(1.22,.62,_pe),smooth(1.35,.55,_pc)*.8);h=np.minimum(h,h*(1-_pk)-4.6*_pk)
 jr,_,_=polydist([LAGOON,(-1260,820),(-1240,1000),(-1330,1200),(-1400,1500)]); b=smooth(60,13,jr); h=h*(1-b)+np.minimum(h,2.5)*b; k=smooth(15,5,jr); h=np.minimum(h,h*(1-k)-4*k)
 # waterfall cliff on the lagoon's north shore
 wf=smooth(75,40,np.hypot((X+1180)*.8,(Z-478)*1.35)+(fbm(40,3,99)-.5)*18); h=h*(1-wf)+np.maximum(h,57)*wf

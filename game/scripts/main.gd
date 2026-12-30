@@ -67,15 +67,11 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	for i in 54: var m := MeshInstance3D.new(); m.mesh = world.load_asset("fly_a" if i % 3 else "fly_b").mesh; m.visibility_range_end = 700; m.scale = Vector3.ONE * 1.15; add_child(m); flyers.append([m, (i % 9 - 4) * 100 + 0., 30. + (i % 6) * 13. + randf() * 4., randf() * 1200., randf_range(17, 30) * (1 if i % 2 else -1), i % 2 == 0])
 	train = MeshInstance3D.new(); train.mesh = world.load_asset("mono_train").mesh; add_child(train)
 	for i in 3: var k := MeshInstance3D.new(); k.mesh = world.load_asset("koi").mesh; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/holo.gdshader"); mt.set_shader_parameter("swim", 3.2); k.material_override = mt; k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; k.extra_cull_margin = 20; k.scale = Vector3.ONE * [1.5, 1., .8][i]; add_child(k); koi.append(k)
-	falls = Node3D.new(); add_child(falls); var sh := Shader.new(); sh.code = "shader_type spatial;render_mode cull_disabled,depth_draw_never,diffuse_burley;global uniform sampler2D noise_tex:repeat_enable,filter_linear_mipmap;global uniform float night;void vertex(){float t=UV.y;VERTEX.z+=sin(UV.x*9.+TIME*3.)*.25*t;}void fragment(){float a=texture(noise_tex,vec2(UV.x*.9,UV.y*.55-TIME*.42)).r;float b=texture(noise_tex,vec2(UV.x*2.3+.4,UV.y*1.1-TIME*.75)).g;float f=smoothstep(.28,.72,a*.75+(1.-b)*.45);ALBEDO=mix(vec3(.22,.46,.50),vec3(.92,.97,1.),f);ALPHA=smoothstep(0.,.10,UV.x)*smoothstep(1.,.90,UV.x)*(.55+.45*f)*smoothstep(0.,.02,UV.y);ROUGHNESS=.35;EMISSION=ALBEDO*.10*(1.-night*.8);}"
-	var smt := ShaderMaterial.new(); smt.shader = sh; var pts := []; var z := 500.; while z < 640. and world.height(-1180, z) > 30.: z += .5
-	var top := world.height(-1180, z - 6.) + .6; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 22; var prof := [Vector2(z - 9., top), Vector2(z - 2., top - .1)]
-	for i in n: var u := float(i + 1) / n; var y := top * (1. - u * u); prof.append(Vector2(maxf(z + 1. + u * 7., _cliff(y, z)), y))
-	for i in prof.size() - 1:
-		for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]: var p: Vector2 = prof[i + q[1]]; var w := 5.5 + 2.5 * float(i + q[1]) / n; st.set_uv(Vector2(q[0], float(i + q[1]) / n)); st.set_normal(Vector3(0, .3, 1).normalized()); st.add_vertex(Vector3(-1180 + (q[0] * 2 - 1) * w, p.y, p.x))
-	var fm := MeshInstance3D.new(); fm.mesh = st.commit(); fm.material_override = smt; falls.add_child(fm); var fe: Vector2 = prof[-1]
+	falls = Node3D.new(); add_child(falls); var sh: Shader = load("res://shaders/falls.gdshader"); var smt := ShaderMaterial.new(); smt.shader = sh
+	# the main curtain and four thinner strands that leave the lip at other heights: [x, half width at the lip, spread, start height share, throw]
+	for q in [[-1180., 6.5, 3.4, 1., 7.], [-1191.5, 1.5, 1.2, .93, 4.5], [-1169.2, 2.1, 1.4, .90, 5.], [-1198., .9, .8, .80, 3.6], [-1161.5, 1.1, .9, .74, 3.8]]: _fall(q, smt)
+	_mist()
 	_herd(); _cars(); _halo()
-	Fx.burst(falls, Vector3(-1180, 1.5, fe.x + 1), {n = 110, col = Color(.9, .97, 1, .22), size = 9., speed = 5., spread = 70., grav = Vector3(0, -.4, 0), life = 4., loop = true, box = Vector3(7, 1, 2), grow = 1.6}).visibility_aabb = AABB(Vector3(-40, -10, -40), Vector3(80, 60, 80))
 
 func _halo() -> void: # the ring as a beacon: air glowing round every span, embers falling from the broken end
 	var at := []; var tip := Vector3.ZERO; var n := 0
@@ -92,6 +88,24 @@ func _halo() -> void: # the ring as a beacon: air glowing round every span, embe
 	mm.set_instance_transform(at.size(), Transform3D(Basis.from_scale(Vector3.ONE * 620.), tip)); mm.set_instance_color(at.size(), Color(1.6 if n else 0., 0, 0))
 	var h := MultiMeshInstance3D.new(); h.multimesh = mm; h.material_override = ShaderMaterial.new(); h.material_override.shader = load("res://shaders/halo.gdshader"); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.custom_aabb = AABB(Vector3(-2600, -300, -2600), Vector3(5200, 2200, 5200)); add_child(h)
 	if n: var e := Fx.burst(self, tip, {n = 130, col = Color(4.2, 2.2, .7), col2 = Color(2.6, .7, .15), size = 3.4, speed = 5., spread = 180., grav = Vector3(1.2, -2.1, .6), life = 17., loop = true, glow = true, box = Vector3(75, 45, 75)}); e.visibility_aabb = AABB(Vector3(-500, -900, -500), Vector3(1000, 1100, 1000))
+
+func _fall(q: Array, smt: ShaderMaterial) -> void:
+	var x0: float = q[0]; var z := 500.; while z < 640. and world.height(x0, z) > 30.: z += .5
+	var top := (world.height(x0, z - 6.) + .6) * float(q[3]); var zs := z if q[3] >= 1. else _cliff(top, z - 4.); var prof := [Vector2(zs - (9. if q[3] >= 1. else 1.), top), Vector2(zs - (2. if q[3] >= 1. else .3), top - .1)]; var n := 26
+	for i in n: var u := float(i + 1) / n; var y := top * (1. - u * u); prof.append(Vector2(maxf(z + 1. + u * float(q[4]), _cliff(y, z)), y))
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var C := 8 if q[1] > 3. else 3
+	for i in prof.size() - 1:
+		for c in C:
+			for e in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				var p: Vector2 = prof[i + e[1]]; var v := float(i + e[1]) / n; var u := float(c + e[0]) / C; var w: float = float(q[1]) + float(q[2]) * v; var bow := sin(u * PI) * float(q[1]) * .30 * smoothstep(0., .12, v)
+				st.set_uv(Vector2(u, v)); st.set_uv2(Vector2(q[1], fposmod(x0 * .137, 1.))); st.set_normal(Vector3((u - .5) * .9, .35, 1).normalized()); st.add_vertex(Vector3(x0 + (u * 2. - 1.) * w, p.y, p.x + bow))
+	var fm := MeshInstance3D.new(); fm.mesh = st.commit(); fm.material_override = smt; fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; falls.add_child(fm); var fe: Vector2 = prof[-1]; falls.set_meta("foot", maxf(fe.x, falls.get_meta("foot", 0.)))
+
+func _mist() -> void: # spray thrown up where it lands, and a slow veil hanging in front of the cliff
+	var z: float = falls.get_meta("foot"); var box := AABB(Vector3(-60, -10, -50), Vector3(120, 90, 110))
+	Fx.burst(falls, Vector3(-1180, 1.2, z + 1.), {n = 120, col = Color(.92, .97, 1, .20), size = 10., speed = 6., spread = 75., grav = Vector3(0, -.5, 0), life = 4.5, loop = true, box = Vector3(11, 1, 2), grow = 1.7}).visibility_aabb = box
+	Fx.burst(falls, Vector3(-1180, 14., z + 5.), {n = 26, col = Color(.90, .95, 1, .055), size = 30., speed = 1.2, spread = 180., grav = Vector3(.25, .12, 0), life = 14., loop = true, box = Vector3(22, 12, 5), grow = 1.5}).visibility_aabb = box
+	Fx.burst(falls, Vector3(-1180, 30., z - 4.), {n = 90, col = Color(1, 1, 1, .4), size = .5, speed = 2.5, dir = Vector3(0, -1, .6), spread = 40., grav = Vector3(0, -9., 0), life = 2.4, loop = true, box = Vector3(9, 9, 2)}).visibility_aabb = box
 
 func _cliff(y: float, z0: float) -> float:
 	var z := z0; while z < z0 + 40 and world.height(-1180, z) > y - .5: z += .5
