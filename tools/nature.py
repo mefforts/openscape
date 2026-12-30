@@ -248,42 +248,61 @@ def rock_f(): rockset('rock_f',153,3,'cliff','ece8e8')
 def rock_g(): rockset('rock_g',156,5,'cliff','f4f0ee')
 def rock_red_b(): rockset('rock_red_b',154,2,'redrock','fff4ec')
 def rock_red_c(): rockset('rock_red_c',155,6,'redrock','f8f0ec')
-def crag_c(): crag('crag_c',161,'cliff','ece8e8',6)
-def crag_d(): crag('crag_d',162,'mossrock','e4e8dc',10)
-def crag_red_b(): crag('crag_red_b',163,'redrock','fff6f0',11)
+def crag_c(): cragset('crag_c',161,6,'cliff','ece8e8',2.8,.06,.44,1.05)
+def crag_d(): cragset('crag_d',162,9,'mossrock','e4e8dc',2.2,.08,.52,.86)
 def rock_red(): rockset('rock_red',54,4,'redrock','ffffff')
-def crag(name,seed,layer,tint,n=9):
-    b=B(seed)
-    with b.collide():
-        for i in range(n):
-            a=i*2.4;r=.45*i**.75;h=(9.5-.72*i)*(.7+.5*b.r.random());w=1.7+.9*b.r.random()
-            with b.at((np.cos(a)*r*1.5,0,np.sin(a)*r*1.5),(b.r.normal()*7,b.r.random()*360,b.r.normal()*7)):
-                m=6;P=[]
-                for j,(y,k) in enumerate(((-3,1.15),(h*.35,1.),(h*.72,.86),(h,.5))): P.append(((b.r.normal()*.12,y,b.r.normal()*.12),w*k,w*k*.8))
-                b.loft(P,layer,hexc(tint)*(.85+.3*b.r.random()),m,smooth=False,phase=b.r.random())
+def crag_a(): cragset('crag_a',61,8,'cliff','f2f0f0',2.4,.07,.46,.92)
+def crag_b(): cragset('crag_b',62,7,'mossrock','e8ece0',2.0,.08,.50,.90)
+def noise3(seed):
+    """smooth value noise in space, -1..1"""
+    G=np.random.default_rng(seed).random((24,24,24))*2-1
+    def f(p):
+        q=np.floor(p).astype(int);t=p-q;t=t*t*(3-2*t);o=0
+        for i in(0,1):
+            for j in(0,1):
+                for k in(0,1): o=o+G[(q[...,0]+i)%24,(q[...,1]+j)%24,(q[...,2]+k)%24]*(t[...,0] if i else 1-t[...,0])*(t[...,1] if j else 1-t[...,1])*(t[...,2] if k else 1-t[...,2])
+        return o
+    return f
+def weathered(b,path,rad,n,m,seed,layer='redrock',tint='ffffff',bed=1.1,cut=.17,lump=.26,sq=1.,solid=True):
+    """a mass of layered stone round a curved spine: hard beds stand out, soft ones are eaten back, wind rounds what is left. path(t),rad(t) -> centre, (rx,rz)"""
+    ns=noise3(seed);bd=np.random.default_rng(seed+1).random(400);bt=bed*(.55+.9*np.random.default_rng(seed+2).random(400));by=np.cumsum(bt)-60*bed
+    def skin(n,m):
+        t=np.linspace(0,1,m+1);C=np.array([path(x) for x in t],float);R=np.array([rad(x) for x in t],float);D=norm(np.gradient(C,axis=0));a=np.arange(n)/n*2*np.pi;ca,sa=np.cos(a),np.sin(a);ca,sa=np.sign(ca)*abs(ca)**sq,np.sign(sa)*abs(sa)**sq;V=np.empty((m+1,n,3));x=np.array([1.,0,0]) if abs(D[0][0])<.9 else np.array([0,0,-1.])
+        for i in range(m+1): x=norm(x-D[i]*(x@D[i]));z=np.cross(x,D[i]);V[i]=np.outer(ca*R[i,0],x)+np.outer(sa*R[i,1],z)
+        P=V+C[:,None];sc=max(R.max(),.5);w=ns(P/sc*1.15+3)*.62+ns(P/sc*2.7+9)*.28+ns(P/sc*6.1)*.10;yy=P[...,1]+ns(P/sc*.5+20)*bed*.8;k=np.clip(np.searchsorted(by,yy),1,398);u=(yy-by[k-1])/(by[k]-by[k-1]);e=np.clip(np.minimum(u,1-u)*5,0,1);h=bd[k]*e+(bd[k]*.35)*(1-e);up=np.abs(D[:,None,1])
+        V=V*(1+lump*w+cut*(h-.5)*2*(.35+.65*up))[...,None]+C[:,None];return V,.80+.34*h-.10*(1-e)+.10*w
+    V,T=skin(n,m);ix=np.arange((m+1)*n).reshape(m+1,n);q=np.stack([ix[:-1],np.roll(ix,-1,1)[:-1],np.roll(ix,-1,1)[1:],ix[1:]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);p=V.reshape(-1,3);c=T.reshape(-1);ce=np.repeat(V.mean(1),n,0)
+    N=np.zeros_like(p);fn=np.cross(p[F[:,1]]-p[F[:,0]],p[F[:,2]]-p[F[:,0]])
+    if (fn*(p[F].mean(1)-ce[F].mean(1))).sum()<0: F=F[:,::-1];fn=-fn
+    for k in range(3): np.add.at(N,F[:,k],fn)
+    fl=norm(fn);nn=norm(norm(N)[F]*.72+fl[:,None]*.28);b.tri(p[F],nn,None,layer,hexc(tint)[None,None]*c[F][...,None]) if not b.solid else None
+    if solid:
+        W,_=skin(max(7,n//2),max(4,m//3));mm,k=W.shape[0]-1,W.shape[1];ix=np.arange((mm+1)*k).reshape(mm+1,k);q=np.stack([ix[:-1],np.roll(ix,-1,1)[:-1],np.roll(ix,-1,1)[1:],ix[1:]],-1).reshape(-1,4);b.col.append((W.reshape(-1,3)[np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]])])@b.M[:3,:3].T+b.M[:3,3])
+def cragset(name,seed,n,layer='redrock',tint='ffffff',bed=1.25,cut=.085,sq=.50,slim=1.):
+    b=B(seed);r=b.r
+    for i in range(n):
+        a=i*2.4;q=.62*i**.75*1.35;h=(10.4-.95*i)*(.72+.45*r.random());w=(1.75+.95*r.random())*slim;x,z=np.cos(a)*q,np.sin(a)*q;lx,lz=r.normal()*.5,r.normal()*.5
+        weathered(b,lambda t:(x+lx*t,-3+(h+3)*t,z+lz*t),lambda t:(w*(1.16-.26*t)*(1-max(0,(t-.955)/.045)**2.6*.97),w*.82*(1.16-.26*t)*(1-max(0,(t-.955)/.045)**2.6*.97)),15,26,seed*31+i,layer=layer,tint=hexc(tint)*(.86+.24*r.random()),bed=bed,sq=sq,lump=.17,cut=cut)
+    for i in range(7): a=i*.9+r.random();b.rock((np.cos(a)*(3.4+2*r.random()),.1,np.sin(a)*(3.2+2*r.random())),np.array((1.1,.8,.95))*(.5+.8*r.random()),layer,hexc(tint)*(.8+.3*r.random()),2,cuts=8)
     b.save(name,4,12)
-def crag_a(): crag('crag_a',61,'cliff','f2f0f0')
-def crag_b(): crag('crag_b',62,'mossrock','e8ece0',7)
-def crag_red(): crag('crag_red',63,'redrock','ffffff',8)
+def crag_red(): cragset('crag_red',63,6)
+def crag_red_b(): cragset('crag_red_b',163,8)
 def arch_red():
-    b=B(64);n=22
-    with b.collide():
-        P=[]
-        for i in range(n+1):
-            a=np.pi*i/n;k=1+.10*np.sin(i*2.1)+.07*b.r.normal();x=-np.cos(a)*21*(1+.05*np.sin(i*1.3));y=np.sin(a)**.8*23-3;t=(2.6+3.6*abs(np.cos(a))**2.2+1.3*np.exp(-((i-13)/3.)**2))*k;P.append(((x,y,1.6*np.sin(i*.7)),t,t*.82))
-        b.loft(P,'redrock','ffffff',9,smooth=False,vs=.6)
-        for sx in(-1,1):
-            for j in range(7): a=j*.9+b.r.random();b.rock((sx*21+np.cos(a)*(5+b.r.random()*4),.4,np.sin(a)*(5+b.r.random()*3)),(2.4,2.0,2.2)*np.array(.5+.7*b.r.random()),'redrock',hexc('ffffff')*(.8+.3*b.r.random()),2,cuts=9)
-        for i in range(7): b.rock((-8+i*2.7,19.6+1.4*np.sin(i*1.9),b.r.normal()*.8),(2.1,1.0,2.6),'redrock',hexc('ffe8d8')*(.85+.2*b.r.random()),2,cuts=8)
+    """a river once went under this; now only wind does"""
+    b=B(64);r=b.r;P=lambda t:(-np.cos(np.pi*t)*21*(1+.05*np.sin(t*28)),np.sin(np.pi*t)**.8*23-3,1.8*np.sin(t*15));R=lambda t:((2.7+4.2*abs(np.cos(np.pi*t))**2.0+1.5*np.exp(-((t-.60)/.14)**2))*1.0,(2.5+3.6*abs(np.cos(np.pi*t))**2.0+1.1*np.exp(-((t-.60)/.14)**2)))
+    weathered(b,P,R,22,84,640,bed=1.5,cut=.13,lump=.30)
+    for sx in(-1,1):
+        for j in range(9): a=j*.7+r.random();b.rock((sx*21+np.cos(a)*(6+r.random()*5),.3,np.sin(a)*(6+r.random()*4)),(2.4,1.8,2.1)*np.array(.35+.8*r.random()),'redrock',hexc('ffffff')*(.8+.3*r.random()),2,cuts=9)
     b.save('arch_red',6,14,split=3.)
 def hoodoo(name,seed,H):
-    b=B(seed)
-    with b.collide():
-        for i in range(3):
-            q=np.array([(0,0),(3.6,1.4),(-2.2,3.2)][i],float);h=H*(1,.68,.52)[i];P=[];y=-2.;j=0
-            while y<h:
-                r=(1.75-.9*(max(y,0)/h)**.8)*(1.18 if j%2 else .80)*(.9+.25*b.r.random())*(.7+.3*(i==0));P.append(((q[0]+.12*b.r.normal(),y,q[1]+.12*b.r.normal()),r,r));y+=h*(.05+.07*b.r.random());j+=1
-            b.loft(P,'redrock',hexc('ffffff')*(.88+.2*b.r.random()),8,smooth=False);b.rock((q[0]+.2,h+.5,q[1]),(1.75-.4*i,1.15,1.6-.35*i),'redrock',hexc('ffd8bc')*(.72+.12*i),2,cuts=11)
+    b=B(seed);r=b.r
+    for i in range(3):
+        q=[(0,0),(3.6,1.4),(-2.2,3.2)][i];h=H*(1,.68,.52)[i]*(.92+.16*r.random());w=(1.75,1.35,1.2)[i]*(H/15)**.35;lx,lz=r.normal()*.35,r.normal()*.35;ck=.12+.30*r.random();cp=(.66,.98,.84,1.12)[(i+seed)%4]*(.92+.16*r.random());hk=.80+.09*r.random()
+        def rad(t,w=w,ck=ck,cp=cp,hk=hk):
+            y=t;s_=1.70-.92*min(1,y/.62)**.60 if y<.62 else .78-.10*(y-.62)/.38 # skirt, waist
+            s_*=1-ck*np.exp(-((y-hk+.05)/.06)**2);s_=s_ if y<hk else s_+(cp-s_)*min(1,(y-hk)/.04) # the soft neck under a hard cap
+            return (w*s_*(1-max(0,(y-.90)/.10)**2.6*.985),)*2
+        weathered(b,lambda t:(q[0]+lx*np.sin(t*2.6),-2+(h+2)*t,q[1]+lz*np.sin(t*2.1)),rad,16,44,seed*17+i,tint=hexc('ffffff')*(.90+.16*r.random()),bed=.80*(H/15)**.5,cut=.17,lump=.24)
     b.save(name,4,14)
 def hoodoo_a(): hoodoo('hoodoo_a',65,15)
 def hoodoo_b(): hoodoo('hoodoo_b',66,9)
