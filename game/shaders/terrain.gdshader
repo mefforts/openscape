@@ -16,6 +16,7 @@ void lay(float FAR,int l,vec2 uv,float w,inout vec4 A,inout vec4 N,inout float W
  else{a=texture(atlas_alb,vec3(uv,float(l)));n=texture(atlas_nra,vec3(uv,float(l)));if(FAR>.01){a=mix(a,texture(atlas_alb,vec3(u2,float(l))),FAR);n=mix(n,texture(atlas_nra,vec3(u2,float(l))),FAR);}}
  float k=w*(.12+a.a*a.a*1.4);k=pow(k,1.6);A+=a*k;N+=n*k;W+=k;}
 void fragment(){
+ if(wp.y<-30.&&CAMERA_POSITION_WORLD.y>1.){float k=texture(noise_tex,wp.xz*.0091).r;ALBEDO=vec3(.17,.16,.125)*(.6+.8*k);ROUGHNESS=.95;SPECULAR=.1;fsh=1.;}else // thirty metres of sea on top of it: its shape is enough
  if(wp.x<-2060.){ // the second island. A = ash, fel rock, sinew, basalt ; B = fel, path, paving, lava. Liquids are ground lying at its own level: this makes them move
   vec2 uvm=muv(wp.xz);vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);float FAR=smoothstep(24.,110.,dist);vec4 fl=texture(far_tex,vec3(uvm,4.));vec4 gl=vglow(wp.xz);float kn=gl.a;
   vec3 g=gn(wp.xz,2.);float n2=texture(noise_tex,wp.xz*.043).r;float n3=texture(noise_tex,wp.xz*.031+.4).r;float n4=texture(noise_tex,wp.xz*.0061).r;float slope=1.-g.y;float liq=clamp(cb.r+cb.a,0.,1.);float cl=smoothstep(.085,.20,slope+(n2-.5)*.10)*(1.-liq);
