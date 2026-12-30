@@ -24,11 +24,14 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec(); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	add_child(world); env.world = world; add_child(env); var cf := ConfigFile.new(); env.set_quality(cf.get_value("g", "q", 2) if cf.load("user://settings.cfg") == OK else 2)
 	pl.world = world; pl.process_mode = Node.PROCESS_MODE_INHERIT; add_child(pl); pl.set_process(false); ga.world = world; ga.pl = pl; add_child(ga); ui.pl = pl; ui.env = env; ui.world = world; ui.ga = ga; add_child(ui); env.struck.connect(_struck); _life(); _reads(); life.env = env; add_child(life)
-	print("  systems    %d ms" % (Time.get_ticks_msec() - t0)); pl.warp(Vector3(-190, world.height(-190, 150) + .1, 150), 1.05); print("  warp    %d ms" % (Time.get_ticks_msec() - t0)); env.snap(pl.cam, pl.global_position); pl.set_process(true); world.update(pl.global_position, 0.); ready_ = true; print("loaded in %d ms" % (Time.get_ticks_msec() - t0)); load_l.queue_free()
+	print("  systems    %d ms" % (Time.get_ticks_msec() - t0)); pl.warp(Vector3(-190, world.height(-190, 150) + .1, 150), 1.05); print("  warp    %d ms" % (Time.get_ticks_msec() - t0)); env.snap(pl.cam, pl.global_position); pl.set_process(true); world.update(pl.global_position, 0.); ready_ = true; print("loaded in %d ms" % (Time.get_ticks_msec() - t0))
 	tour = Tour.new(self); add_child(tour)
+	for i in 8: await get_tree().process_frame
+	load_l.queue_free()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="): _shots(a.substr(8))
 		if a == "--bench": tour.bench()
+		if a.begins_with("--bench="): tour.bench(2., false, a.substr(8).split(",")) # only these chapters, with their slowest moments
 		if a == "--tour": tour.play()
 		if a == "--selftest": SelfTest.new().run(self)
 	if not shot_mode and not benching and DisplayServer.get_name() != "headless": ui.open("help")

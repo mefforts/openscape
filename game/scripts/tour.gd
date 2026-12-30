@@ -77,23 +77,34 @@ func _fx(k: String, v: bool) -> void:
 		"half": get_viewport().scaling_3d_scale = 1. if v else .5
 		"msaa": get_viewport().msaa_3d = Viewport.MSAA_2X if v else Viewport.MSAA_DISABLED
 		_: m.env.env.set(k + "_enabled", v)
+func _pipes() -> int:
+	var n := 0
+	for q in [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]: n += int(Performance.get_monitor(q))
+	return n
 func _gpu(n: int) -> float: # average over frames, after a few to let the change settle
 	var id := get_viewport().get_viewport_rid(); var s := 0.
 	for i in 8 + n:
 		await get_tree().process_frame
 		if i >= 8: s += RenderingServer.viewport_get_measured_render_time_gpu(id)
 	return s / n
-func bench(rate := 2., probe := true) -> void: ## same flight at double speed, uncapped; then each effect is switched off in turn to see what it costs
+func bench(rate := 2., probe := true, only := PackedStringArray()) -> void: ## same flight at double speed, uncapped; then each effect is switched off in turn to see what it costs
 	begin(false); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var id := get_viewport().get_viewport_rid(); var all: Array[float] = []; var line := "%-28s %5.0f fps   %5.2f ms   99%% %5.2f ms   gpu %5.2f   cpu %5.2f\n"
 	var out := "Openscape benchmark 2\nGPU: %s\nResolution: %s   Quality: %d\nCaptured %s\n\n" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size(), m.env.quality, Time.get_datetime_string_from_system(false, true)]
 	for c in data:
+		if only.size() and not c.id in only: continue
+		var log_ := []
 		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 1.; sub.text = c.title; enter(c)
 		for i in 20: await get_tree().process_frame
 		black.color.a = 0.; var ms: Array[float] = []; var g := 0.; var cp := 0.; var t := 0.; var last := Time.get_ticks_usec()
 		while t < c.secs and not stop:
-			await get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000.; last = now; t += d * .001 * rate; pose(c, t); m.env.hour = c.hour + c.drift * t; ms.append(d); g += RenderingServer.viewport_get_measured_render_time_gpu(id); cp += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu()
+			await get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000.; last = now; t += d * .001 * rate; pose(c, t); m.env.hour = c.hour + c.drift * t; ms.append(d); if only.size(): log_.append([d, t, RenderingServer.viewport_get_measured_render_time_gpu(id), Performance.get_monitor(Performance.TIME_PROCESS) * 1000., m.world.stream_q.size(), _pipes()])
+			g += RenderingServer.viewport_get_measured_render_time_gpu(id); cp += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu()
 		if stop: break
 		all.append_array(ms); ms.sort(); var a: float = ms.reduce(func(x, y): return x + y) / ms.size(); out += line % [c.title, 1000. / a, a, ms[int(ms.size() * .99)], g / ms.size(), cp / ms.size()]
+		for q in range(log_.size() - 1, 0, -1): log_[q][5] -= log_[q - 1][5]
+		if log_.size(): log_[0][5] = 0
+		log_.sort_custom(func(x, y): return x[0] > y[0])
+		for q in log_.slice(0, 30): out += "   %6.2f ms at %5.1f s   gpu %5.2f   scripts %5.2f   waiting to load %d   shaders built %d\n" % q
 	if not stop:
 		all.sort(); var av: float = all.reduce(func(x, y): return x + y) / all.size(); out += "\n%-28s %5.0f fps   %5.2f ms   99%% %5.2f ms   %d frames\n" % ["Overall", 1000. / av, av, all[int(all.size() * .99)], all.size()]
 	if probe and not stop:
@@ -108,5 +119,5 @@ func bench(rate := 2., probe := true) -> void: ## same flight at double speed, u
 		for e in rows: out += "\n%-22s" % e; for v in rows[e]: out += "%12.2f" % v
 		m.env.lock = false; m.env.set_quality(m.env.quality)
 	print(out); var f := FileAccess.open("user://benchmark.txt", FileAccess.WRITE); f.store_string(out); f.close(); DisplayServer.window_set_vsync_mode(saved.vs); finish()
-	if "--bench" in OS.get_cmdline_user_args(): get_tree().quit(); return
+	if only.size() or "--bench" in OS.get_cmdline_user_args(): get_tree().quit(); return
 	var v: VBoxContainer = m.ui.panel("bench%d" % Time.get_ticks_msec(), "Benchmark", 860); var l: Label = m.ui.lab(Label.new(), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); var fo := SystemFont.new(); fo.font_names = PackedStringArray(["Consolas", "DejaVu Sans Mono", "monospace"]); l.add_theme_font_override("font", fo); l.text = out + "\n\nSaved to " + ProjectSettings.globalize_path("user://benchmark.txt"); v.add_child(l); m.ui.open(m.ui.panels.keys()[-1])

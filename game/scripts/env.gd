@@ -28,6 +28,7 @@ var lens: ColorRect
 var dustp: MultiMeshInstance3D
 var region := ""
 var lock := false # benchmark is holding effects at fixed settings
+var warm := 8 # reflections run for the first frames, behind the loading screen, so that their shaders are not built at the first doorway
 var mood := {fog = Color(.6, .7, .8), dens = .0, sat = 1.05, con = 1.04, bri = 1.0, vol = .0, tint = Color(1, 1, 1)}
 var players := {}
 var music := {}
@@ -141,7 +142,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	env.adjustment_saturation = mood.sat * lerpf(1., .82, cur[1]); env.adjustment_contrast = mood.con; env.adjustment_brightness = mood.bri
 	wet = move_toward(wet, 1. if cur[2] > .2 else 0., delta * (.05 if cur[2] > .2 else .015)); snow = move_toward(snow, cur[3], delta * .035)
 	if not lock: # mirror-like surfaces only exist on wet ground, in the city and under a roof; dry countryside does not pay for a full-screen reflection pass
-		env.ssr_enabled = quality >= 2 and under < .5 and (wet > .12 or region == "Vantage City" or indoor > .3 or region == "The Frostspine")
+		warm = maxi(warm - 1, 0); env.ssr_enabled = quality >= 2 and under < .5 and (warm > 0 or wet > .12 or region == "Vantage City" or indoor > .3 or region == "The Frostspine")
 	var wd: Vector3 = Vector3(.86, 0, .5) * cur[6] * (1. + .25 * sin(ct * .11)); var sp := RenderingServer
 	sp.global_shader_parameter_set("wetness", wet); sp.global_shader_parameter_set("raining", cur[2]); sp.global_shader_parameter_set("snowfall", snow); sp.global_shader_parameter_set("night", night); sp.global_shader_parameter_set("wind", wd); sp.global_shader_parameter_set("player_pos", p)
 	for q in [["sun", sd], ["moon", md], ["cover", cur[0]], ["storm", cur[1]], ["nightf", night], ["flash", flash], ["ct", ct], ["dust", cur[5]]]: sky_mat.set_shader_parameter(q[0], q[1])

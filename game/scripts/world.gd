@@ -303,6 +303,10 @@ func _terrain_body(c: Vector2i) -> RID:
 	s.set_meta("b", b); return b
 
 var queued := {}
+var scan_c := Vector2i(99999, 9)
+var scan_y := 7
+var scan_w := {}
+var hide_q: Array = []
 func stream(force := false) -> void:
 	if force: eye = focus
 	var c := Vector2i(floori(focus.x / CC), floori(focus.z / CC))
@@ -316,18 +320,23 @@ func stream(force := false) -> void:
 			if want[k] <= 1 and not ter_live.has(k): ter_live[k] = _terrain_body(k)
 			if col_cells.has(k) and not col_live.has(k) and not queued.has(k): queued[k] = true; stream_q.append([want[k], 0, k])
 		for k in ter_live.keys(): if maxi(absi(k.x - c.x), absi(k.y - c.y)) > 3: PhysicsServer3D.free_rid(ter_live[k]); ter_live.erase(k)
-		var s := Vector2i(floori(focus.x / SC), floori(focus.z / SC)); var sw := {}
-		for y in range(-6, 7):
-			for x in range(-6, 7):
-				var k := s + Vector2i(x, y)
-				if stream_cells.has(k):
-					for gi in stream_cells[k]:
-						var ga: Dictionary = assets[int(groups[gi][0])]; var reach: float = (ga.imp * 1.5 if ga.imp > 0 else ga.view) + 190.0
-						if Vector2(x, y).length() * SC < reach: sw[gi] = true
-		for gi in live.keys(): if not sw.has(gi) and (assets[int(groups[gi][0])].view <= 1000 or assets[int(groups[gi][0])].imp > 0): _hide(gi)
-		for gi in sw: if not live.has(gi) and not queued.has(gi): queued[gi] = true; stream_q.append([2, 1, gi])
 		stream_q.sort_custom(func(a, b): return a[0] < b[0])
-	var t0 := Time.get_ticks_usec(); var bud := 900 + mini(stream_q.size() * 14, 1900) # 0.9 ms keeps streaming invisible; a fast griffin may ask for more
+	var sc := Vector2i(floori(focus.x / SC), floori(focus.z / SC))
+	if sc != scan_c or force: scan_c = sc; scan_y = -6; scan_w = {} # what should exist only changes with the larger cell
+	var rows := 13 if force else 2
+	while scan_y <= 6 and rows > 0: # looked up a few rows a frame, because all at once is a visible stutter
+		rows -= 1
+		for x in range(-6, 7):
+			for gi in stream_cells.get(scan_c + Vector2i(x, scan_y), []):
+				var ga: Dictionary = assets[int(groups[gi][0])]; var reach: float = (ga.imp * 1.5 if ga.imp > 0 else ga.view) + 190.0
+				if Vector2(x, scan_y).length() * SC < reach: scan_w[gi] = true
+		scan_y += 1
+		if scan_y == 7:
+			hide_q = live.keys().filter(func(gi): return not scan_w.has(gi) and (assets[int(groups[gi][0])].view <= 1000 or assets[int(groups[gi][0])].imp > 0))
+			for gi in scan_w: if not live.has(gi) and not queued.has(gi): queued[gi] = true; stream_q.append([2, 1, gi])
+	var h0 := Time.get_ticks_usec()
+	while hide_q.size() > 0 and (force or Time.get_ticks_usec() - h0 < 350): var hg: int = hide_q.pop_back(); if live.has(hg): _hide(hg) # what fell behind is let go a little at a time
+	var t0 := Time.get_ticks_usec(); var bud := 700 + mini(stream_q.size() * 2, 1900) # under a millisecond keeps streaming invisible; a long queue behind a fast griffin may ask for more
 	while stream_q.size() > 0 and (force or Time.get_ticks_usec() - t0 < bud):
 		var q: Array = stream_q.pop_front(); queued.erase(q[2])
 		if q[1] == 0:
