@@ -45,7 +45,7 @@ func _cinder(d: float, eye: Vector3, who: Vector3) -> void: # he comes up out of
 	fire_a = move_toward(fire_a, 1. if want else 0., d * (.22 if want else .14)); fire.visible = fire_a > .002 and fire.position.distance_squared_to(eye) < 900. * 900.; if not fire.visible: return
 	if fire_a > .98:
 		if beat > 0.:
-			var b0 := beat; beat += d / 5.; if b0 < .67 and beat >= .67: Fx.sound(self, "stomp", 18., .42, fire.position + Vector3.UP * 2.); Fx.sound(self, "flare", 10., .5, fire.position + Vector3.UP * 2.); _splash()
+			var b0 := beat; beat += d / 5.; if b0 < .715 and beat >= .715: Fx.sound(self, "stomp", 18., .42, fire.position + Vector3.UP * 2.); Fx.sound(self, "flare", 10., .5, fire.position + Vector3.UP * 2.); _splash()
 			if beat >= 1.: beat = 0.; rest = randf_range(8., 16.)
 		else: rest -= d; if rest < 0.: beat = .001
 	else: beat = 0.

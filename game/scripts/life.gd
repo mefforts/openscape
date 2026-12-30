@@ -36,12 +36,15 @@ void fragment(){vec2 q=(UV-vec2(.5,1.))*vec2(2.,1.);float r=length(q);float a=sm
  mat4 iv=INV_VIEW_MATRIX;w+=iv[0].xyz*q.x+iv[1].xyz*q.y;if(f<.004)w=vec3(0.,-9999.,0.);tint=mix(vec3(.80,.84,.90),mix(vec3(.62,.34,.66),vec3(.34,.56,.74),h(floor(id/9.))),night);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
 void fragment(){vec2 q=UV-.5;float r=length(q)*2.;float an=atan(q.y,q.x);float e=r*(1.+.13*sin(an*3.+f*9.)+.08*sin(an*7.));ALBEDO=tint*mix(1.05,1.0,night);ALPHA=smoothstep(1.,.15,e)*min(f*1.5,.62);}""", sq, vents.size() * 9)
 	for i in vents.size() * 9: steam.multimesh.set_instance_transform(i, Transform3D(Basis(), vents[i / 9]))
-	fish = _mm(HEAD % "cull_disabled" + """void vertex(){float id=float(INSTANCE_ID);float sc=floor(id/22.);vec3 s=vec3(h(sc*1.7),h(sc*3.1+2.),h(sc*5.3+4.));vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h(id*3.71+7.))-.5;vec2 B=vec2(76.);vec3 c=CAMERA_POSITION_WORLD;float t=TIME*(.10+.08*s.x)+s.y*40.;
+	fish = _mm(HEAD % "cull_disabled" + """varying vec3 fp;varying float fin;varying vec3 base;void vertex(){fp=VERTEX;fin=UV.x;float id=float(INSTANCE_ID);float sc=floor(id/22.);vec3 s=vec3(h(sc*1.7),h(sc*3.1+2.),h(sc*5.3+4.));vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h(id*3.71+7.))-.5;vec2 B=vec2(76.);vec3 c=CAMERA_POSITION_WORLD;float t=TIME*(.10+.08*s.x)+s.y*40.;
  vec2 o=vec2(sin(t)+.5*sin(t*2.3+s.x*9.),cos(t*.9)+.5*sin(t*1.7))*9.;vec2 v2=vec2(cos(t)+1.15*cos(t*2.3+s.x*9.),-.9*sin(t*.9)+.85*cos(t*1.7));vec3 fw=normalize(vec3(v2.x,.15*sin(TIME*.6+id),v2.y));vec2 cc=mod(s.xz*B+o-c.xz,B)-B*.5+c.xz;vec3 rt=normalize(cross(vec3(0.,1.,0.),fw));vec3 up=cross(fw,rt);
- vec3 p=vec3(cc.x,0.,cc.y)+rt*r.x*(2.2+2.*s.y)+fw*r.z*5.;float g=gh(p.xz);p.y=mix(g+.7,-1.,.05+.45*s.x+.22*r.y)+sin(TIME*.8+id)*.15;float sz=(.6+1.3*s.y*s.y)*(.8+.4*h(id*9.));f=step(g,-2.4)*smoothstep(44.,36.,distance(p.xz,c.xz));
+ vec3 p=vec3(cc.x,0.,cc.y)+rt*r.x*(2.2+2.*s.y)+fw*r.z*5.;float g=gh(p.xz);p.y=mix(g+.7,-1.,.05+.45*s.x+.22*r.y)+sin(TIME*.8+id)*.15;vec3 aw=p-c;float al=max(length(aw),.01);p=c+aw/al*sqrt(al*al+7.);/* they part around whoever is looking */float sz=(.6+1.3*s.y*s.y)*(.8+.4*h(id*9.));f=step(g,-2.4)*smoothstep(44.,36.,distance(p.xz,c.xz));
  vec3 v=VERTEX*sz;v.x+=sin(TIME*(9.+4.*s.z)+id*2.-VERTEX.z*5.)*.10*sz*(.5-VERTEX.z);vec3 w=p+rt*v.x+up*v.y+fw*v.z;if(f<.01)w=vec3(0.,-9999.,0.);float k=s.z*5.;vec3 a=k<1.?vec3(.95,.62,.10):k<2.?vec3(.20,.55,.95):k<3.?vec3(.85,.90,.95):k<4.?vec3(.95,.30,.25):vec3(.35,.85,.75);
- tint=mix(a,vec3(.95),smoothstep(.02,-.12,VERTEX.y)*.7);tint=mix(tint,a*.18,step(.5,s.x)*step(.55,sin(VERTEX.z*22.)));VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*(rt*NORMAL.x+up*NORMAL.y+fw*NORMAL.z));}
-void fragment(){ALBEDO=tint;ROUGHNESS=.35;METALLIC=.25;}""", _fish(), 660)
+ base=a;tint=vec3(step(.5,s.x),0.,0.);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*(rt*NORMAL.x+up*NORMAL.y+fw*NORMAL.z));}
+void fragment(){vec3 c=mix(base*.55,base,smoothstep(.16,.02,fp.y));c=mix(c,vec3(.80,.82,.80),smoothstep(.0,-.11,fp.y)*.75);c=mix(c,base*.16,tint.x*smoothstep(.35,.6,sin(fp.z*24.+sin(fp.y*18.)*.5)));
+ float near=smoothstep(14.,3.,-VERTEX.z);vec2 g=vec2(fp.z*30.,fp.y*34.);g.x+=.5*mod(floor(g.y),2.);vec2 q=fract(g)-.5;c*=1.-.28*near*(1.-fin)*smoothstep(.30,.52,length(q+vec2(.12,0.)))*smoothstep(.36,.26,fp.z);
+ c*=1.-.45*(1.-fin)*smoothstep(.016,.0,abs(fp.z-.29+fp.y*fp.y*4.));float e=length(vec2(fp.z-.385,fp.y-.025));c=mix(c,vec3(.75,.66,.35),(1.-fin)*smoothstep(.030,.026,e));c=mix(c,vec3(.01),(1.-fin)*smoothstep(.019,.015,e));
+ if(fin>.5)c=base*(.35+.35*smoothstep(.2,.8,sin(atan(fp.y,-fp.z-.2)*60.)*.5+.5));ALBEDO=c*.8;ROUGHNESS=mix(.32,.6,fin);SPECULAR=.45;if(!FRONT_FACING)NORMAL=-NORMAL;}""", _fish(), 660)
 	# burning stones out of the hole in the sky: green over the Vilemarch, orange over the Everkiln
 	var mq := QuadMesh.new(); mq.size = Vector2(1, 1); meteor = _mm(HEAD % "unshaded,blend_add,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled" + """varying float kind;void vertex(){float id=float(INSTANCE_ID);float per=7.+9.*h(id*1.3);float ck=TIME/per+h(id*7.1);float k=floor(ck);float u=fract(ck)*per/3.4;float who=floor(id/2.);kind=mod(id,2.);
  per=7.+9.*h(who*2.6+.7);ck=TIME/per+h(who*7.1);k=floor(ck);u=fract(ck)*per/3.4;vec2 g2=vec2(h(who*3.3+k*.71),h(who*5.9+k*.37));vec3 to=vec3(mix(-5650.,-2500.,g2.x),0.,mix(-1500.,1500.,g2.y));to.y=max(gh(to.xz),0.);vec3 dir=normalize(vec3(.45*(h(who+k)-.5),-1.,.30+.3*h(who*2.+k)));
@@ -55,14 +58,20 @@ void vertex(){float id=float(INSTANCE_ID);float sp=.055*(120./rad)*(.9+.2*h(id))
  float gl=smoothstep(-.2,.6,sin(TIME*.7+id*3.));float fl=sin(TIME*(9.+3.*h(id))+id)*mix(.75,.10,gl)+.12;vec3 v=VERTEX*size;float x=abs(v.x);float th=fl*smoothstep(0.,.3,x);v.y+=x*th;v.x*=1.-.25*abs(th);vec3 w=p+rt*v.x+up*v.y+fw*v.z;tint=col*(.8+.4*h(id*8.))*mix(1.,.45,smoothstep(.45,.9,x)*step(.5,col.r));VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*(up-rt*sign(VERTEX.x)*th));}
 void fragment(){ALBEDO=tint;ROUGHNESS=.8;BACKLIGHT=tint*.4;}""", _bird(), d[2]); var m: ShaderMaterial = g.get_meta("m"); m.set_shader_parameter("ctr", d[3]); m.set_shader_parameter("rad", d[4]); m.set_shader_parameter("col", Vector3(d[1].r, d[1].g, d[1].b)); m.set_shader_parameter("size", d[5]); flocks.append([g, d[3], d[0]])
 
-func _fish() -> ArrayMesh:
-	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var R := [[.50, .01, .01], [.34, .09, .13], [.08, .12, .20], [-.20, .06, .12], [-.38, .015, .045]]
-	for i in 4:
-		for j in 8:
-			var q := []; for e in [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]]: var a: float = e[1] * TAU / 8.; q.append([Vector3(sin(a) * R[e[0]][1], cos(a) * R[e[0]][2], R[e[0]][0]), Vector3(sin(a), cos(a), 0)])
-			for k in [0, 1, 2, 0, 2, 3]: s.set_normal(q[k][1]); s.add_vertex(q[k][0])
-	for t in [[Vector3(0, 0, -.34), Vector3(0, .20, -.62), Vector3(0, .02, -.50)], [Vector3(0, 0, -.34), Vector3(0, .02, -.50), Vector3(0, -.20, -.62)], [Vector3(0, .17, .16), Vector3(0, .30, -.10), Vector3(0, .12, -.18)], [Vector3(.08, -.06, .12), Vector3(.20, -.16, -.06), Vector3(.08, -.10, .0)], [Vector3(-.08, -.06, .12), Vector3(-.20, -.16, -.06), Vector3(-.08, -.10, .0)]]:
-		for v in t: s.set_normal(Vector3(.7, .7, 0)); s.add_vertex(v)
+func _fish() -> ArrayMesh: # nose towards +z, a metre long; uv.x = 1 on fins
+	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var R := [[.50, .008, .012], [.455, .045, .060], [.36, .078, .110], [.22, .100, .160], [.05, .095, .172], [-.12, .066, .130], [-.27, .034, .075], [-.37, .016, .046]]
+	for i in 7:
+		for j in 10:
+			var q := []
+			for e in [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]]:
+				var a: float = e[1] * TAU / 10.; var k: int = e[0]; var sl: float = (R[mini(k + 1, 7)][2] - R[maxi(k - 1, 0)][2]) / (R[maxi(k - 1, 0)][0] - R[mini(k + 1, 7)][0]); q.append([Vector3(sin(a) * R[k][1], cos(a) * R[k][2], R[k][0]), Vector3(sin(a) * R[k][2], cos(a) * R[k][1], sl * R[k][1]).normalized()])
+			for k in [0, 1, 2, 0, 2, 3]: s.set_uv(Vector2.ZERO); s.set_normal(q[k][1]); s.add_vertex(q[k][0])
+	var strip := func(A: Array, B: Array, n: Vector3): for i in A.size() - 1: for v in [A[i], B[i], B[i + 1], A[i], B[i + 1], A[i + 1]]: s.set_uv(Vector2(1, 0)); s.set_normal(n); s.add_vertex(v)
+	for q in [1., -1.]:
+		strip.call([Vector3(0, 0, -.34), Vector3(0, .035 * q, -.40), Vector3(0, .09 * q, -.47), Vector3(0, .20 * q, -.60)], [Vector3(0, .0, -.44), Vector3(0, .0, -.47), Vector3(0, .04 * q, -.51), Vector3(0, .20 * q, -.60)], Vector3.RIGHT)
+		strip.call([Vector3(.092 * q, -.03, .16), Vector3(.13 * q, -.06, .10), Vector3(.17 * q, -.10, .01)], [Vector3(.088 * q, -.08, .13), Vector3(.12 * q, -.12, .05), Vector3(.17 * q, -.12, -.02)], Vector3(q * .5, .8, 0).normalized())
+	strip.call([Vector3(0, .160, .20), Vector3(0, .165, .05), Vector3(0, .125, -.12), Vector3(0, .08, -.24)], [Vector3(0, .165, .19), Vector3(0, .245, .06), Vector3(0, .185, -.12), Vector3(0, .12, -.27)], Vector3.RIGHT)
+	strip.call([Vector3(0, -.13, -.10), Vector3(0, -.09, -.20), Vector3(0, -.06, -.28)], [Vector3(0, -.14, -.11), Vector3(0, -.17, -.22), Vector3(0, -.08, -.30)], Vector3.RIGHT)
 	return s.commit()
 
 func _bird() -> ArrayMesh:
