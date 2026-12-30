@@ -118,7 +118,7 @@ def palm(name,seed,H,lean):
         with (b.far() if lod else contextlib.nullcontext()):
             if lod: b.loft([(P[0],.26,.26),(P[-1],.14,.14)],'junglebark','d8c8a4',4,cap=False)
             for i in range(15 if not lod else 8):
-                a=i*2.4;e=.9-.075*(i if not lod else i*1.8);d=np.array([np.cos(a),e,np.sin(a)]);b.card(top,d,(-np.sin(a),0,np.cos(a)),1.7,3.9,'palm',hexc('7aa044')*(.8+.4*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.8,1.25,5 if not lod else 2)
+                a=i*2.4;e=.9-.075*(i if not lod else i*1.8);d=np.array([np.cos(a),e,np.sin(a)]);b.card(top,d,(-np.sin(a),0,np.cos(a)),1.7,3.9,'palm',hexc('5c7a3a')*(.8+.4*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.8,1.25,5 if not lod else 2)
     b.save(name)
 def palm_a(): palm('palm_a',31,8.5,2.2)
 def palm_b(): palm('palm_b',32,11.5,-1.2)
@@ -129,7 +129,7 @@ def fern():
 def bigleaf():
     b=B(42)
     for i in range(9):
-        a=i*2.4;h=.8+1.5*b.r.random();t=np.array([np.cos(a)*.45,h,np.sin(a)*.45]);b.cyl((0,0,0),t,.035,.02,'junglebark','90b860',4,cap=False);b.card(t,(np.cos(a),.45,np.sin(a)),(-np.sin(a),0,np.cos(a)),1.05,1.6,'bigleaf',hexc('5e8a50')*(.75+.55*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.4,.8,3)
+        a=i*2.4;h=.8+1.5*b.r.random();t=np.array([np.cos(a)*.45,h,np.sin(a)*.45]);b.cyl((0,0,0),t,.035,.02,'junglebark','90b860',4,cap=False);b.card(t,(np.cos(a),.45,np.sin(a)),(-np.sin(a),0,np.cos(a)),1.05,1.6,'bigleaf',hexc('48693c')*(.75+.55*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.4,.8,3)
     b.save('bigleaf',0)
 def bush():
     b=B(43)
@@ -306,7 +306,7 @@ def banana():
     b=B(120)
     for (ox,oz,k) in((0,0,1.),(.8,.35,.55),(-.5,.6,.38)):
         o=np.array([ox,0,oz]);H=2.7*k;b.loft([(o-[0,.1,0],.19*k,.19*k),(o+[.05,H*.5,0],.15*k,.15*k),(o+[.10,H,0],.09*k,.09*k)],'junglebark',hexc('a8c070'),7);t=o+[.10,H-.05,0]
-        for i in range(9 if k==1 else 5): a=i*2.4+ox;b.card(t,(np.cos(a),1.5-.12*i,np.sin(a)),(-np.sin(a),0,np.cos(a)),.95*k**.6,2.7*k**.7,'bigleaf',hexc('56783c')*(.8+.45*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.45,1.25,4)
+        for i in range(9 if k==1 else 5): a=i*2.4+ox;b.card(t,(np.cos(a),1.5-.12*i,np.sin(a)),(-np.sin(a),0,np.cos(a)),.95*k**.6,2.7*k**.7,'bigleaf',hexc('48622f')*(.8+.45*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.45,1.25,4)
     P=[np.array(p) for p in((.1,2.6,0),(.45,2.75,.1),(.75,2.45,.15),(.82,1.9,.16),(.82,1.55,.16))];b.loft([(p,.035,.035) for p in P],'junglebark','8aa850',5)
     for r_ in range(5):
         for i in range(8): a=i*.785+r_*.4;y=2.36-.16*r_;q=.10+.02*(4-r_);c=np.array([.80,y,.16]);d=np.array([np.cos(a),0,np.sin(a)]);b.loft([(c+d*q*.4,.02,.02),(c+d*(q+.05)+[0,.03,0],.032,.032),(c+d*(q+.08)+[0,.12,0],.030,.030),(c+d*(q+.06)+[0,.19,0],.008,.008)],'paint',['e8c840','c8c848','a0b840'][min(r_//2,2)],5)
@@ -338,7 +338,7 @@ def giantroot():
     b=B(123);r=b.r
     with b.collide():
         for (h,w,z0,R) in((3.6,4.6,0,.42),(2.3,3.1,1.3,.28)): P=[np.array([w*np.cos(a),h*np.sin(a)**.8-.35,z0+.8*np.sin(a*2+z0)]) for a in np.linspace(.0,np.pi,13)];b.loft([(p,R*(1.25-.45*np.sin(a)),R*(1.25-.45*np.sin(a))) for p,a in zip(P,np.linspace(0,np.pi,13))],'junglebark','c8c0a4',8)
-    for i in range(22): a=.35+2.4*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8-.3,.8*np.sin(2*a)]);b.card(p+[0,-.2,(-1)**i*.36],(0,-1,.03),(1,0,r.normal()*.4),.7,1.1+1.3*r.random(),'vine',hexc('6a9a48')*(.8+.4*r.random()),(0,.4,(-1)**i),.9,.4,0,3)
-    for i in range(16): a=.5+2.1*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8+.02,.8*np.sin(2*a)]);t=i*2.4;b.card(p,(np.cos(t)*.6,1,np.sin(t)*.6),(-np.sin(t),0,np.cos(t)),.42,.8,'fern',hexc('5e9a40')*(.8+.4*r.random()),(0,1,0),.9,.3,.7,2)
+    for i in range(22): a=.35+2.4*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8-.3,.8*np.sin(2*a)]);b.card(p+[0,-.2,(-1)**i*.36],(0,-1,.03),(1,0,r.normal()*.4),.7,1.1+1.3*r.random(),'vine',hexc('4a6a34')*(.8+.4*r.random()),(0,.4,(-1)**i),.9,.4,0,3)
+    for i in range(16): a=.5+2.1*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8+.02,.8*np.sin(2*a)]);t=i*2.4;b.card(p,(np.cos(t)*.6,1,np.sin(t)*.6),(-np.sin(t),0,np.cos(t)),.42,.8,'fern',hexc('4a7236')*(.8+.4*r.random()),(0,1,0),.9,.3,.7,2)
     b.save('giantroot',2.5,12)
 if __name__=='__main__': run([elder,gnarltree,banana,heliconia,orchids,giantroot,oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,kelp,coral_a,coral_b,coral_c,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard])

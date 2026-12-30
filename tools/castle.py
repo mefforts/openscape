@@ -743,6 +743,24 @@ def castle_village():
             b.cyl((-83.4,5.3,z),(-73.2,5.3,z),.015,.015,'thatch','ffffff',3)
             for k in range(6): x=-82.2+k*1.5;b.box((x,4.75,z),(1.0,1.05,.02),'fabric',['f4ead4','8aa8c8','d8a0a0','f4ead4','a8c0a0','e8d08a'][k])
     b.save('castle_village',2.5,14,split=5.)
+def visage(b,k=1.,seed=0,layer=ST,tint='c4ccac'):
+    """a serene stone face as wide as a doorway: a height field carved by hand, eyes closed, faint smile, banded crown. Origin at the chin, looking along +z; about 2.6k wide and 3.6k tall."""
+    from common import smooth as S
+    nu,nv=31,41;u,v=np.meshgrid(np.linspace(-1,1,nu),np.linspace(0,1,nv));g=lambda x,s_:np.exp(-(x/s_)**2);au=np.abs(u)
+    W=.60+.40*S(0,.34,v)-.05*S(.7,1.,v);z=.95*np.sqrt(np.clip(1-(au*.97)**2.6,0,1))*(.80+.20*S(0,.22,v))
+    z=z+.13*g(v-.655-.03*(1-au/.5),.030)*S(.80,.45,au)*S(.02,.14,au)            # brow
+    z=z-.15*g(au-.37,.20)*g(v-.585,.055)+.115*g(au-.37,.165)*g(v-.570+.05*(au-.37)**2*4,.036)-.05*g(au-.37,.20)*g(v-.538,.011)  # sockets, lids, lash line
+    nz=S(.66,.60,v)*S(.385,.41,v);z=z+nz*(.12+.26*S(.64,.41,v))*g(u,.075+.075*S(.60,.42,v))+.09*g(au-.13,.055)*g(v-.420,.026)-.05*g(v-.375,.012)*g(u,.2)
+    z=z+.07*g(au-.50,.17)*g(v-.43,.10);sm=v+.055*S(.10,.42,au)*-1.
+    z=z+.125*g(sm-.300,.021)*g(u,.27)+.135*g(sm-.243,.024)*g(u,.23)-.05*g(sm-.272,.008)*S(.44,.36,au)-.05*g(v-.205,.02)*g(u,.2)+.10*g(v-.10,.06)*g(u,.24)
+    cr=S(.795,.81,v);z=z+cr*(.13+.035*np.cos(u*24)*S(.84,.86,v)*S(.97,.95,v))-.06*g(v-.785,.010)
+    rr=np.random.default_rng(seed);z=z+rr.normal(size=z.shape)*.006
+    P=np.stack([u*W*1.30,v*3.6,z*1.15],-1)*k;V=P.reshape(-1,3);ix=np.arange(nu*nv).reshape(nv,nu);F=[]
+    for j in range(nv-1):
+        for i in range(nu-1): F+= [(ix[j,i],ix[j,i+1],ix[j+1,i+1]),(ix[j,i],ix[j+1,i+1],ix[j+1,i])]
+    T=V[np.array(F)];col=hexc(tint)*(.90+.12*S(-.1,.25,(z-z.mean())).reshape(-1)[np.array(F)].mean(1))[:,None];b.tri(T,None,None,layer,np.repeat(col[:,None],3,1))
+    for q in(-1,1): # long ears and a disc in each lobe
+        b.loft([((q*1.24*k,1.05*k,.10*k),.09*k,.10*k),((q*1.33*k,1.25*k,.12*k),.13*k,.15*k),((q*1.36*k,1.75*k,.05*k),.11*k,.24*k),((q*1.36*k,2.25*k,.02*k),.12*k,.27*k),((q*1.30*k,2.5*k,.02*k),.05*k,.12*k)],layer,tint,7,smooth=False);b.cyl((q*1.30*k,1.10*k,.16*k),(q*1.42*k,1.10*k,.18*k),.17*k,.17*k,'mossrock','a8b490',8)
 def temple():
     """overgrown stepped temple: climb it, or walk in at the side to the sunken chamber"""
     b=B(40);r=b.r;W='c4ccac';T='a8b490';GL='50f0c0';HV=[24.,19.6,15.2,10.8,7.2];TH=4.2
@@ -764,14 +782,40 @@ def temple():
         for s in(-1,1):
             for k in range(10): y0=H*(k+1)/10;z=7.0+rn*(1-(k+.5)/10);b.box((s*4.75,(y0+.9)/2-1.5,z),(1.3,y0+3.9,rn/10+.02),ST,W,.05)
             # guardian heads
-            with b.at((s*8.2,0,31.5),(0,s*-8,0)):
-                b.box((0,.6,0),(4.2,1.8,4.0),'mossrock',T,.12);b.box((0,3.0,0),(3.2,3.4,3.0),ST,W,.35,taper=.86);b.box((0,3.75,1.35),(2.9,.45,.7),ST,W,.1);b.box((0,2.85,1.55),(.75,1.3,.7),ST,W,.12,taper=.7);b.box((0,1.85,1.45),(1.9,.34,.4),ST,'98a484',.06);[b.box((q*.78,3.2,1.48),(.62,.42,.12),'paint',GL,.04,emit=1.5) for q in(-1,1)];[b.box((q*1.72,2.9,0),(.4,1.9,1.1),ST,W,.1) for q in(-1,1)];b.box((0,5.05,0),(3.5,.9,3.2),ST,W,.14);[b.box((-1.3+.65*j,5.95,.2),(.42,1.2-.22*abs(j-2),1.6),ST,W,.08) for j in range(5)]
+            with b.at((s*8.9,0,31.2),(0,s*-6,0)): # half-sunk faces keep the foot of the stair
+                b.box((0,-.2,-.3),(5.4,1.6,4.6),'mossrock',T,.12)
+                with b.at((0,.35,.55),(-5,0,s*2.)): visage(b,1.5,3+s)
+                b.box((0,2.9,-1.0),(4.0,5.2,2.9),ST,W,.35,taper=.9);b.box((0,5.75,-.45),(4.5,.55,3.6),'mossrock',T,.10);b.box((0,6.35,-.6),(3.6,.75,2.9),ST,W,.12);b.box((0,7.0,-.7),(2.6,.65,2.1),'mossrock',T,.12);b.lathe([(.8,7.2),(.95,7.55),(.55,8.0),(.12,8.7)],ST,W,8,(0,0,-.7),smooth=False)
+                for q in range(9): t=q*2.4;b.card((1.6*np.cos(t),5.95+.35*(q%2),-.5+1.2*np.sin(t)),(np.cos(t)*.7,1,np.sin(t)*.7),(-np.sin(t),0,np.cos(t)),.5,1.1,'fern',hexc('4e7e3c')*(.8+.4*r.random()),(0,1,0),.9,.3,.7,2)
+                for q in range(5): b.card((-1.9+q*.9,6.0,1.35),(0,-1,.03),(1,0,0),.8,1.2+2.4*r.random(),'vine',hexc('48703a')*(.8+.4*r.random()),(0,.4,1),.9,.3,0,3) if q!=2 else None
         # summit shrine
         y=21.
         for x in(-5.2,5.2):
             for z in(-5.2,5.2): b.box((x,y+.4,z),(1.7,.8,1.7),'mossrock',T,.08);b.lathe([(.62,.8),(.55,1.3),(.52,4.6),(.72,5.0),(.72,5.3)],ST,W,9,(x,y,z))
         for s in(-1,1): b.box((s*5.2,y+5.7,0),(1.6,.9,12.4),ST,W,.1);b.box((0,y+5.7,s*5.2),(9.0,.9,1.6),ST,W,.1)
-        b.box((0,y+6.5,0),(13.4,.8,13.4),'mossrock',T,.15);b.box((0,y+7.5,0),(9.5,1.3,9.5),ST,W,.15);b.box((0,y+8.7,0),(5.6,1.2,5.6),ST,W,.15)
+        b.box((0,y+6.5,0),(13.4,.8,13.4),'mossrock',T,.15);b.box((0,y+7.4,0),(10.6,1.1,10.6),ST,W,.15);b.box((0,y+10.6,0),(6.4,5.6,6.4),ST,W,.4,taper=.92)
+        for f in range(4):
+            with b.at((0,y+7.9,0),(0,f*90,0)):
+                with b.at((0,0,2.5)): visage(b,1.55,20+f,tint='ccd2b6')
+            with b.at((0,y+7.9,0),(0,f*90+45,0)): b.lathe([(1.0,0),(.85,.5),(.72,4.6),(.95,5.1),(.95,5.5)],ST,W,8,(0,0,4.75),smooth=False)
+        for q,(rr_,yy,hh) in enumerate(((4.5,13.5,.9),(3.9,14.4,1.0),(3.1,15.4,1.1),(2.2,16.5,1.2),(1.3,17.7,1.2))): # lotus tiers, thinning to a spire
+            b.lathe([(rr_*.92,0),(rr_*1.06,hh*.35),(rr_*.98,hh*.75),(rr_*.8,hh+.05)],'mossrock' if q%2 else ST,T if q%2 else W,16,(0,y+yy-.0,0),smooth=False);n_=[14,12,10,8,6][q];[b.box((np.cos(t)*rr_*1.02,y+yy+hh*.75,np.sin(t)*rr_*1.02),(rr_*.30,hh*.95,rr_*.30),ST,W,.06,taper=.35) for t in np.arange(n_)*2*np.pi/n_]
+        b.lathe([(.7,0),(.85,.5),(.35,1.1),(.28,2.4),(.05,4.4)],'mossrock',T,8,(0,y+18.9,0),smooth=False)
+        with b.collide(False): # strangler figs: a crown on the shoulder of the pyramid, its roots poured down over every tier
+            for sx,sz,top in((-1,1,3),(1,-1,2)):
+                hx=HV[top]-1.8;c0=np.array([sx*hx,TH*(top+1),sz*hx]);P,_,_=__import__('nature').limb(b,c0-[0,.4,0],(sx*.12,1,sz*.12),8.5,1.05,9,6,'junglebark','c8c0a4',wig=.07,flare=1.7);from nature import clump,limb
+                tips=[P[-1]]
+                for q in range(6): t=q*1.05+.3;p_,_,_=limb(b,P[4+q%2],(np.cos(t),.55,np.sin(t)),5.2,.36,6,4,'junglebark','b8b094',wig=.15);tips+=[p_[-1],p_[2]]
+                for t in tips: clump(b,t,2.3,11,'broad','506e3a',3.0,np.array([P[-1][0],P[-1][1]-2,P[-1][2]]),.55)
+                for q in range(17): # each root wanders outward, then drops at the lip of every step
+                    ax=q%2;t=(q-8)*.42;x,z=c0[0]+np.cos(q*2.4)*.9,c0[2]+np.sin(q*2.4)*.9;d=np.array([sx,0.]) if ax else np.array([0.,sz]);sd=np.array([d[1],d[0]]);pos=np.array([x,z]);pts=[np.array([x,c0[1]+.9,z])];y0=c0[1];drift=(r.random()-.4)*.35
+                    for lv in range(top,-1,-1):
+                        h=HV[lv];reach=(h+.62)-abs(pos@np.abs(d));n_=max(2,int(reach/1.0))
+                        for e in range(1,n_+1): pos=pos+d*(reach/n_)-sd*np.sign(sd@pos+1e-6)*-drift*.35+sd*r.normal()*.16;pts.append(np.array([pos[0],y0+.13+.10*r.random(),pos[1]]))
+                        y0-=TH
+                        for e in(.35,.75): pts.append(np.array([pos[0]+d[0]*.12,y0+TH*(1-e),pos[1]+d[1]*.12])+np.array([sd[0],0,sd[1]])*r.normal()*.22)
+                        if r.random()<.22: break
+                    pts.append(pts[-1]+np.array([d[0]*.5,-.9,d[1]*.5]));w0=.42*(.55+.75*r.random());b.loft([(p,w0*(1-.6*i_/len(pts)),w0*(1-.6*i_/len(pts))) for i_,p in enumerate(pts)],'junglebark',hexc('c0b89c')*(.85+.25*r.random()),6)
         b.lathe([(2.4,0),(2.4,.35),(1.7,.4),(1.5,1.0),(1.9,1.2),(1.9,1.35)],'mossrock',T,12,(0,y,0),smooth=False)
         # chamber: walls, coffers, altar, pool of light, offerings
         with b.indoor():
@@ -798,6 +842,11 @@ def temple():
             a=r.random()*6.28;q=27+r.random()*9;x,z=np.cos(a)*q,np.sin(a)*q
             if abs(x)<6 and z>0 or x>20 and abs(z)<5: continue
             with b.at((x,.2,z),(r.random()*40,r.random()*360,r.random()*30)): b.box((0,0,0),(1.0+r.random()*1.4,.8+r.random()*.7,.9+r.random()),ST,W,.12)
+    with b.collide():
+        for i,(qx,qz) in enumerate(((1,1),(-1,-1),(1,-1),(-1,1))):
+            for k in range(16):
+                h=HV[i%2]+.3;a_=(qx*(h+r.random()*3.2-.4),qz*(h+r.random()*3.2-.4))
+                with b.at((a_[0],TH*(i%2)+.35+max(0,1.3-.09*k)*r.random(),a_[1]),(r.random()*50,r.random()*360,r.random()*40)): b.box((0,0,0),(.8+r.random()*1.3,.7+r.random()*.6,.8+r.random()*.9),ST if k%3 else 'mossrock',W,.12)
     # glyph bands, and the jungle taking it back
     for i,h in enumerate(HV[:4]):
         for f in range(4):
@@ -806,7 +855,7 @@ def temple():
                 x=-h+1.3+k*(2*h-2.6)/(n-1)
                 if f==0 and abs(x)<6 or f==1 and i==0 and abs(x)<5: continue
                 with b.at((0,TH*i,0),(0,yw,0)):
-                    b.box((x,1.75,h+.05),(1.5,1.6,.22),'mossrock',T,.05);kk=(k*7+f*3+i*5)%6;c=(GL,1.3) if (k*5+f+i*3)%7==0 else ('98a484',0.)
+                    b.box((x,1.75,h+.05),(1.5,1.6,.22),'mossrock',T,.05);kk=(k*7+f*3+i*5)%6;c=(GL,.35) if (k*5+f+i*3)%11==0 else ('98a484',0.)
                     for g in [[(0,.35,.8,.14),(0,-.35,.8,.14),(-.33,0,.14,.6)],[(0,0,.7,.14),(0,0,.14,.9)],[(0,.4,.3,.2),(-.2,0,.14,.5),(.2,0,.14,.5)],[(0,.3,.9,.12),(0,0,.6,.12),(0,-.3,.9,.12)],[(-.3,.2,.2,.5),(.3,-.2,.2,.5),(0,0,.5,.12)],[(0,0,.36,.36),(0,.45,.9,.12)]][kk]: b.box((x+g[0],1.75+g[1],h+.2),(g[2],g[3],.12),'paint' if c[1] else ST,c[0],.0,emit=c[1])
         for k in range(int(9*(5-i))):
             f=r.integers(4);x=(r.random()*2-1)*h

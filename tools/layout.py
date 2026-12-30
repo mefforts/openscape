@@ -104,6 +104,7 @@ outcrops()
 scatter(8.2,['oak_a','oak_b','birch','maple'],lambda x,z,h,s:fo(x,z)*flat(s)*(1-cold(x,z,h))*S(.30,.50,vn(x,z,34,1))*.95*S(.4,.12,me(x,z)),.75,1.3,p=[.42,.26,.2,.12],sink=.1)
 scatter(7.6,['pine_a','pine_b','pine_c'],lambda x,z,h,s:np.clip(fo(x,z)*.7+gr(x,z)*.35+.25*(h>70),0,1)*(s<1.0)*cold(x,z,h)*(h<330)*(me(x,z)<.2)*S(.28,.52,vn(x,z,40,2)),.75,1.35,p=[.4,.35,.25],sink=.15)
 grove()
+ju0=ju;ju=lambda x,z:S(.42,.72,ju0(x,z)) # the jungle keeps to itself: no stray palms in the oak country
 scatter(17,['kapok'],lambda x,z,h,s:ju(x,z)*flat(s,.8)*.75,.7,1.25,sink=.2);scatter(11,['palm_a','palm_b'],lambda x,z,h,s:np.clip(ju(x,z)*.35+snd(x,z)*(z>200)*.5,0,1)*flat(s),.8,1.25,sink=.1)
 scatter(4.2,['bigleaf','fern'],lambda x,z,h,s:ju(x,z)*flat(s,.9)*S(.25,.55,vn(x,z,13,3))*.8,.8,1.7,lean=.6);scatter(6.5,['fern','bush','mushrooms'],lambda x,z,h,s:fo(x,z)*flat(s)*.65,.7,1.3,lean=.7,p=[.62,.3,.08])
 scatter(5.2,['heliconia','bigleaf','orchids'],lambda x,z,h,s:ju(x,z)*flat(s,.9)*S(.40,.60,vn(x,z,21,8))*.85,.8,1.5,lean=.5,p=[.45,.35,.20]);scatter(9.5,['banana'],lambda x,z,h,s:ju(x,z)*flat(s,.7)*S(.42,.62,vn(x,z,34,9))*.8,.8,1.35);scatter(38,['giantroot'],lambda x,z,h,s:ju(x,z)*flat(s,.5)*.75,.75,1.35,sink=.15)
