@@ -45,5 +45,8 @@ void fragment(){
  float hi_=clamp(dot(normalize(CAMERA_POSITION_WORLD-wp),vec3(0.,1.,0.)),0.,1.);vec3 sheen=(far_amb.rgb*.085+far_col.rgb*.010*max(far_sun_.y,0.))*ruf*smoothstep(25.,220.,vd)*smoothstep(.02,.22,hi_)*(1.-tr.g*.6);
  vec3 body=bg*tr*(1.-fr)+lit*(1.-tr)*mix(1.,.72,(1.-ruf)*(1.-sea)*smoothstep(25.,220.,vd))+sheen;if(!FRONT_FACING){body=bg*vec3(.35,.6,.62);foam*=.3;}
  ALBEDO=mix(vec3(0.),vec3(.82,.88,.9),foam);EMISSION=mix(body,vec3(0.),foam*.85)+rc*hit*fr*(1.-foam);ROUGHNESS=mix(mix(.045,mix(.13,.34,ruf),smoothstep(25.,700.,vd)),.8,foam);SPECULAR=.5*(1.-hit*.95)*(1.-foam*.6);METALLIC=0.;
+ // the sun's road is made of glints, not poured: most of the water in it faces a little away
+ vec3 sr=normalize(wp-CAMERA_POSITION_WORLD);sr.y=-sr.y;float road=smoothstep(.90,.985,dot(sr,far_sun_.xyz))*smoothstep(30.,250.,vd);
+ if(road>.0){float g1=texture(noise_tex,p*vec2(.23,.11)+wind.xz*t*.03).b,g2=texture(noise_tex,p*vec2(.021,.047)-vec2(t*.006,t*.003)).a;float gli=smoothstep(.47,.64,mix(g1,g2,.3+.7*smoothstep(60.,380.,vd)));SPECULAR*=mix(1.,.24+.7*gli,road);}
  // the last kilometres of sea dissolve into the air above them
  float gone=smoothstep(1800.,6500.,vd);EMISSION=mix(EMISSION,far_fog.rgb*1.5,gone);SPECULAR*=1.-gone;}
