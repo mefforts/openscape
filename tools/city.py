@@ -312,16 +312,16 @@ def grocery():
 def house(name,seed,wc,rc,flip):
     b=B(seed);W,D,H=11,8.5,2.9;SD='planks'
     with b.collide():
-        b.box((0,.15,0),(W+.6,.5,D+.6),CC,'d0ccc4',.05);wd=[(2.4,1.7,.9,1.5,'r'),(5.6,1.1,0,2.2,'r'),(8.6,1.8,.9,1.5,'r')];F=.4;fr=('planks','fffaf0',.12);wall(b,(-W/2,D/2),(W/2,D/2),F,F+H,.3,'plaster',wc,ops=wd,frame_=fr);wall(b,(-W/2,-D/2),(W/2,-D/2),F,F+H,.3,'plaster',wc,ops=[(3,1.6,.9,1.4,'r'),(8,2.2,.6,1.7,'r')],frame_=fr)
+        b.box((0,.15,0),(W+.6,.5,D+.6),CC,'d0ccc4',.05);wd=[(2.4,1.7,.9,1.5,'r'),(5.6,1.1,0,2.2,'r'),(8.6,1.8,.9,1.5,'r')];F=.4;fr=('plaster','f4efe2',.12);wall(b,(-W/2,D/2),(W/2,D/2),F,F+H,.3,'plaster',wc,ops=wd,frame_=fr);wall(b,(-W/2,-D/2),(W/2,-D/2),F,F+H,.3,'plaster',wc,ops=[(3,1.6,.9,1.4,'r'),(8,2.2,.6,1.7,'r')],frame_=fr)
         for s in(-1,1): wall(b,(s*W/2,D/2),(s*W/2,-D/2),F,F+H,.3,'plaster',wc,ops=[(2.6,1.3,.9,1.4,'r'),(6,1.3,.9,1.4,'r')],frame_=fr);b.poly([(s*W/2-.15,F+H,-D/2-.1),(s*W/2-.15,F+H,D/2+.1),(s*W/2-.15,F+H+3.1,0),(s*W/2+.15,F+H,-D/2-.1),(s*W/2+.15,F+H,D/2+.1),(s*W/2+.15,F+H+3.1,0)],[(0,1,2),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)],'plaster',wc);b.lathe([(.5,0),(.52,.12),(.36,.13)],'planks','fffaf0',12,(0,0,0),cap=False) if 0 else None
         a=np.degrees(np.arctan2(3.1,D/2))
         for s in(-1,1):
             with b.at((0,F+H+1.42,s*(D/4+.35)),(s*a,0,0)): b.box((0,0,0),(W+1.3,.2,5.9),rc,'ffffff',.03)
         b.box((0,F+H+3.12,0),(W+1.4,.22,.5),rc,'d8d0c8',.05);b.box((3.4,F+H+2.6,-1.4),(1,3,1),ST_,'ffffff',.06);b.box((3.4,F+H+4.15,-1.4),(1.25,.2,1.25),CC,'ffffff',.04)
         # porch
-        b.box((.1,.2,D/2+1.4),(W*.62,.4,2.6),SD,'c8a078',.03);stairs(b,(.1,0,D/2+3.6),0,1.8,.4,.9,2,CC);[b.box((x,1.6,D/2+2.5),(.16,2.5,.16),SD,'fffaf0',.03) for x in(-3.1,-1.1,1.3,3.3)]
+        b.box((.1,.2,D/2+1.4),(W*.62,.4,2.6),SD,'c8a078',.03);stairs(b,(.1,0,D/2+3.6),0,1.8,.4,.9,2,CC);[b.box((x,1.6,D/2+2.5),(.16,2.5,.16),'plaster','f4efe2',.03) for x in(-3.1,-1.1,1.3,3.3)]
         with b.at((.1,3.25,D/2+1.55),(14,0,0)): b.box((0,0,0),(W*.66,.14,3.1),rc,'ffffff',.02)
-        [b.box((x,.95,D/2+2.5),(1.9,.07,.08),SD,'fffaf0') for x in(-2.1,2.3)];[b.box((x+i*.24-.85,.68,D/2+2.5),(.05,.5,.05),SD,'fffaf0') for x in(-2.1,2.3) for i in range(8)]
+        [b.box((x,.95,D/2+2.5),(1.9,.07,.08),'plaster','f4efe2') for x in(-2.1,2.3)];[b.box((x+i*.24-.85,.68,D/2+2.5),(.05,.5,.05),'plaster','f4efe2') for x in(-2.1,2.3) for i in range(8)]
         with b.at((.65,F,D/2-.0),(0,-68,0)): b.box((-.0,1.07,.5),(.07,2.1,1.0),'paint',['3a6a5a','a83c34','3a5a8a'][seed%3],.02) if 0 else None
         with b.indoor():
             b.box((0,F+.03,0),(W-.3,.08,D-.3),SD,'d8b080');b.box((0,F+H-.05,0),(W-.3,.1,D-.3),'plaster','fff8ec');wall(b,(-W/2,-.4),(W/2,-.4),F,F+H,.16,'plaster','e8e0d0',ops=[(4.4,1.2,0,2.2,'r')]);b.mark('home',(-1,F+2.3,2));b.mark('home',(1.5,F+2.3,-2.4))
@@ -333,6 +333,51 @@ def house(name,seed,wc,rc,flip):
             b.box((0,F+1.42,-.6),(1.8,.04,.24),SD,'a87850')
     [b.box((x,F+1.65,D/2+.0),(w,1.5,.03),'glassdark','ffe8c0',kind='g',emit=.10) for x,w in((2.4-W/2,1.6),(8.6-W/2,1.7))];b.box((-2.8,1.5,D/2+.22),(.16,.26,.12),'paint','ffd890',.02,emit=2.4);b.mark('home',(-1.8,2.3,D/2+1.3))
     [b.lathe([(.12,0),(.18,.2),(.16,.22)],'rooftile','ffffff',8,(x,.42,D/2+2.3)) or [b.card((x,.6,D/2+2.3),(np.cos(k),1.4,np.sin(k)),(-np.sin(k),0,np.cos(k)),.3,.5,'flower',['ff6a8a','ffd040'][k%2],(0,1,0),1.,.2) for k in range(5)] for x in(-2.9,3.1)]
+    # the outside is where a street gets its character: lapped boards, corner boards, a gable worth looking at, and the things people lean against a side wall
+    TR='f4efe2';ac=['7c4a3c','3c5464','5c6a4c'][seed%3];wh=hexc(wc)
+    def lap(L_,ops,hgt=H):
+        n=int(round(hgt/.242));q=hgt/n
+        for i in range(n):
+            y=F+i*q;mg=.13 if seed==2 else .52;cuts=sorted((u-w/2-(mg if sl>0 else .14),u+w/2+(mg if sl>0 else .14)) for u,w,sl,h in ops if y+q>F+sl-.12 and y<F+sl+h+.12);x=.13
+            for c0,c1 in cuts+[(L_-.13,L_)]:
+                if c0-x>.05: b.poly([(x,y,.040),(c0,y,.040),(c0,y+q,.012),(x,y+q,.012)],[(0,1,2,3)],'plaster',wh*(.93+.07*((i*5)%3)/2),orient=False);b.poly([(x,y,0),(c0,y,0),(c0,y,.040),(x,y,.040)],[(0,1,2,3)],'plaster',wh*.7,orient=False)
+                x=max(x,c1)
+    fo_=[(2.4,1.7,.9,1.5),(5.6,1.1,0,2.2),(8.6,1.8,.9,1.5)];ba=[(3,1.6,.9,1.4),(8,2.2,.6,1.7)];si=[(2.6,1.3,.9,1.4),(6,1.3,.9,1.4)]
+    for o,yaw,L_,ops in(((-W/2,0,D/2+.15),0,W,fo_),((W/2,0,-D/2-.15),180,W,[(W-u,w,q,h) for u,w,q,h in ba]),((W/2+.15,0,D/2),90,D,si),((-W/2-.15,0,-D/2),-90,D,[(D-u,w,q,h) for u,w,q,h in si])):
+        with b.at(o,(0,yaw,0)):
+            lap(L_,ops);[b.box((x,F+H/2,.03),(.17,H,.10),'plaster',TR,.01) for x in(.03,L_-.03)];b.box((L_/2,F+H-.02,.04),(L_+.1,.20,.13),'plaster',TR,.01);b.box((L_/2,F+.02,.05),(L_+.1,.14,.14),'plaster',TR,.01)
+            for u,w,q,h in ops:
+                if q>0:
+                    if seed!=2: # shutters, and one that hangs crooked
+                        for sg in(-1,1):
+                            with b.at((u+sg*(w/2+.30),F+q+h/2,.075),(0,0,5 if (sg>0 and abs(u-6)<.3 and yaw==90) else 0)): b.box((0,0,0),(.36,h+.06,.05),'plaster',ac,.008);[b.box((0,-h/2+.16+k*(h-.2)/7,.032),(.27,.05,.02),'plaster',hexc(ac)*.72) for k in range(8)]
+                    b.box((u,F+q+h+.10,.09),(w+.30,.10,.16),'plaster',TR,.01)
+                    if (yaw+int(u*3)+seed)%2==0: # a window box
+                        b.box((u,F+q-.20,.17),(w*.92,.20,.24),'planks','a08060',.02);[b.card((u+(k-3)*w*.12,F+q-.08,.18),(.3*np.sin(k*2.),1.3,.4),(1,0,0),.26,.34,'flower' if k%3 else 'broad',['f07a90','f4c860','e8e4f0'][(k+seed)%3] if k%3 else '78904c',(0,.5,1),1.,.2) for k in range(7)]
+    for sg in(-1,1): # gables
+        with b.at((sg*(W/2+.15),F+H,0),(0,90*sg,0)):
+            G=3.1;hw=D/2+.1;n=13;q=G/n
+            for i in range(n):
+                y=i*q;x0=hw*(1-(i)/n);x1=hw*(1-(i+1)/n);t=wh*(.90+.10*((i*7)%4)/3) if seed!=2 else hexc('8c7458')*(.84+.24*((i*7)%4)/3)
+                b.poly([(-x0,y,.042),(x0,y,.042),(x1,y+q,.014),(-x1,y+q,.014)],[(0,1,2,3)],'plaster' if seed!=2 else 'thatch',t,orient=False)
+            for s2 in(-1,1): b.loft([((s2*(hw+.62),-.42,.34),.10,.15),((0,G+.06,.34),.10,.15)],'plaster',TR,4,smooth=False,phase=.785) # barge boards
+            if seed==1: b.cyl((0,1.35,.02),(0,1.35,.10),.52,.52,'plaster',TR,14);b.cyl((0,1.35,.08),(0,1.35,.12),.40,.40,'glassdark','a8c0c8',14);b.box((0,1.35,.13),(.05,.8,.02),'plaster',TR);b.box((0,1.35,.13),(.8,.05,.02),'plaster',TR)
+            elif seed==2: b.box((0,1.05,.05),(1.35,1.45,.12),'plaster',TR,.01);b.box((0,1.05,.10),(1.08,1.18,.06),'glassdark','a8c0c8');b.box((0,1.05,.14),(.05,1.2,.02),'plaster',TR);b.box((0,1.05,.14),(1.1,.05,.02),'plaster',TR);b.box((0,1.88,.12),(1.6,.12,.24),'plaster',TR,.01)
+            else: b.box((0,1.2,.05),(.95,1.1,.10),'plaster',TR,.01);[b.box((0,.78+k*.14,.12),(.74,.03,.10),'plaster',hexc(ac)*(.8+.05*k)) for k in range(7)]
+    for sg in(-1,1): # gutters and downspouts
+        z=sg*(D/2+.78);b.box((0,F+H-.10,z),(W+1.3,.13,.13),'plaster',TR,.02);b.loft([((W/2+.30,F+H-.12,z),.05,.05),((W/2+.26,F+H-.40,sg*(D/2+.24)),.05,.05),((W/2+.26,.35,sg*(D/2+.24)),.05,.05),((W/2+.42,.16,sg*(D/2+.42)),.05,.05)],'plaster',TR,6,smooth=False)
+    # lived-in side walls: meter, tap and hose, a leaning ladder, bins, a trellis that has got away from someone
+    with b.at((W/2+.15,0,0),(0,90,0)):
+        b.box((-.1,1.55,.12),(.34,.46,.18),'brushed','8a9088',.03);b.cyl((-.1,1.6,.2),(-.1,1.6,.27),.12,.12,'glassdark','d0dce0',10);b.cyl((-.1,.3,.10),(-.1,1.35,.10),.03,.03,'brushed','80867e',5)
+        b.lathe([(.0,0),(.26,0),(.26,.10),(.0,.10)],'paint','4c7048',12) if 0 else [b.loft([((3.3+np.cos(a)*(.24+.02*k),.95+np.sin(a)*(.24+.02*k),.10+.035*k),.022,.022) for a in np.linspace(0,6.1,12)],'paint','5a7c50',5) for k in range(3)]
+        for k,c in enumerate(('4c5c4c','5c4c40')): b.box((-3.35+k*.78,.52,.46),(.60,.92,.62),'paint',c,.05,taper=.92);b.box((-3.35+k*.78,1.02,.48),(.66,.08,.70),'paint',hexc(c)*.8,.03)
+    with b.at((-W/2-.15,0,0),(0,-90,0)):
+        for k in range(7): b.box((-1.0+k*.33+.05,1.45,.10),(.035,2.7,.03),'planks','c8b498')
+        for k in range(8): b.box((.04,.30+k*.35,.125),(2.2,.035,.03),'planks','c8b498')
+        for k in range(64):
+            u=b.r.random();x=-1.05+2.2*b.r.random();y=.15+2.75*u**.8;b.card((x+.2*np.sin(y*3),y,.17+.08*b.r.random()),(b.r.normal()*.5,1 if k%2 else -.6,.5),(1,.3*b.r.normal(),0),.42,.40,'vine' if k%4 else 'flower',hexc('7c9450' if k%4 else ['f0c8d8','f4e8d0','d8b0e0'][seed%3])*(.7+.4*b.r.random()),(0,.4,1),.9,.3)
+    for x,z,k in((-4.4,D/2+.75,.62),(4.6,D/2+.75,.70),(W/2+.75,2.9,.6),(W/2+.75,-3.4,.7),(-W/2-.75,-3.2,.66),(-W/2-.75,3.3,.58),(-1.2,-D/2-.75,.6),(1.1,-D/2-.7,.55)): # something planted at every corner
+        __import__('nature').clump(b,(x,.42*k/.6,z),k,8,'broad',['6c8848','7a8c50','5c7c48'][int(abs(x*3+z))%3],.9,np.array([x,.0,z]),.85)
     b.save(name,2.,14,split=4.)
 ST_='castle'
 def r01(b): return b.r.random()

@@ -99,7 +99,7 @@ for name,pts in ROADS.items():
     if name=='castle': prof[-22:]=CASTLE_Y; prof[-150:-22]=np.linspace(prof[-150],CASTLE_Y,128)
     if name=='east':
         b=np.hypot(c[:,0]-BRIDGE[0],c[:,1]-BRIDGE[1])<62; prof[b]=8.0
-    k=41; prof=np.convolve(np.pad(prof,k//2,'edge'),np.ones(k)/k,'valid')
+    k=41 if name!='mesa' else 85; prof=np.convolve(np.pad(prof,k//2,'edge'),np.ones(k)/k,'valid')
     if name=='castle': prof[-12:]=CASTLE_Y
     y=prof[i]; mk=smooth(26,5,d)
     if name=='castle': wd_=smooth(3.,9.,prof[i]-h); mk=mk*(1-wd_)+smooth(9.5,7.,d)*wd_ # where the road stands proud of the land it is a walled causeway, not a bank
@@ -121,6 +121,7 @@ forest=smooth(.47,.56,n1+.10*smooth(900,300,dist((-330,-120))))*(1-jm)
 snow=smooth(105,200,h+(n1-.5)*130+(n2-.5)*50+np.clip(-900-Z,0,400)*.12)*smooth(1.7,1.0,slope)*(1-castm)*(1-me*.9)*(1-jm)
 sand=np.maximum(smooth(3.6,1.4,h+(n2-.5)*2.4),0); redr=me
 path=np.maximum(road,smooth(.66,.74,n2)*.55*smooth(.25,.7,slope));_in=smooth(1500,1150,np.hypot(X,Z))*smooth(-900,-650,X)*(1-me);path=np.maximum(path,sand*_in*.9);sand=sand*(1-_in) # inland banks are mud and shingle, not beach
+path=path*(1-.62*smooth(.4,.9,me)) # in canyon country a road is only paler, harder red
 A=np.stack([np.ones_like(h),forest,jm,redr],-1); B=np.stack([sand*(cdist>15),path,np.maximum(cdist<15,castm>.9).astype('f4'),snow],-1)
 A[...,0]=np.clip(1-forest-jm-redr,0,1)
 _c,_s=np.cos(.35),np.sin(.35);_x,_z=X+1140.,Z-380.;_lx,_lz=_x*_c-_z*_s,_x*_s+_z*_c # temple floor and forecourt

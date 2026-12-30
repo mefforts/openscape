@@ -369,7 +369,7 @@ for name,pv in(('castle',1.),('east',.55),('jungle',.42),('mesa',.25)): # the ol
         if np.hypot(q[0]-BRIDGE[0],q[1]-BRIDGE[1])<64 or smp(D['city'],*q)>.05 or smp(D['cdist'],*q)<20 or np.hypot(q[0]-SUBURB[0],q[1]-SUBURB[1])<180 or np.hypot(q[0]-CASTLE[0],q[1]-CASTLE[1])<136 or H(*q)<2.2: continue
         near_=np.exp(-(np.hypot(_pv[:,0]-q[0],_pv[:,1]-q[1]).min()/46.)**2);f=pv*(.40+.75*vn(q[0],q[1],34,77))+near_*.7-.08;yw=np.arctan2(t[0],t[1]);n_='oldpave_a' if f>.74 else 'oldpave_b' if f>.50 else 'oldpave_c' if f>.33 else ''
         if n_: put(n_,q[0],q[1],yw+np.pi*int(_r6.integers(2)),1.,lean=1.,sink=-.015);_nc+=1
-        if n_ in('','oldpave_c'): put('crown_a' if _r6.random()<.5 else 'crown_b',q[0]+_r6.normal()*.1,q[1],yw,1.+.15*_r6.random(),lean=1.)
+        if n_ in('','oldpave_c') and me(np.array([q[0]]),np.array([q[1]]))[0]<.5: put('crown_a' if _r6.random()<.5 else 'crown_b',q[0]+_r6.normal()*.1,q[1],yw,1.+.15*_r6.random(),lean=1.)
 put('waking',SPAWN[0],SPAWN[1],0.,1.,sink=.02);print('paving',_nc)
 # the film path has right of way: loose trees and stones step aside for the camera, set pieces do not
 if os.path.exists(GAME+'/world/tour.json'):
