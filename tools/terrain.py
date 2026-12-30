@@ -110,6 +110,11 @@ A=np.stack([np.ones_like(h),forest,jm,redr],-1); B=np.stack([sand*(cdist>15),pat
 A[...,0]=np.clip(1-forest-jm-redr,0,1)
 _c,_s=np.cos(.35),np.sin(.35);_x,_z=X+1140.,Z-380.;_lx,_lz=_x*_c-_z*_s,_x*_s+_z*_c # temple floor and forecourt
 B[...,2]=np.maximum(B[...,2],np.clip((25.5-np.maximum(abs(_lx),abs(_lz)))/2,0,1));B[...,1]=np.maximum(B[...,1],.85*np.clip((7-abs(_lx))/3,0,1)*np.clip((_lz-24)/3,0,1)*np.clip((74-_lz)/8,0,1))
+# the castle ward: earth trodden into the lanes, turf creeping back along the walls
+_x,_z=X-CASTLE[0],Z-CASTLE[1];_dn,_tf=np.zeros_like(h),np.zeros_like(h);_ed=(n2-.5)*1.1+(fbm(9,3,171)-.5)*1.3
+for x,z,rx,rz in((-79,70,4,14),(-79,54,4,8),(-70,79.5,10,3.4),(-50,83,13,3.2),(-79,30,4,10),(-79,-30,4.4,14),(-70,57.5,9,3),(79,76,4,10),(62,84,16,3.2),(80,-36,4.4,17),(-57,9,5,13),(-55,46,5,10),(58,64,5,9),(-46,68,12,10)): _dn=np.maximum(_dn,smooth(1.25,.55,np.hypot((_x-x)/rx,(_z-z)/rz)+_ed*.55))
+for x0,z0,x1,z1 in((-94,18,-93,92),(-94,-60,-93,-14),(-92,96.5,-30,97.5),(30,96.5,92,97.5),(93,64,94,96),(93,-60,94,-18),(-76,74.5,-62,75),(-74,63,-63,63.5),(63,67.5,76,68),(63,78.5,76,79),(-60,-72,60,-70)): _tf=np.maximum(_tf,smooth(3.4,.8,np.hypot(np.maximum(np.maximum(x0-_x,_x-x1),0),np.maximum(np.maximum(z0-_z,_z-z1),0))+_ed*2.2))
+_dn*=castm;_tf*=castm;B[...,2]*=(1-.92*_dn)*(1-_tf);B[...,1]=np.maximum(B[...,1]*(1-_tf),_dn*.95*(1-_tf));A[...,0]=np.maximum(A[...,0],_tf)
 os.makedirs(GAME+'/world',exist_ok=True)
 def save(name,a): open(f'{GAME}/world/{name}.bin','wb').write(zlib.compress(a.tobytes(),9))
 save('height',h); q=lambda a:(np.clip(a,0,1)*255+.5).astype('u1'); save('cover_a',q(A)); save('cover_b',q(B))

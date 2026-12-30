@@ -87,7 +87,7 @@ func _fountain() -> void: # still water in the basin, and a stream from every pa
 					var t := float(i + e[1]) / N; var w := .13 + .10 * t; var c := dir * t * .85 + Vector3.DOWN * drop * t * t; var s := side if blade == 0 else (dir * .8 + Vector3.UP * .1); foot = o + c
 					st.set_uv(Vector2(e[0], t * .86)); st.set_uv2(Vector2(.9, o.x * .13 + blade * .4)); st.set_normal((dir + Vector3.UP * .4).normalized()); st.add_vertex(c + s * (e[0] * 2. - 1.) * w)
 		var f := MeshInstance3D.new(); f.mesh = st.commit(); f.material_override = sm; f.position = o; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_end = 160.; add_child(f); hits.append(Vector2(o.x - pool.position.x, o.z - pool.position.z) + Vector2(dir.x, dir.z) * .85)
-		var sp := Fx.burst(self, Vector3(pool.position.x + hits[-1].x, pool.position.y + .05, pool.position.z + hits[-1].y), {n = 22, col = Color(.9, .95, 1, .30), size = .22, speed = 1.3, spread = 60., grav = Vector3(0, -6., 0), life = .55, loop = true, grow = 1.6}); sp.visibility_range_end = 90.
+		var sp := Fx.burst(self, Vector3(pool.position.x + hits[-1].x, pool.position.y + .05, pool.position.z + hits[-1].y), {n = 30, col = Color(.9, .95, 1, .13), size = .11, speed = 1.7, spread = 50., grav = Vector3(0, -6., 0), life = .55, loop = true, grow = 1.6}); sp.visibility_range_end = 90.
 	pm.set_shader_parameter("hits", hits)
 
 func _flames() -> void: # every hearth, brazier and torch burns: one camera-facing sheet each, all in one draw
