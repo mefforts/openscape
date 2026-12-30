@@ -461,11 +461,18 @@ def castle_garden():
             b.box((s*17,.25,36),(7.4,.5,.5),ST,'f0e8dc',.05);b.box((s*17,.25,14),(7.4,.5,.5),ST,'f0e8dc',.05);[b.box((s*17+k*3.6,.25,25),(.5,.5,22),ST,'f0e8dc',.05) for k in(-1,1)];b.box((s*17,.16,25),(6.8,.08,21.6),'glassdark','5a9ab0')
             for bx,bz,w,d in((29,24,11,18),(29,42,11,12),(44,31,12,18)): # clipped beds
                 x=s*bx;b.box((x,.2,bz),(w,.4,d),ST,'d8d0c4',.05);b.box((x,.42,bz),(w-.6,.08,d-.6),'grass','c8e0a0')
-                for ex in(-1,1): b.box((x+ex*(w/2-.7),.85,bz),(.7,.9,d-1),'junglebark','4c7a34',.12);b.box((x,.85,bz+ex*(d/2-.7)),(w-3.4,.9,.7),'junglebark','4c7a34',.12)
+                # box hedge: a dark core with leaf standing off it; yews at the corners; briar roses let go to seed inside
+                from nature import clump
+                for ex in(-1,1): b.box((x+ex*(w/2-.7),.78,bz),(.56,.78,d-1),'junglebark','2c3a1c',.12);b.box((x,.78,bz+ex*(d/2-.7)),(w-3.4,.78,.56),'junglebark','2c3a1c',.12)
+                L_=[(x+ex*(w/2-.7),bz+t) for ex in(-1,1) for t in np.arange(-d/2+1.6,d/2-1.5,.62)]+[(x+t,bz+ex*(d/2-.7)) for ex in(-1,1) for t in np.arange(-w/2+1.9,w/2-1.8,.62)]
+                for q in L_: b.card((q[0],1.12,q[1]),(.2*r.normal(),1,.2*r.normal()),(1,0,r.normal()*.8),.95,.62,'bloom',hexc('55642f')*(.75+.5*r.random()),(0,1,0),.85,.12,0,1);b.card((q[0]+.1*r.normal(),.78,q[1]),(0,1,0),(0,0,1) if abs(abs(q[0]-x)-(w/2-.7))<.01 else (1,0,0),.85,.85,'bloom',hexc('475628')*(.75+.5*r.random()),(np.sign(q[0]-x)*.8,.5,np.sign(q[1]-bz)*.8),.6,.10,0,2)
                 for cx in(-1,1):
-                    for cz in(-1,1): q=(x+cx*(w/2-.7),bz+cz*(d/2-.7));b.loft([((q[0],1.2,q[1]),.8,.8),((q[0],2.2,q[1]),.66,.66),((q[0],4.2,q[1]),.06,.06)],'junglebark','568a3a',8);b.rock((q[0],4.4,q[1]),(.34,.34,.34),'junglebark','68a044',1,0,3,0)
-                for k in range(26):
-                    q=(x+(r.random()-.5)*(w-3),bz+(r.random()-.5)*(d-3));c=['e8405a','f4c040','f0f0f8','8a5ad8','f08ab0'][k%5];b.cyl((q[0],.4,q[1]),(q[0],.95,q[1]),.02,.015,'junglebark','68a044',4);[b.rock((q[0]+np.cos(a)*.12,1.0+.05*(j%2),q[1]+np.sin(a)*.12),(.10,.05,.10),'paint',c,1,0,3,0) for j,a in enumerate((0,1.25,2.5,3.75,5))]
+                    for cz in(-1,1):
+                        q=np.array((x+cx*(w/2-.7),0,bz+cz*(d/2-.7)));H=4.6+1.6*r.random();b.cyl(q,q+[0,H*.8,0],.20,.06,'bark','8a7a68',6)
+                        for lv in range(11): u=lv/10;clump(b,q+[0,.7+(H-.7)*u,0],.66*(1-.80*u**1.5)+.10,9,'bloom','45532a',.80-.3*u,q+[0,.9+(H-.9)*u-.2,0],1.1,.10)
+                for k in range(int(w*d/6)):
+                    q=(x+(r.random()-.5)*(w-3),bz+(r.random()-.5)*(d-3));rs=.42+.3*r.random();cl=['7a1c24','8c2a2a','d8ccc0','6a1822'][k%4];clump(b,(q[0],.55+rs*.6,q[1]),rs,7,'bloom','5a6430',.66,np.array((q[0],.4,q[1])),.9)
+                    for j in range(4): a_=r.random()*6.3;b.card((q[0]+np.cos(a_)*rs*.9,.75+rs*(.6+.8*r.random()),q[1]+np.sin(a_)*rs*.9),(np.cos(a_)*.6,1,np.sin(a_)*.6),(-np.sin(a_),0,np.cos(a_)),.34,.34,'flower',cl,(0,1,0),1.,.2,0,1)
     b.save('castle_garden',2.,14,split=4.)
 def castle_terrace():
     """bastion lifting the keep over the ward: battered walls, processional stair, statues. y=0 is the terrace floor."""
@@ -481,14 +488,17 @@ def castle_terrace():
                         w=L/k-1.2;b.box((0,.12,0),(w,.24,.7),ST,'ffffff');b.box((0,1.12,0),(w,.22,.62),ST,'fff8ea',.04);n=int(w/.8);[b.lathe([(.16,.2),(.09,.35),(.17,.62),(.08,.9),(.15,1.05)],ST,'fff8ea',6,(-w/2+(j+.5)*w/n,0,0)) for j in range(n)];b.box((0,-1.1,.12),(w+1.2,.5,.8),ST,'fff8ea',.06)
                         b.box((0,-6.6,.02),(w*.62,7.2,.5),ST,'b8b0a4',.05);b.loft([((0,-3.0,.05),w*.31,.24),((0,-1.8,.05),.05,.24)],ST,'b8b0a4',4,smooth=False)
         side((-X,Z0),(-9.6,Z0));side((9.6,Z0),(X,Z0));side((X,Z0),(X,Z1));side((X,Z1),(-X,Z1));side((-X,Z1),(-X,Z0))
+        for i in range(150):
+            f=b.r.integers(4);u=b.r.random()**.7*(1 if b.r.random()<.5 else -1);px,pz,nn=[(u*X,Z0+.55,(0,0,1)),(X+.55,Z0+(Z1-Z0)*b.r.random(),(1,0,0)),(-X-.55,Z0+(Z1-Z0)*b.r.random(),(-1,0,0)),(u*X,Z0+.55,(0,0,1))][f]
+            if abs(px)<11: continue
+            l_=2.5+5.5*b.r.random();s_=b.r.random();b.card((px,-.9-s_*3-l_*.5,pz),(0,-1,0),(nn[2],0,nn[0]),1.7,l_,'vine',hexc('4e5a2e')*(.7+.5*b.r.random()),(nn[0],.3,nn[2]),.85,.18,0,3)
         n=48;run=26.;h=D-.4
         for i in range(n): y=-h*i/n;b.box((0,(y-D)/2-.13,Z0+run*(i+.5)/n),(15.4,max(y+D-.25,.1),run/n+.02),FL,'f4eee4')
         for s in(-1,1):
             for i in range(4): z=Z0+run*(i+.5)/4;y=-h*(i+.0)/4;b.box((s*8.7,(y-D)/2+.55,z),(2.2,y+D+1.1,run/4),ST,'ece4d8',.06);b.box((s*8.7,y+1.2,z),(2.5,.3,run/4+.2),ST,'fff8ea',.05)
             for i in range(4):
                 x,z,y0=s*8.7,Z0+run*(i+.5)/4,-h*i/4+1.3
-                with b.at((x,y0,z),(0,0,0),1.25):
-                    b.box((0,.35,0),(1.5,.7,1.5),ST,'e8e0d4',.08);b.lathe([(.55,.7),(.50,1.0),(.36,1.9),(.42,2.5),(.52,2.85),(.20,3.1),(.13,3.2),(.22,3.4),(.21,3.65),(.05,3.85)],'plaster','ded6c6',9);b.box((-s*.46,2.0,0),(.16,2.6,.16),'brushed','a0a2aa',.02);b.box((-s*.46,2.9,0),(.10,.10,.7),'gold','ffffff',.02);b.lathe([(.25,0),(.27,.12),(.22,.2)],'gold','ffffff',8,(0,3.62,0));b.loft([((s*.2,2.9,0),.3,.45),((s*.45,1.7,0),.3,.62),((s*.6,.75,0),.26,.75)],'plaster','cec6b6',7)
+                __import__('ruins').mourner(b,(x,y0-.45,z),-s*90,.82,i%2==0)
             b.lathe([(.7,0),(.5,.3),(.45,1.6),(.95,2.2),(1.0,2.6)],ST,'fff8ea',9,(s*8.7,-D+.1,Z0+run+1.2));b.loft([((s*8.7,-D+2.7,Z0+run+1.2),.6,.6),((s*8.7,-D+3.3,Z0+run+1.2),.5,.5),((s*8.7,-D+4.3,Z0+run+1.2),.04,.04)],'paint','ff9a3a',7,emit=3.);b.mark('fire',(s*8.7,-D+3.8,Z0+run+1.2))
         b.colbox((0,-h/2-.1,Z0+run/2),(1,1,1)) if 0 else None
     b.save('castle_terrace',4.,14,split=5.)

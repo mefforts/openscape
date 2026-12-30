@@ -4,7 +4,7 @@ global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable; // r f
 global uniform float wetness; global uniform float raining; global uniform float snowfall; global uniform float night; global uniform vec3 wind; global uniform vec3 player_pos;
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-float snowline(vec3 w){return smoothstep(95.,190.,w.y+w.z*-.045-20.)*smoothstep(-560.,-900.,w.z)*(1.-smoothstep(560.,760.,w.x));}
+float snowline(vec3 w){return smoothstep(95.,190.,w.y+w.z*-.045-20.)*smoothstep(-560.,-900.,w.z)*(1.-smoothstep(560.,760.,w.x))*(1.-smoothstep(170.,130.,length(w.xz-vec2(-480.,-800.)))*smoothstep(132.,114.,w.y));} // the ward itself is swept
 // neon and window light bouncing around the city at night: a cheap stand-in for thousands of real lamps
 vec3 cityglow(vec3 w,vec3 n){float r=night*smoothstep(690.,430.,length(w.xz-vec2(1180.,330.)));if(r<=.001)return vec3(0.);vec2 u=w.xz*.0052;float a=texture(noise_tex,u).r,b=texture(noise_tex,u*1.7+.37).r;vec3 c=mix(vec3(1.,.56,.24),vec3(.12,.70,1.),smoothstep(.42,.60,a));c=mix(c,vec3(1.,.14,.55),smoothstep(.52,.68,b));float h=exp(-max(w.y-9.,0.)*.030);return c*r*h*(.52+.34*n.y+.5*wetness*n.y);}
 // raindrop rings on standing water
