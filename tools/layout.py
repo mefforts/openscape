@@ -436,17 +436,9 @@ for n,V in CAST.items():
     for k,v in enumerate(V):
         if v!=n: A[v]=dict(A[n])
         I[v]=[a[W_==k]] if (W_==k).any() else []
-# write
-out=[];groups=[];names=list(A);st=0
-for ai,n in enumerate(names):
-    if not I[n]: continue
-    a=np.vstack(I[n]).astype('f4');cs=A[n]['cell'];ix=np.arange(len(a)) if cs==1 else (np.floor(a[:,0]/cs)*4096+np.floor(a[:,2]/cs)).astype(int);o=np.argsort(ix,kind='stable');a=a[o];ix=ix[o];b_=np.flatnonzero(np.r_[True,np.diff(ix)!=0,True])
-    for s,e in zip(b_[:-1],b_[1:]): groups.append([ai,int(st+s),int(e-s)])
-    out.append(a);st+=len(a)
-raw=np.vstack(out);open(GAME+'/world/instances.bin','wb').write(zlib.compress(raw.tobytes(),9))
-json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[*SPAWN],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240])),open(GAME+'/world/world.json','w'))
-print('instances',len(raw),'groups',len(groups),{n:sum(map(len,I[n])) for n in names if I[n]})
-
+# ---- the other island, and the way over. `west.py` alone redoes this part, from what is kept here
+import pickle;pickle.dump((A,I),open(CACHE+'/layout.pkl','wb'))
+import west;west.place(asset,I);west.write(A,I)
 # ---- the chart: the land from terrain.py, with everything people built inked over it
 from PIL import Image,ImageDraw
 _b=Image.fromarray(np.load(CACHE+'/map_base.npy'));MW=2048;_b=_b.resize((MW*2,MW*2),Image.BICUBIC);dr=ImageDraw.Draw(_b);mp=lambda x,z:(float(x)/SIZE+.5)*MW*2;ml=MW*2/SIZE
@@ -461,4 +453,4 @@ for n,w_,d_,f_ in [(q,42,42,(172,160,146)) for q in('block','block_b','block_c')
 kx,kz=CASTLE[0],CASTLE[1];KEEPPLAN=[(-106,-104,106,104,0),(-13,-46,13,1,1),(14,-42,41,-3,1),(-41,-42,-14,-3,1),(55,30,69,58,1),(-68,39,-60,53,1)];KEEPTOWERS=[(x,z,9,0) for x in(-106,106) for z in(-104,104)]+[(-106,-10,7,0),(106,-10,7,0),(0,-104,7,0),(-11,104,7.5,0),(11,104,7.5,0),(0,-58,11,0)]
 for x0,z0,x1,z1,w_ in KEEPPLAN: dr.rectangle([mp(kx+x0,0),mp(kz+z0,0),mp(kx+x1,0),mp(kz+z1,0)],fill=(120,98,78) if w_ else None,outline=ink,width=int(5*ml))
 for a_ in KEEPTOWERS: r_=a_[2];dr.ellipse([mp(kx+a_[0]-r_,0),mp(kz+a_[1]-r_,0),mp(kx+a_[0]+r_,0),mp(kz+a_[1]+r_,0)],fill=ink)
-_w=Image.new('RGB',(MW*2,MW));_w.paste(Image.fromarray(np.load(CACHE+'/map_vile.npy')).resize((MW,MW),Image.BICUBIC),(0,0));_w.paste(_b.resize((MW,MW),Image.LANCZOS),(MW,0));_w.save(GAME+'/world/map.png')
+_b.resize((MW,MW),Image.LANCZOS).save(CACHE+'/map_east.png');west.chart(I)

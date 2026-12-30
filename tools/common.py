@@ -20,12 +20,22 @@ SITES=dict(gate=(-217,101,-2.64,0),colossus=(-420,-148,.70,26),chapel=(-42,232,-
 # ---- the second island. Its own tile, local metres; add X2 to x for the place in the world
 X2=-4096.; THRONE=(300.,150.); THRONE_Y=48.; KILN=(-900.,-560.)
 SPAN=(-604.,-800.,-2550.) # the bridge: from the castle's west side, along z, to the headland
-SITES2=dict(landing=(1530,-800,0.,46,70.),throne=(300,150,0.,0,None),warforge=(1010,-1010,.5,46,None),gatefield=(760,960,2.5,58,None),prison=(1270,240,-1.2,42,None),bones=(900,560,.4,0,None),pit=(620,-1330,0.,40,None),firegate=(-545,335,np.pi/2,30,None),kilnhall=(-860,700,0.,96,None),circle=(-1290,190,.7,50,None),shrine=(-420,-1180,.2,38,None),grove=(-330,1130,0.,0,None),anvil=(-1240,1010,.9,36,None))
+SITES2=dict(landing=(1530,-800,0.,46,70.),throne=(300,150,0.,0,None),warforge=(1010,-1010,.5,46,None),gatefield=(760,960,2.5,58,None),prison=(1270,240,-1.2,42,None),bones=(900,560,.4,0,None),pit=(620,-1330,0.,40,None),firegate=(-545,335,np.pi/2,30,None),kilnhall=(-860,700,0.,96,None),circle=(-1290,190,.7,50,None),shrine=(-420,-1180,.2,38,None),grove=(-560,1090,0.,0,None),anvil=(-1240,1010,.9,36,None))
 ROADS2=dict(pilgrim=[(1530,-800),(1430,-808),(1290,-770),(1140,-660),(1010,-520),(880,-360),(760,-240),(640,-130),(520,-30),(430,45),(372,92)],
  west=[(226,166),(120,190),(0,222),(-140,262),(-290,300),(-430,322),(-545,335),(-660,380),(-740,480),(-800,590),(-860,700)],
  forge=[(1140,-660),(1090,-780),(1050,-900),(1010,-1010)],south=[(1010,-520),(1130,-300),(1200,-60),(1270,240),(1130,470),(960,760),(760,960)],coastw=[(-660,380),(-860,300),(-1080,230),(-1290,190)],anvil=[(-860,700),(-1000,820),(-1130,930),(-1240,1010)])
 FELRIVERS=dict(east=[(560,270),(760,330),(960,330),(1130,400),(1330,430),(1560,520),(1800,600)],south=[(330,430),(380,640),(470,860),(440,1100),(540,1330),(560,1600),(600,1850)],north=[(760,-1180),(840,-1330),(800,-1500),(860,-1750)])
 LAVARIVERS=dict(east=[(-850,-520),(-740,-470),(-600,-430),(-470,-330),(-420,-190),(-450,-40),(-520,120)],south=[(-920,-500),(-960,-380),(-1010,-220),(-960,-60),(-1010,80),(-1000,250)],west=[(-960,-580),(-1100,-600),(-1240,-540),(-1400,-560),(-1560,-500)],north=[(-880,-620),(-840,-760),(-900,-900),(-840,-1060),(-900,-1230)])
+SPAN_X,SPAN_L,SPAN_M=-604.,1936.,96. # the bridge starts on the castle rock, runs west, and is built in lengths of 96 m
+SPAN_KEY=dict(s=[0,16,300,640,976,1100,1230,1360,1500,1660,1810,1936],y=[104,104.6,110,114.5,116,113.5,108,101,93,83,74,70.1],z=[0,0,0,0,0,24,-20,14,-16,14,-6,0],roll=[0,0,0,0,0,-9,11,-7,4,-3,1,0])
+def span(s): # a point of the bridge: x, y, z, bank in degrees
+    k=SPAN_KEY;S=np.array(k['s'],float);out=[]
+    for q in('y','z','roll'):
+        v=np.array(k[q],float);d=np.diff(v)/np.diff(S);m=np.r_[d[0],[0 if a*b<=0 and q!='z' else (a+b)/2 for a,b in zip(d[:-1],d[1:])],0.];i=np.clip(np.searchsorted(S,s,'right')-1,0,len(S)-2);h=S[i+1]-S[i];t=(np.asarray(s,float)-S[i])/h
+        out.append((2*t**3-3*t*t+1)*v[i]+(t**3-2*t*t+t)*h*m[i]+(3*t*t-2*t**3)*v[i+1]+(t**3-t*t)*h*m[i+1])
+    return np.stack([SPAN_X-np.asarray(s,float),out[0],-800+out[1],out[2]],-1)
+def spanframe(s): # right, up, forward at s, as columns
+    a,b=span(s-1.),span(s+1.);f=(b-a)[:3];f/=np.linalg.norm(f);r=np.cross(f,[0,1.,0]);r/=np.linalg.norm(r);u=np.cross(r,f);w=np.radians(span(s)[3]);return np.stack([r*np.cos(w)+u*np.sin(w),u*np.cos(w)-r*np.sin(w),f],1)
 def city_cells(): # the street grid: (i,j) of every built block
     return [(i,j) for i in range(-7,7) for j in range(-7,7) if np.hypot(i*100+50,j*100+50)<=585 and CITY[1]+j*100+50<=1000 and (i,j)!=(-6,1)]
 def city_dist(X,Z): # distance outside the built grid (0 inside); the wall stands 15 m out

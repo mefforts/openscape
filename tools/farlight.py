@@ -9,7 +9,7 @@ import json,zlib,time
 import numpy as np
 from common import GAME,SIZE,ROOT
 M=1024;C=SIZE/M;AZ0,AZ1=30.,175.;K=8
-SOLID=('tw_','cw_','bluff','crag','hoodoo','rock_red','block','colossus','rn_tower','rn_chapel','house_','watertower') # models that fill their own outline well enough to cast its shadow
+SOLID=('tw_','cw_','bluff','crag','hoodoo','rock_red','block','colossus','rn_tower','rn_chapel','house_','watertower','vl_tower','vl_forge','kn_column','kn_smith','span_pier') # models that fill their own outline well enough to cast its shadow
 TREE=('oak_','maple','birch','blossom','pine_','kapok','fig_','palm_','elder','gnarltree','streettree')
 TILE,OX=('2',-4096.) if '--west' in __import__('sys').argv else ('',0.) # the second island is a tile of its own
 def grid(name,dt,ch): a=np.frombuffer(zlib.decompress(open(f'{GAME}/world/{name}{TILE}.bin','rb').read()),dt);return a.reshape(2048,2048,ch) if ch>1 else a.reshape(2048,2048)

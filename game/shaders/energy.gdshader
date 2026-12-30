@@ -5,4 +5,4 @@ global uniform sampler2D noise_tex:repeat_enable,filter_linear_mipmap;global uni
 varying vec3 wp;varying float st;varying float dd;
 void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;st=max(UV2.y,.3);}
 void fragment(){float t=TIME;float a=texture(noise_tex,vec2(UV.x*.5+wp.x*.004,UV.y*.16-t*.16)).r;float b=texture(noise_tex,vec2(UV.x*1.1+.3,UV.y*.41-t*.37)).r;float n=a*.6+b*.4;float f=smoothstep(.36,.62,n);float ln=smoothstep(.07,.0,abs(n-.5));float rim=1.-abs(dot(NORMAL,VIEW));
- vec3 c=COLOR.rgb;vec3 h=mix(c,vec3(1.),.55);float hz=exp(-length(wp-CAMERA_POSITION_WORLD)*.00022);ALBEDO=(c*(.30+f*.9)*(.65+.6*rim)+h*ln*ln*1.1)*st*(.85+.35*night)*hz*(.45+.55*COLOR.a);}
+ vec3 c=COLOR.rgb*COLOR.rgb;vec3 h=mix(COLOR.rgb,vec3(1.),.22);float d=length(wp-CAMERA_POSITION_WORLD);float hz=exp(-d*.00030);ALBEDO=(c*(.16+f*.62)*(.60+.55*rim)+h*ln*ln*.55)*st*(.75+.45*night)*hz*(.4+.6*COLOR.a);}
