@@ -13,7 +13,6 @@ var bar := HBoxContainer.new()
 var panels := {}
 var slots := {}
 var seen := ""
-var under := ColorRect.new()
 var frames: PackedFloat32Array = []
 var th := Theme.new()
 const SUBT := {"Hearthwood": "where the fallen arch lies in the grass", "Hollowcrown Keep": "a throne cut from the sky", "Larkspur": "porch lights, always on", "Vantage City": "it never learned to sleep", "Embermesa": "the ground remembers fire", "The Frostspine": "the wind keeps its own counsel", "The Verdance": "green all the way down", "Mirrormere": "the lake that kept the ring's reflection", "The Shallow Sea": "nothing past here but weather"}
@@ -24,7 +23,6 @@ func box(c: Color, bc := Color(.85, .70, .42, .55), r := 8) -> StyleBoxFlat: var
 func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root); th.set_stylebox("panel", "PanelContainer", box(Color(.045, .055, .085, .93))); for q in [["normal", .12], ["hover", .22], ["pressed", .30], ["focus", .12]]: th.set_stylebox(q[0], "Button", box(Color(.8, .85, 1, q[1]), Color(.85, .70, .42, .35), 6))
 	root.theme = th
-	under.color = Color(.02, .18, .24, .55); under.set_anchors_preset(Control.PRESET_FULL_RECT); under.mouse_filter = Control.MOUSE_FILTER_IGNORE; under.visible = false; root.add_child(under)
 	for q in [[prompt, 21, .74], [toast, 20, .64], [region, 46, .15], [sub, 18, .235]]: lab(q[0], q[1]); q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; root.add_child(q[0])
 	region.modulate.a = 0; sub.modulate.a = 0; toast.modulate.a = 0; lab(perf, 14, Color(.8, 1, .85), HORIZONTAL_ALIGNMENT_LEFT); perf.position = Vector2(14, 12); perf.visible = false; root.add_child(perf)
 	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); bar.grow_horizontal = Control.GROW_DIRECTION_BOTH; bar.offset_bottom = -18; bar.offset_top = -86; bar.add_theme_constant_override("separation", 6); root.add_child(bar)
@@ -64,8 +62,13 @@ func _world() -> void:
 	var h := HBoxContainer.new(); v.add_child(h); var b := Button.new(); b.text = "Run 40 s benchmark"; b.focus_mode = Control.FOCUS_NONE; h.add_child(b); b.pressed.connect(func(): open("world"); get_parent().bench()); var x := Button.new(); x.text = "Fullscreen"; x.focus_mode = Control.FOCUS_NONE; h.add_child(x); x.pressed.connect(func(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)); var z := Button.new(); z.text = "Quit"; z.focus_mode = Control.FOCUS_NONE; h.add_child(z); z.pressed.connect(func(): get_tree().quit())
 func _save() -> void: var c := ConfigFile.new(); c.set_value("g", "q", env.quality); c.save("user://settings.cfg")
 func _help() -> void:
-	var v := panel("help", "Controls", 620); var l := lab(Label.new(), 16, Color(.95, .95, .95), HORIZONTAL_ALIGNMENT_LEFT); v.add_child(l)
-	l.text = "Hold right mouse     turn camera and character together\nHold left mouse       look around freely\nBoth buttons            run forward\nMouse wheel            zoom\nW / S                         forward / back\nA / D                         turn  (strafe while right mouse is held)\nShift                         sprint on foot\nSpace                       jump, then again for a double jump\nF                               blink forward\n\n1  2  3                      axe, pick, rod  -  press again to swap variant\n4                              put tool away\nE                              gather, hook a fish, read a book\nZ  X  C                      toggle Skyhop, Featherfall, Blink charms\n\nH                              horse, 1.8x walking speed\nG                              griffin, 2.8x walking speed\n     Space / Ctrl          climb / descend\n     hold right mouse   fly where you look, up and down\n\nM  map     Tab  weather, time, graphics     I  satchel\nF3  performance     F10  hide interface     Esc  close"
+	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
+	var cols := [[["MOUSE", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Wheel", "zoom"], ["ON FOOT", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],
+		[["TOOLS", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "put tool away"], ["E", "gather, hook a fish, read a book"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["MOUNTS", ""], ["H", "horse"], ["G", "griffin"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["MENUS", ""], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["I", "satchel"], ["F3   F10", "performance, hide interface"]]]
+	for c in cols:
+		var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 18); gr.add_theme_constant_override("v_separation", 3); g.add_child(gr)
+		for r in c: var hd: bool = r[1] == ""; for i in 2: var l := lab(Label.new(), 14 if hd else 16, Color(1, .80, .48) if hd or i == 0 else Color(.90, .92, .96), HORIZONTAL_ALIGNMENT_LEFT); l.text = r[i]; l.custom_minimum_size.x = [96, 270][i]; gr.add_child(l)
+	var e := lab(Label.new(), 15, Color(.70, .76, .86)); e.text = "Press F1 or Esc to close"; v.add_child(e)
 var bagl := VBoxContainer.new()
 func _bag() -> void: var v := panel("bag", "Satchel", 460); v.add_child(bagl)
 func _fill() -> void:
@@ -84,12 +87,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_TAB: open("world")
 			KEY_I, KEY_B: open("bag")
 			KEY_F1: open("help")
-			KEY_F3: perf.visible = not perf.visible
 			KEY_F10: root.visible = not root.visible
 			KEY_ESCAPE: open("")
 			KEY_E: if panels.has("book") and panels.book.visible: open("book"); get_viewport().set_input_as_handled()
 func update(d: float) -> void:
-	under.visible = pl.cam.global_position.y < -.05 and world.height(pl.cam.global_position.x, pl.cam.global_position.z) < 0
 	if env.region != seen:
 		seen = env.region; region.text = seen; sub.text = SUBT.get(seen, ""); var tw := create_tween().set_parallel(); for q in [region, sub]: tw.tween_property(q, "modulate:a", 1., 1.2)
 		tw.chain().tween_interval(2.6); tw.chain().tween_property(region, "modulate:a", 0., 1.6); tw.tween_property(sub, "modulate:a", 0., 1.6)
