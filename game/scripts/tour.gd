@@ -1,0 +1,95 @@
+class_name Tour extends CanvasLayer
+## The guided film and the benchmark are the same flight: thirteen chapters baked by tools/flight.py, which proves the camera never touches geometry.
+var m: Node
+var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://world/tour.json"))
+var black := ColorRect.new()
+var bars: Array[ColorRect] = []
+var title := Label.new()
+var sub := Label.new()
+var note := Label.new()
+var on := false
+var skip := false
+var stop := false
+var saved := {}
+
+func _init(main: Node) -> void: m = main; layer = 20
+func _ready() -> void:
+	for i in 2: var c := ColorRect.new(); c.color = Color.BLACK; c.set_anchors_preset(Control.PRESET_FULL_RECT); c.anchor_top = [0., .895][i]; c.anchor_bottom = [.105, 1.][i]; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(c); bars.append(c)
+	for q in [[title, 54, .74], [sub, 20, .825], [note, 13, .945]]: m.ui.lab(q[0], q[1], Color(.96, .92, .82)); q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; add_child(q[0])
+	sub.add_theme_color_override("font_color", Color(.86, .82, .72)); note.add_theme_color_override("font_color", Color(1, 1, 1, .35)); note.text = "Space: next     Esc: leave the tour"
+	black.color = Color(0, 0, 0, 0); black.set_anchors_preset(Control.PRESET_FULL_RECT); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(black); visible = false
+
+func _input(e: InputEvent) -> void:
+	if not on or not (e is InputEventKey or e is InputEventMouseButton): return
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.physical_keycode == KEY_ESCAPE: stop = true
+		elif e.physical_keycode == KEY_SPACE: skip = true
+	get_viewport().set_input_as_handled()
+
+func begin(cinema: bool) -> void:
+	on = true; stop = false; visible = true; m.benching = true; m.ui.open(""); m.ui.visible = false; m.pl.set_process(false); m.pl.cam_free = true
+	saved = {pos = m.pl.global_position, hour = m.env.hour, speed = m.env.speed, auto = m.env.auto_weather, weather = m.env.weather, fov = m.pl.cam.fov, vs = DisplayServer.window_get_vsync_mode()}
+	m.env.auto_weather = false; m.env.speed = 0.; m.pl.cam.fov = 56.; note.visible = cinema
+	for b in bars: b.visible = cinema
+func finish() -> void:
+	m.env.auto_weather = saved.auto; m.env.weather = saved.weather; m.env.hour = saved.hour; m.env.speed = saved.speed; m.pl.cam.fov = saved.fov; m.pl.cam_free = false; m.pl.warp(saved.pos); m.env.snap(m.pl.cam, saved.pos); m.pl.set_process(true); m.ui.visible = true; m.benching = false; visible = false; on = false
+
+func enter(c: Dictionary) -> void: # cut to a chapter: load its surroundings behind black
+	m.env.weather = c.weather; m.env.hour = c.hour; pose(c, 0.); m.world.focus = m.pl.cam.global_position; m.world.stream(true); m.world.last_cell = Vector2i(99999, 9); m.env.snap(m.pl.cam, m.pl.cam.global_position)
+	for i in 12: m.world.update(m.pl.cam.global_position, .3)
+func pose(c: Dictionary, t: float) -> void:
+	var P: Array = c.path; var f := clampf(t / c.secs, 0., 1.) * (P.size() - 1); var i := mini(int(f), P.size() - 2); var u := f - i; var a: Array = P[i]; var b: Array = P[i + 1]
+	m.pl.cam.global_position = Vector3(lerpf(a[0], b[0], u), lerpf(a[1], b[1], u), lerpf(a[2], b[2], u)); m.pl.cam.rotation = Vector3(lerpf(a[4], b[4], u), lerpf(a[3], b[3], u), lerpf(a[5], b[5], u)); m.pl.global_position = m.pl.cam.global_position + Vector3.DOWN * 400.
+
+func play() -> void:
+	begin(true)
+	for c in data:
+		black.color.a = 1.; title.text = c.title; sub.text = c.sub; title.modulate.a = 0.; sub.modulate.a = 0.; enter(c); skip = false
+		for i in 3: await get_tree().process_frame
+		var t := 0.; var T: float = c.secs
+		while t < T and not skip and not stop:
+			await get_tree().process_frame; t += minf(get_process_delta_time(), .05); pose(c, t); m.env.hour = c.hour + .010 * t; var last: bool = c == data[-1]
+			black.color.a = maxf(1. - t / .9, smoothstep(T - .8, T, t)); title.modulate.a = smoothstep(.9, 2.4, t) * (1. if last else 1. - smoothstep(5.2, 6.6, t)); sub.modulate.a = smoothstep(1.8, 3.2, t) * (1. if last else 1. - smoothstep(5.2, 6.6, t))
+		if stop: break
+	finish()
+
+const COST := [["Grass", "grass"], ["Sun shadows", "sun"], ["Screen reflections", "ssr"], ["Ambient occlusion", "ssao"], ["Volumetric fog", "volumetric_fog"], ["Bloom", "glow"], ["MSAA 2x", "msaa"]]
+func _fx(k: String, v: bool) -> void:
+	match k:
+		"grass": m.world.set_grass(2 if v else 0)
+		"sun": m.env.sun.shadow_enabled = v; m.env.moonl.shadow_enabled = v
+		"msaa": get_viewport().msaa_3d = Viewport.MSAA_2X if v else Viewport.MSAA_DISABLED
+		_: m.env.env.set(k + "_enabled", v)
+func _gpu(n: int) -> float: # average over frames, after a few to let the change settle
+	var id := get_viewport().get_viewport_rid(); var s := 0.
+	for i in 8 + n:
+		await get_tree().process_frame
+		if i >= 8: s += RenderingServer.viewport_get_measured_render_time_gpu(id)
+	return s / n
+func bench(rate := 2., probe := true) -> void: ## same flight at double speed, uncapped; then each effect is switched off in turn to see what it costs
+	begin(false); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var id := get_viewport().get_viewport_rid(); var all: Array[float] = []; var line := "%-28s %5.0f fps   %5.2f ms   99%% %5.2f ms   gpu %5.2f   cpu %5.2f\n"
+	var out := "Openscape benchmark 2\nGPU: %s\nResolution: %s   Quality: %d\nCaptured %s\n\n" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size(), m.env.quality, Time.get_datetime_string_from_system(false, true)]
+	for c in data:
+		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 1.; sub.text = c.title; enter(c)
+		for i in 20: await get_tree().process_frame
+		black.color.a = 0.; var ms: Array[float] = []; var g := 0.; var cp := 0.; var t := 0.; var last := Time.get_ticks_usec()
+		while t < c.secs and not stop:
+			await get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000.; last = now; t += d * .001 * rate; pose(c, t); ms.append(d); g += RenderingServer.viewport_get_measured_render_time_gpu(id); cp += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu()
+		if stop: break
+		all.append_array(ms); ms.sort(); var a: float = ms.reduce(func(x, y): return x + y) / ms.size(); out += line % [c.title, 1000. / a, a, ms[int(ms.size() * .99)], g / ms.size(), cp / ms.size()]
+	if not stop:
+		all.sort(); var av: float = all.reduce(func(x, y): return x + y) / all.size(); out += "\n%-28s %5.0f fps   %5.2f ms   99%% %5.2f ms   %d frames\n" % ["Overall", 1000. / av, av, all[int(all.size() * .99)], all.size()]
+	if probe and not stop:
+		out += "\nWhat each effect costs, in GPU milliseconds\n%-22s" % ""; var rows := {}; var spots := [["wake", .3], ["king", .1], ["city", .3], ["jungle", .3]]; m.env.lock = true; var base := []
+		for q in spots: var c: Dictionary = data.filter(func(x): return x.id == q[0])[0]; out += "%12s" % c.id
+		for q in spots:
+			var c: Dictionary = data.filter(func(x): return x.id == q[0])[0]; enter(c); pose(c, c.secs * q[1]); sub.text = "measuring effects"
+			for i in 20: await get_tree().process_frame
+			base.append(await _gpu(40))
+			for e in COST: _fx(e[1], false); var v: float = await _gpu(40); _fx(e[1], true); rows.get_or_add(e[0], []).append(base[-1] - v); await _gpu(1)
+		out += "\n%-22s" % "Whole frame"; for b in base: out += "%12.2f" % b
+		for e in rows: out += "\n%-22s" % e; for v in rows[e]: out += "%12.2f" % v
+		m.env.lock = false; m.env.set_quality(m.env.quality)
+	print(out); var f := FileAccess.open("user://benchmark.txt", FileAccess.WRITE); f.store_string(out); f.close(); DisplayServer.window_set_vsync_mode(saved.vs); finish()
+	if "--bench" in OS.get_cmdline_user_args(): get_tree().quit(); return
+	var v: VBoxContainer = m.ui.panel("bench%d" % Time.get_ticks_msec(), "Benchmark", 860); var l: Label = m.ui.lab(Label.new(), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); var fo := SystemFont.new(); fo.font_names = PackedStringArray(["Consolas", "DejaVu Sans Mono", "monospace"]); l.add_theme_font_override("font", fo); l.text = out + "\n\nSaved to " + ProjectSettings.globalize_path("user://benchmark.txt"); v.add_child(l); m.ui.open(m.ui.panels.keys()[-1])

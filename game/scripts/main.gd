@@ -15,6 +15,7 @@ var falls: Node3D
 var ind_t := 0.
 var shot_mode := false
 var benching := false
+var tour: Tour
 var wtime := 0.
 
 func _ready() -> void:
@@ -24,9 +25,11 @@ func _ready() -> void:
 	add_child(world); env.world = world; add_child(env); var cf := ConfigFile.new(); env.set_quality(cf.get_value("g", "q", 2) if cf.load("user://settings.cfg") == OK else 2)
 	pl.world = world; pl.process_mode = Node.PROCESS_MODE_INHERIT; add_child(pl); pl.set_process(false); ga.world = world; ga.pl = pl; add_child(ga); ui.pl = pl; ui.env = env; ui.world = world; ui.ga = ga; add_child(ui); env.struck.connect(_struck); _life(); _reads(); life.env = env; add_child(life)
 	print("  systems    %d ms" % (Time.get_ticks_msec() - t0)); pl.warp(Vector3(-190, world.height(-190, 150) + .1, 150), 1.05); print("  warp    %d ms" % (Time.get_ticks_msec() - t0)); env.snap(pl.cam, pl.global_position); pl.set_process(true); world.update(pl.global_position, 0.); ready_ = true; print("loaded in %d ms" % (Time.get_ticks_msec() - t0)); load_l.queue_free()
+	tour = Tour.new(self); add_child(tour)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="): _shots(a.substr(8))
-		if a == "--bench": bench()
+		if a == "--bench": tour.bench()
+		if a == "--tour": tour.play()
 		if a == "--selftest": SelfTest.new().run(self)
 	if not shot_mode and not benching and DisplayServer.get_name() != "headless": ui.open("help")
 
@@ -98,6 +101,7 @@ func _process(d: float) -> void:
 	wtime = (Time.get_ticks_usec() - w0) / 1000.
 
 func _input(e: InputEvent) -> void:
+	if ready_ and not benching and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_T: tour.play(); get_viewport().set_input_as_handled(); return
 	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open: ui.read(); get_viewport().set_input_as_handled()
 
 func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; rain turns the fire to steam
@@ -135,24 +139,10 @@ func _shots(path: String) -> void:
 		if o.has("q"): env.set_quality(int(o.q))
 		for w in o.get("show", []): var mi := MeshInstance3D.new(); mi.mesh = world.load_asset(w[0]).mesh; add_child(mi); mi.position = Vector3(w[1], w[2] if w[2] > -99. else world.height(w[1], w[3]) + w[2] + 1000., w[3]); mi.rotation.y = w[4]; mi.scale = Vector3.ONE * (w[5] if w.size() > 5 else 1.) # asset turntable
 		if o.has("lod"): get_viewport().mesh_lod_threshold = o.lod
-		place(o); var tt := Time.get_ticks_msec(); for i in int(o.get("n", 4)): await get_tree().process_frame; print("   frame ", Time.get_ticks_msec() - tt); tt = Time.get_ticks_msec()
+		if o.has("tour"): # a still from the film
+			var c: Dictionary = tour.data.filter(func(x): return x.id == o.tour)[0]; tour.begin(false); tour.visible = false; tour.enter(c); tour.pose(c, c.secs * o.at)
+			for i in 4: world.update(pl.cam.global_position, .3)
+		else: place(o)
+		var tt := Time.get_ticks_msec(); for i in int(o.get("n", 4)): await get_tree().process_frame; print("   frame ", Time.get_ticks_msec() - tt); tt = Time.get_ticks_msec()
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(o.out); print("shot %s cpu=%.2f setup=%.2f world=%.2f tris=%.2fM draws=%d" % [o.out.get_file(), RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), RenderingServer.get_frame_setup_time_cpu(), wtime, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()
-
-func bench() -> void: # fixed flight through every region; writes numbers you can compare between machines
-	benching = true; var vs := DisplayServer.window_get_vsync_mode(); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); ui.open(""); pl.set_process(false); pl.cam_free = true; env.auto_weather = false; env.weather = "Clear"; var P := [Vector3(-190, 34, 150), Vector3(-300, 60, -200), Vector3(-480, 128, -640), Vector3(-90, 50, -390), Vector3(150, 30, 110), Vector3(520, 32, 520), Vector3(880, 12, 330), Vector3(1180, 14, 330), Vector3(1330, 60, 480), Vector3(400, 160, 200), Vector3(-700, 60, 420), Vector3(-1060, 16, 610)]; var names := ["Hearthwood", "Forest", "Castle", "Lake", "River", "Suburb", "City west", "City centre", "City towers", "Vista", "Jungle edge"]; var cur := Curve3D.new()
-	for i in P.size(): var tan: Vector3 = (P[mini(i + 1, P.size() - 1)] - P[maxi(i - 1, 0)]) / 6.; cur.add_point(P[i], -tan, tan)
-	var L := cur.get_baked_length(); var t := 0.; var out := "Openscape benchmark\nGPU: %s\nResolution: %s   Quality: %d\n\n" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size(), env.quality]; var seg := []; for i in names.size(): seg.append([])
-	var hour0 := env.hour; var last := Time.get_ticks_usec()
-	for i in 20: pl.cam.global_position = P[0]; await get_tree().process_frame # settle before timing
-	last = Time.get_ticks_usec()
-	while t < 1.:
-		await get_tree().process_frame; var now := Time.get_ticks_usec(); var ms := (now - last) / 1000.; last = now; t += ms / 40000.; var p := cur.sample_baked(minf(t, 1.) * L); var q := cur.sample_baked(minf(t + .012, 1.) * L); p.y = maxf(p.y, world.height(p.x, p.z) + 3.); q.y = lerpf(p.y, maxf(q.y, 2.), .5); pl.cam.global_position = p; if p.distance_to(q) > .5: pl.cam.look_at(q); 
-		pl.global_position = p + Vector3.DOWN * 300; var si := clampi(int(cur.get_closest_offset(p) / L * names.size()), 0, names.size() - 1); seg[si].append(ms)
-	var all := []
-	for i in names.size():
-		all.append_array(seg[i]); if seg[i].is_empty(): continue
-		seg[i].sort(); var a: float = seg[i].reduce(func(x, y): return x + y) / seg[i].size(); out += "%-14s %6.0f fps avg   %6.2f ms avg   %6.2f ms 99th\n" % [names[i], 1000. / a, a, seg[i][int(seg[i].size() * .99)]]
-	all.sort(); var av: float = all.reduce(func(x, y): return x + y) / all.size(); out += "\nOverall        %6.0f fps avg   %6.2f ms avg   %6.2f ms 99th   %d frames" % [1000. / av, av, all[int(all.size() * .99)], all.size()]
-	print(out); var f := FileAccess.open("user://benchmark.txt", FileAccess.WRITE); f.store_string(out); f.close(); benching = false; DisplayServer.window_set_vsync_mode(vs); pl.cam_free = false; pl.warp(Vector3(-190, world.height(-190, 150) + .1, 150)); pl.set_process(true); var v := ui.panel("bench%d" % Time.get_ticks_msec(), "Benchmark", 700); var l := ui.lab(Label.new(), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); var mono := SystemFont.new(); mono.font_names = ["Consolas", "monospace"]; l.add_theme_font_override("font", mono); l.text = out + "\n\nSaved to " + ProjectSettings.globalize_path("user://benchmark.txt"); v.add_child(l); ui.open(ui.panels.keys()[-1])
-	if "--bench" in OS.get_cmdline_user_args(): get_tree().quit()

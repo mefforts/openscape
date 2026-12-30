@@ -16,7 +16,7 @@ void lay(float FAR,int l,vec2 uv,float w,inout vec4 A,inout vec4 N,inout float W
 void fragment(){
  vec2 uvm=wp.xz/4096.+.5;vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);float FAR=smoothstep(28.,170.,dist);float sb=lawn(wp.xz);ca.r=mix(ca.r,max(ca.r,ca.g),sb);ca.g*=1.-sb;
  vec3 g=gn(wp.xz,2.);vec4 nz=texture(noise_tex,wp.xz*.0091);float n2=texture(noise_tex,wp.xz*.043).r;float n3=texture(noise_tex,wp.xz*.031+.4).r;float bare=smoothstep(.56,.74,n3)*(1.-sb)*ca.r;
- float slope=1.-g.y;float cl=smoothstep(.20,.34,slope+(n2-.5)*.10);float city=0.,road=0.;vec4 A=vec4(0.),N=vec4(0.);float W=1e-5;
+ float slope=1.-g.y;float cl=smoothstep(.115,.215,slope+(n2-.5)*.11);float city=0.,road=0.;vec4 A=vec4(0.),N=vec4(0.);float W=1e-5;
  vec2 cc=wp.xz-vec2(1180.,330.);float base=(1.-cl)*(1.-cb.b);float cov=max(max(cb.r,cb.g),cb.a);
  float s2=mix(1.,.17,smoothstep(30.,160.,dist)*.0);
  lay(FAR,0,wp.xz/2.7,ca.r*(1.-bare*.75)*base*(1.-cov),A,N,W);lay(FAR,5,wp.xz/3.4,bare*.8*base*(1.-cov),A,N,W);lay(FAR,1,wp.xz/3.1,ca.g*base*(1.-cov),A,N,W);lay(FAR,2,wp.xz/3.3,ca.b*base*(1.-cov),A,N,W);lay(FAR,3,wp.xz/6.,ca.a*base*(1.-cov),A,N,W);
@@ -33,10 +33,12 @@ void fragment(){
  // straw and olive drifts, matching the grass blades, at landscape scale
  float ve=(ca.r+ca.g*.6+ca.b*.35)*base*(1.-cov);float wild=smoothstep(.40,.66,texture(noise_tex,wp.xz*.0131).r)*(1.-sb);float big=nz.r;
  alb*=mix(vec3(1.),mix(vec3(.80,.86,.70),vec3(1.42,1.20,.86),wild),ve*.9);alb*=mix(vec3(1.),mix(vec3(.80,.84,.86),vec3(1.12,1.04,.92),big),ve*.7);alb*=.80+.38*n2;
- alb*=mix(vec3(1.),vec3(.74,.78,.68),ca.g*base*(1.-cov));alb*=mix(vec3(1.),vec3(.84,.90,.88),cb.g*(1.-cb.b));
+ alb*=mix(vec3(1.),vec3(.74,.78,.68),ca.g*base*(1.-cov));alb*=mix(vec3(1.),vec3(.66,.66,.62),cb.g*(1.-cb.b));alb*=mix(1.,.72,bare*base*(1.-cov));
  // cliffs: long strata, dark water stains running down, moss on every ledge
- if(cl>.01){float str=texture(noise_tex,vec2(dot(wp.xz,vec2(.0021,.0017)),wp.y*.021+n2*.05)).r;float st=texture(noise_tex,vec2(dot(wp.xz,normalize(vec2(-g.z,g.x)+1e-4))*.045,wp.y*.004)).r;alb*=mix(1.,(.62+.62*str)*(1.-.42*smoothstep(.50,.72,st)),cl*(1.-cb.b));
-  float mo=smoothstep(.55,.75,n2+g.y*.35-.10)*cl*(1.-ca.a)*(1.-cb.a)*(1.-cb.b);alb=mix(alb,vec3(.095,.100,.045)*(.7+.6*n2),mo*.75);}
+ if(cl>.01){float str=texture(noise_tex,vec2(dot(wp.xz,vec2(.0021,.0017)),wp.y*.021+n2*.05)).r;float bx=smoothstep(.35,.65,abs(g.x)/(abs(g.x)+abs(g.z)+1e-4));
+  vec2 q0=vec2(wp.z,wp.y),q1=vec2(wp.x,wp.y);float st=mix(texture(noise_tex,q1*vec2(.045,.004)).r,texture(noise_tex,q0*vec2(.045,.004)).r,bx);float jt=mix(texture(noise_tex,q1*vec2(.024,.0045)+n2*.03).g,texture(noise_tex,q0*vec2(.024,.0045)+n2*.03).g,bx);float bd=mix(texture(noise_tex,q1*vec2(.004,.034)+n2*.04).g,texture(noise_tex,q0*vec2(.004,.034)+n2*.04).g,bx);
+  float crk=max(smoothstep(.10,.0,abs(jt-.5)),smoothstep(.13,.0,abs(bd-.5)))*smoothstep(.35,.6,n3);float rk=cl*(1.-cb.b)*(1.-cb.a);alb*=mix(1.,(.50+.58*str)*(1.-.42*smoothstep(.50,.72,st))*(1.-.45*crk),rk);alb=mix(alb,vec3(dot(alb,vec3(.3,.6,.1)))*vec3(.96,.98,1.),rk*.35*(1.-ca.a));nx+=vec2(jt-.5,(bd-.5)*2.)*rk*1.3;
+  float mo=smoothstep(.55,.75,n2+g.y*.35-.10)*cl*(1.-ca.a)*(1.-cb.a)*(1.-cb.b);alb=mix(alb,vec3(.052,.060,.028)*(.7+.6*n2),mo*.62);}
  float ex=1.;weather(wp,g,ex,A.a,alb,rough,metal,nx,TIME);
  // wind-carved ridges and glitter on settled snow
  float sw=max(snowfall,snowline(wp))*smoothstep(.55,.85,g.y);if(sw>.02){vec2 q=wp.xz*mat2(vec2(.83,.55),vec2(-.55,.83));q.y+=2.2*sin(q.x*.09);vec2 e=vec2(.004,0.);vec2 u=q*vec2(.012,.055);float f1=1.-smoothstep(60.,420.,dist);

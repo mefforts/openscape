@@ -58,6 +58,11 @@ subm=flat(*SUBURB,SUBURB_Y,165,260);
 # castle crag: sheer sides, flat crown
 cd=np.maximum(np.abs(X-CASTLE[0]),np.abs(Z-CASTLE[1]-0)) ; cd=cd*.6+dist(CASTLE)*.4+(fbm(60,4,80)-.5)*26
 h=np.where(cd<260,np.maximum(h,(CASTLE_Y-14)*smooth(250,142,cd)),h); m=smooth(142,128,cd); h=h*(1-m)+CASTLE_Y*m; castm=m
+# bedrock: steep ground is cut into strata, so hills end in ledges and faces rather than domes
+gz_,gx_=np.gradient(h,CELL);sl_=np.hypot(gx_,gz_)
+for _ in range(3): sl_=(sl_+np.roll(sl_,2,0)+np.roll(sl_,-2,0)+np.roll(sl_,2,1)+np.roll(sl_,-2,1))/5
+S_=6.2+5.5*fbm(260,3,311)+7*mm; q_=h/S_+(fbm(88,4,312)-.5)*2.6+(X*.0021+Z*.0013); fr=q_-np.floor(q_); st_=(np.floor(q_)+smooth(.28,.62,fr))*S_-(q_*S_-h)
+tw=smooth(.24,.55,sl_)*(1-castm)*(1-me)*(.35+.65*smooth(.40,.55,fbm(140,3,313)))*(1-smooth(.02,.25,mm)); h=h*(1-tw)+st_*tw
 # water bodies
 rd,ri,rc=polydist(RIVER); w=17+np.clip(ri/len(rc),0,1)*26+(fbm(70,3,90)-.5)*10
 bank=smooth(w+85,w+4,rd); h=h*(1-bank)+np.minimum(h,3.2+rd*.03)*bank; bed=smooth(w+5,w*.35,rd); h=np.minimum(h,h*(1-bed)-6.5*bed)
@@ -82,6 +87,7 @@ for name,pts in ROADS.items():
     k=41; prof=np.convolve(np.pad(prof,k//2,'edge'),np.ones(k)/k,'valid')
     if name=='castle': prof[-12:]=CASTLE_Y
     y=prof[i]; mk=smooth(26,5,d)
+    if name=='castle': wd_=smooth(3.,9.,prof[i]-h); mk=mk*(1-wd_)+smooth(9.5,7.,d)*wd_ # where the road stands proud of the land it is a walled causeway, not a bank
     if name=='east': mk=mk*smooth(24,44,np.abs(X-BRIDGE[0])+ (np.abs(Z-BRIDGE[1])>60)*99) if True else mk
     mk*=1-citym; h=h*(1-mk)+y*mk; road=np.maximum(road,smooth(5.5,2.6,d+(fbm(9,3,120)-.5)*2.5)*(1-citym))
 for sx_,sz_,_,sr_ in SITES.values():

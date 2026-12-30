@@ -37,10 +37,10 @@ def column(b,p,h,R=.55,brk=False,tint='dcd6c8'):
 def mourner(b,p,yaw,k=1.,lantern=True):
     """hooded stone figure, head bowed over a lantern"""
     with b.at(p,(0,yaw,0),k):
-        b.box((0,.35,0),(2.2,.7,2.2),ST,'c6c0b2',.08);b.box((0,.95,0),(1.7,.55,1.7),ST,'d4cec0',.07);R=[(1.2,.72,.66),(1.5,.66,.60),(2.4,.52,.50),(3.3,.46,.42),(3.9,.52,.38),(4.25,.44,.34),(4.45,.24,.24)];b.loft([((0,y,.05*(y-1.2)*.2),x,z) for y,x,z in R],'concrete','ccc4b4',12)
-        for i in range(9): a=i*.7+.2;b.loft([((np.cos(a)*x*1.0,y,np.sin(a)*z*1.0),.075,.075) for y,x,z in R[:4]],'concrete','b8b0a0',4)
-        b.loft([((0,4.25,.02),.22,.22),((0,4.55,.08),.31,.34),((0,4.85,.12),.30,.36),((0,5.12,.08),.18,.24),((0,5.25,-.02),.02,.02)],'concrete','ccc4b4',9);b.box((0,4.62,.40),(.30,.36,.12),'glassdark','101010',.05)
-        for s in(-1,1): b.loft([((s*.48,3.95,.05),.17,.17),((s*.62,3.35,.25),.20,.20),((s*.30,2.95,.62),.15,.17),((s*.08,2.95,.78),.09,.10)],'concrete','c4bcac',7)
+        b.box((0,.35,0),(2.2,.7,2.2),ST,'c6c0b2',.08);b.box((0,.95,0),(1.7,.55,1.7),ST,'d4cec0',.07);R=[(1.2,.72,.66),(1.5,.66,.60),(2.4,.52,.50),(3.3,.46,.42),(3.9,.52,.38),(4.25,.44,.34),(4.45,.24,.24)];b.loft([((0,y,.05*(y-1.2)*.2),x,z) for y,x,z in R],'cliff','d8d0c0',12)
+        for i in range(9): a=i*.7+.2;b.loft([((np.cos(a)*x*1.0,y,np.sin(a)*z*1.0),.075,.075) for y,x,z in R[:4]],'cliff','c0b8a8',4)
+        b.loft([((0,4.25,.02),.22,.22),((0,4.55,.08),.31,.34),((0,4.85,.12),.30,.36),((0,5.12,.08),.18,.24),((0,5.25,-.02),.02,.02)],'cliff','d8d0c0',9);b.box((0,4.62,.40),(.30,.36,.12),'glassdark','101010',.05)
+        for s in(-1,1): b.loft([((s*.48,3.95,.05),.17,.17),((s*.62,3.35,.25),.20,.20),((s*.30,2.95,.62),.15,.17),((s*.08,2.95,.78),.09,.10)],'cliff','d0c8b8',7)
         if lantern: b.box((0,2.66,.80),(.26,.34,.26),'paint','ffc878',.03,emit=2.4);[b.box((0,2.66+q*.21,.80),(.36,.06,.36),'gold','a08050',.02) for q in(-1,1)];b.mark('lantern',(0,2.7,1.0))
 def chapel():
     b=B(200);r=b.r;w,L_=5.6,12.5
@@ -174,26 +174,46 @@ def drywall():
         b.colbox((0,.5,0),(5.,1.05,.6)) if not br else [b.colbox((s*1.7,.4,0),(1.5,.9,.6)) for s in(-1,1)]
         b.save(nm,1.2,14)
 def bluff():
-    """tilted strata split by vertical joints; the joints run through every layer, only the ledges differ"""
-    for nm,sd,R,n,hh in(('bluff_a',213,9.,6,1.7),('bluff_b',214,14.,8,2.4),('bluff_c',215,5.,4,1.25)):
-        b=B(sd);r=b.r;m=30;ph=r.random(8)*6.28;T=np.arange(m)/m*2*np.pi+r.normal(size=m)*.05;f=lambda k,p:np.sin(T*k+ph[p])
-        base=1+.24*f(2,0)+.15*f(3,1)+.09*f(5,2)+.10*np.where(np.arange(m)%4<2,1,-.6)*(.4+.6*r.random(m));ret=np.zeros(m);Y=np.full(m,-4.);tilt=lambda P:P[:,0]*.10+P[:,1]*.05;face=.5+.5*np.sin(T-1.2) # one side sheer, the other stepped
-        def ring(ret): rad=R*np.maximum(base-ret,.06);return np.stack([np.cos(T)*rad*1.2,np.sin(T)*rad*.85],1)
+    """jointed bedrock: vertical joints split the mass into columns, uneven beds split those into blocks, and every block has weathered back by its own amount"""
+    for nm,sd,R,hh in(('bluff_a',213,8.5,9.5),('bluff_b',214,13.,15.5),('bluff_c',215,4.6,4.6)):
+        b=B(sd);r=b.r;nb=[11,14,8][['bluff_a','bluff_b','bluff_c'].index(nm)];g=r.uniform(.45,1.7,nb);J=np.r_[0,np.cumsum(g/g.sum()*2*np.pi)];T=[];BL=[]
+        for k in range(nb):
+            for u in(.03,.36,.68,.97): T.append(J[k]+(J[k+1]-J[k])*u);BL.append(k)
+        T=np.array(T);BL=np.array(BL);m=len(T);ph=r.random(6)*6.28;base=1+.20*np.sin(2*T+ph[0])+.13*np.sin(3*T+ph[1])+.05*r.normal(size=m);mid=(J[:-1]+J[1:])/2
+        beds=[];y=-4.
+        while y<hh: q=(4. if y<0 else (.5+2.9*r.random()**1.6)*(.55 if hh<6 else 1.));beds.append((y,min(y+q,hh+.6)));y+=q
+        crown=hh*np.clip(.62+.42*np.cos(mid-2.77)+.17*r.normal(size=nb),.22,1.05);rec=np.zeros(nb);P=lambda rad:np.stack([np.cos(T)*rad*1.18,np.sin(T)*rad*.84],1);tl=lambda q:q[:,0]*-.075+q[:,1]*.05;prev=None;wob=r.normal(size=(len(beds)+1,m))
+        def quad(A,ya,C_,yc,lay,tint,up=False,only=None):
+            for i in range(m):
+                j=(i+1)%m;q=np.array([(A[i,0],ya[i],A[i,1]),(A[j,0],ya[j],A[j,1]),(C_[j,0],yc[j],C_[j,1]),(C_[i,0],yc[i],C_[i,1])]);nn=np.cross(q[1]-q[0],q[2]-q[0])
+                if np.linalg.norm(nn)<1e-4: nn=np.cross(q[2]-q[0],q[3]-q[0])
+                q=q[::-1] if (nn[1]<0 if up else nn@(q.mean(0)*[1,0,1])<0) else q;b.tri([[q[0],q[1],q[2]],[q[0],q[2],q[3]]],None,None,lay,tint[i])
         with b.collide():
-            for k in range(n):
-                h=(4.4 if k==0 else hh*(.55+.9*r.random()));lo=ring(ret);ret2=ret+.012+.02*r.random(m);hi=ring(ret2);y0,y1=Y.copy(),Y+h*(1+.05*r.normal(size=m)) if k<n-1 else Y+h*(1+.09*r.normal(size=m));tc=W[k%4];ti=.86+.2*(k%2)
-                for i in range(m):
-                    j=(i+1)%m;q=[(lo[i,0],y0[i]+tilt(lo)[i],lo[i,1]),(lo[j,0],y0[j]+tilt(lo)[j],lo[j,1]),(hi[j,0],y1[j]+tilt(hi)[j],hi[j,1]),(hi[i,0],y1[i]+tilt(hi)[i],hi[i,1])]
-                    c=np.array(q);nn=np.cross(c[1]-c[0],c[2]-c[0]);q=q[::-1] if nn@(c.mean(0)*[1,0,1])<0 else q;b.tri([[q[0],q[1],q[2]],[q[0],q[2],q[3]]],None,None,'cliff',hexc(tc)*ti)
-                step=np.clip((.03+.16*r.random()*(1-face)+.09*np.maximum(0,f(3,3+k%4)*r.random()))*(1.5 if k==n-2 else 1),0,.3);ret3=ret2+step;nx=ring(ret3);y2=y1+.08+.12*r.random(m)*step*4;last=k==n-1
-                if last: nx=nx*0+hi.mean(0);y2=y2*0+np.percentile(y1,60)+.3
-                for i in range(m):
-                    j=(i+1)%m;t_=lambda P:tilt(P);q=[(hi[i,0],y1[i]+t_(hi)[i],hi[i,1]),(hi[j,0],y1[j]+t_(hi)[j],hi[j,1]),(nx[j,0],y2[j]+t_(nx)[j],nx[j,1]),(nx[i,0],y2[i]+t_(nx)[i],nx[i,1])];c=np.array(q);nn=np.cross(c[1]-c[0],c[2]-c[0]);q=q[::-1] if nn[1]<0 else q
-                    b.tri([[q[0],q[1],q[2]],[q[0],q[2],q[3]]] if not last else [[q[0],q[1],q[2]]],None,None,MR,'b8b8a6')
-                ret=ret3;Y=y2-.12
-            for i in range(9 if R>6 else 5): a=1.2+np.pi+r.normal()*.9;q=R*(1.05+.35*r.random());b.rock((np.cos(a)*q*1.2,.1,np.sin(a)*q*.85),tuple(R*(.07+.13*r.random(3))),MR if i%2 else 'cliff',W[i%4],1,.3,.5,6)
-        for i in range(14): a=r.random()*6.28;q=R*(.98+.22*r.random());t=i*2.4;b.card((np.cos(a)*q*1.2,0,np.sin(a)*q*.85),(np.cos(t)*.4,1,np.sin(t)*.4),(-np.sin(t),0,np.cos(t)),.8,.9,'fern','8a8c50',(0,1,0),.85,.3,.6,2)
+            for k,(y0,y1) in enumerate(beds):
+                live=crown>y0+.2;rec=rec+np.where(live,(r.random(nb)**2.2)*.13,0);rec=np.maximum(rec,0);rad=np.where(live,1-rec,np.clip(.50-.05*(y0-crown),.16,.5))[BL];rad=R*base*rad*(1-.012*np.maximum(y0,0)/hh*3)+wob[k]*.022*R**.7;rad=rad if prev is None else np.minimum(rad,pr);lo=P(rad);pr=rad*(1-.03*r.random(m));hi=P(pr);ya=y0+tl(lo)*(y0>0);yb=y1+tl(hi)+wob[k+1]*.05
+                tt=[hexc(W[(BL[i]+k)%4])*(.72+.34*((BL[i]*7+k*5)%9)/9) for i in range(m)]
+                if prev is not None: quad(prev[0],prev[1],lo,ya*0+prev[1]*.5+ya*.5,MR,[hexc('b4b4a0')]*m,True);ya=ya*.5+prev[1]*.5
+                quad(lo,ya,hi,yb,'cliff',tt);prev=(hi,yb)
+            c0=np.tile(prev[0].mean(0),(m,1));quad(prev[0],prev[1],c0,np.full(m,prev[1].mean()+.2),MR,[hexc('b4b4a0')]*m,True)
+            for i in range(10 if R>6 else 5): a=2.77+r.normal()*.8;q=R*(1.10+.45*r.random());b.rock((np.cos(a)*q*1.18,-.1,np.sin(a)*q*.84),tuple(R**.6*(.28+.42*r.random(3))),MR if i%2 else 'cliff',W[i%4],1,.3,.5,6)
+        for i in range(12): a=r.random()*6.28;q=R*(1.02+.2*r.random());t=i*2.4;b.card((np.cos(a)*q*1.18,0,np.sin(a)*q*.84),(np.cos(t)*.4,1,np.sin(t)*.4),(-np.sin(t),0,np.cos(t)),.8,.9,'fern','7c8048',(0,1,0),.85,.3,.6,2)
         b.save(nm,4.,14,split=4.)
+def rampart():
+    """a bay of the king's causeway: battered retaining wall, buttress, blind arch, parapet. Top is road level; it goes down 34 m"""
+    for nm,sd in(('rampart',220),('rampart_b',221)):
+        b=B(sd);r=b.r;w=10.
+        with b.collide():
+            for k,(y0,y1,z0,z1) in enumerate(((-34,-22,-.2,-1.6),(-22,-11,-.9,-2.0),(-11,-.4,-1.4,-2.2))): # each stage steps back; +z faces out
+                b.poly([(x,y,z) for x in(-w/2-.02,w/2+.02) for y,z in((y0,-6.),(y0,z0+2.4),(y1,z1+2.4),(y1,-6.))],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(0,1,2,3),(4,5,6,7)],ST,W[(k+sd)%4]);b.box((0,y1,z1+1.9),(w+.04,.55,1.6),ST,'dcd6c8',.06)
+            b.box((0,-.1,-1.6),(w+.04,.9,4.),ST,'d8d0c0',.05)
+            if nm=='rampart':
+                b.poly([(sx*x,y,z) for sx in(-1,1) for x,y,z in((1.25,-34,.5),(1.25,-34,4.6),(.95,-3.4,1.9),(.95,-3.4,-.5))],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(0,1,2,3),(4,5,6,7)],ST,W[2]);b.box((0,-3.1,.9),(2.5,.6,2.9),ST,'dcd6c8',.06);b.box((0,-2.0,.7),(1.8,1.7,2.),ST,W[1],.08,taper=.6)
+                for i in range(6): x=-4.6+i*1.85;b.box((x,.85,.15),(1.12,1.1,.62),ST,W[i%4],.06)
+            else:
+                [b.box((-4.5+i*1.8,.55+.25*r.random(),.15),(1.75,.5+.7*(r.random()>.4),.62),ST,W[i%4],.07) for i in range(6) if i!=3]
+                archtrim(b,(0,-20,1.35),4.6,8.,.34);b.box((0,-16.6,.95),(4.0,6.6,.5),ST,'6c675e')
+            for i in range(7): x=-4+i*1.3;b.card((x,-1.4-3*r.random(),1.0),(0,-1,.05),(1,0,0),1.5,2.5+3.5*r.random(),'vine',hexc('5c6434')*(.7+.5*r.random()),(0,.3,1),.9,.4,0,3)
+        b.save(nm,3.,14,split=6.)
 def battlefield():
     b=B(216);r=b.r
     for i in range(15):
@@ -217,7 +237,7 @@ def greatsword():
     b.save('greatsword',3.,16,split=2.5)
 def colossus():
     """a kneeling king, thirty metres of him, both hands on a sunken sword; one shoulder has slid into the grass"""
-    b=B(218);r=b.r;C='concrete';K='c0b6a4';Ln=lambda *q,n=12,t=K,l=C,sm=True: b.loft([((x,y,z),a,c) for x,y,z,a,c in q],l,t,n,smooth=sm)
+    b=B(218);r=b.r;C='castle';K='d2c8b6';Ln=lambda *q,n=12,t=K,l=C,sm=True: b.loft([((x,y,z),a,c) for x,y,z,a,c in q],l,t,n,smooth=sm)
     with b.collide():
         b.box((0,-2.2,0),(21,6,18),ST,'b8b0a0',.4);b.box((0,1.4,-.4),(17.5,1.6,15),ST,'ccc4b4',.25)
         Ln((0,2,-2.6,6.6,5.6),(0,5,-2.8,5.8,5.0),(0,9,-2.4,4.6,4.0),(0,12.5,-1.7,4.0,3.2),(0,15.5,-1.0,4.3,3.0),(0,18.2,-.5,4.7,2.7),(0,19.8,-.2,3.0,2.1),(0,20.8,.2,1.5,1.4),n=16)
@@ -246,4 +266,4 @@ def colossus():
         b.card(p,(0,-1,0),(-np.sin(a),0,np.cos(a)),1.3,2.2+3*r.random(),'vine',hexc('70783c')*(.7+.5*r.random()),(np.cos(a),.3,np.sin(a)),.9,.4,0,3)
     b.mark('fire',(0,2.9,10.4));b.lathe([(.5,1.4),(.4,2.0),(.9,2.5),(1.0,2.8)],'brushed','4a4238',10,(0,0,10.4));[b.loft([((q*.2,2.6,10.4),.3,.3),((q*.15,3.2,10.4),.26,.26),((0,3.9,10.4),.01,.01)],'paint','ff9038',6,emit=2.6) for q in(-1,1)]
     b.save('colossus',5.,16,split=3.4)
-if __name__=='__main__': run([chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,battlefield,greatsword,colossus])
+if __name__=='__main__': run([chapel,tower,arcade,aqueduct,gateruin,graves,statue,wayshrine,drywall,bluff,rampart,battlefield,greatsword,colossus])

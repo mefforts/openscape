@@ -28,6 +28,7 @@ for n,v in dict(lamp=330,signal=200,vending=110,stall=150,bench=110,bin=80,hydra
 for n,v in dict(rn_chapel=1500,rn_tower=1900,rn_arcade=1100,rn_gate=1100,colossus=2600,greatsword=1700,aq_full=1900,aq_stub=1900,aq_pier=1900).items(): asset(n,4096 if n[:2]!='aq' else 256,v,col='mesh')
 for n,v in dict(bluff_a=1300,bluff_b=1700,bluff_c=700).items(): asset(n,256,v,col='mesh')
 for n,v in dict(mourner=420,wayshrine=260,graves_a=240,graves_b=240,drywall=230,drywall_b=230,battlefield=200).items(): asset(n,96,v,col='mesh' if n!='battlefield' else '')
+for n in('rampart','rampart_b'): asset(n,256,1500,col='mesh')
 asset('elder',1,2600,160,520,1.7,'r');asset('gnarltree',96,900,70,0,.45,'r','wood')
 I={n:[] for n in A}
 def quat(yaw,ux=0,uz=0): # yaw then lean toward surface normal
@@ -41,6 +42,7 @@ def jit(step,x0=-2000,x1=2000,z0=-2040,z1=2000):
 def vn(x,z,sc,seed):
     g=np.random.default_rng(seed).random((128,128));u=(x/sc)%128;v=(z/sc)%128;i=u.astype(int);j=v.astype(int);f=u-i;h=v-j;f=f*f*(3-2*f);h=h*h*(3-2*h);a=lambda p,q:g[(j+q)%128,(i+p)%128];return (a(0,0)*(1-f)+a(1,0)*f)*(1-h)+(a(0,1)*(1-f)+a(1,1)*f)*h
 KEEP=[(SPAWN[0],SPAWN[1],15),(BRIDGE[0],BRIDGE[1],62),(CASTLE[0],CASTLE[1],152),(SUBURB[0],SUBURB[1],140)]+[(x,z,dict(colossus=58,elder=46,chapel=40,arcade=34,sword=24,gate=16,gate2=16,field1=26,field2=26).get(k,18)) for k,(x,z,_,_) in SITES.items()]
+CW=catmull(ROADS['castle'],9.);KEEP+=[(x,z,9.5) for x,z in CW]+[(-1172,508,24),(-1142,476,24),(-1116,450,20),(-1180,600,16),(-92,-196,12),(-100,-180,12)] # nothing grows across the king's road
 CAMP=(-178.,172.);RUINS=[(-820,-180),(620,-420),(-700,900)];WALLS=[]
 FALLEN=[(-60,395,14,-.5,1.),(-930,-420,10,.9,.9),(360,-420,6,2.1,1.),(-360,860,5,1.2,1.)]
 def clear(x,z,pad=0):
@@ -125,6 +127,21 @@ sea(4.2,['coral_a','coral_b','coral_c'],-9,-2.1,30,81,.50,.72,.6,1.7,[.38,.27,.3
 # road furniture: ruins, camp
 [put('ruin_ring',a,b,rng.random()*6.28,1.) for a,b in RUINS];put('camp',CAMP[0],CAMP[1],.4)
 put('ore_gold',-150,160,1.,1.2);put('ore_azure',-148,170,2.,1.2)
+def skirt(cx,cz,y0,y1,step,smin,smax,seed,rmax,avoid=None):
+    """rock faces wrapped round a height: walk outward on each bearing to where the ground passes y, and seat a bluff there"""
+    r=np.random.default_rng(seed);a=0.
+    while a<6.283:
+        q=np.arange(8.,rmax,1.);hh=H(cx+np.cos(a)*q,cz+np.sin(a)*q);y=y0+(y1-y0)*r.random();i=np.where(hh<y)[0]
+        if len(i):
+            R_=q[i[0]];x,z=cx+np.cos(a)*R_,cz+np.sin(a)*R_
+            if smp(D['road'],x,z)<.02 and (avoid is None or avoid(x,z)):
+                s_=smin+(smax-smin)*r.random();put(['bluff_b','bluff_a'][int(r.random()<.4)],x-np.cos(a)*3*s_,z-np.sin(a)*3*s_,2.77-a+r.normal()*.2,s_,y=float(H(x+np.cos(a)*7*s_,z+np.sin(a)*7*s_))-1.)
+            a+=step/max(R_,10)*(.75+.5*r.random())
+        else: a+=.05
+_cr=catmull(ROADS['castle'],2.);near=lambda nm,x,z:min(np.hypot(p[0]-x,p[1]-z) for p in catmull(ROADS[nm],4.));nr=lambda x,z:np.hypot(_cr[:,0]-x,_cr[:,1]-z).min()>27
+skirt(CASTLE[0],CASTLE[1],58,74,25,1.5,2.3,61,300,nr);skirt(CASTLE[0],CASTLE[1],84,96,21,1.0,1.6,62,300,nr)
+skirt(330,-190,float(H(330,-190))-13,float(H(330,-190))-8,14,.7,1.15,63,140);skirt(-506,262,float(H(-506,262))-12,float(H(-506,262))-6,15,.8,1.3,64,120,lambda x,z:near('jungle',x,z)>24)
+skirt(-172,176,27,33,24,.6,1.0,65,190,lambda x,z:nr(x,z) and np.hypot(x+190,z-150)>34 and near('jungle',x,z)>18 and near('east',x,z)>18)
 # ---- sites. Local frame: +z is the way the thing faces
 _s=np.random.default_rng(909)
 def at(site):
@@ -168,16 +185,25 @@ def along(name,d0,d1,step,offs,fn):
         i=np.searchsorted(L_,d);t=p[min(i+3,len(p)-1)]-p[max(i-3,0)];t=t/np.hypot(*t);nn=np.array([-t[1],t[0]])
         for s_ in(-1,1): e=p[min(i,len(p)-1)]+nn*s_*offs;f=-nn*s_;fn(k,s_,e[0],e[1],np.arctan2(f[0],f[1]))
 Lc=np.hypot(*np.diff(cr,axis=0).T).sum()
-along('castle',Lc-175,Lc-8,17,6.6,lambda k,s_,x,z,y_:put('mourner',x,z,y_,1.05,sink=.35))
+along('castle',Lc-175,Lc-8,17,5.0,lambda k,s_,x,z,y_:put('mourner',x,z,y_,1.05,sink=.35))
 along('castle',150,Lc-230,74,6.2,lambda k,s_,x,z,y_:(k+(s_>0))%2 and put('wayshrine',x,z,y_,sink=.1))
 for nm,a,b_ in(('east',40,900),('jungle',60,900),('mesa',50,900)): along(nm,a,b_,92,6.2,lambda k,s_,x,z,y_:(k+(s_>0))%2 and smp(D['city'],x,z)<.3 and np.hypot(x-BRIDGE[0],z-BRIDGE[1])>66 and put('wayshrine',x,z,y_,sink=.1))
+def causeway():
+    p=catmull(ROADS['castle'],1.);L_=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
+    for s_ in(-1,1):
+        d=60.;k=0
+        while d<L_[-1]-31:
+            i=int(np.searchsorted(L_,d));t=p[min(i+4,len(p)-1)]-p[max(i-4,0)];t=t/np.hypot(*t);nn=np.array([-t[1],t[0]])*s_;c=p[i];e=c+nn*7.4;o=c+nn*16;y=float(H(*c))
+            if y-min(float(H(*o)),float(H(*(o+t*4))),float(H(*(o-t*4))))>2.6: put('rampart_b' if k%4==2 else 'rampart',e[0],e[1],np.arctan2(nn[0],nn[1]),1.,y=y+.05)
+            d+=9.2;k+=1
+causeway()
 def fieldwall(name,a,b_,side,seed):
     r=np.random.default_rng(seed)
     def f(k,s_,x,z,y_):
         if (side and s_!=side) or r.random()<.10 or smp(D['city'],x,z)>.3 or np.hypot(x-BRIDGE[0],z-BRIDGE[1])<64 or H(x,z)<1.5 or any(np.hypot(x-u,z-v)<9 for u,v in((-217,101),(-640,397))): return
         put('drywall_b' if r.random()<.2 else 'drywall',x,z,y_,1.,lean=1.,sink=.08)
     along(name,a,b_,5.05,8.2,f)
-fieldwall('castle',12,112,0,1);fieldwall('east',14,150,0,2);fieldwall('east',420,560,1,3);fieldwall('jungle',14,120,-1,4);fieldwall('mesa',20,110,1,5);fieldwall('castle',150,235,1,6)
+fieldwall('castle',12,112,0,1);fieldwall('east',14,150,0,2);fieldwall('east',420,560,1,3);fieldwall('jungle',14,120,-1,4);fieldwall('mesa',20,110,1,5);
 # the Ring
 a=np.array(RING_A);bb=np.array(RING_B);mid=(a+bb)/2;d=bb-a;R=np.hypot(*d)/2;d/=2*R;K=1.65;cy=-70;n=int(np.pi*R/(100*K));yaw0=np.arctan2(-d[1],d[0])
 def rq(yaw,roll): # yaw about y, then roll about local z

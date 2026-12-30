@@ -61,25 +61,24 @@ def gnarltree(): # bare, storm-bent; for graves, moors and high passes
         b.loft([(P[0],.6,.6),(P[3],.42,.42),(P[-1],.28,.28)],'bark','b8aca0',4,cap=False)
         for i in range(6): a=i*2.4+.4;b.loft([(P[3+i%4],.16,.16),(P[3+i%4]+np.array([np.cos(a)+.4,.7,np.sin(a)])*3.2,.02,.02)],'bark','b8aca0',3,cap=False)
     b.save('gnarltree')
-def conifer(name,seed,H,R,tint,tiers=13,snow=False):
-    b=B(seed);limb(b,(0,-.3,0),(0,1,0),H,H*.028,7,5,wig=.015,flare=1.7);ctr=np.array([0,H*.4,0])
+def conifer(name,seed,H,R,tint,tiers=13,bare=.16):
+    """boughs leave the trunk at every height and droop under their own weight; no stacked skirts"""
+    b=B(seed);r=b.r;P,_,_=gnarl(b,(0,-.3,0),(r.normal()*.03,1,r.normal()*.03),H,H*.026,.02,7,6,wig=.03,flare=1.7,knot=.08,tint='c0b4a8');ax=lambda y:np.array([np.interp(y,[p[1] for p in P],[p[k] for p in P]) for k in(0,1,2)])
+    prof=lambda f:R*((1-f)**.9*(.86+.14*np.sin(f*21+seed))+.06)*(.55+.45*min(1,f/.12))
     for lod in(0,1):
         with (b.far() if lod else contextlib.nullcontext()):
-            if lod: b.cyl((0,-.3,0),(0,H*.9,0),H*.026,.03,'bark',n=4,cap=False)
-            T=tiers if not lod else 6
-            for t in range(T):
-                f=t/(T-1);y=H*(.15+.79*f);r=R*(1-f)**.85+.35;n=(9 if f<.6 else 6) if not lod else 5
-                for k in range(n):
-                    a=(k+.5*(t%2)+b.r.random()*.35)/n*2*np.pi;d=np.array([np.cos(a),0,np.sin(a)]);sd=np.array([-np.sin(a),0,np.cos(a)]);rr=r*(.82+.3*b.r.random());c=hexc(tint)*(.72+.5*b.r.random())*(1+.25*f)
-                    b.card(d*.05+np.array([0,y+rr*.18,0]),d+np.array([0,.22-.45*(1-f),0]),sd,rr*(1.0 if not lod else 1.5),rr*1.12,'pine',c,norm(d+np.array([0,.9,0])),.45+.5*f,.4,.45,2 if not lod else 1)
-            b.card((0,H*.86,0),(0,1,0),(1,0,0),.9,H*.16,'pine',tint,(0,1,.3),1.,.3)
-            b.card((0,H*.86,0),(0,1,0),(0,0,1),.9,H*.16,'pine',tint,(.3,1,0),1.,.3)
+            if lod: b.cyl((0,-.3,0),(P[-1][0],H*.92,P[-1][2]),H*.025,.03,'bark','c0b4a8',n=4,cap=False)
+            n=int(tiers*(8.6 if not lod else 2.7));ga=2.39996
+            for i in range(n):
+                f=(i+.5)/n;f=f**1.12;y=H*(bare+(.97-bare)*f);a=i*ga+r.normal()*.35;ln=prof(f)*(.70+.55*r.random())*(1.35 if lod else 1.12);d=np.array([np.cos(a),0,np.sin(a)]);sd=np.array([-np.sin(a),0,np.cos(a)]);dr=-.50+.95*f+r.normal()*.10;c=hexc(tint)*(.62+.62*r.random())*(.80+.34*f);roll=r.normal()*.35;sd=norm(sd*np.cos(roll)+np.array([0,1,0])*np.sin(roll))
+                b.card(ax(y)-d*.05,norm(d+np.array([0,dr,0])),sd,max(ln*(.86 if not lod else 1.25),.5),max(ln,.6),'pine',c,norm(d*.9+np.array([0,.75,0])),.38+.55*f,.35,.40,2 if not lod else 1)
+            for q in((1,0,0),(0,0,1)): b.card(ax(H*.88),(0,1,0),q,.75,H*.14,'pine',tint,(.2,1,.2),1.,.3)
     with b.imp():
-        for a in(0,1.05,2.1): b.card((0,H*.06,0),(0,1,0),(np.cos(a),0,np.sin(a)),R*2.5,H*.98,'pine',hexc(tint)*.8,(np.cos(a)*.5,.9,np.sin(a)*.5),.8,.1)
+        for a in(0,1.05,2.1): b.card((0,H*.10,0),(0,1,0),(np.cos(a),0,np.sin(a)),R*2.3,H*.93,'pine',hexc(tint)*.8,(np.cos(a)*.5,.9,np.sin(a)*.5),.8,.1)
     b.save(name)
-def pine_a(): conifer('pine_a',11,15,3.6,'62705a')
-def pine_b(): conifer('pine_b',12,21,4.4,'54655a',17)
-def pine_c(): conifer('pine_c',13,9,2.7,'6e7858',10)
+def pine_a(): conifer('pine_a',11,15,3.6,'5c6850')
+def pine_b(): conifer('pine_b',12,21,4.4,'4e5c50',17)
+def pine_c(): conifer('pine_c',13,9,2.7,'68704e',10)
 def kapok():
     b=B(21);H=27;P,rr,_=limb(b,(0,-.5,0),(0,1,0),H*.72,1.15,11,7,'junglebark',wig=.05,flare=1.5);ctr=np.array([P[-1][0],H*.8,P[-1][2]])
     for i in range(7): # buttress roots: real fins you can walk between
@@ -286,7 +285,7 @@ def banana():
     b=B(120)
     for (ox,oz,k) in((0,0,1.),(.8,.35,.55),(-.5,.6,.38)):
         o=np.array([ox,0,oz]);H=2.7*k;b.loft([(o-[0,.1,0],.19*k,.19*k),(o+[.05,H*.5,0],.15*k,.15*k),(o+[.10,H,0],.09*k,.09*k)],'junglebark',hexc('a8c070'),7);t=o+[.10,H-.05,0]
-        for i in range(9 if k==1 else 5): a=i*2.4+ox;b.card(t,(np.cos(a),1.5-.12*i,np.sin(a)),(-np.sin(a),0,np.cos(a)),.95*k**.6,2.7*k**.7,'bigleaf',hexc('6aa844')*(.8+.45*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.45,1.25,4)
+        for i in range(9 if k==1 else 5): a=i*2.4+ox;b.card(t,(np.cos(a),1.5-.12*i,np.sin(a)),(-np.sin(a),0,np.cos(a)),.95*k**.6,2.7*k**.7,'bigleaf',hexc('56783c')*(.8+.45*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.45,1.25,4)
     P=[np.array(p) for p in((.1,2.6,0),(.45,2.75,.1),(.75,2.45,.15),(.82,1.9,.16),(.82,1.55,.16))];b.loft([(p,.035,.035) for p in P],'junglebark','8aa850',5)
     for r_ in range(5):
         for i in range(8): a=i*.785+r_*.4;y=2.36-.16*r_;q=.10+.02*(4-r_);c=np.array([.80,y,.16]);d=np.array([np.cos(a),0,np.sin(a)]);b.loft([(c+d*q*.4,.02,.02),(c+d*(q+.05)+[0,.03,0],.032,.032),(c+d*(q+.08)+[0,.12,0],.030,.030),(c+d*(q+.06)+[0,.19,0],.008,.008)],'paint',['e8c840','c8c848','a0b840'][min(r_//2,2)],5)
@@ -298,7 +297,7 @@ def banana():
 def heliconia():
     """lobster-claw flowers: zig-zag red and gold bracts over paddle leaves"""
     b=B(121)
-    for i in range(9): a=i*2.4;h=.5+1.*b.r.random();t=np.array([np.cos(a)*.30,h,np.sin(a)*.30]);b.cyl((np.cos(a)*.12,0,np.sin(a)*.12),t,.025,.018,'junglebark','88b058',4,cap=False);b.card(t,(np.cos(a)*.6,1,np.sin(a)*.6),(-np.sin(a),0,np.cos(a)),.52,1.35,'bigleaf',hexc('4c9a48')*(.8+.4*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.4,.7,3)
+    for i in range(9): a=i*2.4;h=.5+1.*b.r.random();t=np.array([np.cos(a)*.30,h,np.sin(a)*.30]);b.cyl((np.cos(a)*.12,0,np.sin(a)*.12),t,.025,.018,'junglebark','88b058',4,cap=False);b.card(t,(np.cos(a)*.6,1,np.sin(a)*.6),(-np.sin(a),0,np.cos(a)),.52,1.35,'bigleaf',hexc('46703c')*(.8+.4*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.4,.7,3)
     for i in range(4):
         a=i*1.7+.5;p=np.array([np.cos(a)*.22,0,np.sin(a)*.22]);q=p*1.9+[0,1.45+.25*(i%2),0];b.cyl(p,q,.022,.016,'junglebark','88a848',4,cap=False);sd=np.array([-np.sin(a),0,np.cos(a)])
         for j in range(7): s=(-1)**j;c=q+[0,.10*j,0];L_=.30-.028*j;b.loft([(c,.022,.03),(c+sd*s*L_*.5+[0,.05,0],.035,.045),(c+sd*s*L_+[0,.16,0],.003,.004)],'paint',hexc('f03828' if j<5 else 'f8b030')*(.9+.15*b.r.random()),5)
@@ -307,7 +306,7 @@ def orchids():
     """bromeliad rosettes and orchids on a rotting, mossy stump of root"""
     b=B(122);b.rock((0,.1,0),(.55,.34,.42),'junglebark','a8b880',2,.2,2,3)
     for (x,z,k,c) in((-.25,.05,1.,'f04868'),(.28,-.12,.8,'f08a30'),(.05,.3,.65,'d050d0')):
-        for i in range(13): a=i*2.4;e=.5+.09*i;b.card((x,.34,z),(np.cos(a),e,np.sin(a)),(-np.sin(a),0,np.cos(a)),.16*k,.62*k,'bigleaf',(hexc(c)*1.1 if i>8 else hexc('5aa050')*(.8+.4*b.r.random())),(np.cos(a)*.4,1,np.sin(a)*.4),.9,.15,.7,2)
+        for i in range(13): a=i*2.4;e=.5+.09*i;b.card((x,.34,z),(np.cos(a),e,np.sin(a)),(-np.sin(a),0,np.cos(a)),.16*k,.62*k,'bigleaf',(hexc(c)*1.1 if i>8 else hexc('567a48')*(.8+.4*b.r.random())),(np.cos(a)*.4,1,np.sin(a)*.4),.9,.15,.7,2)
     for i in range(3):
         a=i*2.1+1;P=[np.array([np.cos(a)*.18*t*2,.35+.75*t-.22*t*t,np.sin(a)*.18*t*2]) for t in np.linspace(0,1.3,6)];b.loft([(p,.010,.010) for p in P],'junglebark','6a9040',4)
         for p in P[2:]:
