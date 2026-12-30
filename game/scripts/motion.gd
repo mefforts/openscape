@@ -149,7 +149,7 @@ func _pod() -> void:
 	for i in n + 1: var a: Array = ROUND[(i - 1 + n) % n]; var b: Array = ROUND[i % n]; var e: Array = ROUND[(i + 1) % n]; var tn := (Vector3(e[0], e[1], e[2]) - Vector3(a[0], a[1], a[2])) / 6.; c.add_point(Vector3(b[0], b[1], b[2]), -tn, tn)
 	var L := c.get_baked_length(); var m := int(L / 10.); for i in m: way.append(c.sample_baked(i * L / m, true))
 	for q in POD:
-		var mi := MeshInstance3D.new(); mi.mesh = w.load_asset("skywhale").mesh; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/leviathan.gdshader"); mt.set_shader_parameter("seed", q[4]); mt.set_shader_parameter("beat", .62 / sqrt(q[0])); mi.material_override = mt; mi.custom_aabb = AABB(Vector3(-52, -30, -55), Vector3(104, 60, 115)); mi.visibility_range_end = 4200.; add_child(mi); whales.append([mi, mt])
+		var mi := MeshInstance3D.new(); mi.mesh = w.load_asset("skywhale").mesh; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/leviathan.gdshader"); mt.set_shader_parameter("seed", q[4]); mt.set_shader_parameter("beat", .62 / sqrt(q[0])); mi.material_override = mt; mi.custom_aabb = AABB(Vector3(-52, -30, -55), Vector3(104, 60, 115)); mi.visibility_range_end = 4200.; add_child(mi); whales.append([mi, mt, 0.])
 	voice = AudioStreamPlayer3D.new(); voice.stream = load("res://audio/song.wav"); voice.unit_size = 150.; voice.max_distance = 1900.; voice.volume_db = -3.; add_child(voice)
 func along(s: float) -> Vector3: var u := fposmod(s / 10., way.size()); var i := int(u); return way[i].lerp(way[(i + 1) % way.size()], u - i)
 var lean := 0. # how hard the one last placed is turning
@@ -157,9 +157,21 @@ func place(k: int, at: float) -> Transform3D: # where whale k is at a given mome
 	var q: Array = POD[k]; var s: float = at * 16. - q[1] + 9000. + 14. * sin(at * .05 + q[4]); var p := along(s); var f := (along(s + 30.) - along(s - 30.)).normalized(); var f2 := (along(s + 90.) - along(s + 30.)).normalized(); var x := f.cross(Vector3.UP).normalized(); lean = f.cross(f2).y / 60.
 	p += x * (float(q[2]) + 16. * sin(at * .031 + q[4] * 2.)) + Vector3.UP * (float(q[3]) + 13. * sin(at * .043 + q[4])); var up := (Vector3.UP + x * -clampf(lean * 260., -.5, .5)).normalized()
 	return Transform3D(Basis(f.cross(up).normalized(), up.slide(f).normalized(), -f).orthonormalized(), p)
+const HIDE := [[5.47, 3.09, -1.08, 0.0], [6.59, 3.95, -0.83, 0.0], [7.39, 4.66, -0.62, 0.04], [7.95, 5.25, -0.45, 0.08], [8.43, 5.8, -0.29, 0.12], [8.8, 6.27, -0.14, 0.17], [9.07, 6.66, -0.01, 0.21], [9.32, 7.04, 0.11, 0.25], [9.56, 7.39, 0.23, 0.29], [9.7, 7.64, 0.32, 0.33], [9.75, 7.79, 0.38, 0.38], [9.79, 7.92, 0.44, 0.42], [9.83, 8.05, 0.49, 0.46], [9.86, 8.17, 0.54, 0.5], [9.85, 8.24, 0.59, 0.53], [9.75, 8.21, 0.62, 0.55], [9.6, 8.13, 0.63, 0.58], [9.45, 8.05, 0.65, 0.61], [9.3, 7.97, 0.67, 0.63], [9.15, 7.88, 0.68, 0.66], [8.97, 7.77, 0.7, 0.69], [8.74, 7.6, 0.73, 0.71], [8.48, 7.4, 0.76, 0.74], [8.22, 7.2, 0.79, 0.77], [7.95, 7.0, 0.82, 0.79], [7.69, 6.8, 0.85, 0.82], [7.42, 6.59, 0.88, 0.85], [7.12, 6.36, 0.92, 0.87], [6.77, 6.1, 0.95, 0.9], [6.42, 5.83, 0.98, 0.86], [6.07, 5.57, 1.02, 0.82], [5.73, 5.3, 1.05, 0.78], [5.38, 5.03, 1.08, 0.74], [5.03, 4.77, 1.12, 0.7], [4.68, 4.52, 1.15, 0.66], [4.34, 4.26, 1.19, 0.62], [3.99, 4.01, 1.23, 0.58], [3.65, 3.75, 1.26, 0.54], [3.32, 3.5, 1.3, 0.5], [3.01, 3.26, 1.32, 0.46], [2.72, 3.01, 1.34, 0.42], [2.43, 2.77, 1.37, 0.38]] # every 2 units from 46 ahead of the middle: half width, half height, middle height, spine (from tools/leviathan.py)
+## the back of the whale under p, if there is one: [which, how high its hide is there]. The same bending as shaders/leviathan.gdshader.
+func deck(p: Vector3, reach := 14.) -> Array:
+	for k in whales.size():
+		var tf: Transform3D = whales[k][0].transform; if absf(p.y - tf.origin.y) > 60. or p.distance_squared_to(tf.origin) > 16000.: continue
+		var l := tf.affine_inverse() * p; var u := (l.z + 46.) * .5; if u < 0. or u > HIDE.size() - 1.01: continue
+		var i := int(u); var a: Array = HIDE[i]; var b: Array = HIDE[i + 1]; var x: float = (l.x - whales[k][2] * l.z * l.z * .5) / lerpf(a[0], b[0], u - i); if absf(x) > .84: continue
+		var t: float = clock * .62 / sqrt(float(POD[k][0])) + POD[k][4]; var s := sqrt(1. - x * x); var wave := lerpf(.5, 8.5, pow((l.z + 50.) * .01, 2.2)) * sin(t - l.z * .045) - .5 * sin(t + 2.2)
+		var y: float = (tf * Vector3(l.x, lerpf(a[2], b[2], u - i) + lerpf(a[1], b[1], u - i) * s + lerpf(a[3], b[3], u - i) * pow(s, 24.) + wave, l.z)).y
+		if p.y > y - 3. and p.y < y + reach: return [k, y]
+	return []
+func drift(k: int) -> Vector3: return (place(k, clock + .1).origin - place(k, clock - .1).origin) * 5. # metres a second
 func _swim(d: float) -> void:
 	for k in whales.size():
-		var g: float = POD[k][0]; var tf := place(k, clock); whales[k][0].transform = Transform3D(tf.basis.scaled(Vector3.ONE * g), tf.origin); whales[k][1].set_shader_parameter("clock", clock); whales[k][1].set_shader_parameter("turn", clampf(lean * g, -.004, .004))
+		var g: float = POD[k][0]; var tf := place(k, clock); whales[k][0].transform = Transform3D(tf.basis.scaled(Vector3.ONE * g), tf.origin); whales[k][1].set_shader_parameter("clock", clock); whales[k][2] = clampf(lean * g, -.004, .004); whales[k][1].set_shader_parameter("turn", whales[k][2])
 	voice.global_position = whales[0][0].position; sing -= d
 	if sing < 0.: sing = randf_range(17., 38.); voice.pitch_scale = randf_range(.82, 1.12); if not hold and voice.is_inside_tree(): voice.play()
 

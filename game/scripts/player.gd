@@ -42,6 +42,10 @@ var lantern := OmniLight3D.new()
 var ui_open := false
 var walk_t := 0.
 var on_g := false
+var deck := -1 # which sky-whale is carrying us
+var deck_tf := Transform3D()
+var on_deck := false
+var rode := false
 var coyote := 0.
 var cam_free := false
 var auto_in := Vector2.ZERO
@@ -124,12 +128,12 @@ func _process(d: float) -> void:
 	yaw += tn * 2.5 * d
 	if not rmb and not lmb and not cam_free and (inp.length() > .1 or tn != 0): cyaw = lerp_angle(cyaw, yaw, 1. - exp(-d * 4.5))
 	var mv := inp.limit_length(1.); var f := Vector3(-sin(yaw), 0, -cos(yaw)); var rt := Vector3(cos(yaw), 0, -sin(yaw)); var dir := f * mv.y + rt * mv.x; var gy := world.height(global_position.x, global_position.z); var wy := 0.
-	swim = gy < -1.0 and global_position.y < wy - .75 and mount != "griffin"
+	_carry(); swim = gy < -1.0 and global_position.y < wy - .75 and mount != "griffin"
 	if swim and mount == "horse": set_mount("")
 	var sp := WALK * (1.35 if k.call(KEY_SHIFT) and mount == "" else 1.) * (.7 if mv.y < 0 else 1.); gliding = false
 	if mount == "griffin":
 		sp = pace("griffin"); air_sp = sp; var up := float(k.call(KEY_SPACE)) - float(k.call(KEY_CTRL) or k.call(KEY_V)); if ui_open or busy: up = 0.
-		on_g = is_on_floor() and up <= 0
+		on_g = (is_on_floor() or on_deck) and up <= 0
 		var pit := cpitch if rmb and not on_g else 0.
 		if rmb and mv.y > 0 and on_g and cpitch > .16: on_g = false; pit = cpitch # look up and go: take off
 		fpitch = lerpf(fpitch, pit * (1. if mv.y > .1 else 0.), 1. - exp(-d * 6.))
@@ -156,9 +160,16 @@ func _process(d: float) -> void:
 		var o: float = global_position[i] + (2048. if i == 0 else 0.); var out := absf(o) - (4128. if i == 0 else 2080.); if out > 0. and signf(velocity[i]) == signf(o): velocity[i] *= clampf(1. - out / 160., 0., 1.)
 	var was := on_g; var fv := velocity.y; floor_snap_length = 0. if velocity.y > .5 or mount == "griffin" and not on_g else .5
 	if on_g and mount != "griffin": _step(d)
+	if on_deck and on_g and velocity.y < .1: velocity.y = 0. # the hide below does the falling and rising for us
 	move_and_slide()
 	if global_position.y < gy - .05: global_position.y = gy; velocity.y = maxf(velocity.y, 0.); on_g = true
 	else: on_g = is_on_floor() if mount != "griffin" else is_on_floor() and velocity.y < .6
+	on_deck = false
+	if deck >= 0:
+		var q: Array = get_parent().motion.deck(global_position)
+		if q.size() and velocity.y < .6 and (global_position.y < q[1] + .03 or was and global_position.y < q[1] + 1.):
+			var up_ := deck_tf.basis.y; global_position += up_ * ((q[1] - global_position.y) / up_.y); velocity.y = maxf(velocity.y, 0.); on_deck = true; on_g = true
+			if not rode: rode = true; get_parent().ui.announce("The Eldest Swimmer" if deck == 0 else "One of the Pod", "it was already old when the arch broke" if deck == 0 else "it does not seem to mind", 60); get_parent().ui.look_t = 7.
 	if on_g: jumps = 0; coyote = .12
 	else: coyote -= d
 	if on_g and not was and fv < -5: Fx.burst(get_parent(), global_position, {n = 14, col = Color(.62, .56, .46, .4), size = .7, speed = 2.2, spread = 85., grav = Vector3(0, .3, 0), life = .7, grow = 1.6}); Fx.sound(self, "step", -4, .8)
@@ -183,6 +194,19 @@ func _process(d: float) -> void:
 	hero.hero(d, s); lantern.light_energy = lerpf(lantern.light_energy, 1.5 * maxf(world.night, .0 if shape.disabled else 0.), 1. - exp(-d * 2.)); lantern.visible = lantern.light_energy > .02
 	if not cam_free: _camera(d)
 	_wake(fl and velocity.length() > 27.)
+
+func _carry() -> void: # standing on a sky-whale, or just above one: go where it goes. Our own speed is then speed across its back.
+	var mo: Motion = get_parent().motion; if mo == null or mo.whales.is_empty(): return
+	if deck >= 0:
+		var now: Transform3D = mo.whales[deck][0].transform.orthonormalized(); var to := now * (deck_tf.affine_inverse() * global_position); var by := to - global_position
+		if by.length() < 12.: var a := wrapf(now.basis.get_euler().y - deck_tf.basis.get_euler().y, -PI, PI); global_position = to; eye += by; yaw += a; cyaw += a
+		deck_tf = now
+	var q := mo.deck(global_position); var k: int = q[0] if q.size() else -1
+	if k == deck: return
+	if deck >= 0: velocity += mo.drift(deck)
+	if k >= 0: velocity -= mo.drift(k); deck_tf = mo.whales[k][0].transform.orthonormalized()
+	else: rode = false
+	deck = k
 
 func _wake(on: bool) -> void: # vapour drawn off the wingtips at speed
 	if not on and tips[0].is_empty(): return
@@ -226,5 +250,6 @@ func _camera(d: float) -> void:
 	eye.x = piv.x; eye.z = piv.z; eye.y = lerpf(eye.y, piv.y, 1. - exp(-d * 16.)) if absf(eye.y - piv.y) < 3 else piv.y
 	var bs := Basis.from_euler(Vector3(cpitch, cyaw, 0)); var back := bs.z; var sph := SphereShape3D.new(); sph.radius = .22; var q := PhysicsShapeQueryParameters3D.new(); q.shape = sph; q.transform = Transform3D(Basis(), eye); q.motion = back * zoom; q.exclude = [get_rid()]; q.collision_mask = 1
 	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); p.y = maxf(p.y, world.height(p.x, p.z) + .28)
+	if deck >= 0: var dq: Array = get_parent().motion.deck(p); if dq.size(): p.y = maxf(p.y, dq[1] + .5)
 	shake = maxf(0., shake - d * 2.2); var sv := Vector3(randf() - .5, randf() - .5, 0) * shake * .12
 	var hs := velocity.length() if mount == "griffin" else Vector2(velocity.x, velocity.z).length(); cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 58. + clampf(hs - 7., 0, 10) * .9 + clampf((hs - 17.) / 43., 0, 1) * 13., 1. - exp(-d * 3.)); hero.visible = cdist > .9

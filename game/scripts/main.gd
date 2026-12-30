@@ -217,6 +217,10 @@ func place(o: Dictionary) -> void:
 			else: pl.hero.position = Vector3.ZERO
 		for i in 50: pl.hero.hero(.03, S)
 
+func _aboard(q: Array) -> void: # [how far forward of its middle, camera right, up, behind]: standing on the big whale
+	var rt: Transform3D = motion.whales[0][0].transform; var st_ := rt * Vector3(0, 16., -float(q[0])); var dq := motion.deck(st_, 60.); st_.y = dq[1]; pl.global_position = st_; pl.body.rotation = Vector3(0, rt.basis.get_euler().y, 0); pl.body.visible = true
+	pl.cam.global_position = st_ + rt.basis.orthonormalized() * Vector3(q[1], q[2], q[3]); pl.cam.look_at(st_ + rt.basis.orthonormalized() * Vector3(0, 1.2, -14.));
+
 func _shots(path: String) -> void:
 	shot_mode = true; env.env.sky.process_mode = Sky.PROCESS_MODE_QUALITY; var js: Array = JSON.parse_string(FileAccess.get_file_as_string(path)); ui.visible = false
 	var off_ := PackedStringArray()
@@ -257,6 +261,7 @@ func _shots(path: String) -> void:
 		if o.has("say"): var sy := Talk.line(o.say, env.region_at(pl.global_position), pl.global_position, ui.LAND, {}, 0., 0.); ui.visible = true; ui.prompt.text = "E   Speak"; ui.speak(sy[0], sy[1])
 		if o.has("puffs"): # one of each kind of small effect in a row, to judge their sizes by
 			for i in 5: var at := pl.cam.global_position - pl.cam.global_basis.z * 7. + pl.cam.global_basis.x * (i * 2.4 - 4.8) - Vector3.UP; var q: Dictionary = [{n = 30, col = Color(2.4, 1.7, .8, .8), size = .13, glow = true, speed = 3.5, spread = 180., life = .8, grow = 1.4}, {n = 26, col = Color(.4, .9, 1.6), size = .15, speed = 6., life = .6, glow = true}, {n = 30, col = Color(.85, .95, 1, .8), size = .10, speed = 5., spread = 32., life = .8, kind = "hard"}, {n = 14, col = Color(.62, .56, .46, .4), size = .7, speed = 2.2, spread = 85., grav = Vector3(0, .3, 0), life = .7, grow = 1.6}, {n = 22, kind = "leaf", col = Color(.3, .5, .1), size = .18, speed = 4., spread = 75., life = 2.6, grow = .9}][i]; q.loop = true; Fx.burst(self, at, q)
+		if o.has("ride"): _aboard(o.ride); world.focus = pl.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position)
 		if o.has("whale"): # [which, then where the camera is from it: right, up, ahead]
 			var wt: Transform3D = motion.whales[int(o.whale[0])][0].transform.orthonormalized(); pl.cam.global_position = wt * Vector3(o.whale[1], o.whale[2], -o.whale[3]); pl.cam.look_at(wt.origin); world.focus = pl.cam.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position)
 		if o.has("lord"): fiends.lord_a = o.lord; fiends._lord(0., pl.cam.global_position, pl.cam.global_position)
@@ -276,7 +281,10 @@ func _shots(path: String) -> void:
 		if o.has("clip"): # a run of numbered frames beside the picture, for tools/clip.py; pan is degrees turned over the clip
 			var fr := int(o.clip); motion.hold = false; if o.has("clock"): motion.clock = o.clock; motion.leapt = -1.; people.clock = o.clock
 			pl.cam_free = true
-			for i in fr: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s.%04d.jpg" % [o.out, i], .92); pl.cam.rotation.y += deg_to_rad(float(o.get("pan", 0.)) / fr); if o.has("tour"): var ch: Dictionary = tour.data.filter(func(x): return x.id == o.tour)[0]; tour.pose(ch, ch.secs * o.at + motion.clock - float(o.clock))
+			for i in fr:
+				await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s.%04d.jpg" % [o.out, i], .92)
+				if o.has("ride"): _aboard(o.ride)
+				pl.cam.rotation.y += deg_to_rad(float(o.get("pan", 0.)) / fr); if o.has("tour"): var ch: Dictionary = tour.data.filter(func(x): return x.id == o.tour)[0]; tour.pose(ch, ch.secs * o.at + motion.clock - float(o.clock))
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(o.out); if o.has("prof"): var vr := get_viewport().get_viewport_rid(); print("prof %s  view %d draws %.2fM   shadow %d draws %.2fM" % [o.out.get_file(), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6])
 		print("shot %s cpu=%.2f setup=%.2f world=%.2f tris=%.2fM draws=%d" % [o.out.get_file(), RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), RenderingServer.get_frame_setup_time_cpu(), wtime, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()

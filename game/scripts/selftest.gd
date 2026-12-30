@@ -85,6 +85,11 @@ func run(main) -> void:
 			var p: Vector3 = MO.whales[k][0].position; var size: float = MO.POD[k][0]; low = minf(low, p.y - maxf(W.height(p.x, p.z), 0.) - 30. * size); var v := p - Vector3(190, -70, -705); var out_: float = v.dot(MO.DIR.cross(Vector3.UP).normalized()); var side := Vector2(v.dot(MO.DIR), v.y); near_ = minf(near_, Vector2(side.length() - 965.8, out_).length() - 50. * size)
 			if k == 0: fastest = maxf(fastest, p.distance_to(was) / 2. if q > 0 else 0.); was = p; if absf(out_) < 40. and side.length() < 900. and v.y > 0.: thru = true
 	MO.clock = c0; check("the sky-whales keep clear of hills and arch, and swim through it", low > 40. and near_ > 25. and thru and fastest < 32., "lowest %.0f m, nearest the arch %.0f m, through %s, %.1f m/s at most" % [low, near_, thru, fastest])
+	# and one can land on the big one and be carried
+	P.set_mount(""); MO._swim(0.); var bk: Transform3D = MO.whales[0][0].transform; P.warp(bk * Vector3(0, 11.5, -6)); P.deck = -1; await secs(6.); var on1: bool = P.on_deck; var q0 := P.global_position; var l0: Vector3 = MO.whales[0][0].transform.affine_inverse() * q0; await secs(5.); var l1: Vector3 = MO.whales[0][0].transform.affine_inverse() * P.global_position; var went := q0.distance_to(P.global_position)
+	P.auto_in = Vector2(0, 1); await secs(1.); P.auto_in = Vector2.ZERO; var l2: Vector3 = MO.whales[0][0].transform.affine_inverse() * P.global_position; var still: bool = P.on_deck; P.jump(); await secs(.35); var air: bool = not P.on_deck; await secs(2.6)
+	var slid := Vector2(l0.x - l1.x, l0.z - l1.z).length() * 2.3 # its back heaves as it swims, so only across it
+	check("a sky-whale will carry you", on1 and still and air and P.on_deck and went > 60. and slid < .3 and l1.distance_to(l2) > 1.2, "standing %s, after a walk %s, jumped %s, went %.0f m, slid %.2f, walked %.1f, landed again %s" % [on1, still, air, went, slid, l1.distance_to(l2) * 2.3, P.on_deck])
 	var top := -99.; var shoal := -99.
 	for i in MO.DEEP.size(): shoal = maxf(shoal, W.height(MO.DEEP[i][0], MO.DEEP[i][1])); 
 	MO.leapt = -1.; for q in 640: MO.clock = q * .1; MO._leap(Vector3(-60, 3, 1800)); top = maxf(top, MO.leaper[0].position.y)
@@ -97,7 +102,7 @@ func run(main) -> void:
 	var mv := func(x: float, y: float): var e := InputEventMouseMotion.new(); e.relative = Vector2(x, y); e.position = Vector2(600, 300); m.get_viewport().push_input(e)
 	mb.call(MOUSE_BUTTON_LEFT, true); mv.call(-200, 0); await secs(.2); check("left drag turns the camera only", absf(P.cyaw) > .5 and absf(P.yaw) < .01, "cam %.2f body %.2f" % [P.cyaw, P.yaw]); mb.call(MOUSE_BUTTON_LEFT, false)
 	mb.call(MOUSE_BUTTON_RIGHT, true); mv.call(100, 0); await secs(.2); check("right drag turns both", absf(P.cyaw - P.yaw) < .01 and absf(P.yaw) > .2, "cam %.2f body %.2f" % [P.cyaw, P.yaw])
-	mb.call(MOUSE_BUTTON_LEFT, true); var q0 := P.global_position; await secs(.8); check("both buttons run forward", q0.distance_to(P.global_position) > 3.); mb.call(MOUSE_BUTTON_LEFT, false); mb.call(MOUSE_BUTTON_RIGHT, false)
+	mb.call(MOUSE_BUTTON_LEFT, true); var bq := P.global_position; await secs(.8); check("both buttons run forward", bq.distance_to(P.global_position) > 3.); mb.call(MOUSE_BUTTON_LEFT, false); mb.call(MOUSE_BUTTON_RIGHT, false)
 	# swimming keeps you afloat; griffin wings move smoothly
 	P.warp(Vector3(-90, .5, -390)); await secs(2.); check("swims at the surface", P.swim and absf(P.global_position.y + 1.18) < .4, "y %.2f" % P.global_position.y)
 	P.warp(Vector3(944, -1, 1200)); await secs(.5); P.rmb = true; P.cpitch = -.9; P.auto_in = Vector2(0, 1); await secs(1.6); var dy := P.global_position.y; check("dives where you look", P.diving and dy < -3.4, "y %.2f" % dy); P.auto_in = Vector2.ZERO; P.rmb = false; await secs(1.); check("hovers underwater", absf(P.global_position.y - dy) < 1.2, "y %.2f" % P.global_position.y)

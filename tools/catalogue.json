@@ -146,7 +146,7 @@
 "legion:vl_wall_{:d}_00":{"hash":"dd49c3aaddb56ef3","makes":["vl_wall_0"],"sec":0.6},
 "legion:vl_wall_{:d}_01":{"hash":"36a9c6d21904e040","makes":["vl_wall_1"],"sec":0.7},
 "leviathan:seawhale":{"hash":"8f65b12e612fc1d6","makes":["seawhale"],"sec":1.7},
-"leviathan:skywhale":{"hash":"9aa7aa3e0f34e736","makes":["skywhale"],"sec":4.4},
+"leviathan:skywhale":{"hash":"9ae0ca499e7f29c4","makes":["skywhale"],"sec":4.4},
 "nature:arch_red":{"hash":"a6b833b679ac7f91","makes":["arch_red"],"sec":1.6},
 "nature:banana":{"hash":"c86fa298577fa3dd","makes":["banana"],"sec":0.4},
 "nature:barrel":{"hash":"363779331540fb30","makes":["barrel"],"sec":0.9},

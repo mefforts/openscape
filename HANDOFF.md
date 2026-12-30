@@ -3,7 +3,7 @@
 Where the work stands, for whoever (person or agent) picks it up. `README.md` explains the game and the pipeline; this file covers what is in flight.
 
 ## State
-- All 70 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
+- All 74 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
 - Work happens on `claude/optimistic-goodall-juxxge`. No pull request has been opened.
 - Developed on Windows with the graphics card since 2026-12-30; the Linux scripts are kept but have not been run since.
 
@@ -90,6 +90,11 @@ Tried, and not worth repeating:
 
 - **City and castle pieces**: `street.py` builds 13 kinds of city lot; walls, ramparts, wayshrines, mourners and paving come in several versions each.
 - **Great things move** (`motion.gd`): light, sparks and rubble round the ring; the storm over the throne turns, flashes and strikes; the great cone erupts every 40 s; lights rise round the Elder and the ward of ice; sparks between pylons. Floating rocks drift by shader (`drift.gdshaderinc`) and hold still within 45 m, because their collision does not move.
+- **The pod**: four sky-whales (`tools/leviathan.py`, 230 m the largest) swim a 6 km round in about six minutes, through the arch. `leviathan.gdshader` bends them; `Motion.place()` says where each is at any moment. `Motion.deck()` repeats the same bending on the processor so that the player can land, walk and be carried (`Player._carry()`): change one and change the other. They have a chapter in the film, whose camera path is worked out when it starts.
+- **The sea-whale** surfaces three times, dives and breaches every 64 s in whichever of six deep places (`DEEP`) is nearest. The film's Shallow Sea chapter comes up for air as it leaps.
+- **Particles** made by `Fx.burst` used to ignore their size and draw a metre wide. They now keep it, so sizes are true metres.
+- **Haze** thins as the camera climbs from 110 to 430 m.
+- **Larkspur's pavement** is one model (`larkwalk`) laid from `common.larkruns()`.
 - **Haze**: far peaks towards the sun were brighter than the sky behind them; the sky now takes the same scattered light.
 - **Second island**: see below.
 
@@ -99,6 +104,8 @@ Tried, and not worth repeating:
 - `tools/people.py` (run inside Blender: `blender -b --factory-startup --python people.py`) models 15 figures, near and far, into `game/models/people.bin`. Cloth, hair and skin are left undyed and coloured per person.
 - `tools/crowd.py` (after `layout.py`) cuts every block at body height into a plan of what is in the way, seats people on benches, stools and picnic tables, puts sellers behind stalls and guards at gates, then routes closed walking loops round all of it. Output `game/world/crowd.bin`.
 - `shaders/people.gdshader` does the walking: path, gait, talking hands, heads that turn to you, stepping aside. There are no skeletons. `scripts/people.gd` only decides who is near enough to draw, about 0.7 ms every two seconds. Fewer are out at night and in rain.
+
+E beside someone makes them speak (`talk.gd`): remarks by place and trade, or directions to a landmark not yet found, worked out from where they stand. There is a murmur where people are thick.
 
 Cost on the 4050: 0.2-0.5 ms where they are thickest. Views take `folk: [x, y, z, pose, from, to]` to line figures up.
 
