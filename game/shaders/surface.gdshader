@@ -5,7 +5,8 @@ render_mode cull_back,diffuse_burley;
 uniform float snow_ok=1.;uniform float gi_fill=0.;
 varying flat float layer; varying vec3 wp; varying vec3 wn; varying flat float var;
 const float METAL[32]={0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,.0,.92,.12,0.,.95,0.,0.,0.,0.,.15,.6,0.};
-void vertex(){layer=floor(UV2.x+.5);wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=normalize(mat3(MODEL_MATRIX)*NORMAL);var=h12(floor(MODEL_MATRIX[3].xz*3.7))*.22+.89;/*END*/}
+void vertex(){layer=floor(UV2.x+.5);wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=normalize(mat3(MODEL_MATRIX)*NORMAL);var=h12(floor(MODEL_MATRIX[3].xz*3.7))*.22+.89;
+ vec4 lc=INSTANCE_CUSTOM;if(lc.y+lc.w>0.){float ed=distance(MODEL_MATRIX[3].xyz,MAIN_CAM_INV_VIEW_MATRIX[3].xyz);if(ed<lc.x*.5+lc.y*.5||(lc.w>0.&&ed>lc.w))VERTEX=vec3(0.);else if(lc.x<0.&&lc.w>0.)VERTEX*=1.-smoothstep(lc.z,lc.w,ed);}}
 void fragment(){
  vec4 a=texture(atlas_alb,vec3(UV,layer));if(layer==10.)a.rgb=mix(a.rgb,textureLod(atlas_alb,vec3(UV,10.),6.).rgb,.10);vec4 n=texture(atlas_nra,vec3(UV,layer));
  // macro variation breaks tiling at distance

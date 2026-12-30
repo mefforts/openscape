@@ -34,11 +34,16 @@ def broad(name,seed,H,R,tint,cell='broad',nb=4,trunk=.34,tt='ffffff',lean=.10,fo
     def pad(t,n,rad,sz):
         for i in range(n):
             a=i*2.4+r.random();q=rad*((i+.4)/n)**.5;p=t+np.array([np.cos(a)*q,(r.random()-.35)*rad*flat,np.sin(a)*q]);out=norm(p-ctr);nn=norm(out*.7+np.array([0,.75,0]));f=norm((np.array([r.normal()*.5,1,r.normal()*.5])+out*.5) if i%2 else np.array([np.cos(a*1.7),.25,np.sin(a*1.7)]));up=norm(np.cross(f,r.normal(size=3)));sd=np.cross(up,f);h=(p[1]-ctr[1])/(hi-ctr[1]+1e-6);b.card(p-up*sz/2,up,sd,sz*(.85+.4*r.random()),sz*(.85+.4*r.random()),cell,hexc(tint)*(.72+.38*r.random())*(.80+.34*np.clip(h,0,1)),nn,np.clip(.34+.52*h+.25*np.linalg.norm((p-ctr)[[0,2]])/R,.28,1),-.5)
-    for t in tips: pad(t,dens,R*.34,R*size)
+    st_=r.bit_generator.state
+    for t in tips: pad(t,int(dens*2.3),R*.36,R*size*.66)
+    r.bit_generator.state=st_
+    with b.mid():
+        for ds in b.k.get('s',[]): b.midv.setdefault('s',[]).append({k:x.copy() for k,x in ds.items()})
+        for t in tips: pad(t,dens,R*.34,R*size)
     with b.far():
         b.loft([(P[0],trunk*1.2,trunk*1.2),(P[3],trunk*.95,trunk*.95),(P[-1],trunk*.8,trunk*.8)],'bark',tt,5,cap=False)
         for i in range(nb): b.loft([(top,trunk*.6,trunk*.6),(tips[i*(1+sub+min(sub,2))],trunk*.12,trunk*.12)],'bark',tt,3,cap=False)
-        for t in tips[::2]: pad(t,far_n,R*.44,R*size*1.75)
+        for t in tips: pad(t,max(3,far_n-1),R*.38,R*size*1.45)
     with b.imp():
         y0=pt[:,1].min();hh=hi-y0+R*.5
         for i in range(3): a=i*1.05;d=np.array([np.cos(a),0,np.sin(a)]);b.card(ctr*[1,0,1]+[0,y0-R*.32,0],(0,1,0),d,R*2.5,hh*1.12,cell,hexc(tint)*(.78+.12*(i%2)),(d[0]*.4,1,d[2]*.4),.75,.1)

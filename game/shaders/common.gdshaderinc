@@ -2,6 +2,10 @@ global uniform sampler2DArray atlas_alb : source_color, filter_linear_mipmap_ani
 global uniform sampler2DArray atlas_nra : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable; // r fbm, g cells, ba wave normal
 global uniform float wetness; global uniform float raining; global uniform float snowfall; global uniform float night; global uniform vec3 wind; global uniform vec3 player_pos;
+// level of detail per instance. c = (begins to appear, fully here, begins to leave, gone), metres from the eye; all zero = always drawn
+bool lod_out(vec4 c,vec3 o,vec3 eye){if(c.y+c.w<=0.)return false;float d=distance(o,eye);return d<c.x||(c.w>0.&&d>c.w);}
+float lod_fade(vec4 c,vec3 o,vec3 eye){if(c.y+c.w<=0.)return 2.;float d=distance(o,eye);return c.y>0.&&d<c.y?1.+clamp((d-c.x)/max(c.y-c.x,.01),0.,1.):(c.w>0.?1.-clamp((d-c.z)/max(c.w-c.z,.01),0.,1.):2.);} // 0..1 leaving, 1..2 arriving: complementary halves of one dither pattern
+bool lod_cut(float f,vec2 px){if(f>=2.||f==1.)return false;float n=fract(52.9829189*fract(dot(floor(px),vec2(.06711056,.00583715))));return f<1.?n>=f:n<2.-f;}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float snowline(vec3 w){return smoothstep(95.,190.,w.y+w.z*-.045-20.)*smoothstep(-560.,-900.,w.z)*(1.-smoothstep(560.,760.,w.x))*(1.-smoothstep(170.,130.,length(w.xz-vec2(-480.,-800.)))*smoothstep(132.,114.,w.y));} // the ward itself is swept

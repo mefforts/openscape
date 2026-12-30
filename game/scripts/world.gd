@@ -74,7 +74,7 @@ func _keep(t: Texture2D) -> Texture2D: _refs.append(t); return t
 const DET := {castle_library = 34., castle_hall = 75., castle_west = 45., castle_tower = 45., grocery = 60.}
 func load_asset(n: String) -> Dictionary:
 	if lib.has(n): return lib[n]
-	var e := {mesh = null, det = null, far = null, imp = null, shapes = [], anchors = []}
+	var e := {mesh = null, mid = null, det = null, far = null, imp = null, shapes = [], anchors = []}
 	var ps: PackedScene = load("res://models/%s.glb" % n)
 	var s := ps.instantiate(); if s.has_meta("shape"): e.shapes.append(s.get_meta("shape"))
 	for c in s.get_children():
@@ -144,9 +144,9 @@ func _show(gi: int) -> void:
 		var t := xform(st + k); var b := t.basis; var q := t.origin - o; var w := k * 12
 		if hidden.has(st + k): b = Basis.from_scale(Vector3.ZERO)
 		buf[w] = b.x.x; buf[w + 1] = b.y.x; buf[w + 2] = b.z.x; buf[w + 3] = q.x; buf[w + 4] = b.x.y; buf[w + 5] = b.y.y; buf[w + 6] = b.z.y; buf[w + 7] = q.y; buf[w + 8] = b.x.z; buf[w + 9] = b.y.z; buf[w + 10] = b.z.z; buf[w + 11] = q.z
+	if a.cell > 1 and a.far > 0 and e.far and a.cell < 4096 and not a.name.begins_with("aq_") and not a.name.begins_with("ring"): _canopy(gi, a, e, buf, o); return
 	var lods: Array = [[e.mesh, 0.0, float(a.view)]]
-	if a.imp > 0 and e.imp: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.imp]] # beyond that, _forest() draws merged billboards
-	elif a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]]
+	if a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]]
 	elif a.shadow != 0 and a.view >= 80 and a.view <= 700: # street furniture and the like stop casting where their shadow would be a few pixels; the object itself stays
 		var ma: AABB = e.mesh.get_aabb(); var sh_r := 45. + 14. * maxf(ma.position.length(), ma.end.length()); if sh_r < a.view - 20.: lods = [[e.mesh, 0.0, sh_r], [e.mesh, sh_r, float(a.view) + (0. if a.cell <= 1 else minf(a.cell * .5, 60.)), true]]
 	var tw: bool = a.name.begins_with("tw_") and e.far != null; if tw: lods.append([e.far, 0.0, float(a.far)]) # plain massing casts the shadow of a detailed tower
@@ -154,7 +154,8 @@ func _show(gi: int) -> void:
 	var rids := []; var mms := []; if e.det: _detail(e.det, a, g, buf, o, rids, mms)
 	var pad: float = 0.0 if a.cell <= 1 else minf(a.cell * .5, 60.)
 	for l in lods:
-		var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D); RenderingServer.multimesh_set_mesh(mm, l[0].get_rid()); RenderingServer.multimesh_set_buffer(mm, buf)
+		var thin: bool = a.cell > 1 and a.cell < 4096 and a.view <= 700 and lods.size() == 1
+		var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, thin); RenderingServer.multimesh_set_mesh(mm, l[0].get_rid()); RenderingServer.multimesh_set_buffer(mm, _thinned(buf, st, ct, float(a.view), a.shadow == 0 or a.col == "") if thin else buf)
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o))
 		RenderingServer.instance_set_custom_aabb(r, AABB(box.position - o, box.size)); var near: float = l[1]; var fr: float = l[2]
 		RenderingServer.instance_geometry_set_visibility_range(r, near, fr + (pad if near == 0.0 and lods.size() == 1 else 0.0), 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
@@ -163,6 +164,59 @@ func _show(gi: int) -> void:
 		if a.cell >= 4096 or a.name.begins_with("tw_"): RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
 		rids.append(r); mms.append(mm)
 	live[gi] = rids; gmm[gi] = mms
+
+func _thinned(buf: PackedFloat32Array, st: int, ct: int, view: float, sparse: bool) -> PackedFloat32Array: # small things leave one at a time, the slightest first, so no line in the grass shows where they end
+	var r := PackedFloat32Array()
+	for k in ct:
+		var u := fposmod(sin(inst[(st + k) * 8] * 12.9898 + inst[(st + k) * 8 + 2] * 78.233) * 43758.5453, 1.); var hi := view * (lerpf(.42, 1., pow(u, .8)) if sparse else lerpf(.8, 1., u)) * clampf(inst[(st + k) * 8 + 7], .7, 1.3)
+		r.append_array(buf.slice(k * 12, k * 12 + 12)); r.append_array([-1., 0., hi * .88, hi])
+	return r
+
+# ---- trees. Each one picks its own level of detail from its own distance and size; neighbours in the same block no longer change together
+const BAND := .09
+var canopy := {}
+var can_ids: Array = []
+var can_i := 0
+var lod_k := 1.
+func _canopy(gi: int, a: Dictionary, e: Dictionary, buf: PackedFloat32Array, o: Vector3) -> void:
+	var st := int(groups[gi][1]); var ct := int(groups[gi][2]); var end: float = a.imp if a.imp > 0 and e.imp else a.view; var L := []; var f0: float = a.far
+	if e.mid: L = [[e.mesh, 0., f0 * .38, false], [e.mid, f0 * .38, f0, true], [e.far, f0, end, true], [e.mid, 0., f0 * .38, true, true]] # the richest level borrows its shadow from the next
+	else: L = [[e.mesh, 0., f0, true], [e.far, f0, end, true]]
+	var box := _gbox(gi); var c := {o = o, ct = ct, st = st, c = box.get_center(), rad = 0., lods = [], at = Vector3(1e9, 0, 0)}; var rids := []; var mms := []
+	for k in ct: c.rad = maxf(c.rad, Vector3(inst[(st + k) * 8], inst[(st + k) * 8 + 1], inst[(st + k) * 8 + 2]).distance_to(c.c))
+	for l in L:
+		var full := PackedFloat32Array(); var a0: float = l[1] * lod_k; var a1: float = l[2] * lod_k
+		for k in ct:
+			var s := inst[(st + k) * 8 + 7]; full.append_array(buf.slice(k * 12, k * 12 + 12)); var last: bool = l[2] >= end and not (a.imp > 0 and e.imp); var only: bool = l.size() > 4
+			full.append_array([a0 * s * (1. - BAND) if a0 > 0. else 0., a0 * s * (1. + BAND) if a0 > 0. else 0., a1 * s * (1. - BAND) if not only else a1 * s, a1 * s * (1. + BAND) if not only else a1 * s * 1.001] if not last else [a0 * s * (1. - BAND), a0 * s * (1. + BAND), a1 * .9, a1])
+		var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, l[0].get_rid()); RenderingServer.multimesh_set_buffer(mm, full); RenderingServer.multimesh_set_visible_instances(mm, 0)
+		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(box.position - o, box.size)); RenderingServer.instance_set_visible(r, false)
+		RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l.size() > 4 else RenderingServer.SHADOW_CASTING_SETTING_ON if l[3] and a.shadow != 0 else RenderingServer.SHADOW_CASTING_SETTING_OFF)
+		c.lods.append({mm = mm, rid = r, buf = full, lo = a0 * (1. - BAND), hi = a1 * (1. + BAND), n = -1}); rids.append(r); mms.append(mm)
+	live[gi] = rids; gmm[gi] = mms; canopy[gi] = c; can_ids.append(gi); _sort_canopy(c)
+
+func _sort_canopy(c: Dictionary) -> void:
+	var d: float = eye.distance_to(c.c); c.at = eye
+	for l in c.lods:
+		if d - c.rad > l.hi * 1.6 or d + c.rad < l.lo * .55: # out of reach for any size of tree in the block
+			if l.n != 0: l.n = 0; RenderingServer.instance_set_visible(l.rid, false)
+			continue
+		var out := PackedFloat32Array(); var n := 0
+		for k in c.ct:
+			var id: int = (c.st + k) * 8; var q := eye.distance_to(Vector3(inst[id], inst[id + 1], inst[id + 2])); var w: int = k * 16
+			if q > l.buf[w + 12] - 2.5 and q < l.buf[w + 15] + 2.5: out.append_array(l.buf.slice(w, w + 16)); n += 1
+		if n == 0:
+			if l.n != 0: l.n = 0; RenderingServer.instance_set_visible(l.rid, false)
+			continue
+		if n != c.ct or l.n != c.ct: out.resize(c.ct * 16); RenderingServer.multimesh_set_buffer(l.mm, out); RenderingServer.multimesh_set_visible_instances(l.mm, n)
+		if l.n <= 0: RenderingServer.instance_set_visible(l.rid, true)
+		l.n = n
+
+func _canopies() -> void: # a slice of the blocks each frame; a full round takes six
+	var n := can_ids.size(); if n == 0: return
+	for i in ceili(n / 6.):
+		can_i = (can_i + 1) % n; var c: Dictionary = canopy[can_ids[can_i]]
+		if eye.distance_squared_to(c.at) > 1.: _sort_canopy(c)
 
 func _detail(m: Mesh, a: Dictionary, g: Array, buf: PackedFloat32Array, o: Vector3, rids: Array, mms: Array) -> void: # interiors, shop stock: exists only for whoever is close enough to see it
 	var reach := minf(DET.get(a.name, 85. if a.name.begins_with("tw_") else 60.), a.view); var ma := m.get_aabb(); var ct := int(g[2]); var mm := RenderingServer.multimesh_create(); var bb := AABB()
@@ -180,15 +234,6 @@ func _gbox(gi: int) -> AABB: # shared by every LOD of a group so that they all s
 		var o := (st + k) * 8; var e := ext * inst[o + 7]; var q := AABB(Vector3(inst[o] - e, inst[o + 1] - e * .3, inst[o + 2] - e), Vector3(e * 2, e * 1.3, e * 2)); b = q if k == 0 else b.merge(q)
 	return b
 
-func _far_mesh(m: Mesh, dist: float) -> Mesh:
-	var r: Mesh = m.duplicate()
-	for i in r.get_surface_count():
-		var src := r.surface_get_material(i) as ShaderMaterial; var key := "far_%s_%d" % [src.shader.resource_path.get_file(), int(dist)]
-		if not mats.has(key):
-			var sh := Shader.new(); sh.code = src.shader.code.replace("void vertex(){", "uniform float near_d=240.;\nvoid vertex(){").replace("/*END*/", "if(distance(INSTANCE_CUSTOM.xyz,CAMERA_POSITION_WORLD)<near_d)VERTEX=vec3(0.);"); var nm := ShaderMaterial.new(); nm.shader = sh; nm.set_shader_parameter("near_d", dist); mats[key] = nm
-		r.surface_set_material(i, mats[key])
-	return r
-
 var far_ref := {}
 func _forest() -> void:
 	var cells := {}
@@ -199,22 +244,22 @@ func _forest() -> void:
 		cells[key].append(gi)
 	var fm := {}
 	for key in cells:
-		var a: Dictionary = assets[key.x]; if not fm.has(key.x): fm[key.x] = _far_mesh(lib[a.name].imp, a.imp)
+		var a: Dictionary = assets[key.x]; if not fm.has(key.x): fm[key.x] = lib[a.name].imp
 		var ct := 0
 		for gi in cells[key]: ct += int(groups[gi][2])
 		var buf := PackedFloat32Array(); buf.resize(ct * 16); var w := 0; var o := Vector3((key.y + .5) * 512., 0, (key.z + .5) * 512.); var bb := AABB(); var first := true; var mm := RenderingServer.multimesh_create()
 		for gi in cells[key]:
-			var gb := _gbox(gi); far_ref[gi] = [mm, w / 16, o]; var c := gb.get_center(); bb = gb if first else bb.merge(gb); first = false; var st := int(groups[gi][1])
+			var gb := _gbox(gi); far_ref[gi] = [mm, w / 16, o]; bb = gb if first else bb.merge(gb); first = false; var st := int(groups[gi][1])
 			for k in int(groups[gi][2]):
 				var t := xform(st + k); var b := t.basis; var q := t.origin - o
-				buf[w] = b.x.x; buf[w + 1] = b.y.x; buf[w + 2] = b.z.x; buf[w + 3] = q.x; buf[w + 4] = b.x.y; buf[w + 5] = b.y.y; buf[w + 6] = b.z.y; buf[w + 7] = q.y; buf[w + 8] = b.x.z; buf[w + 9] = b.y.z; buf[w + 10] = b.z.z; buf[w + 11] = q.z; buf[w + 12] = c.x; buf[w + 13] = c.y; buf[w + 14] = c.z; w += 16
+				buf[w] = b.x.x; buf[w + 1] = b.y.x; buf[w + 2] = b.z.x; buf[w + 3] = q.x; buf[w + 4] = b.x.y; buf[w + 5] = b.y.y; buf[w + 6] = b.z.y; buf[w + 7] = q.y; buf[w + 8] = b.x.z; buf[w + 9] = b.y.z; buf[w + 10] = b.z.z; buf[w + 11] = q.z; var ss: float = a.imp * lod_k * inst[(st + k) * 8 + 7]; buf[w + 12] = ss * (1. - BAND); buf[w + 13] = ss * (1. + BAND); w += 16
 		RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, (fm[key.x] as Mesh).get_rid()); RenderingServer.multimesh_set_buffer(mm, buf); _refs.append(fm[key.x])
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(bb.position - o, bb.size)); RenderingServer.instance_geometry_set_visibility_range(r, 0., a.view + 260., 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 
 func _hide(gi: int) -> void:
 	for r in live[gi]: RenderingServer.free_rid(r)
 	for m in gmm[gi]: RenderingServer.free_rid(m)
-	live.erase(gi); gmm.erase(gi)
+	live.erase(gi); gmm.erase(gi); if canopy.has(gi): canopy.erase(gi); can_ids.erase(gi)
 
 func set_hidden(id: int, h: bool) -> void:
 	if h: hidden[id] = true
@@ -223,7 +268,13 @@ func set_hidden(id: int, h: bool) -> void:
 	if gmm.has(gi):
 		var st := int(groups[gi][1]); var t := xform(id); t.origin -= Vector3(inst[st * 8], inst[st * 8 + 1], inst[st * 8 + 2])
 		if h: t.basis = Basis.from_scale(Vector3.ZERO)
-		for m in gmm[gi]: RenderingServer.multimesh_instance_set_transform(m, id - st, t)
+		if canopy.has(gi):
+			var c: Dictionary = canopy[gi]; var b := t.basis; var q := t.origin
+			for l in c.lods:
+				var w: int = (id - st) * 16; var v: Array = [b.x.x, b.y.x, b.z.x, q.x, b.x.y, b.y.y, b.z.y, q.y, b.x.z, b.y.z, b.z.z, q.z]; for i in 12: l.buf[w + i] = v[i]
+				l.n = -1
+			_sort_canopy(c)
+		else: for m in gmm[gi]: RenderingServer.multimesh_instance_set_transform(m, id - st, t)
 	if far_ref.has(gi):
 		var fr: Array = far_ref[gi]; var t := xform(id); t.origin -= fr[2]; if h: t.basis = Basis.from_scale(Vector3.ZERO)
 		RenderingServer.multimesh_instance_set_transform(fr[0], int(fr[1]) + id - int(groups[gi][1]), t)
@@ -251,6 +302,7 @@ func _terrain_body(c: Vector2i) -> RID:
 
 var queued := {}
 func stream(force := false) -> void:
+	if force: eye = focus
 	var c := Vector2i(floori(focus.x / CC), floori(focus.z / CC))
 	if c != last_cell or force:
 		last_cell = c
@@ -268,7 +320,7 @@ func stream(force := false) -> void:
 				var k := s + Vector2i(x, y)
 				if stream_cells.has(k):
 					for gi in stream_cells[k]:
-						var ga: Dictionary = assets[int(groups[gi][0])]; var reach: float = (ga.imp if ga.imp > 0 else ga.view) + 190.0
+						var ga: Dictionary = assets[int(groups[gi][0])]; var reach: float = (ga.imp * 1.5 if ga.imp > 0 else ga.view) + 190.0
 						if Vector2(x, y).length() * SC < reach: sw[gi] = true
 		for gi in live.keys(): if not sw.has(gi) and (assets[int(groups[gi][0])].view <= 1000 or assets[int(groups[gi][0])].imp > 0): _hide(gi)
 		for gi in sw: if not live.has(gi) and not queued.has(gi): queued[gi] = true; stream_q.append([2, 1, gi])
@@ -380,7 +432,9 @@ func set_grass(on: int) -> void:
 	grass_on = on
 	for q in [grass_n, grass_f]: for g in q: g.set_meta("c", Vector2i(9999, 0))
 
+var eye := Vector3.ZERO
 func update(cam: Vector3, delta: float) -> void:
+	eye = cam; _canopies()
 	for l in cpos.size(): var s := pow(2, l + 1); var cp := Vector3(snappedf(cam.x, s), 0, snappedf(cam.z, s)); if cp != cpos[l]: _move_ring(l, cp)
 	for q in [grass_n, grass_f]:
 		for g in q:

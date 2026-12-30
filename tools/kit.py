@@ -22,12 +22,14 @@ def norm(v): return v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-9)
 def frame(d):
     d=norm(np.asarray(d,float));u=np.array([1.,0,0]) if abs(d[1])>.9 else np.array([0,1.,0]);x=norm(np.cross(u,d));return x,np.cross(d,x),d
 class B:
-    def __init__(s,seed=0): s.k={};s.detv={};s.det=False;s.farv={};s.impv={};s.M=np.eye(4);s.r=np.random.default_rng(seed);s.col=[];s.cur=s.k;s.solid=False;s.inside=False;s.anchor={}
+    def __init__(s,seed=0): s.k={};s.detv={};s.det=False;s.farv={};s.midv={};s.impv={};s.M=np.eye(4);s.r=np.random.default_rng(seed);s.col=[];s.cur=s.k;s.solid=False;s.inside=False;s.anchor={}
     @contextlib.contextmanager
     def at(s,p=(0,0,0),r=(0,0,0),k=1.):
         o=s.M;m=np.eye(4);m[:3,:3]=rot(*r)*k if np.isscalar(k) else rot(*r)@np.diag(k);m[:3,3]=p;s.M=o@m;yield s;s.M=o
     @contextlib.contextmanager
     def far(s): s.cur=s.farv;yield s;s.cur=s.k
+    @contextlib.contextmanager
+    def mid(s): s.cur=s.midv;yield s;s.cur=s.k
     @contextlib.contextmanager
     def imp(s): s.cur=s.impv;yield s;s.cur=s.k
     @contextlib.contextmanager
@@ -177,7 +179,7 @@ class B:
     def save(s,name,ao=3.,rays=20,joints=None,ground=True,split=0):
         al={q:s.k.get(q,[])+s.detv.get(q,[]) for q in(*s.k,*s.detv)} # detail shares the light bake with its shell
         if split: s.refine(al,split)
-        if ao: s.bake_ao(al,rays,ao,ground);s.bake_ao(s.farv,8,ao,ground)
+        if ao: s.bake_ao(al,rays,ao,ground);s.bake_ao(s.farv,8,ao,ground);s.bake_ao(s.midv,8,ao,ground)
         bin_=bytearray();js=dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],accessors=[],bufferViews=[],buffers=[]);cnt=0
         def acc(a,ct,ty,mm=False,tgt=34962,norm_=False):
             while len(bin_)%4: bin_.append(0)
@@ -196,6 +198,7 @@ class B:
             js['meshes'].append(dict(name=name+'_'+nm,primitives=pr));js['nodes'].append(dict(name=nm,mesh=len(js['meshes'])-1));js['scenes'][0]['nodes'].append(len(js['nodes'])-1)
         mesh(s.k,'mesh')
         if s.detv: mesh(s.detv,'det')
+        if s.midv: mesh(s.midv,'mid')
         if s.farv: mesh(s.farv,'far')
         if s.impv: mesh(s.impv,'imp')
         if s.col:

@@ -68,7 +68,7 @@ def stats(name,b):
     import numpy as np
     def tri(k): return int(sum(len(d['p']) for ds in k.values() for d in ds))
     P=np.concatenate([d['p'].reshape(-1,3) for k in(b.k,b.detv) for ds in k.values() for d in ds] or [np.zeros((1,3))]);lo,hi=P.min(0),P.max(0)
-    return dict(tris=dict(mesh=tri(b.k),det=tri(b.detv),far=tri(b.farv),imp=tri(b.impv),col=int(sum(len(np.asarray(c).reshape(-1,3,3)) for c in b.col))),lo=[round(float(x),2) for x in lo],hi=[round(float(x),2) for x in hi],kinds=''.join(sorted(b.k)),marks=sorted({k.split('#')[0] for k in b.anchor}))
+    return dict(tris=dict(mesh=tri(b.k),det=tri(b.detv),mid=tri(b.midv),far=tri(b.farv),imp=tri(b.impv),col=int(sum(len(np.asarray(c).reshape(-1,3,3)) for c in b.col))),lo=[round(float(x),2) for x in lo],hi=[round(float(x),2) for x in hi],kinds=''.join(sorted(b.k)),marks=sorted({k.split('#')[0] for k in b.anchor}))
 def work(j):
     import kit,io,contextlib
     out={};t=time.time();save=kit.B.save
