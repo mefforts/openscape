@@ -87,8 +87,11 @@ func _gpu(n: int) -> float: # average over frames, after a few to let the change
 		await get_tree().process_frame
 		if i >= 8: s += RenderingServer.viewport_get_measured_render_time_gpu(id)
 	return s / n
+var draw0 := 0
+var draw_ms := 0. # how long handing the last frame to the card took, waiting for it included
 func bench(rate := 2., probe := true, only := PackedStringArray()) -> void: ## same flight at double speed, uncapped; then each effect is switched off in turn to see what it costs
 	begin(false); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var id := get_viewport().get_viewport_rid(); var all: Array[float] = []; var line := "%-28s %5.0f fps   %5.2f ms   99%% %5.2f ms   gpu %5.2f   cpu %5.2f\n"
+	if only.size(): RenderingServer.frame_pre_draw.connect(func(): draw0 = Time.get_ticks_usec()); RenderingServer.frame_post_draw.connect(func(): draw_ms = (Time.get_ticks_usec() - draw0) / 1000.)
 	var out := "Openscape benchmark 2\nGPU: %s\nResolution: %s   Quality: %d\nCaptured %s\n\n" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size(), m.env.quality, Time.get_datetime_string_from_system(false, true)]
 	for c in data:
 		if only.size() and not c.id in only: continue
@@ -97,7 +100,7 @@ func bench(rate := 2., probe := true, only := PackedStringArray()) -> void: ## s
 		for i in 20: await get_tree().process_frame
 		black.color.a = 0.; var ms: Array[float] = []; var g := 0.; var cp := 0.; var t := 0.; var last := Time.get_ticks_usec()
 		while t < c.secs and not stop:
-			await get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000.; last = now; t += d * .001 * rate; pose(c, t); m.env.hour = c.hour + c.drift * t; ms.append(d); if only.size(): log_.append([d, t, RenderingServer.viewport_get_measured_render_time_gpu(id), Performance.get_monitor(Performance.TIME_PROCESS) * 1000., m.world.stream_q.size(), _pipes(), "physics %.1f   " % (Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.) + str(m.world.slow_log)]); m.world.slow_log.clear()
+			await get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000.; last = now; t += d * .001 * rate; pose(c, t); m.env.hour = c.hour + c.drift * t; ms.append(d); if only.size(): log_.append([d, t, RenderingServer.viewport_get_measured_render_time_gpu(id), Performance.get_monitor(Performance.TIME_PROCESS) * 1000., m.world.stream_q.size(), _pipes(), "physics %.1f   draw %.1f   " % [Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000., draw_ms] + str(m.world.slow_log)]); m.world.slow_log.clear()
 			g += RenderingServer.viewport_get_measured_render_time_gpu(id); cp += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu()
 		if stop: break
 		all.append_array(ms); ms.sort(); var a: float = ms.reduce(func(x, y): return x + y) / ms.size(); out += line % [c.title, 1000. / a, a, ms[int(ms.size() * .99)], g / ms.size(), cp / ms.size()]

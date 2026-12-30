@@ -73,7 +73,7 @@ func _ready() -> void:
 	_tick("instances")
 	for a in assets: load_asset(a.name)
 	_tick("assets")
-	_index(); _forest()
+	_index(); _forest(); _warm()
 	_tick("index")
 	_clipmaps(); _grass(); _tick("ground")
 	for i in 30:
@@ -123,6 +123,14 @@ func normal(x: float, z: float) -> Vector3:
 func xform(id: int) -> Transform3D:
 	var o := id * 8
 	return Transform3D(Basis(Quaternion(inst[o + 3], inst[o + 4], inst[o + 5], inst[o + 6]).normalized()).scaled(Vector3.ONE * inst[o + 7]), Vector3(inst[o], inst[o + 1], inst[o + 2]))
+
+func _warm() -> void: # the physics engine builds a shape the first time a body with it enters the world, 34 ms for the corner shop: all 209 are done now, in a tenth of a second,, far below the ground
+	var sp := get_world_3d().space
+	for a in assets:
+		if a.col == "" or a.col == "r" or a.cell >= 4096: continue
+		var b := PhysicsServer3D.body_create(); PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC)
+		for sh in lib[a.name].shapes: PhysicsServer3D.body_add_shape(b, sh.get_rid())
+		PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis(), Vector3(0, -9000, 0))); PhysicsServer3D.body_set_space(b, sp); PhysicsServer3D.free_rid(b)
 
 func _index() -> void:
 	for gi in groups.size():

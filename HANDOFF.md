@@ -3,7 +3,7 @@
 Where the work stands, for whoever (person or agent) picks it up. `README.md` explains the game and the pipeline; this file covers what is in flight.
 
 ## State
-- All 62 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
+- All 68 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
 - Work happens on `claude/optimistic-goodall-juxxge`. No pull request has been opened.
 - Developed on Windows with the graphics card since 2026-12-30; the Linux scripts are kept but have not been run since.
 
@@ -36,28 +36,28 @@ RTX 4050 Laptop GPU, 2026-12-30, start of the day and end:
 | Openscape | 121 | 145 | 9.9 ms | 8.7 ms |
 | Overall | 117 | 142 | 12.2 ms | 10.6 ms |
 
-Hollowcrown's 99th percentile moves between 10.0 and 11.3 ms from run to run, so it is level with the start. About one frame in some chapters still takes 25-37 ms with nothing loading, no shaders being built and little script time; the cause is not known, and Windows itself has not been ruled out. `-- --bench=keep,wake` lists the slowest frames of the chapters named.
+Hollowcrown's 99th percentile moves between 10.0 and 11.3 ms from run to run, so it is level with the start. `-- --bench=keep,wake` lists the slowest frames of the chapters named: what the scripts did, and how long the draw call took. Every so often one frame takes 25-63 ms. In the one caught since the draw call is timed, 22.9 of 25.3 ms were spent handing the picture to the card, with scripts, loading and the card's own work all ordinary, so the wait is outside the game (driver, Windows, or another program using the card; which one is not known). Hitches that were ours and are gone: first use of a building's collision (34 ms at the corner shop, now warmed while loading), creatures read from disk on approach (28 ms), a new material per lightning bolt (6 ms).
 
-Same card on High in a slightly taller window (1920x1061, 5% more pixels, so not like for like with the table above). "Before" is with the second island and the city and castle variety; "now" adds patrols, drakes, the throne's lord, loose stones and ground cover on the second island. Run in two halves of eight chapters:
+Same card on High in a slightly taller window (1920x1061, 5% more pixels, so not like for like with the table above). "Before" is with the second island and the city and castle variety; "now" adds the second island's creatures, stones and ground cover, six more house designs, and everything in `motion.gd`; the last of these cost 0-7%. Run in two halves of eight chapters:
 
 | Chapter | fps before | fps now | 99th percentile now |
 |---|---|---|---|
-| Hearthwood | 121 | 118 | 11.5 ms |
-| The Kneeling King | 141 | 140 | 9.9 ms |
-| Hollowcrown Keep | 143 | 141 | 10.4 ms |
-| The Long Hall | 117 | 116 | 11.3 ms |
-| Mirrormere | 115 | 116 | 10.1 ms |
+| Hearthwood | 121 | 116 | 11.1 ms |
+| The Kneeling King | 141 | 137 | 10.2 ms |
+| Hollowcrown Keep | 143 | 137 | 10.2 ms |
+| The Long Hall | 117 | 114 | 11.5 ms |
+| Mirrormere | 115 | 113 | 11.4 ms |
 | Chapel of the Last Lantern | 185 | 169 | 8.8 ms |
-| Larkspur | 153 | 146 | 9.6 ms |
-| Vantage City | 122 | 122 | 11.8 ms |
-| Embermesa | 152 | 146 | 8.4 ms |
-| The Verdance | 103 | 101 | 12.1 ms |
-| The Frozen Vigil | 122 | 116 | 10.7 ms |
-| The Shallow Sea | 141 | 139 | 8.7 ms |
-| The Forsworn Span | 162 | 169 | 8.4 ms |
-| The Vilemarch | 224 | 197 | 7.0 ms |
-| The Everkiln | 225 | 192 | 7.0 ms |
-| Openscape | 137 | 131 | 9.5 ms |
+| Larkspur | 153 | 143 | 9.4 ms |
+| Vantage City | 122 | 120 | 11.8 ms |
+| Embermesa | 152 | 142 | 8.9 ms |
+| The Verdance | 103 | 99 | 12.2 ms |
+| The Frozen Vigil | 122 | 113 | 10.8 ms |
+| The Shallow Sea | 141 | 139 | 8.5 ms |
+| The Forsworn Span | 162 | 163 | 8.7 ms |
+| The Vilemarch | 224 | 184 | 7.7 ms |
+| The Everkiln | 225 | 190 | 6.9 ms |
+| Openscape | 137 | 128 | 9.9 ms |
 
 Presets, GPU ms at 1920x1080 in five fixed views (forest wake, city road, jungle, the king from 50 m, open sea):
 
@@ -89,6 +89,8 @@ Tried, and not worth repeating:
 - **Variety**: `CAST` in `layout.py` gives one placed role several models and keeps neighbours different. New: trees, shrubs, stones, 8 towers, 3 houses, 10 cars in 7 body types. Arches, hoodoos, crags and bluffs were rebuilt from layered stone (`weathered`, `wear` in `nature.py`).
 
 - **City and castle pieces**: `street.py` builds 13 kinds of city lot; walls, ramparts, wayshrines, mourners and paving come in several versions each.
+- **Great things move** (`motion.gd`): light, sparks and rubble round the ring; the storm over the throne turns, flashes and strikes; the great cone erupts every 40 s; lights rise round the Elder and the ward of ice; sparks between pylons. Floating rocks drift by shader (`drift.gdshaderinc`) and hold still within 45 m, because their collision does not move.
+- **Haze**: far peaks towards the sun were brighter than the sky behind them; the sky now takes the same scattered light.
 - **Second island**: see below.
 
 ## The second island
@@ -105,10 +107,9 @@ Tried, and not worth repeating:
 
 ## Known problems, in order
 1. Speed, above. The largest lever left is geometry: fewer draws, and shadow casters.
-2. Larger snow patches on the mountain repeat a little.
-3. Houses still repeat a little, at 12 models for 65.
-4. Produce in the grocery and some street props are plainly low-poly close up.
-5. `tools/impostors.py` and `game/tools/bake_impostors.gd` have never been run. The far tree models do the job for now.
+2. Houses still repeat a little, at 12 models for 65.
+3. Produce in the grocery and some street props are plainly low-poly close up.
+4. `tools/impostors.py` and `game/tools/bake_impostors.gd` have never been run. The far tree models do the job for now.
 
 ## Traps
 - **Do not pass `--reshape` to `terrain.py` casually.** Another compiler grows slightly different land (up to 21.75 m), and everything is placed on it. Without the flag the committed height map is kept.
@@ -117,6 +118,9 @@ Tried, and not worth repeating:
 - Glass (`glassdark`) tinted full white is drawn as glacier ice.
 - In `water.gdshader`, never blend a texture scale by depth or distance: coordinates are hundreds of metres long and the pattern curls.
 - Anything drawn as one mesh over the whole world needs a bounding box that covers both islands, or it vanishes when the first is out of view.
+- The eruption's curve `blast()` exists three times: `motion.gd`, `ash.gdshader`, `fountain.gdshader`. So does its 40 s beat.
+- Never blend two sets of texture coordinates (as with a triplanar choice): blend two samples. The green channel of `noise_tex` is cellular and shows as ovals.
+- In GDScript, `if a: if b: x` on one line followed by `elif` attaches the `elif` to the inner `if`. That once stopped the world loading, and the benchmark looked wonderful.
 - Comments in `env.gd` one-liners swallow the rest of the line.
 
 ## Engine question
