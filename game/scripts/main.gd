@@ -244,7 +244,8 @@ func _shots(path: String) -> void:
 		if o.has("fire"): # [how far out of the lake, where in a hammer stroke]
 			fiends._cinder(0., pl.cam.global_position, pl.cam.global_position); fiends.fire_a = o.fire[0]; fiends.beat = o.fire[1]; fiends.fire.rotation.y = atan2(-(pl.cam.global_position.x + 4935.), -(pl.cam.global_position.z - 561.))
 			for k in 60: fiends.fire.cinder(.1, {up = smoothstep(0., 1., float(o.fire[0])), beat = float(o.fire[1]), look = 0.})
-		motion.clock = o.get("clock", 43.); motion.update(0., pl.cam.global_position); motion.hold = o.has("fel"); if motion.hold: seed(int(o.fel)); motion.strike(pl.cam.global_position, true)
+		motion.clock = o.get("clock", 43.); if o.has("devil"): motion.dance(Vector3(o.devil[0], 0, o.devil[1]), o.devil[2])
+		motion.update(0., pl.cam.global_position); motion.hold = o.has("fel"); if motion.hold: seed(int(o.fel)); motion.strike(pl.cam.global_position, true)
 		if o.has("lord"): fiends.lord_a = o.lord; fiends._lord(0., pl.cam.global_position, pl.cam.global_position)
 		if o.has("fly"): # [which drake, x, height above ground, z, face]
 			for c in get_tree().get_nodes_in_group("cast"): c.free()

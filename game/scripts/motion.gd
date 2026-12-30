@@ -24,7 +24,7 @@ func at_ring(t: float) -> Vector3: return MID - DIR * cos(t) * RAD + Vector3.UP 
 
 func setup(world: World, e) -> void:
 	w = world; env = e; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/current.gdshader")
-	_bolts(); _cone(); _wisps(); _pylons(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_bolts(); _cone(); _wisps(); _pylons(); _drift(); _desert(); var side := DIR.cross(Vector3.UP).normalized(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5: # each stream winds round the ring from one foot to the other
 		var pts := PackedVector3Array(); var r0: float = [47., 58., 52., 72., 64.][k]; var turns: float = [5., -4., 7., 3., -6.][k]
 		for i in 321:
@@ -84,6 +84,54 @@ func _pylons() -> void: # what they were told to hold leaps from each to the nex
 	if n == 0: return
 	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = ShaderMaterial.new(); mi.material_override.shader = load("res://shaders/current.gdshader"); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 8.; add_child(mi)
 
+func _quads(shader: String, n: int, box: AABB) -> MultiMeshInstance3D: # n soft squares that the shader puts where they belong
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var qm := QuadMesh.new(); qm.size = Vector2(2, 2); mm.mesh = qm; mm.instance_count = n
+	for i in n: mm.set_instance_transform(i, Transform3D())
+	var m := MultiMeshInstance3D.new(); m.multimesh = mm; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/%s.gdshader" % shader); m.material_override = mt; m.custom_aabb = box; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); return m
+
+var spin: MultiMeshInstance3D
+func _drift() -> void: # the high crests smoke with snow; tools/layout.py finds them
+	var c: Array = JSON.parse_string(FileAccess.get_file_as_string("res://world/crests.json")); var box := AABB(Vector3(c[0][0], c[0][1], c[0][2]), Vector3.ZERO)
+	for p in c: box = box.expand(Vector3(p[0], p[1], p[2]))
+	spin = _quads("spindrift", c.size() * 8, box.grow(330.))
+	for i in c.size(): for k in 8: spin.multimesh.set_instance_transform(i * 8 + k, Transform3D(Basis(), Vector3(c[i][0], c[i][1], c[i][2])))
+
+const DRY := Vector3(980, 0, -780) # canyon country, and how far it runs
+const WIND := Vector3(-.949, 0, .316)
+var devils := [] # [node, where, heading, age, span, tall]
+var weeds: MultiMeshInstance3D
+var weed := [] # [where, speed, spin axis, turned, size, bounce]
+func _desert() -> void:
+	for i in 3: var n := _quads("devil", 150, AABB(Vector3(-30, -3, -30), Vector3(60, 75, 60))); n.visible = false; devils.append([n, Vector3.ZERO, 0., 1., 0., 30.])
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = w.load_asset("tumble").mesh; mm.instance_count = 16; weeds = MultiMeshInstance3D.new(); weeds.multimesh = mm; weeds.custom_aabb = AABB(Vector3(-140, -90, -140), Vector3(280, 180, 280)); add_child(weeds)
+	for i in 16: weed.append([Vector3(INF, 0, 0), randf_range(3.2, 7.5), Vector3(WIND.z, 0, -WIND.x), 0., randf_range(.75, 1.5), randf() * 9.])
+
+func dance(at: Vector3, tall: float) -> void: var q: Array = devils[0]; q[1] = at; q[2] = .6; q[3] = 5.; q[4] = 60.; q[5] = tall; q[0].visible = true ## one dust devil, there, now
+
+func _dry(p: Vector3) -> bool: return env.region_at(p) == "Embermesa"
+
+func _roll(d: float, eye: Vector3) -> void:
+	var on := Vector2(eye.x - DRY.x, eye.z - DRY.z).length() < 900. and _dry(eye); weeds.visible = on; spin.visible = eye.z < 2600. and eye.x > -3600.; spin.material_override.set_shader_parameter("clock", clock)
+	for q in devils:
+		q[3] += d
+		if q[3] > q[4]:
+			q[0].visible = false
+			if not on or randf() > d * .16 + float(d == 0.): continue
+			var a := randf() * TAU; var p := eye + Vector3(cos(a), 0, sin(a)) * randf_range(60., 210.)
+			if not _dry(p) or w.normal(p.x, p.z).y < .93: continue
+			q[1] = p; q[2] = randf() * TAU; q[3] = 0.; q[4] = randf_range(26., 48.); q[5] = randf_range(17., 44.); q[0].visible = true
+		q[2] += sin(clock * .31 + q[5]) * d * .5; var go := (Vector3(cos(q[2]), 0, sin(q[2])) + WIND * .8) * 3.4; q[1] += go * d; q[1].y = w.height(q[1].x, q[1].z); q[0].position = q[1]
+		if w.normal(q[1].x, q[1].z).y < .80: q[4] = minf(q[4], q[3] + 3.)
+		var m: ShaderMaterial = q[0].material_override; m.set_shader_parameter("clock", clock + q[5]); m.set_shader_parameter("tall", q[5]); m.set_shader_parameter("life", smoothstep(0., 4., q[3]) * smoothstep(q[4], q[4] - 5., q[3]) if d > 0. else 1.); m.set_shader_parameter("lean", Vector2(go.x, go.z) * 1.2)
+	if not on: return
+	weeds.position = eye; var gust := .45 + .55 * smoothstep(-.3, .8, sin(clock * .23) + .4 * sin(clock * .61))
+	for i in weed.size():
+		var q: Array = weed[i]; var p: Vector3 = q[0]; var far_ := INF if p.x == INF else Vector2(p.x - eye.x, p.z - eye.z).length()
+		if far_ > 130.:
+			var b := randf_range(-1.2, 1.2); var s := randf_range(35., 120.) if p.x != INF else randf_range(-100., 115.); p = eye - WIND.rotated(Vector3.UP, b) * s; if not _dry(p): weeds.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * .0001), Vector3.ZERO)); continue
+		var n := w.normal(p.x, p.z); var v: Vector3 = (WIND.rotated(Vector3.UP, sin(clock * .4 + i) * .35) * q[1] * gust + Vector3(n.x, 0, n.z) * 5.); p += v * d; var r: float = .43 * q[4]; q[3] += v.length() / r * d; var hop := absf(sin(q[3] * .5 + q[5])); hop = hop * hop * (.10 + .55 * _h(floorf((q[3] * .5 + q[5]) / PI) + i * 3.1)) * gust
+		p.y = w.height(p.x, p.z) + r * .9 + hop; q[0] = p; var ax := Vector3.UP.cross(v).normalized(); weeds.multimesh.set_instance_transform(i, Transform3D((Basis(ax if ax != Vector3.ZERO else Vector3.RIGHT, q[3]) * Basis(Vector3.UP, i * 1.7)).scaled(Vector3.ONE * q[4]), p - eye))
+
 func _cone() -> void:
 	var o := CONE; o.y = w.height(o.x, o.z)
 	for q in [["ash", 84, AABB(Vector3(-1500, -60, -700), Vector3(2300, 2000, 2000))], ["fountain", 320, AABB(Vector3(-300, -60, -300), Vector3(600, 900, 600))]]:
@@ -127,7 +175,7 @@ func _turn(eye: Vector3) -> void:
 		h[0].buffer = buf
 
 func update(d: float, eye: Vector3) -> void:
-	clock += d; _turn(eye); _erupt(eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
+	clock += d; _turn(eye); _erupt(eye); _roll(d, eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
 	env.sky_mat.set_shader_parameter("crack", crack)
 	var far_ := Vector2(eye.x - EYE.x, eye.z - EYE.z).length(); if far_ > 3300.: return
 	next -= d

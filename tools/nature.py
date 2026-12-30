@@ -358,10 +358,98 @@ def deadtree():
     b=B(77);P,rr,_=limb(b,(0,-.3,0),(.12,1,0),5.6,.3,8,6,tint='d8ccc0',wig=.2,flare=1.8,cap=True)
     for i in range(6): a=i*2.4;p,r,_=limb(b,P[2+i%4],(np.cos(a),.7,np.sin(a)),2.4,.12,5,4,tint='d8ccc0',wig=.3);limb(b,p[2],(np.cos(a+1),.8,np.sin(a+1)),1.1,.05,4,2,tint='d8ccc0')
     b.save('deadtree')
+def ribbed(b,path,R,c,ribs=9,deep=.17,cap=True):
+    """a pleated cactus stem along path, with radii R: smooth light along the ribs, dark in the folds"""
+    P=np.array(path,float);n=ribs*4;c=hexc(c);T=norm(np.gradient(P,axis=0));X=norm(np.cross(T[0],[.3,.1,.95]));rings=[]
+    for p,t,r in zip(P,T,R): X=norm(X-t*(X@t));Y=np.cross(t,X);a=np.arange(n)*2*np.pi/n;q=r*(1+deep*np.cos(a*ribs));rings.append(p+np.outer(np.cos(a)*q,X)+np.outer(np.sin(a)*q,Y))
+    Q=np.array(rings);d1=np.gradient(Q,axis=0);d2=np.roll(Q,-1,1)-np.roll(Q,1,1);N=norm(np.cross(d1,d2));N*=np.where((N*(Q-P[:,None])).sum(-1).mean()>0,1,-1)
+    for side,k in(((0,1),1.13),((1,2),.62),((2,3),.62),((3,4),1.13)): # each fold is four strips
+        A=np.arange(ribs)*4+side[0];B_=(np.arange(ribs)*4+side[1])%n
+        for m in range(len(P)-1):
+            t=[];nn=[]
+            for a,e in zip(A,B_):
+                for q in(((m,a),(m,e),(m+1,e)),((m,a),(m+1,e),(m+1,a))):
+                    v=[Q[x] for x in q];w=[N[x] for x in q]
+                    if np.cross(v[1]-v[0],v[2]-v[0])@w[0]<0: v=[v[0],v[2],v[1]];w=[w[0],w[2],w[1]]
+                    t.append(v);nn.append(w)
+            b.tri(np.array(t),np.array(nn),None,'paint',c*k,'s')
+def blooms(b,at,c,r=.07,n=7):
+    for p,d in at:
+        d=norm(np.array(d,float));p=np.array(p,float);X=norm(np.cross(d,[.31,.2,.93]));Y=np.cross(d,X)
+        for i in range(n): a=i*2*np.pi/n;o=X*np.cos(a)+Y*np.sin(a);w=(X*np.sin(a)-Y*np.cos(a))*r*.38;b.poly([p,p+o*r*.6+d*r*.7+w,p+o*r*1.15+d*r*.95,p+o*r*.6+d*r*.7-w],[(0,1,2,3),(3,2,1,0)],'paint',c,orient=False)
+        b.rock(p+d*r*.35,(r*.3,r*.3,r*.3),'paint','f0c840',1,0,2,0)
 def cactus():
-    b=B(78);b.loft([((0,-.2,0),.3,.3),((0,1,0),.34,.34),((0,2.6,0),.31,.31),((0,3.1,0),.16,.16),((0,3.2,0),.01,.01)],'junglebark','6fae5c',10)
-    for s_,h in((1,1.2),(-1,1.7)): b.loft([((0,h,0),.17,.17),((s_*.6,h+.05,0),.19,.19),((s_*.8,h+.4,0),.2,.2),((s_*.8,h+1.1,0),.17,.17),((s_*.8,h+1.3,0),.01,.01)],'junglebark','6fae5c',8)
+    b=B(78);G='5c8c50';u=np.linspace(0,1,12);dome=lambda R,u: R*np.where(u>.86,np.sqrt(np.clip(1-((u-.86)/.14)**2,.0004,1)),1.)*(.90+.12*np.sin(u*2.6))
+    ribbed(b,[(.05*np.sin(q*3),-.2+q*3.7,0) for q in u],dome(.33,u),G,12)
+    for s_,h,t,z in((1,1.15,1.35,.1),(-1,1.65,1.25,-.12)):
+        pt=[(s_*.18,h,z),(s_*.42,h+.02,z),(s_*.62,h+.10,z),(s_*.74,h+.28,z),(s_*.78,h+.5,z)]+[(s_*(.78+.02*np.sin(q*4)),h+.5+t*q,z) for q in np.linspace(.12,1,8)];v=np.linspace(0,1,len(pt));ribbed(b,pt,dome(.185,v)*(.85+.15*np.minimum(v*4,1)),G,9)
+    blooms(b,[((.10*np.cos(a)+.01,3.46,.10*np.sin(a)),(np.cos(a)*.6,1,np.sin(a)*.6)) for a in np.arange(5)*1.257]+[((.80,2.98,.1),(.3,1,.2))],'f4ecdc',.085)
     b.save('cactus',1.5)
+def barrel():
+    b=B(178);r=b.r
+    for x,z,R,H_ in((0,0,.30,.62),(.52,.18,.20,.36),(-.34,.40,.16,.26)):
+        u=np.linspace(0,1,10);ribbed(b,[(x+.04*q,-.08+q*(H_+.08),z) for q in u],R*np.sqrt(np.clip(np.sin(np.clip(u*.93+.10,0,1)*np.pi)**.9,.002,1)),['6c8a48','74904c','668448'][int(x*3)%3],15,.13)
+        blooms(b,[((x+.04+np.cos(a)*R*.42,H_*.93,z+np.sin(a)*R*.42),(np.cos(a)*.5,1,np.sin(a)*.5)) for a in np.arange(7)*.8976+r.random()],['e85a78','f0a030','e85a78'][int(z*5)%3],.06)
+    b.save('barrel',.8)
+def prickly():
+    b=B(179);r=b.r
+    def pad(p,d,yaw,s_,lv):
+        d=norm(np.array(d,float));p=np.array(p,float);f=norm(np.cross(d,(np.cos(yaw),.1,np.sin(yaw))));w=np.cross(d,f);n=12;c=hexc('6a9458')*(.85+.3*r.random());a=np.arange(n)*2*np.pi/n
+        O=lambda k,h:[p+d*s_*(.52-.52*np.cos(q)*k*1.)+w*s_*.40*np.sin(q)*k*(1-.18*np.cos(q))+f*h for q in a];V=O(.72,.050*s_/.4)+O(1.,.0)+O(.72,-.050*s_/.4);V=[np.array(v) for v in V]
+        b.poly(V,[tuple(range(n)),tuple(range(2*n,3*n))[::-1],*[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],*[(n+i,n+(i+1)%n,2*n+(i+1)%n,2*n+i) for i in range(n)]],'paint',c)
+        for i in(4,5,6,7,8):
+            if r.random()<(.75 if lv>=2 else .3): q=a[i];e=p+d*s_*(.52-.52*np.cos(q))+w*s_*.40*np.sin(q)*(1-.18*np.cos(q));o=norm(e-(p+d*s_*.52));(blooms(b,[(e,o)],'f0b83c',.05,6) if r.random()<.3 else b.rock(e+o*.03,(.026,.036,.026),'paint','b8304c',1,0,2,0))
+        if lv<3:
+            for i in range(2 if lv else 1+int(r.random()*2)): q=np.pi+(i-.5)*1.3+r.normal()*.2;e=p+d*s_*(.50-.50*np.cos(q))+w*s_*.38*np.sin(q);pad(e,d+w*np.sin(q)*.9+f*r.normal()*.35+np.array([0,.25,0]),yaw+r.normal()*.7,s_*(.80+.15*r.random()),lv+1)
+    for i in range(5): a=i*1.257;pad((np.cos(a)*.22,-.05,np.sin(a)*.22),(np.cos(a)*.75,1,np.sin(a)*.75),a+1.2,.42,0)
+    b.save('prickly',.9)
+def blade(b,p,d,L_,w,c,bend=.5):
+    d=norm(np.array(d,float));p=np.array(p,float);sd_=norm(np.cross(d,[0,1,.001]));V=[];up=np.array([0,1.,0])
+    for k,(u,f) in enumerate(((0,.7),(.35,1.),(.7,.62),(1,.02))): q=p+d*L_*u-up*bend*L_*u*u*.4;h=norm(np.cross(sd_,d));V+=[q-sd_*w*f+h*w*f*.5,q,q+sd_*w*f+h*w*f*.5]
+    F=[];[F.extend([(k*3+e,k*3+e+1,k*3+e+4,k*3+e+3),(k*3+e+3,k*3+e+4,k*3+e+1,k*3+e)]) for k in range(3) for e in(0,1)];b.poly(V,F,'paint',c,orient=False)
+def yucca():
+    b=B(180);r=b.r;b.solid=False
+    for i in range(46): a=i*2.4;e=1.35*(i/46)**.8;blade(b,(np.cos(a)*.06,.10+.10*(1-i/46),np.sin(a)*.06),(np.cos(a)*np.sin(e),np.cos(e)+.10,np.sin(a)*np.sin(e)),.62+.22*r.random(),.022,hexc('7f9a72')*(.75+.5*r.random()) if i<36 else hexc('b89a68')*(.8+.4*r.random()),.35)
+    b.loft([((0,.1,0),.030,.030),((.03,1.0,.02),.022,.022),((.02,1.9,.05),.012,.012)],'bark','a89468',5)
+    for i in range(26): a=i*2.4;y=1.05+i*.034;q=.16*(1-(i/26)**2)+.03;p=np.array([.03+np.cos(a)*q,y,.03+np.sin(a)*q]);b.lathe([(.004,.05),(.030,.02),(.042,-.03),(.030,-.055)],'paint',hexc('f2ead0')*(.85+.2*r.random()),5,p)
+    b.save('yucca',.5)
+def ocotillo():
+    b=B(181);r=b.r;b.solid=False
+    for i in range(11):
+        a=i*2.4;t=.16+.36*r.random();L_=2.4+1.2*r.random();d=np.array([np.cos(a)*t,1,np.sin(a)*t]);P_=[np.array([np.cos(a)*.08,-.1,np.sin(a)*.08])];
+        for k in range(6): d=norm(d+np.array([np.cos(a)*.07,-.02,np.sin(a)*.07])+r.normal(size=3)*.05);P_.append(P_[-1]+d*L_/6)
+        b.loft([(p,.034-.0045*k,.034-.0045*k) for k,p in enumerate(P_)],'bark','a8a080',5)
+        for k in range(26): u=.12+.80*k/26;x=u*6;m=int(x);p=P_[m]*(1-x+m)+P_[min(m+1,6)]*(x-m);e=k*2.4;b.card(p,(np.cos(e),.7,np.sin(e)),(-np.sin(e),0,np.cos(e)),.10,.13,'bigleaf','7f9c58',(np.cos(e)*.5,1,np.sin(e)*.5),1.,.15)
+        for k in range(8): e=k*2.4;p=P_[-1]-d*(.02+.03*k);b.poly([p,p+np.array([np.cos(e)*.035,.05,np.sin(e)*.035]),p+np.array([np.cos(e)*.05,.13,np.sin(e)*.05]),p+np.array([np.cos(e+.7)*.03,.06,np.sin(e+.7)*.03])],[(0,1,2,3),(3,2,1,0)],'paint','e0482c',orient=False)
+    b.save('ocotillo',.7)
+def sage(name='sage',seed=182,s_=1.,c='a3ac96',fl='b09ac8'):
+    b=B(seed);r=b.r;b.solid=False
+    for i in range(7): a=i*.9;limb(b,(0,-.05,0),(np.cos(a),.9,np.sin(a)),.55*s_,.028,4,2,tint='a89880')
+    for i in range(34):
+        a=i*2.4;q=.52*np.sqrt((i+.5)/34)*s_;y=(.20+.34*(1-(q/.55/s_)**2))*s_;o=norm(np.array([np.cos(a)*q*1.6,.55,np.sin(a)*q*1.6]));p=np.array([np.cos(a)*q,y*.55,np.sin(a)*q])
+        b.card(p,o+r.normal(size=3)*.18,(-np.sin(a),0,np.cos(a)),.30*s_,.34*s_,'vine' if i%3 else 'broad',hexc(c)*(.82+.3*r.random()),o,1.,.35)
+        if fl and i%3==0: b.card(p+o*.12,o+np.array([0,.8,0]),(np.cos(a*2),0,np.sin(a*2)),.24*s_,.40*s_,'flower',fl,(0,1,0),1.,.5)
+    b.save(name,.6)
+def sage_b(): sage('sage_b',183,1.25,'b0a878','e8c050')
+def bones():
+    """what is left of something that walked here: a skull with horns, a cage of ribs, a scatter"""
+    b=B(184);r=b.r;b.solid=False;W='e8dcc0'
+    b.loft([((-1.2+.17*k,.30-.012*(k-7)**2*.35,.03*np.sin(k)),.05,.055) for k in range(15)],'paint',W,6);[b.rock((-1.2+.17*k,.36-.012*(k-7)**2*.35,.03*np.sin(k)),(.045,.09,.03),'paint',W,1,.1,2,1) for k in range(15)]
+    for k in range(8):
+        x=-.95+.21*k;R_=.42-.02*(k-3)**2*.7
+        for s in(-1,1):
+            if (k,s) in((2,1),(6,-1)): continue
+            b.loft([((x+.03*u*s,.30+R_*.55*np.sin(u*2.2)-.42*u*u,s*(.04+R_*1.05*np.sin(u*1.75))),.026*(1-.5*u),.020*(1-.5*u)) for u in np.linspace(0,1,8)],'paint',W,5)
+    with b.at((1.75,.12,.10),(0,28,12)):
+        b.loft([((-.24,.10,0),.10,.13),((-.10,.16,0),.15,.16),((.08,.14,0),.12,.13),((.28,.08,0),.075,.075),((.46,.04,0),.065,.07),((.52,.03,0),.02,.03)],'paint',W,9)
+        for s in(-1,1): b.rock((.04,.17,s*.115),(.055,.045,.03),'paint','2a2018',1,0,2,0);b.rock((.44,.075,s*.03),(.04,.02,.018),'paint','2a2018',1,0,2,0);b.loft([((-.14,.22,s*.10),.05,.05),((-.18,.30,s*.26),.042,.042),((-.16,.40,s*.42),.032,.032),((-.06,.54,s*.50),.018,.018),((.03,.64,s*.49),.004,.004)],'paint','c8b48c',7)
+    for x,z,a,l in((-.5,.95,.4,.5),(.6,-.9,2.,.42),(1.1,.8,1.1,.36)): c,s=np.cos(a)*l/2,np.sin(a)*l/2;b.cyl((x-c,.05,z-s),(x+c,.05,z+s),.030,.026,'paint',W,6);[b.rock((x+q*c,.05,z+q*s),(.05,.042,.05),'paint',W,1,.1,2,1) for q in(-1,1)]
+    b.save('bones',.5)
+def tumble():
+    b=B(185);r=b.r;b.solid=False
+    for i in range(44):
+        a=norm(r.normal(size=3));u=norm(np.cross(a,r.normal(size=3)));R_=.34+.12*r.random();e0=r.random()*6;b.loft([((u*np.cos(e0+t)+np.cross(a,u)*np.sin(e0+t))*R_*(1-.10*t)+a*.10*np.sin(t*3),.0085,.0085) for t in np.linspace(0,2.6,7)],'paint',hexc('b89868')*(.75+.5*r.random()),3)
+    b.save('tumble',.3)
 def ring_seg():
     """One 100 m span of the Halo wreck. +Y is outward, X runs along the arc."""
     b=B(81);w=100
@@ -433,4 +521,4 @@ def giantroot():
     for i in range(22): a=.35+2.4*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8-.3,.8*np.sin(2*a)]);b.card(p+[0,-.2,(-1)**i*.36],(0,-1,.03),(1,0,r.normal()*.4),.7,1.1+1.3*r.random(),'vine',hexc('4a6a34')*(.8+.4*r.random()),(0,.4,(-1)**i),.9,.4,0,3)
     for i in range(16): a=.5+2.1*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8+.02,.8*np.sin(2*a)]);t=i*2.4;b.card(p,(np.cos(t)*.6,1,np.sin(t)*.6),(-np.sin(t),0,np.cos(t)),.42,.8,'fern',hexc('4a7236')*(.8+.4*r.random()),(0,1,0),.9,.3,.7,2)
     b.save('giantroot',2.5,12)
-if __name__=='__main__': run([elder,gnarltree,banana,heliconia,orchids,giantroot,oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,kelp,coral_a,coral_b,coral_c,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard,oak_c,oak_d,oak_e,maple_b,maple_c,birch_b,birch_c,fig_a,fig_b,pine_d,pine_e,pine_f,pine_g,kapok_b,kapok_c,bush_b,bush_c,rock_d,rock_e,rock_f,rock_g,rock_red_b,rock_red_c,crag_c,crag_d,crag_red_b])
+if __name__=='__main__': run([elder,gnarltree,banana,heliconia,orchids,giantroot,oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,kelp,coral_a,coral_b,coral_c,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,barrel,prickly,yucca,ocotillo,sage,sage_b,bones,tumble,ring_seg,ring_shard,oak_c,oak_d,oak_e,maple_b,maple_c,birch_b,birch_c,fig_a,fig_b,pine_d,pine_e,pine_f,pine_g,kapok_b,kapok_c,bush_b,bush_c,rock_d,rock_e,rock_f,rock_g,rock_red_b,rock_red_c,crag_c,crag_d,crag_red_b])

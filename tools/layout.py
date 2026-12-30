@@ -13,7 +13,7 @@ asset('arch_red',1,2400,190,col='mesh');asset('hoodoo_a',256,1300,95,col='mesh')
 for n,v in dict(kelp=95,coral_a=60,coral_b=80,coral_c=60).items(): asset(n,48,v,shadow=int(n=='kelp'))
 asset('banana',64,380,38,0,.2,'r');asset('heliconia',48,95);asset('orchids',48,75,shadow=0);asset('giantroot',96,700,col='mesh')
 asset('temple',4096,2600,col='mesh');asset('kingtomb',4096,2800,col='mesh');asset('sleeper',4096,2600,col='mesh');asset('seagate',4096,1500,col='mesh');asset('wreck',4096,1200,col='mesh');asset('ice_shrine',4096,2600,col='mesh');asset('ice_a',256,1100,col='mesh');[asset('watch_'+q,4096,1000,col='mesh') for q in 'abcd'];asset('ice_b',256,600,col='mesh')
-asset('kapok',128,2600,66,240,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
+asset('kapok',128,2600,66,240,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r');[asset(n,64,v,shadow=int(n in('prickly','ocotillo'))) for n,v in dict(barrel=80,prickly=110,yucca=95,ocotillo=170,sage=120,sage_b=130,bones=120).items()]
 for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
 for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,crag_a=1500,crag_b=1100,crag_red=1500).items(): asset(n,96 if v<400 else 256,v,95 if n[:4]=='crag' else 0,col='mesh')
 for n in('ore_gold','ore_azure','ore_ember'): asset(n,96,260,col='mesh',g='ore')
@@ -409,11 +409,16 @@ for name,pv in(('castle',1.),('east',.55),('jungle',.42),('mesa',.25)): # the ol
         near_=np.exp(-(np.hypot(_pv[:,0]-q[0],_pv[:,1]-q[1]).min()/46.)**2);f=pv*(.40+.75*vn(q[0],q[1],34,77))+near_*.7-.08;yw=np.arctan2(t[0],t[1]);n_='oldpave_a' if f>.74 else 'oldpave_b' if f>.50 else 'oldpave_c' if f>.33 else ''
         if n_: put(n_,q[0],q[1],yw+np.pi*int(_r6.integers(2)),1.,lean=1.,sink=-.015);_nc+=1
         if n_ in('','oldpave_c') and me(np.array([q[0]]),np.array([q[1]]))[0]<.5: put('crown_a' if _r6.random()<.5 else 'crown_b',q[0]+_r6.normal()*.1,q[1],yw,1.+.15*_r6.random(),lean=1.)
+# canyon country in flower: sage in drifts, the thorny things in company, a clear floor between. A generator of its own, so that nothing planted above moves
+_rk=rng;rng=np.random.default_rng(606);_ds=lambda x,z,h,s,a: S(.55,.85,me(x,z))*flat(s,a)*(1-S(.15,.45,sno(x,z)))
+scatter(3.6,['sage','sage_b'],lambda x,z,h,s:_ds(x,z,h,s,.7)*S(.46,.72,vn(x*.8+z*.3,z,31,61))*.85,.7,1.35,lean=.8,p=[.62,.38])
+scatter(7.4,['prickly','barrel','yucca'],lambda x,z,h,s:_ds(x,z,h,s,.6)*S(.44,.68,vn(x,z,44,62))*.8,.75,1.35,lean=.3,p=[.28,.34,.38])
+scatter(15.,['ocotillo','cactus'],lambda x,z,h,s:_ds(x,z,h,s,.55)*S(.46,.66,vn(x,z,58,63))*.6,.8,1.35,p=[.72,.28]);scatter(74,['bones'],lambda x,z,h,s:_ds(x,z,h,s,.3)*.5,.9,1.3,lean=.8);rng=_rk
 put('waking',SPAWN[0],SPAWN[1],0.,1.,sink=.02);print('paving',_nc)
 # the film path has right of way: loose trees and stones step aside for the camera, set pieces do not
 if os.path.exists(GAME+'/world/tour.json'):
     _tp=np.vstack([np.array(c['path'])[:,:3] for c in json.load(open(GAME+'/world/tour.json'))]);_cut=0
-    for n,rad,top in [(n,3.4,24) for n in A if A[n]['r']>0]+[('crag_a',9,14),('crag_b',7,9),('crag_red',9,14),('rock_a',2.6,3),('rock_b',2.6,3),('rock_c',2.8,3),('rock_red',2.8,3),('bush',2.2,2.4),('hoodoo_a',5,20),('hoodoo_b',4,14)]:
+    for n,rad,top in [(n,3.4,24) for n in A if A[n]['r']>0]+[('crag_a',9,14),('crag_b',7,9),('crag_red',9,14),('rock_a',2.6,3),('rock_b',2.6,3),('rock_c',2.8,3),('rock_red',2.8,3),('bush',2.2,2.4),('hoodoo_a',5,20),('hoodoo_b',4,14),('sage',1.7,1.5),('sage_b',1.9,1.6),('prickly',1.8,2),('yucca',1.6,2.6),('ocotillo',2.6,4.5)]:
         for k,a in enumerate(I[n]):
             d=np.full(len(a),1e9)
             for s_ in range(0,len(_tp),400): q=_tp[s_:s_+400];dd=np.hypot(a[:,0:1]-q[:,0],a[:,2:3]-q[:,2]);dd[(q[:,1]-a[:,1:2])>top*a[:,7:8]]=1e9;d=np.minimum(d,dd.min(1))
@@ -436,6 +441,12 @@ for n,V in CAST.items():
     for k,v in enumerate(V):
         if v!=n: A[v]=dict(A[n])
         I[v]=[a[W_==k]] if (W_==k).any() else []
+# ---- where the wind finds snow to carry: crests that stand clear of the ground on either side, across the wind (game/shaders/spindrift.gdshader)
+_wd=np.array([-.949,.316]);_x,_z=np.meshgrid(np.arange(-1900,1500,14.),np.arange(-1950,-600,14.));_h=H(_x,_z);_q=np.minimum.reduce([_h-H(_x+_wd[0]*d,_z+_wd[1]*d) for d in(-46,46)]);_ok=(_h>215)&(_q>13)&(me(_x,_z)<.4);_c=np.column_stack([_x[_ok],_h[_ok],_z[_ok],_q[_ok]]);_c=_c[np.argsort(-(_c[:,1]+_c[:,3]*3))];_g=[]
+for c_ in _c:
+    if all(np.hypot(c_[0]-g_[0],c_[2]-g_[2])>44 for g_ in _g): _g.append(c_)
+    if len(_g)==64: break
+json.dump([[round(float(q),1) for q in g_[:3]] for g_ in _g],open(GAME+'/world/crests.json','w'));print('crests',len(_g),'from',round(_g[-1][1]) if _g else 0,'to',round(_g[0][1]) if _g else 0)
 # ---- the other island, and the way over. `west.py` alone redoes this part, from what is kept here
 import pickle;pickle.dump((A,I),open(CACHE+'/layout.pkl','wb'))
 import west;west.place(asset,I);west.write(A,I)
