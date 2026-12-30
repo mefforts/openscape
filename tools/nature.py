@@ -252,4 +252,44 @@ def ring_shard():
         for i in range(5):
             with b.at((i*9-20,b.r.normal()*4,b.r.normal()*5),(b.r.random()*70,b.r.random()*360,b.r.random()*50)): b.rock((0,0,0),(11-i*1.2,7-i*.7,9-i),'ring','f0e4d0',2,cuts=11);b.box((0,1,5.6-i*.5),(9-i,.7,2),'paint','70e8ff',.15,emit=1.3)
     b.save('ring_shard',9,12,ground=False)
-if __name__=='__main__': run([oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,kelp,coral_a,coral_b,coral_c,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard])
+def banana():
+    """banana plant: sheathed stem, torn paddle leaves, a real bunch of fruit with its purple bud"""
+    b=B(120)
+    for (ox,oz,k) in((0,0,1.),(.8,.35,.55),(-.5,.6,.38)):
+        o=np.array([ox,0,oz]);H=2.7*k;b.loft([(o-[0,.1,0],.19*k,.19*k),(o+[.05,H*.5,0],.15*k,.15*k),(o+[.10,H,0],.09*k,.09*k)],'junglebark',hexc('a8c070'),7);t=o+[.10,H-.05,0]
+        for i in range(9 if k==1 else 5): a=i*2.4+ox;b.card(t,(np.cos(a),1.5-.12*i,np.sin(a)),(-np.sin(a),0,np.cos(a)),.95*k**.6,2.7*k**.7,'bigleaf',hexc('6aa844')*(.8+.45*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.45,1.25,4)
+    P=[np.array(p) for p in((.1,2.6,0),(.45,2.75,.1),(.75,2.45,.15),(.82,1.9,.16),(.82,1.55,.16))];b.loft([(p,.035,.035) for p in P],'junglebark','8aa850',5)
+    for r_ in range(5):
+        for i in range(8): a=i*.785+r_*.4;y=2.36-.16*r_;q=.10+.02*(4-r_);c=np.array([.80,y,.16]);d=np.array([np.cos(a),0,np.sin(a)]);b.loft([(c+d*q*.4,.02,.02),(c+d*(q+.05)+[0,.03,0],.032,.032),(c+d*(q+.08)+[0,.12,0],.030,.030),(c+d*(q+.06)+[0,.19,0],.008,.008)],'paint',['e8c840','c8c848','a0b840'][min(r_//2,2)],5)
+    b.loft([((.82,1.56,.16),.05,.05),((.82,1.42,.16),.10,.10),((.82,1.22,.16),.01,.01)],'paint','7a2a5a',7);
+    with b.far():
+        b.loft([((0,0,0),.18,.18),((.1,2.7,0),.09,.09)],'junglebark',hexc('a8c070'),4,cap=False);b.box((.8,2.0,.16),(.3,.75,.3),'paint','d0c044')
+        for i in range(8): a=i*2.4;b.card((.1,2.65,0),(np.cos(a),1.5-.13*i,np.sin(a)),(-np.sin(a),0,np.cos(a)),1.05,2.7,'bigleaf','6aa844',(np.cos(a)*.5,1,np.sin(a)*.5),.9,.45,1.25,2)
+    b.save('banana',.9)
+def heliconia():
+    """lobster-claw flowers: zig-zag red and gold bracts over paddle leaves"""
+    b=B(121)
+    for i in range(9): a=i*2.4;h=.5+1.*b.r.random();t=np.array([np.cos(a)*.30,h,np.sin(a)*.30]);b.cyl((np.cos(a)*.12,0,np.sin(a)*.12),t,.025,.018,'junglebark','88b058',4,cap=False);b.card(t,(np.cos(a)*.6,1,np.sin(a)*.6),(-np.sin(a),0,np.cos(a)),.52,1.35,'bigleaf',hexc('4c9a48')*(.8+.4*b.r.random()),(np.cos(a)*.5,1,np.sin(a)*.5),.9,.4,.7,3)
+    for i in range(4):
+        a=i*1.7+.5;p=np.array([np.cos(a)*.22,0,np.sin(a)*.22]);q=p*1.9+[0,1.45+.25*(i%2),0];b.cyl(p,q,.022,.016,'junglebark','88a848',4,cap=False);sd=np.array([-np.sin(a),0,np.cos(a)])
+        for j in range(7): s=(-1)**j;c=q+[0,.10*j,0];L_=.30-.028*j;b.loft([(c,.022,.03),(c+sd*s*L_*.5+[0,.05,0],.035,.045),(c+sd*s*L_+[0,.16,0],.003,.004)],'paint',hexc('f03828' if j<5 else 'f8b030')*(.9+.15*b.r.random()),5)
+    b.save('heliconia',0)
+def orchids():
+    """bromeliad rosettes and orchids on a rotting, mossy stump of root"""
+    b=B(122);b.rock((0,.1,0),(.55,.34,.42),'junglebark','a8b880',2,.2,2,3)
+    for (x,z,k,c) in((-.25,.05,1.,'f04868'),(.28,-.12,.8,'f08a30'),(.05,.3,.65,'d050d0')):
+        for i in range(13): a=i*2.4;e=.5+.09*i;b.card((x,.34,z),(np.cos(a),e,np.sin(a)),(-np.sin(a),0,np.cos(a)),.16*k,.62*k,'bigleaf',(hexc(c)*1.1 if i>8 else hexc('5aa050')*(.8+.4*b.r.random())),(np.cos(a)*.4,1,np.sin(a)*.4),.9,.15,.7,2)
+    for i in range(3):
+        a=i*2.1+1;P=[np.array([np.cos(a)*.18*t*2,.35+.75*t-.22*t*t,np.sin(a)*.18*t*2]) for t in np.linspace(0,1.3,6)];b.loft([(p,.010,.010) for p in P],'junglebark','6a9040',4)
+        for p in P[2:]:
+            for k in range(5): t=k*1.257;b.loft([(p,.006,.006),(p+np.array([np.cos(t)*.05,np.sin(t)*.05,.02]),.026,.010),(p+np.array([np.cos(t)*.085,np.sin(t)*.085,.03]),.003,.003)],'paint',['f8e8f8','ff9ad8','ffd060'][i],4)
+    b.save('orchids',0)
+def giantroot():
+    """arched buttress root you can walk under, draped with moss and vines"""
+    b=B(123);r=b.r
+    with b.collide():
+        for (h,w,z0,R) in((3.6,4.6,0,.42),(2.3,3.1,1.3,.28)): P=[np.array([w*np.cos(a),h*np.sin(a)**.8-.35,z0+.8*np.sin(a*2+z0)]) for a in np.linspace(.0,np.pi,13)];b.loft([(p,R*(1.25-.45*np.sin(a)),R*(1.25-.45*np.sin(a))) for p,a in zip(P,np.linspace(0,np.pi,13))],'junglebark','c8c0a4',8)
+    for i in range(22): a=.35+2.4*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8-.3,.8*np.sin(2*a)]);b.card(p+[0,-.2,(-1)**i*.36],(0,-1,.03),(1,0,r.normal()*.4),.7,1.1+1.3*r.random(),'vine',hexc('6a9a48')*(.8+.4*r.random()),(0,.4,(-1)**i),.9,.4,0,3)
+    for i in range(16): a=.5+2.1*r.random();p=np.array([4.6*np.cos(a),3.6*np.sin(a)**.8+.02,.8*np.sin(2*a)]);t=i*2.4;b.card(p,(np.cos(t)*.6,1,np.sin(t)*.6),(-np.sin(t),0,np.cos(t)),.42,.8,'fern',hexc('5e9a40')*(.8+.4*r.random()),(0,1,0),.9,.3,.7,2)
+    b.save('giantroot',2.5,12)
+if __name__=='__main__': run([banana,heliconia,orchids,giantroot,oak_a,oak_b,maple,birch,blossom,pine_a,pine_b,pine_c,kapok,palm_a,palm_b,fern,bigleaf,bush,berry,flowers_a,flowers_b,flowers_c,reeds,lily,kelp,coral_a,coral_b,coral_c,rock_a,rock_b,rock_c,rock_red,crag_a,crag_b,crag_red,arch_red,hoodoo_a,hoodoo_b,ore_gold,ore_azure,ore_ember,mushrooms,log,stump,deadtree,cactus,ring_seg,ring_shard])

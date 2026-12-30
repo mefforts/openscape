@@ -11,6 +11,7 @@ def asset(n,cell,view,far=0,imp=0,r=0,col='',g='',shadow=1): A[n]=dict(cell=cell
 for n,r in dict(oak_a=.42,oak_b=.55,maple=.42,birch=.25,blossom=.34,pine_a=.42,pine_b=.55,pine_c=.3).items(): asset(n,96,2600,75,240,r,'r','wood')
 asset('arch_red',1,2400,col='mesh');asset('hoodoo_a',256,1300,col='mesh');asset('hoodoo_b',256,900,col='mesh')
 for n,v in dict(kelp=95,coral_a=60,coral_b=80,coral_c=60).items(): asset(n,48,v,shadow=int(n=='kelp'))
+asset('banana',64,380,38,0,.2,'r');asset('heliconia',48,95);asset('orchids',48,75,shadow=0);asset('giantroot',96,700,col='mesh')
 asset('temple',4096,2600,col='mesh');asset('ice_shrine',4096,2600,col='mesh');asset('ice_a',256,1100,col='mesh');asset('ice_b',256,600,col='mesh')
 asset('kapok',128,2600,110,320,1.35,'r');asset('palm_a',96,900,80,0,.3,'r','wood');asset('palm_b',96,900,80,0,.3,'r','wood');asset('deadtree',96,420,0,0,.36,'r','wood');asset('cactus',64,260,0,0,.35,'r')
 for n,v in dict(fern=70,bigleaf=95,bush=130,berry=90,flowers_a=70,flowers_b=70,flowers_c=70,reeds=110,lily=100,mushrooms=80).items(): asset(n,48,v,shadow=int(n in('bush','bigleaf','berry')))
@@ -69,6 +70,7 @@ scatter(7.6,['pine_a','pine_b','pine_c'],lambda x,z,h,s:np.clip(fo(x,z)*.7+gr(x,
 scatter(26,['oak_a','birch','maple','blossom'],lambda x,z,h,s:gr(x,z)*flat(s,.5)*(1-cold(x,z,h))*.32*S(.35,.1,me(x,z))*S(-2,2,np.hypot(x-1050,(z+900)*.9)-560+60*vn(x,z,60,33)),.8,1.35,p=[.35,.25,.2,.2],sink=.1,pad=6)
 scatter(17,['kapok'],lambda x,z,h,s:ju(x,z)*flat(s,.8)*.75,.7,1.25,sink=.2);scatter(11,['palm_a','palm_b'],lambda x,z,h,s:np.clip(ju(x,z)*.35+snd(x,z)*(z>200)*.5,0,1)*flat(s),.8,1.25,sink=.1)
 scatter(4.2,['bigleaf','fern'],lambda x,z,h,s:ju(x,z)*flat(s,.9)*S(.25,.55,vn(x,z,13,3))*.8,.8,1.7,lean=.6);scatter(6.5,['fern','bush','mushrooms'],lambda x,z,h,s:fo(x,z)*flat(s)*.65,.7,1.3,lean=.7,p=[.62,.3,.08])
+scatter(5.2,['heliconia','bigleaf','orchids'],lambda x,z,h,s:ju(x,z)*flat(s,.9)*S(.40,.60,vn(x,z,21,8))*.85,.8,1.5,lean=.5,p=[.45,.35,.20]);scatter(9.5,['banana'],lambda x,z,h,s:ju(x,z)*flat(s,.7)*S(.42,.62,vn(x,z,34,9))*.8,.8,1.35);scatter(38,['giantroot'],lambda x,z,h,s:ju(x,z)*flat(s,.5)*.75,.75,1.35,sink=.15)
 scatter(11,['bush','berry'],lambda x,z,h,s:gr(x,z)*flat(s)*S(.5,.7,vn(x,z,22,4))*.7,.7,1.3,p=[.75,.25],lean=.5)
 for i,n in enumerate(('flowers_a','flowers_b','flowers_c')): scatter(3.4,[n],lambda x,z,h,s:np.clip(gr(x,z)+(.5*ju(x,z) if i==2 else 0),0,1)*flat(s,.5)*S(.60,.76,vn(x,z,27,5+i))*(1-cold(x,z,h)*.8)*.75,.8,1.4,lean=.5)
 scatter(24,['rock_a','rock_b','rock_c'],lambda x,z,h,s:(1-me(x,z))*(.16+.5*S(.4,.9,s)),.5,1.9,sink=.15,lean=.7);scatter(19,['rock_red','rock_c'],lambda x,z,h,s:me(x,z)*.35,.5,2.2,sink=.15,lean=.7,p=[.85,.15])
@@ -164,7 +166,7 @@ TEMPLE=(-1140.,380.);SHRINE=(-728.,-1202.);put('temple',*TEMPLE,.35,1.,y=float(H
 for i,(a,q,s_) in enumerate(((2.2,33,.8),(4.0,36,.95),(5.4,38,.85),(1.2,42,.9))): put('kapok',TEMPLE[0]+np.cos(a)*q,TEMPLE[1]+np.sin(a)*q,a,s_)
 _r4=np.random.default_rng(41);x=_r4.uniform(-1050,420,9000);z=_r4.uniform(-1700,-960,9000);h=H(x,z);sl=smp(D['slope'],x,z);m=(h>205)&(sl<.75)&(vn(x,z,60,91)>.56)&(np.hypot(x-SHRINE[0],z-SHRINE[1])>14);x,z=x[m],z[m];ia=_r4.random(x.size)<.4
 put('ice_a',x[ia],z[ia],_r4.random(ia.sum())*6.28,.6+1.1*_r4.random(ia.sum()),sink=.5);put('ice_b',x[~ia],z[~ia],_r4.random((~ia).sum())*6.28,.5+1.1*_r4.random((~ia).sum()),sink=.4)
-NAT=[n for n in A if A[n]['r']>0 or n in('fern','bigleaf','bush','berry','flowers_a','flowers_b','flowers_c','mushrooms','log','stump','rock_a','rock_b','rock_c','crag_a','crag_b','deadtree','ore_gold','ore_azure','ore_ember')]
+NAT=[n for n in A if A[n]['r']>0 or n in('fern','bigleaf','bush','berry','heliconia','orchids','giantroot','flowers_a','flowers_b','flowers_c','mushrooms','log','stump','rock_a','rock_b','rock_c','crag_a','crag_b','deadtree','ore_gold','ore_azure','ore_ember')]
 for n in NAT: # built after planting, so clear what already grew there
     if I[n]: a=np.vstack(I[n]);kp='kapok'==n;q=np.hypot(a[:,0]-TEMPLE[0],a[:,2]-TEMPLE[1]);k=(q>(32 if kp else 30+6*(A[n]['r']>0)))&(np.hypot(a[:,0]-SHRINE[0],a[:,2]-SHRINE[1])>(27 if A[n]['r']>0 else 13))&~((abs(a[:,0]-SHRINE[0]-.62*(a[:,2]-SHRINE[1]))<9)&(a[:,2]>SHRINE[1])&(a[:,2]<SHRINE[1]+75));cs,sn=np.cos(.35),np.sin(.35);lx=(a[:,0]-TEMPLE[0])*cs-(a[:,2]-TEMPLE[1])*sn;lz=(a[:,0]-TEMPLE[0])*sn+(a[:,2]-TEMPLE[1])*cs;k&=~((abs(lx)<16+4*kp)&(lz>0)&(lz<72));I[n]=[a[k]]
 for n in('flowers_a','flowers_b','flowers_c','fern','berry'): I[n]=[a[smp(D['B'][...,3],a[:,0],a[:,2])<.35] for a in I[n]]
