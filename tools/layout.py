@@ -20,7 +20,7 @@ for n in('ore_gold','ore_azure','ore_ember'): asset(n,96,260,col='mesh',g='ore')
 for n,v in dict(shelter=170,scooters=110,terminal=130,roadworks=140,vent=120,rubbish=90,cables=300).items(): asset(n,100,v,col='mesh' if n!='cables' else '',shadow=int(n!='cables'))
 _r3=np.random.default_rng(31)
 asset('ring_seg',256,9000,700,col='mesh');asset('ring_shard',4096,9000,col='mesh')
-for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village'): asset(n,4096,3200,col='mesh')
+for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village','castle_market'): asset(n,4096,3200,col='mesh')
 for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
 for i in 'abcdefghij': asset('tw_'+i,1,4500,150,0,0,'mesh')
 LOTS=['lot_row_a','lot_row_b','lot_row_c','lot_garage','lot_market','lot_theatre','lot_shrine','lot_court','lot_site','lot_clock','lot_park','lot_plaza','lot_pods']
@@ -247,12 +247,13 @@ for i in range(n):
     else: I['ring_seg'].append(np.array([[p[0],y,p[1],*rq(yaw0,roll+(.05 if i in(5,8,11,13) else 0)*(1 if i%2 else -1)),K*1.012]]))
 for x,z,sk,yw,s in FALLEN: hh=float(H(x,z));I['ring_seg'].append(np.array([[x,hh-sk*.1+1,z,*rq(yw,.13),s*.55]]))
 for x,z in((-20,330),(-110,420),(330,-370),(-880,-380)): put('ring_shard',x,z,rng.random()*6,.32,sink=2)
-for n_ in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village'): put(n_,CASTLE[0],CASTLE[1],y=CASTLE_Y+(0 if n_ in('castle_walls','castle_court','castle_garden','castle_village') else 12.4))
+for n_ in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village','castle_market'): put(n_,CASTLE[0],CASTLE[1],y=CASTLE_Y+(0 if n_ in('castle_walls','castle_court','castle_garden','castle_village','castle_market') else 12.4))
 put('bridge',BRIDGE[0],BRIDGE[1],y=0.)
 for x,z,n_ in((-30,30,'blossom'),(30,30,'blossom'),(-34,48,'oak_a'),(34,54,'maple'),(-44,72,'birch'),(46,78,'birch'),(-84,80,'pine_c'),(84,-30,'pine_a'),(-84,-60,'pine_a'),(80,-74,'pine_b'),(-60,-84,'pine_c')): put(n_,CASTLE[0]+x,CASTLE[1]+z,rng.random()*6,.85,y=CASTLE_Y)
 # ---- Vantage City
 rng=np.random.default_rng(2077) # own seed: planting changes must not reshuffle the city
 hgt=dict(tw_a=150,tw_b=96,tw_c=128,tw_d=84,tw_e=190,tw_f=240,tw_g=62,tw_h=46,tw_i=120,tw_j=72);GY=CITY_Y;y0=GY+.18;holo=0;hp=np.pi/2
+aside=lambda v,n:v if n=='vent' else (1 if v>0 else -1)*(2.7+abs(v)*.25) # rubbish leans on the walls and leaves the way clear
 _cut={}
 # what each block is about. Themes never sit beside themselves; what replaces a tower keeps off the blocks around it
 _r9=np.random.default_rng(909);_th={};_lt={}
@@ -308,7 +309,7 @@ for i in range(-7,7):
             if _r3.random()<.45: put('shelter',cx+s*40.2,cz+_r3.choice([-15,14]),s*hp,1.,y=y0)
             for n_,p_,o_ in(('scooters',.5,40.6),('terminal',.55,41.)): _r3.random()<p_ and put(n_,cx+s*o_,cz+_r3.uniform(-37,37),s*hp,1.,y=y0);_r3.random()<p_ and put(n_,cx+_r3.uniform(-37,37),cz+s*o_,0 if s>0 else np.pi,1.,y=y0)
             if not(shop or plaza): # the alleys between towers collect steam and rubbish
-                for n_,p_,w_ in(('rubbish',.8,1.3),('vent',.6,.6),('rubbish',.5,1.4)): _r3.random()<p_ and put(n_,cx+s*_r3.uniform(12,38),cz+_r3.uniform(-w_,w_),_r3.random()*6.28,1.,y=y0);_r3.random()<p_ and put(n_,cx+_r3.uniform(-w_,w_),cz+s*_r3.uniform(12,38),_r3.random()*6.28,1.,y=y0)
+                for n_,p_,w_ in(('rubbish',.8,1.3),('vent',.6,.6),('rubbish',.5,1.4)): _r3.random()<p_ and put(n_,cx+s*_r3.uniform(12,38),cz+aside(_r3.uniform(-w_,w_),n_),_r3.random()*6.28,1.,y=y0);_r3.random()<p_ and put(n_,cx+aside(_r3.uniform(-w_,w_),n_),cz+s*_r3.uniform(12,38),_r3.random()*6.28,1.,y=y0)
             if _r3.random()<.16: put('roadworks',cx+s*44.4,cz+_r3.uniform(-30,30),s*hp,1.,y=GY)
             for q in(-22,8,26):
                 if s>0 and _r3.random()<.6: put('cables',cx+50,cz+q+_r3.uniform(-4,4),0,1.,y=GY)
@@ -316,6 +317,15 @@ for i in range(-7,7):
             for n_,p_ in(('vending',.5),('bin',.8),('hydrant',.6),('bench',.6)): rng.random()<p_ and put(n_,cx+s*40.8,cz+rng.integers(-36,36),s*hp,1.,y=y0)
             if rng.random()<.35 and r<420: put(f'holo_{holo%4}',cx+s*38.7,cz+rng.integers(-30,30),s*hp,1.,y=y0+.2);holo+=1
         for s,t in((1,1),(-1,-1)): put('signal',cx+s*41,cz+t*41,0 if s>0 else np.pi,1.,y=y0)
+# two things cannot stand in one place: whatever matters less gives way
+_ps=[(n_,k_,r_) for n_,r_ in(('shelter',1.9),('grocery',0),('stall',2.1),('bench',1.0),('vending',.6),('terminal',.6),('scooters',1.2),('streettree',1.15),('bin',.35),('hydrant',.3)) if r_ for k_ in range(len(I[n_]))];_pt=[];_gone=0
+for n_,k_,r_ in _ps:
+    a_=I[n_][k_];ok_=[]
+    for q_ in a_:
+        ok_.append(q_[1]>7.5 or all(abs(q_[0]-t_[0])>t_[2]+r_ or abs(q_[2]-t_[1])>t_[2]+r_ or np.hypot(q_[0]-t_[0],q_[2]-t_[1])>t_[2]+r_ for t_ in _pt))
+        if ok_[-1]: _pt.append((q_[0],q_[2],r_))
+    _gone+=len(a_)-sum(ok_);I[n_][k_]=a_[np.array(ok_)]
+print('street furniture taken away',_gone)
 for q in range(8):
     u=-200+25+q*50
     for s in(-1,1): put('mono_track',CITY[0]+u,CITY[1]+s*200,0,1.,y=GY+14);put('mono_track',CITY[0]+s*200,CITY[1]+u,hp,1.,y=GY+14)

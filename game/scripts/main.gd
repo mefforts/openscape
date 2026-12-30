@@ -1,5 +1,6 @@
 extends Node3D
 var motion: Motion
+var people: People
 var fiends: Fiends
 var world := World.new()
 var env := Env.new()
@@ -79,7 +80,7 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	# the main curtain and four thinner strands that leave the lip at other heights: [x, half width at the lip, spread, start height share, throw]
 	for q in [[-1180., 6.5, 3.4, 1., 7.], [-1191.5, 1.5, 1.2, .93, 4.5], [-1169.2, 2.1, 1.4, .90, 5.], [-1198., .9, .8, .80, 3.6], [-1161.5, 1.1, .9, .74, 3.8]]: _fall(q, smt)
 	_mist()
-	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); _herd(); _cars(); _halo(); _flames(); _fountain()
+	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); people = People.new(); add_child(people); people.setup(world); _herd(); _cars(); _halo(); _flames(); _fountain()
 
 func _fountain() -> void: # still water in the basin, and a stream from every pair of stone hands
 	if world.waters.is_empty(): return
@@ -158,7 +159,7 @@ func _process(d: float) -> void:
 	_graze(d, pl.cam.global_position); z = world.slow(z, "all grazing")
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
 	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
-	motion.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
+	people.wet = env.cur[2]; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -244,6 +245,7 @@ func _shots(path: String) -> void:
 		if o.has("fire"): # [how far out of the lake, where in a hammer stroke]
 			fiends._cinder(0., pl.cam.global_position, pl.cam.global_position); fiends.fire_a = o.fire[0]; fiends.beat = o.fire[1]; fiends.fire.rotation.y = atan2(-(pl.cam.global_position.x + 4935.), -(pl.cam.global_position.z - 561.))
 			for k in 60: fiends.fire.cinder(.1, {up = smoothstep(0., 1., float(o.fire[0])), beat = float(o.fire[1]), look = 0.})
+		people.clock = o.get("clock", 43.); people.last = Vector3(INF, 0, 0); people.update(0., pl.cam.global_position); if o.has("folk"): people.parade(Vector3(o.folk[0], o.folk[1], o.folk[2]), int(o.folk[3]), int(o.folk[4]) if o.folk.size() > 4 else 0, int(o.folk[5]) if o.folk.size() > 5 else 99)
 		motion.clock = o.get("clock", 43.); if o.has("devil"): motion.dance(Vector3(o.devil[0], 0, o.devil[1]), o.devil[2])
 		motion.update(0., pl.cam.global_position); motion.hold = o.has("fel"); if motion.hold: seed(int(o.fel)); motion.strike(pl.cam.global_position, true)
 		if o.has("lord"): fiends.lord_a = o.lord; fiends._lord(0., pl.cam.global_position, pl.cam.global_position)

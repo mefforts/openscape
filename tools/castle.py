@@ -549,19 +549,116 @@ def castle_court():
             for s in(-1,1):
                 with b.at((0,5.0,s*2.3),(s*26,0,0)): b.box((0,0,0),(21.5,.3,5.6),'thatch','b4a680',.05)
             for i in range(7): b.cyl((-9+i*2.9,.45,-2.4),(-7.9+i*2.9,.45,-2.4),.5,.5,'thatch','ffffff',10)
-        # market stalls
-        for i,(x,z,c) in enumerate(((-24,62,'c8502e'),(-24,74,'3c6e8c'),(24,62,'d9a03a'),(24,74,'5a7a3a'),(-24,86,'8a4a7a'),(24,86,'c8502e'))):
-            with b.at((x,0,z),(0,90 if x<0 else -90,0)):
-                [b.box((sx*2,1.4,sz),(.12,2.8+(sz<0)*.5,.12),WD,'8a5c3c') for sx in(-1,1) for sz in(-1.2,1.2)];b.box((0,.5,.6),(3.9,1.0,1.0),WD,'a87850',.03);n=8
-                for k in range(n):
-                    with b.at((-2.2+4.4*(k+.5)/n,3.05,.1),(9,0,0)): b.box((0,0,0),(4.4/n,.05,3.2),'fabric',c if k%2 else 'f4ead8')
-                for k in range(5):
-                    cc=['c8402c','e8a030','78a040','f0d060','8a4a9a'][(k+i)%5];b.box((-1.5+k*.75,1.1,.6),(.66,.16,.8),WD,'c89860',.01);[b.rock((-1.5+k*.75+(j%3-1)*.18,1.24+.05*(j%2),.6+(j//3-1)*.2),(.09,.085,.09),'paint',cc,1,0,3,0) for j in range(9)]
-                b.mark('warm',(0,2.4,0)) if i%2 else None
         for i in range(10): a=i*2.4;b.box((40+np.cos(a)*3,.5,16+np.sin(a)*3),(1,1,1),WD,hexc('b88858')*(.8+.4*b.r.random()),.05)
         for x in(-11.6,11.6):
             for z in(22,34,60,72,84): b.box((x,1.7,z),(.22,3.4,.22),'brushed','3a383e',.03);b.box((x,.2,z),(.6,.4,.6),ST,'ffffff',.05);b.box((x,3.6,z),(.36,.5,.36),'paint','ffc060',.05,emit=2.4);b.lathe([(.32,0),(.04,.3)],'brushed','3a383e',6,(x,3.85,z));b.mark('warm',(x,3.4,z))
     b.save('castle_court',3,14,split=5.)
+def stallframe(b,c1,c2,seed,back=False):
+    """a trestle under a striped awning that sags between its poles. The buyer stands at +z"""
+    r=np.random.default_rng(seed);W=1.95
+    for sx in(-1,1):
+        b.cyl((sx*W,0,1.05),(sx*W+.02*sx,2.35,1.10),.055,.045,'bark',hexc('a88860'),7);b.cyl((sx*W,0,-1.15),(sx*W,2.95,-1.15),.06,.05,'bark',hexc('a88860'),7);b.cyl((sx*W,2.32,1.12),(sx*W,2.90,-1.2),.035,.035,'bark',hexc('a88860'),6)
+        b.box((sx*1.55,.42,.42),(.07,.86,.07),WD,'8a5c3c');b.box((sx*1.55,.42,-.38),(.07,.86,.07),WD,'8a5c3c');b.box((sx*1.55,.30,0),(.06,.07,.9),WD,'7a5034')
+    for q in(1.10,-1.15): b.cyl((-W-.15,2.36 if q>0 else 2.96,q),(W+.15,2.36 if q>0 else 2.96,q),.04,.04,'bark',hexc('a88860'),6)
+    [b.box((0,.87,-.42+.21*k),(3.7,.05,.20),WD,hexc('c09460')*(.85+.3*r.random()),.008) for k in range(5)];b.colbox((0,.46,0),(3.7,.92,1.1))
+    n,m=10,5;Q=lambda u,v:(-2.12+4.24*u,2.98-.62*v**.9-.10*np.sin(np.pi*v)*(1-.55*abs(np.cos(np.pi*u*2)))-.02*np.cos(u*31),-1.22+2.62*v)
+    for k in range(n):
+        V=[Q((k+a)/n,g/m) for g in range(m+1) for a in(0,1)];h=V[-2:];mid=[(h[0][0]*(1-t)+h[1][0]*t,h[0][1]-.20-.10*np.sin(np.pi*t),h[0][2]+.05) for t in(0,.25,.5,.75,1)];F=[(2*g,2*g+1,2*g+3,2*g+2) for g in range(m)];c=c1 if k%2 else c2
+        b.poly(V,F,'fabric',c,orient=False);b.poly(V,[f[::-1] for f in F],'fabric',hexc(c)*.62,orient=False);o=len(V)-2;b.poly([h[0],h[1],*mid],[(0,2,3,4,5,6,1)],'fabric',c,orient=False);b.poly([h[0],h[1],*mid],[(0,2,3,4,5,6,1)[::-1]],'fabric',hexc(c)*.7,orient=False)
+    if back: b.poly([(-1.9,2.8,-1.2),(1.9,2.8,-1.2),(1.9,1.0,-1.24),(-1.9,1.0,-1.24)],[(3,2,1,0)],'fabric',c1,orient=False);b.poly([(-1.9,2.8,-1.22),(1.9,2.8,-1.22),(1.9,1.0,-1.26),(-1.9,1.0,-1.26)],[(0,1,2,3)],'fabric',hexc(c1)*.8,orient=False)
+def basket(b,p,R=.24,h=.16,c='c09050'): b.lathe([(R*.8,0),(R,h),(R*1.06,h+.02),(R*.96,h+.02),(R*.9,h*.55),(.01,h*.5)],'thatch',c,11,p)
+def wares(b,k,seed):
+    """0 fruit 1 bread 2 cloth 3 pots 4 fish 5 arms 6 cheese 7 flowers 8 lanterns 9 spice"""
+    r=np.random.default_rng(seed);T=.90
+    def tray(x,z=.12,w=.70,d=.9):
+        with b.at((x,T+.10,z),(16,0,0)): b.box((0,0,0),(w,.03,d),WD,'b88858');[b.box((q*w/2,.05,0),(.03,.13,d),WD,'9a6a44') for q in(-1,1)];[b.box((0,.05,q*d/2),(w,.13,.03),WD,'9a6a44') for q in(-1,1)]
+    top=lambda z:T+.13-(z-.12)*.287
+    if k==0:
+        from city import fruit
+        for i in range(5):
+            x=-1.48+.74*i;tray(x);f=[0,1,5,3,4,7,2][(i+seed)%7]
+            for u in range(3 if f==5 else 4):
+                for v in range(4 if f==5 else 5): z=-.22+.68*v/(3 if f==5 else 4);fruit(b,f,(x-.24+.48*u/(2 if f==5 else 3),top(z),z),r)
+        for i in range(3): basket(b,(-1.2+1.2*i,.0,.95),.30,.26);[fruit(b,6,(-1.2+1.2*i+.17*np.cos(a),.16,.95+.17*np.sin(a)),r) for a in np.arange(6)*1.05]
+    elif k==1:
+        for i in range(6):
+            x=-1.5+.6*i;basket(b,(x,T,.22+.08*(i%2)),.27,.15)
+            for q in range(6): a=q*1.05+i;R=.15 if q else 0;b.rock((x+R*np.cos(a),T+.17+.03*(q%2),.22+.08*(i%2)+R*np.sin(a)),(.095,.065,.085) if i%2 else (.08,.06,.12),'paint',hexc(['b87838','c89048','96602c'][q%3]),1,.06,2,2,smooth=True)
+        for i in range(9): x=-1.5+.37*i;b.loft([((x-.02,T+.05,-.42),.02,.02),((x,T+.07,-.34),.055,.05),((x,T+.075,-.12),.062,.055),((x+.02,T+.06,.02),.02,.02)],'paint','b07434',8);[b.box((x,T+.122,-.33+.07*q),(.07,.012,.012),'paint','e8cc98') for q in range(3)]
+        for i in range(4): b.lathe([(.14,0),(.20,.05),(.19,.10),(.06,.13),(.01,.13)],'paint','a86a30',12,(-1.3+.87*i,1.72,-.95))
+        b.box((0,1.69,-.95),(3.6,.04,.36),WD,'9a6a44');[b.box((sx*1.7,1.3,-1.05),(.05,.8,.05),WD,'8a5c3c') for sx in(-1,1)]
+    elif k==2:
+        P_=['8a2c34','c89a3a','34586a','5a7a4a','6a3a6a','d8c8a8','b8643a','2c3a5a','88a4a0'];n=0
+        for lay in range(3):
+            for i in range(7-lay): c=P_[(n*5+seed)%9];n+=1;x=-1.45+.48*i+.24*lay;b.cyl((x,T+.10+.17*lay,-.42),(x,T+.10+.17*lay,.44),.098,.098,'fabric',c,12);b.cyl((x,T+.10+.17*lay,-.46),(x,T+.10+.17*lay,.48),.024,.024,WD,'c8a070',6)
+        for i in range(6): # lengths hung from the front pole
+            x=-1.62+.65*i;c=P_[(i*2+seed+1)%9];L_=.75+.35*((i*3)%4)/3;V=[(x-.24+.48*u/6,2.33-L_*v/3,1.11+.035*np.sin(u*2.1+i+v*.6)*(.3+v/3)) for v in range(4) for u in range(7)];F=[(v*7+u,v*7+u+1,v*7+u+8,v*7+u+7) for v in range(3) for u in range(6)]
+            if i in(1,2,3,4): continue
+            b.poly(V,F,'fabric',c,orient=False);b.poly(V,[f[::-1] for f in F],'fabric',hexc(c)*.8,orient=False)
+    elif k==3:
+        for i in range(13):
+            x=-1.6+.267*i;z=.30-.32*(i%3);s_=.75+.45*r.random();c=['b86a44','a8583a','4a7a8a','d8ccb0','6a5a4a'][int(r.integers(5))];f=[[(.07,0),(.13,.08),(.15,.18),(.10,.28),(.055,.33),(.08,.38),(.065,.38),(.04,.32)],[(.08,0),(.17,.07),(.19,.13),(.175,.13),(.06,.03)],[(.06,0),(.10,.10),(.085,.24),(.10,.27),(.085,.27),(.05,.05)]][i%3];b.lathe([(a*s_,h*s_) for a,h in f],'paint',c,12,(x,T,z))
+        for i in range(5): b.lathe([(.18,0),(.30,.22),(.34,.45),(.24,.66),(.15,.74),(.19,.80),(.16,.80),(.12,.72)],'paint',['b06040','9a5236','c07850'][i%3],13,(-1.7+.85*i,0,.98+.1*(i%2)))
+        for i in range(6): b.lathe([(.05,0),(.10,.07),(.11,.16),(.06,.24),(.07,.27),(.05,.27)],'paint',['4a7a8a','d8ccb0','b86a44'][i%3],10,(-1.5+.6*i,1.71,-.95))
+        b.box((0,1.69,-.95),(3.6,.04,.36),WD,'9a6a44');[b.box((sx*1.7,1.3,-1.05),(.05,.8,.05),WD,'8a5c3c') for sx in(-1,1)]
+    elif k==4:
+        b.box((0,T+.03,.04),(3.5,.05,.92),'slate','8a98a4',.02)
+        for i in range(16):
+            x=-1.55+.207*i;z=.10+.10*(i%2);L_=.30+.14*r.random();c=hexc(['8a9aa8','a8b0b4','c87a5a','6a8088'][int(r.integers(4))]);b.loft([((x,T+.085,z-L_*.5),.030,.006),((x,T+.085,z-L_*.36),.014,.010),((x,T+.09,z-.05),.045,.030),((x,T+.09,z+L_*.25),.042,.030),((x,T+.085,z+L_*.42),.008,.008)],'paint',c,8);b.box((x+.03,T+.105,z+L_*.33),(.012,.008,.012),'paint','101010')
+        for i in range(11): x=-1.6+.32*i;b.cyl((x,2.40,-.9),(x,2.30,-.9),.006,.006,'bark','c8a878',3);b.loft([((x,2.30,-.9),.008,.008),((x,2.24,-.9),.035,.025),((x,2.02,-.9),.05,.032),((x,1.90,-.9),.012,.012),((x,1.84,-.9),.045,.008)],'paint',['b0a08c','a86a50'][i%2],7)
+        b.cyl((-1.9,2.40,-.9),(1.9,2.40,-.9),.022,.022,'bark','a88860',5)
+    elif k==5:
+        def sword(p,yaw,L_=.85):
+            with b.at(p,(0,yaw,0)): b.loft([((0,0,-.02),.030,.007),((0,0,L_*.8),.024,.006),((0,0,L_),.003,.003)],'brushed','d0d6e0',4,smooth=False);b.box((0,0,-.03),(.20,.022,.03),'gold','c8a050',.005);b.cyl((0,0,-.04),(0,0,-.17),.014,.014,'leather','5a3424',6);b.rock((0,0,-.185),(.022,.022,.022),'gold','c8a050',1,0,2,0)
+        [sword((-1.5+.36*i,T+.03,-.34),r.normal()*4,.62+.2*r.random()) for i in range(6)]
+        for i in range(4): x=.95+.24*i;b.cyl((x,T+.02,-.35),(x,T+.02,.38),.013,.013,WD,'8a5c3c',6);b.poly([(x-.02,T+.035,.30),(x+.02,T+.035,.30),(x+.10,T+.035,.40),(x-.10,T+.035,.40),(x-.02,T+.0,.30),(x+.02,T+.0,.30),(x+.10,T+.02,.40),(x-.10,T+.02,.40)],[(3,2,1,0),(4,5,6,7),(2,3,7,6),(0,1,5,4)],'brushed','b8bec8')
+        for i in range(4):
+            x=-1.35+.9*i;c=['8a2c34','2c4a6a','3c5c3a','c89a3a'][i]
+            with b.at((x,1.85,-1.02),(12,0,0)): b.cyl((0,0,0),(0,0,.05),.33,.33,'planks',c,18);b.loft([((.335*np.cos(a),.335*np.sin(a),.03),.022,.022) for a in np.linspace(0,6.283,19)],'brushed','9aa0a8',5);b.lathe([(.11,0),(.09,.05),(.02,.09)],'brushed','b0b6c0',12,(0,0,0)) if 0 else b.rock((0,0,.06),(.10,.10,.06),'brushed','b0b6c0',1,0,3,0)
+        for i in range(3): b.lathe([(.13,0),(.145,.06),(.14,.15),(.09,.23),(.02,.27)],'brushed','a8b0bc',12,(-.2+.42*i,T+.02,.30));b.box((-.2+.42*i,T+.10,.445),(.022,.13,.02),'gold','c8a050')
+    elif k==6:
+        for i in range(8):
+            x=-1.5+.43*i;R=.17+.04*(i%2);n=1+int(r.integers(3))
+            for q in range(n): b.cyl((x,T+.01+.125*q,.12-.25*(i%2)),(x,T+.125+.125*q,.12-.25*(i%2)),R,R,'paint',['e8c060','d89a40','f0e0b0','c8502e'][(i+q)%4],16)
+        for i in range(4): a=.55;x=-1.3+.87*i;V=[(x,T,.30),(x+.26*np.sin(a),T,.30+.26*np.cos(a)-.1),(x-.26*np.sin(a),T,.30+.26*np.cos(a)-.1)];b.poly(V+[(p[0],T+.12,p[2]) for p in V],[(3,5,4),(0,1,4,3),(1,2,5,4),(2,0,3,5)],'paint','f0d070')
+        for i in range(9): x=-1.5+.37*i;b.cyl((x,2.40,-.9),(x,2.2,-.9),.006,.006,'bark','c8a878',3);b.lathe([(.015,.30),(.06,.24),(.09,.12),(.06,.02),(.01,0)],'leather',['b05a40','c88a50'][i%2],9,(x,1.92,-.9))
+        b.cyl((-1.9,2.40,-.9),(1.9,2.40,-.9),.022,.022,'bark','a88860',5)
+    elif k==7:
+        for i in range(14):
+            row=i%2;x=-1.6+.247*i;y,z=(T,.10-.0*row) if row else (0,.98);R=.15 if row else .20;b.lathe([(R*.7,0),(R,R*1.5),(R*.9,R*1.5),(R*.8,R*1.2),(.01,R*1.2)],'paint' if i%3 else 'thatch',['b06040','8a9aa0','c09050'][i%3],10,(x,y,z));c=['e85a6a','f0c040','f4f0f0','8a6ad8','f08a40'][int(r.integers(5))]
+            for q in range(5): a=q*1.257+i;b.card((x+.05*np.cos(a),y+R*1.1,z+.05*np.sin(a)),(np.cos(a)*.5,1,np.sin(a)*.5),(-np.sin(a),0,np.cos(a)),.34,.42,'bloom' if q%2 else 'flower',c)
+        for i in range(9): x=-1.6+.4*i;[b.card((x,2.36,-.9),(np.cos(a)*.2,-1,np.sin(a)*.2),(-np.sin(a),0,np.cos(a)),.2,.42,'fern',hexc(['7a8a4a','9a8a5a','8a6a9a'][i%3])) for a in(0,1.57)]
+        b.cyl((-1.9,2.40,-.9),(1.9,2.40,-.9),.022,.022,'bark','a88860',5)
+    elif k==8:
+        def lan(p,s_,c,hang=0):
+            x,y,z=p;b.lathe([(.09*s_,0),(.10*s_,.03*s_)],'brushed','4a4238',6,p);b.lathe([(.075*s_,.03*s_),(.085*s_,.12*s_),(.075*s_,.22*s_)],'paint',c,6,p,emit=1.2,cap=False);b.lathe([(.11*s_,.22*s_),(.05*s_,.30*s_),(.012*s_,.34*s_)],'brushed','4a4238',6,p);hang and b.cyl((x,y+.33*s_,z),(x,hang,z),.005,.005,'brushed','3a3630',3)
+        C_=['ffb04a','ff8a4a','ffd070','8ad0ff','ff9a7a'];[lan((-1.55+.345*i,T,.25-.3*(i%2)),.9+.5*r.random(),C_[i%5]) for i in range(10)];[lan((-1.6+.4*i,1.86-.12*(i%3),.95),.9,C_[(i*2+1)%5],2.36) for i in range(9) if i not in(3,4,5)];[lan((-1.6+.4*i,1.90-.12*(i%2),-.85),1.1,C_[(i*3)%5],2.55) for i in range(9)]
+        b.cyl((-1.9,2.55,-.85),(1.9,2.55,-.85),.022,.022,'bark','a88860',5);b.mark('warm',(0,1.9,.3))
+    else:
+        for i in range(12):
+            x=-1.55+.565*(i%6);z=.30-.46*(i//6);c=['d8782a','c83a24','e8c040','6a8a3a','8a4a2a','e8dcc0','7a3a5a','b8902a'][(i+seed)%8];basket(b,(x,T,z),.23,.10,'a87a48');b.lathe([(.205,.09),(.15,.17),(.07,.25),(.01,.29)],'paint',c,12,(x,T,z),cap=False)
+        for i in range(14): x=-1.6+.246*i;b.lathe([(.05,0),(.055,.12),(.03,.15),(.03,.19)],'paint',['4a8a7a','a84a5a','d8a83a','5a5a9a','8ab04a'][i%5],8,(x,1.71,-.95),emit=.25)
+        b.box((0,1.69,-.95),(3.6,.04,.36),WD,'9a6a44');[b.box((sx*1.7,1.3,-1.05),(.05,.8,.05),WD,'8a5c3c') for sx in(-1,1)]
+MARKET=[(-24,62,90,2,'8a2c34'),(-24,74,90,3,'34586a'),(-24,86,90,6,'c89a3a'),(24,62,-90,0,'5a7a3a'),(24,74,-90,1,'b8643a'),(24,86,-90,5,'6a3a3a'), # x z yaw wares awning
+ (-16.2,65.6,90,9,'c8782e'),(-16.2,78,90,7,'5a7a4a'),(16.2,65.6,-90,8,'5a3a6a'),(16.2,78,-90,2,'2c4a6a'),(-16.2,90,90,0,'a03a2c'),(16.2,90,-90,4,'34707a')]
+def castle_market():
+    """the market between the gate and the fountain: twelve stalls in two rows, their stock behind them, and pennants over the way"""
+    b=B(71);r=b.r
+    with b.collide():
+        for i,(x,z,yw,k,c) in enumerate(MARKET):
+            with b.at((x,0,z),(0,yw,0)):
+                stallframe(b,c,'f0e4cc',i,k in(2,5));b.solid=False
+                with b.detail(): wares(b,k,i*7+1)
+                b.solid=True
+        for i,(x,z) in enumerate(((-20.6,69.6),(20.8,70.4),(-20.4,84),(20.6,83.6),(-27.5,68),(27.6,80.6))): clutter(b,x,z,4,40+i)
+        b.solid=False
+        for z in(60,72,84): # pennants from lamp to lamp
+            Q=[np.array([-11.6+23.2*u,3.75-1.0*4*u*(1-u),z]) for u in np.linspace(0,1,25)];b.loft([(tuple(q),.012,.012) for q in Q],'bark','8a7a60',4)
+            for k,(p,q) in enumerate(zip(Q,Q[1:])): c=['8a2c34','e0c070','34586a','e8dcc0','5a7a4a'][k%5];m=(p+q)/2;V=[tuple(p*.9+q*.1),tuple(p*.1+q*.9),(m[0],m[1]-.62,m[2]+.10*np.sin(k*2.3))];b.poly(V,[(0,1,2)],'fabric',c,orient=False);b.poly(V,[(2,1,0)],'fabric',c,orient=False)
+        for x,z,w,d,c in((-13.1,71.8,1.9,2.9,'8a2c34'),(13.2,84,1.9,2.9,'34586a')): # rugs laid out for sale
+            b.box((x,.03,z),(w,.03,d),'fabric',c);[b.box((x,.036+.008*k_,z),(w*q,.034,d-(1-q)*w),'fabric',cc) for k_,(q,cc) in enumerate(((.84,'c8a868'),(.77,c),(.40,'c8a868'),(.31,'3a3040')))]
+        b.solid=True
+    b.save('castle_market',2.0,14,split=5.)
 def bridge():
     b=B(7);L_=100
     with b.collide():
@@ -1015,4 +1112,4 @@ def ice():
         for i in range(4): a=i*np.pi/2;p=(np.cos(a)*5.1,.86,np.sin(a)*5.1);b.lathe([(.34,0),(.26,.5),(.5,.95),(.52,1.1)],ST,'d8e0f0',9,p);[b.loft([((p[0]+q*.12,p[1]+1.0,p[2]),.18,.18),((p[0]+q*.09,p[1]+1.5,p[2]),.16,.16),((p[0],p[1]+2.0,p[2]),.01,.01)],'paint','60c8ff',6,emit=2.4) for q in(-1,1)]
         for i in range(3): b.box((0,-.12-.42*i,10.7+.8*i),(4.6,.42,1.0),ST,'dce4f4',.04)
     b.mark('cool',(0,5,0));b.mark('cool',(4,3,4));b.save('ice_shrine',3.,14,split=4.)
-if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,castle_spires,castle_garden,castle_terrace,castle_village,temple,ice,bridge])
+if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,castle_spires,castle_garden,castle_terrace,castle_village,castle_market,temple,ice,bridge])

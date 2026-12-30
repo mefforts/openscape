@@ -79,6 +79,6 @@ The benchmark is also a button in the Tab panel.
 
 ## Not done yet
 
-- There are no people, enemies, quests or progression. The world comes first.
+- The townsfolk walk, talk, trade and look at you, but have nothing to say yet. There are no enemies, quests or progression. The world comes first.
 - City shops are fully modelled windows, but only the grocery store can be entered.
 - The target is 300 fps and more. On an RTX 4050 Laptop GPU at 1920x1009 on High, the tour benchmark averaged 142 fps on 2026-12-30, up from 117 earlier that day. After the second island and the extra city and castle variety, the same card gives 101-169 fps in the old chapters and 169-197 on the bridge and new island, at 1920x1061. `HANDOFF.md` has the full table.

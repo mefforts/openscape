@@ -1,0 +1,75 @@
+class_name People extends Node3D
+## The townsfolk. tools/people.py makes the figures, tools/crowd.py decides who is where and lays the footpaths, shaders/people.gdshader does the walking.
+## All this has to do is hand the graphics card everyone who could be in view, and only when the player has moved on a little.
+const NEAR := 26. # metres: nearer than this, the full figure
+const FAR := 170.
+const STRIDE := 25 # numbers per person in crowd.bin
+const CAP := [48, 160] # how many of one figure, near and far
+var w: World
+var names: Array[String] = []
+var mats := [] # per figure [near, far]
+var mms := []
+var folk: PackedFloat32Array
+var way: PackedFloat32Array # the footpaths, x y z and how much room there is
+var wide := 0
+var clock := 0.
+var last := Vector3(INF, 0, 0)
+var wet := 0. # set by main: how hard it is raining
+var share := 1. # how much of the town is out: fewer by night and in the rain
+var when := 0.
+var count := 0 # how many are in reach just now
+
+func setup(world: World) -> void:
+	w = world; var f := FileAccess.open("res://models/people.bin", FileAccess.READ); var n := f.get_32(); var head: Array = JSON.parse_string(f.get_buffer(n).get_string_from_utf8()); var b := f.get_buffer(f.get_length() - 4 - n)
+	var paths: ImageTexture = null
+	if FileAccess.file_exists("res://world/crowd.bin"):
+		var g := FileAccess.get_file_as_bytes("res://world/crowd.bin").decompress_dynamic(64000000, FileAccess.COMPRESSION_DEFLATE); var pw := g.decode_u32(0); var ph := g.decode_u32(4); var e := 12 + pw * ph * 16; way = g.slice(12, e).to_float32_array(); wide = pw; paths = ImageTexture.create_from_image(Image.create_from_data(pw, ph, false, Image.FORMAT_RGBAF, g.slice(12, e))); folk = g.slice(e, e + g.decode_u32(8) * STRIDE * 4).to_float32_array()
+	for i in range(0, head.size(), 2):
+		names.append(head[i][0]); var ms := []; var mm := []
+		for k in 2:
+			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/people.gdshader"); mt.set_shader_parameter("near_far", Vector2(0, NEAR) if k == 0 else Vector2(NEAR, FAR)); mt.set_shader_parameter("arms", {guard = Vector2(0, 0), suit = Vector2(1, .35), goodwife = Vector2(.12, 1)}.get(head[i][0], Vector2.ONE)); mt.set_shader_parameter("paths", paths)
+			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = _mesh(b, head[i + k]); m.instance_count = CAP[k]; m.visible_instance_count = 0
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.custom_aabb = AABB(Vector3(-FAR, -60, -FAR), Vector3(FAR * 2, 160, FAR * 2)); mi.top_level = true; mi.visible = false; if k == 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi); ms.append(mt); mm.append(mi)
+		mats.append(ms); mms.append(mm)
+
+func _mesh(b: PackedByteArray, h: Array) -> ArrayMesh: # position 3, normal 3, uv 2, layer and glow 2, colour 4, joints 4
+	var nv := int(h[1]); var ni := int(h[2]); var at := int(h[3]); var d := b.slice(at, at + nv * 72).to_float32_array(); var ix := b.slice(at + nv * 72, at + nv * 72 + ni * 4).to_int32_array()
+	var p := PackedVector3Array(); var nn := PackedVector3Array(); var uv := PackedVector2Array(); var u2 := PackedVector2Array(); var c := PackedColorArray(); var j := PackedFloat32Array(); p.resize(nv); nn.resize(nv); uv.resize(nv); u2.resize(nv); c.resize(nv); j.resize(nv * 4)
+	for i in nv: var o := i * 18; p[i] = Vector3(d[o], d[o + 1], d[o + 2]); nn[i] = Vector3(d[o + 3], d[o + 4], d[o + 5]); uv[i] = Vector2(d[o + 6], d[o + 7]); u2[i] = Vector2(d[o + 8], d[o + 9]); c[i] = Color(d[o + 10], d[o + 11], d[o + 12], d[o + 13]); j[i * 4] = d[o + 14]; j[i * 4 + 1] = d[o + 15]; j[i * 4 + 2] = d[o + 16]; j[i * 4 + 3] = d[o + 17]
+	for i in range(0, ni, 3): var q := ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = q
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_NORMAL] = nn; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = u2; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_CUSTOM0] = j; a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return m
+
+## crowd.bin, per person: 0 figure, 1 middle x, 2 middle z, 3 reach, 4..15 the instance transform, 16..19 the dyes, 20 walking, 21 height, 22..24 spare
+func update(d: float, eye: Vector3) -> void:
+	clock += d
+	for m in mats: m[0].set_shader_parameter("clock", clock); m[1].set_shader_parameter("clock", clock)
+	var s := clampf(lerpf(1., .38, w.night) - .3 * wet, .2, 1.)
+	if (eye.distance_to(last) < 7. and absf(s - share) < .04 and absf(clock - when) < 2.) or folk.is_empty(): return
+	last = eye; share = s; when = clock; _gather(eye)
+
+func _gather(eye: Vector3) -> void:
+	var bufs := []; var n := []; count = 0
+	for i in names.size(): bufs.append([PackedFloat32Array(), PackedFloat32Array()]); n.append([0, 0])
+	for i in range(0, folk.size(), STRIDE):
+		var far_ := Vector2(folk[i + 1] - eye.x, folk[i + 2] - eye.z).length() - folk[i + 3]
+		if far_ > FAR + 10.: continue
+		if folk[i + 14] > share and folk[i + 10] != 6. and folk[i] != 12.: continue # gone home
+		if folk[i + 4] > -.5: # a walker: where along the path are they now?
+			var u := fposmod(folk[i + 12] + folk[i + 5] * clock, folk[i + 8]) / folk[i + 8]; var o := (int(folk[i + 4]) * wide + mini(int(u * wide), wide - 1)) * 4; far_ = Vector2(way[o] - eye.x, way[o + 2] - eye.z).length()
+			if far_ > FAR + 10.: continue
+		var k := int(folk[i]); count += 1; var row := folk.slice(i + 4, i + 20)
+		if n[k][1] < CAP[1]: bufs[k][1].append_array(row); n[k][1] += 1
+		if far_ < NEAR + 10. and n[k][0] < CAP[0]: bufs[k][0].append_array(row); n[k][0] += 1
+	for k in names.size(): for q in 2:
+		var mi: MultiMeshInstance3D = mms[k][q]; mi.visible = n[k][q] > 0
+		if n[k][q] == 0: continue
+		var bf: PackedFloat32Array = bufs[k][q]; bf.resize(CAP[q] * 16); mi.multimesh.buffer = bf; mi.multimesh.visible_instance_count = n[k][q]; mi.global_position = Vector3.ZERO; mi.custom_aabb = AABB(eye - Vector3(FAR, 80, FAR), Vector3(FAR * 2, 200, FAR * 2))
+
+static func pack(c: String) -> float: return float(c.hex_to_int())
+## for pictures: one of each, side by side
+func parade(at: Vector3, pose: int, from := 0, to := 99) -> void:
+	var p0 := w.height(at.x, at.z) + .16 if at.y < -900. else at.y; folk = PackedFloat32Array(); var dy := [["c23b3b", "2c3444", "3a2418", "e0ac86"], ["e8a33c", "3c5a78", "14100e", "8a5a3c"], ["b08a5c", "8a3040", "7a3a1c", "f0c8a8"], ["3f8f8a", "2c3a5a", "c89858", "f2cdb0"], ["2f3a52", "262e40", "241a16", "c98f68"], ["e0c048", "4a6a8a", "1a1210", "6e4630"], ["2e78c8", "30343e", "4a2c1c", "dca47c"], ["6a5a48", "7a4a3a", "c8c4bc", "e4b896"], ["7a5a9a", "384058", "a85a2c", "f0c4a4"], ["7a6a4c", "8a3a28", "5a3220", "c48a62"], ["d8cbb0", "4a6a7a", "6a3c20", "ecbc98"], ["6a2436", "c8a050", "3a3634", "d8a27c"], ["a8303c", "3a3a42", "2a1c14", "b87c56"], ["6e5a44", "8a7a5c", "3a2a20", "dca888"], ["4c7a5c", "e0d4b8", "8a4a24", "f0c8a8"]]
+	var ks := range(from, mini(to, names.size())); for q in ks.size(): var k: int = ks[q]; var x := at.x + (q - (ks.size() - 1) * .5) * .95; var p := Vector3(x, p0, at.z); folk.append_array(PackedFloat32Array([k, x, at.z, 1., -1, 0, pose, p.x, 1., 0, PI + .15 * sin(q * 2.), p.y, 0, 1., q * .137, p.z, pack(dy[k][0]), pack(dy[k][1]), pack(dy[k][2]), pack(dy[k][3]), 0, 0, 0, 0, 0]))
+	_gather(Vector3(at.x, p0, at.z))

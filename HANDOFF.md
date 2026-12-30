@@ -3,7 +3,7 @@
 Where the work stands, for whoever (person or agent) picks it up. `README.md` explains the game and the pipeline; this file covers what is in flight.
 
 ## State
-- All 68 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
+- All 70 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
 - Work happens on `claude/optimistic-goodall-juxxge`. No pull request has been opened.
 - Developed on Windows with the graphics card since 2026-12-30; the Linux scripts are kept but have not been run since.
 
@@ -92,6 +92,15 @@ Tried, and not worth repeating:
 - **Great things move** (`motion.gd`): light, sparks and rubble round the ring; the storm over the throne turns, flashes and strikes; the great cone erupts every 40 s; lights rise round the Elder and the ward of ice; sparks between pylons. Floating rocks drift by shader (`drift.gdshaderinc`) and hold still within 45 m, because their collision does not move.
 - **Haze**: far peaks towards the sun were brighter than the sky behind them; the sky now takes the same scattered light.
 - **Second island**: see below.
+
+## Townsfolk
+
+4,100 people in the city, Larkspur and the castle ward; the wilds stay lonely on purpose. Three pieces:
+- `tools/people.py` (run inside Blender: `blender -b --factory-startup --python people.py`) models 15 figures, near and far, into `game/models/people.bin`. Cloth, hair and skin are left undyed and coloured per person.
+- `tools/crowd.py` (after `layout.py`) cuts every block at body height into a plan of what is in the way, seats people on benches, stools and picnic tables, puts sellers behind stalls and guards at gates, then routes closed walking loops round all of it. Output `game/world/crowd.bin`.
+- `shaders/people.gdshader` does the walking: path, gait, talking hands, heads that turn to you, stepping aside. There are no skeletons. `scripts/people.gd` only decides who is near enough to draw, about 0.7 ms every two seconds. Fewer are out at night and in rain.
+
+Cost on the 4050: 0.2-0.5 ms where they are thickest. Views take `folk: [x, y, z, pose, from, to]` to line figures up.
 
 ## The second island
 - World x runs from -6144 to 2048. The second tile is centred on x = -4096 and joined to the first at load into one 2:1 map (`NW`, `X0` in `world.gd`; `muv()` in the shaders).

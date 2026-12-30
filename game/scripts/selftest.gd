@@ -60,6 +60,15 @@ func run(main) -> void:
 	var TB := Basis(Vector3.UP, .35); var TP := Vector3(-1140, W.height(-1140, 380), 380)
 	P.warp(TP + TB * Vector3(0, .6, 37), .35); await secs(.6); P.auto_in = Vector2(0, 1); await secs(8.); P.auto_in = Vector2.ZERO; check("climb the jungle temple", P.global_position.y > TP.y + 20.5, "%.1f m up" % (P.global_position.y - TP.y))
 	P.warp(TP + TB * Vector3(31, .6, 0), .35 + PI / 2); await secs(.6); P.auto_in = Vector2(0, 1); await secs(4.6); P.auto_in = Vector2.ZERO; var tl := TB.inverse() * (P.global_position - TP); check("walk into the temple chamber", tl.x < 7. and tl.y < 1.5 and tl.y > -.5, "%.1v" % tl)
+	# townsfolk: enough of them about, and the paths they keep to are clear of everything solid and lie on the ground
+	var PE: People = m.people; var sh := SphereShape3D.new(); sh.radius = .2; var qs := PhysicsShapeQueryParameters3D.new(); qs.shape = sh; var tried := 0; var hit := 0; var lift := 0; var least := 9999
+	for spot in [Vector3(730, 0, 280), Vector3(1130, 0, 480), Vector3(512, 0, 604), Vector3(-480, 0, -722)]:
+		P.warp(Vector3(spot.x, maxf(W.height(spot.x, spot.z), 6.18 if spot.x > 600. else 0.) + .3, spot.z)); await secs(2.); least = mini(least, PE.count); var sp := P.get_world_3d().direct_space_state; qs.exclude = [P.get_rid()]
+		for i in range(0, PE.way.size(), 36):
+			var p := Vector3(PE.way[i], PE.way[i + 1], PE.way[i + 2]); if Vector2(p.x - spot.x, p.z - spot.z).length() > 45.: continue
+			tried += 1; qs.transform = Transform3D(Basis(), p + Vector3(0, 1.1, 0)); if not sp.intersect_shape(qs, 1).is_empty(): hit += 1
+			var ry := PhysicsRayQueryParameters3D.create(p + Vector3(0, .9, 0), p - Vector3(0, 1.2, 0)); ry.exclude = [P.get_rid()]; var gd := sp.intersect_ray(ry); if gd.is_empty() or absf(gd.position.y - p.y) > .22: lift += 1
+	check("people are about, on paths clear of walls and posts", least > 40 and tried > 300 and hit <= tried * .01 and lift <= tried * .04, "%d near at the quietest; of %d places on their paths %d blocked, %d off the ground" % [least, tried, hit, lift])
 	await west(P, W)
 	# finding a landmark names it and inks the map
 	m.ui.found.clear(); P.warp(Vector3(-42, W.height(-42, 250) + .5, 250)); await secs(5.2); check("landmarks announce themselves", m.ui.found.has("Chapel of the Last Lantern") and m.ui.region.text == "Chapel of the Last Lantern", str(m.ui.found.keys()))
