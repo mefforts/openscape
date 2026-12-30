@@ -66,7 +66,6 @@ class Plan:
                 a,b=np.meshgrid(np.arange(g+1)/g,np.arange(g+1)/g);k=a+b<=1.0001;a,b=a[k][None,:,None],b[k][None,:,None];V=U[G==g]
                 for v in np.array_split(V,max(1,len(V)*a.size//2000000)):
                     S=(v[:,None,0]*(1-a-b)+v[:,None,1]*a+v[:,None,2]*b).reshape(-1,3);j,i=s.cell(S[:,0],S[:,2]);m=s.keep(j,i);np.maximum.at(s.floor,(j[m],i[m]),S[m,1])
-                    if n=='sidewalk': s.pave[j[m],i[m]]=True
     def disc(s,x,z,r):
         k=int(r/C)+1;j,i=s.cell(x,z)
         for a in range(-k,k+1):
@@ -192,10 +191,14 @@ def suburb(job):
         for b in near(I,n,gx,gz,80):
             for a,s_ in((-.5,1),(.5,1),(.0,-1)):
                 if r.random()<.6: X,Z,y=local(b,a,.78*s_);q.one(X,b[1]-.02,Z,y+(0 if s_>0 else np.pi),SIT)
-    P.ready();G=np.hypot(xx-gx,zz-gz);talkers(q,P,9,(P.cl>1.6)&(G<38)&(G>7));talkers(q,P,7,(P.cl>1.)&P.pave);P.ready()
-    sw=np.vstack(I['sidewalk']);W=[];p=catmull(ROADS['lane'],2.);e=catmull(ROADS['east'],2.);a,b=[int(np.hypot(*(e-w).T).argmin()) for w in((430,440),(592,526))];ring=np.vstack([p,e[a:b][::-1]]) # the lane and the stretch of high road that closes it
+    P.ready();G=np.hypot(xx-gx,zz-gz);cd=D['cdist']
+    def K(x,z): i=np.clip((np.asarray(x)+SIZE/2)/CELL,0,N-1).astype(int);j=np.clip((np.asarray(z)+SIZE/2)/CELL,0,N-1).astype(int);return cd[j,i]
+    for run in larkruns(H,K,6.3,.2):
+        for o in(-.5,-.25,0,.25,.5): t=np.gradient(run,axis=0);t/=np.hypot(t[:,0],t[:,2])[:,None];j,i=P.cell(run[:,0]-t[:,2]*o,run[:,2]+t[:,0]*o);m=P.keep(j,i);P.pave[j[m],i[m]]=True
+    talkers(q,P,9,(P.cl>1.6)&(G<38)&(G>7));talkers(q,P,7,(P.cl>1.)&P.pave);P.ready()
+    p=catmull(ROADS['lane'],2.);e=catmull(ROADS['east'],2.);a,b=[int(np.hypot(*(e-w).T).argmin()) for w in((430,440),(592,526))];ring=np.vstack([p,e[a:b][::-1]]) # the lane and the stretch of high road that closes it
     for side in(1,-1):
-        t=np.roll(ring,-3,0)-np.roll(ring,3,0);t/=np.hypot(*t.T)[:,None]+1e-9;c=ring+np.stack([-t[:,1],t[:,0]],1)*side*5.6;l=P.loop([tuple(c[k]) for k in range(0,len(c)-4,14)])
+        t=np.roll(ring,-3,0)-np.roll(ring,3,0);t/=np.hypot(*t.T)[:,None]+1e-9;c=ring+np.stack([-t[:,1],t[:,0]],1)*side*6.3;l=P.loop([tuple(c[k]) for k in range(0,len(c)-4,14)])
         if l is not None: q.walkers(l,26);print('  lane',round(l['L']))
     for R,n in((29.5,12),(14.,6)):
         l=P.loop([(gx+np.sin(a)*R,gz+np.cos(a)*R) for a in np.arange(12)*np.pi/6])

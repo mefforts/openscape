@@ -19,7 +19,7 @@ for n,v in dict(rock_a=260,rock_b=220,rock_c=300,rock_red=300,log=170,stump=120,
 for n in('ore_gold','ore_azure','ore_ember'): asset(n,96,260,col='mesh',g='ore')
 for n,v in dict(shelter=170,scooters=110,terminal=130,roadworks=140,vent=120,rubbish=90,cables=300).items(): asset(n,100,v,col='mesh' if n!='cables' else '',shadow=int(n!='cables'))
 _r3=np.random.default_rng(31)
-asset('ring_seg',256,9000,700,col='mesh');asset('ring_shard',4096,9000,col='mesh')
+asset('larkwalk',4096,520,col='mesh',shadow=0);asset('ring_seg',256,9000,700,col='mesh');asset('ring_shard',4096,9000,col='mesh')
 for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village','castle_market'): asset(n,4096,3200,col='mesh')
 for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
 for i in 'abcdefghij': asset('tw_'+i,1,4500,150,0,0,'mesh')
@@ -372,10 +372,10 @@ def kerbs(p,other,keep):
         if not keep(p[i]) or smp(D['cdist'],*p[i])<24: continue
         for s in(-1,1):
             e=p[i]+nn*s*4.15
-            if np.hypot(other[:,0]-e[0],other[:,1]-e[1]).min()>7.4: put('sidewalk',e[0],e[1],np.arctan2(-nn[0]*s,-nn[1]*s),1.,lean=1.)
+            if np.hypot(other[:,0]-e[0],other[:,1]-e[1]).min()>7.4: pass
         if int(d/4)%2==0 and np.hypot(other[:,0]-p[i][0],other[:,1]-p[i][1]).min()>7: put('lanedash',p[i][0],p[i][1],np.arctan2(t[0],t[1]),1.,lean=1.)
 insub=lambda q:np.hypot(q[0]-SUBURB[0],q[1]-SUBURB[1])<176
-kerbs(lp,ep,insub);kerbs(ep,lp,insub)
+kerbs(lp,ep,insub);kerbs(ep,lp,insub);put('larkwalk',*SUBURB,y=0.)
 _near=lambda p,q:np.hypot(p[:,0]-q[0],p[:,1]-q[1]).min()
 _dd=np.array([_near(ep,q) for q in lp]);_cr=[i for i in range(len(lp)) if _dd[i]<1.5 and _dd[i]==_dd[max(0,i-12):i+13].min() and insub(lp[i])];_cn=[]
 for i in _cr: # where the two lanes meet, every corner of grass gets a flower bed and a finger post

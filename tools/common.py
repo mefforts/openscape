@@ -79,3 +79,16 @@ def catmull(pts,step=2.0):
         a,b,c,d=p[i-1:i+3]; out.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
     return np.vstack(out+[p[-2][None]])
 TOMB=(1062.,-892.);TOMB_YAW=-1.007;TOMB_Y=104. # the rock-cut tomb; its front looks back down the red road
+def larkruns(H,cdist,off,step=1.4): # the suburb's kerbs and pavements: lines of points beside both roads, broken where the roads meet. [(n,3)]
+    lp,ep=catmull(ROADS['lane'],1.),catmull(ROADS['east'],1.);out=[]
+    for p,o in((lp,ep),(ep,lp)):
+        L=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];u=np.arange(1.,L[-1]-1,step);c=np.stack([np.interp(u,L,p[:,k]) for k in(0,1)],1);t=np.roll(c,-2,0)-np.roll(c,2,0);t[:2]=t[2];t[-2:]=t[-3];t/=np.hypot(*t.T)[:,None];n=np.stack([-t[:,1],t[:,0]],1)
+        for s in(-1,1):
+            e=c+n*s*off;k=c+n*s*4.15;ok=(np.hypot(c[:,0]-SUBURB[0],c[:,1]-SUBURB[1])<176)&(cdist(c[:,0],c[:,1])>24)&(np.hypot(k[:,None,0]-o[None,:,0],k[:,None,1]-o[None,:,1]).min(1)>7.6);i=0
+            y=np.convolve(np.pad(H(e[:,0],e[:,1]),2,'edge'),np.ones(5)/5,'valid')
+            while i<len(e):
+                j=i
+                while j<len(e) and ok[j]: j+=1
+                if j-i>3: out.append(np.stack([e[i:j,0],y[i:j],e[i:j,1]],1))
+                i=j+1
+    return out

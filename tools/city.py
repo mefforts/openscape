@@ -727,7 +727,7 @@ def house(name,seed,wc,rc,flip):
             with b.at((0,F+H+1.42,s*(D/4+.35)),(s*a,0,0)): b.box((0,0,0),(W+1.3,.2,5.9),rc,'ffffff',.03)
         if seed<7: b.box((0,F+H+3.12,0),(W+1.4,.22,.5),rc,'d8d0c8',.05);b.box((3.4,F+H+2.6,-1.4),(1,3,1),ST_,'ffffff',.06);b.box((3.4,F+H+4.15,-1.4),(1.25,.2,1.25),CC,'ffffff',.04)
         # porch
-        b.box((.1,.2,D/2+1.4),(W*.62,.4,2.6),SD,'c8a078',.03);stairs(b,(.1,0,D/2+3.6),0,1.8,.4,.9,2,CC);[b.box((x,1.6,D/2+2.5),(.16,2.5,.16),'plaster','f4efe2',.03) for x in(-3.1,-1.1,1.3,3.3)]
+        b.box((.1,.2,D/2+1.4),(W*.62,.4,2.6),SD,'c8a078',.03);stairs(b,(.1,0,D/2+3.6),0,1.8,.4,.9,2,CC);b.box((.1,-.32,D/2+3.15),(1.78,.66,.88),CC,'d0ccc4',.02);b.box((.1,-.35,D/2+1.4),(W*.61,.8,2.5),CC,'b8b4aa',.03);b.box((0,-.45,0),(W+.5,.8,D+.5),CC,'c0bcb4',.03);[b.box((x,1.6,D/2+2.5),(.16,2.5,.16),'plaster','f4efe2',.03) for x in(-3.1,-1.1,1.3,3.3)]
         with b.at((.1,3.25,D/2+1.55),(14,0,0)): b.box((0,0,0),(W*.66,.14,3.1),rc,'ffffff',.02)
         [b.box((x,.95,D/2+2.5),(1.9,.07,.08),'plaster','f4efe2') for x in(-2.1,2.3)];[b.box((x+i*.24-.85,.68,D/2+2.5),(.05,.5,.05),'plaster','f4efe2') for x in(-2.1,2.3) for i in range(8)]
         with b.at((.65,F,D/2-.0),(0,-68,0)): b.box((-.0,1.07,.5),(.07,2.1,1.0),'paint',['3a6a5a','a83c34','3a5a8a'][seed%3],.02) if 0 else None
@@ -837,6 +837,21 @@ def pavement():
     with b.collide():
         b.box((0,.06,-.0),(4.04,.30,.22),'concrete','c4c0b8',.03);[b.box((-1.36+i*1.36,.09,-2.15),(1.32,.26,1.35),'concrete',['b8b4aa','c0bcb2','b0aca4'][i],.02) for i in range(3)]
     b.save('sidewalk',.6,10)
+    # Larkspur's own, laid to the lie of the land in one piece: nothing steps, nothing gaps
+    from common import larkruns,CACHE,SUBURB,SIZE,CELL,N;D=np.load(CACHE+'/terrain.npz')
+    def smp(a,x,z): u=np.clip((x+SIZE/2)/CELL-.5,0,N-1.001);v=np.clip((z+SIZE/2)/CELL-.5,0,N-1.001);i=u.astype(int);j=v.astype(int);p=u-i;q=v-j;return (a[j,i]*(1-p)+a[j,i+1]*p)*(1-q)+(a[j+1,i]*(1-p)+a[j+1,i+1]*p)*q
+    h,cd=D['h'],D['cdist'];H=lambda x,z:smp(h,x,z);K=lambda x,z:smp(cd,x,z);b=B(74);r=b.r;O=np.array([SUBURB[0],0,SUBURB[1]])
+    def ribbon(off,w,top,step,cols,gap,bev):
+        for run in larkruns(H,K,off,step):
+            run=run-O;t=np.gradient(run,axis=0);t[:,1]=0;t/=np.linalg.norm(t,axis=1)[:,None];n=np.stack([-t[:,2],0*t[:,0],t[:,0]],1)
+            for i,(p,q) in enumerate(zip(run,run[1:])):
+                f=gap/np.linalg.norm(q-p);a,c=p+(q-p)*f,q-(q-p)*f;m,k=n[i],n[i+1];up=np.array([0,top+r.normal()*.004,0]);dn=np.array([0,-.35,0]);V=[a-m*w/2+up,a+m*w/2+up,c+k*w/2+up,c-k*w/2+up];mid=sum(V)/4;T=[mid+(v-mid)*np.array([1-bev,1,1-bev]) for v in V];S=[v-np.array([0,.018,0]) for v in V];G=[v+dn for v in V];F=[(0,1,2,3)]
+                for e in range(4): g=(e+1)%4;F+=[(e,4+e,4+g,g),(4+e,8+e,8+g,4+g)]
+                C=np.mean(T+S+G,0);W=[*T,*S,*G];FF=[]
+                for g in F: A=[W[z] for z in g];nn=np.cross(A[1]-A[0],A[2]-A[0]);FF.append(g if np.dot(nn,np.mean(A,0)-C)>0 else g[::-1])
+                b.poly([tuple(v) for v in W],FF,'concrete',hexc(cols[int(r.integers(len(cols)))])*(.94+.12*r.random()),orient=False)
+    with b.collide(): ribbon(4.15,.24,.16,2.0,['c4c0b8','bab6ac'],.006,.06);ribbon(6.30,1.42,.13,1.4,['b8b4aa','c0bcb2','b0aca4','bcb6a8'],.010,.02)
+    b.save('larkwalk',.5,10,split=60.)
     b=B(72)
     with b.collide(): [b.box((s*.86,.05,-4.4+i*2.2),(1.66,.26,2.14),'concrete',['a8a49c','b4b0a8','bcb8ae'][(i+(s>0))%3],.02) for i in range(5) for s in(-1,1)]
     b.box((.5,.185,1.2),(.9,.01,1.3),'asphalt','404040');b.save('driveway',.6,10)
