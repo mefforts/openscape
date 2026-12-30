@@ -58,7 +58,7 @@ func _ready() -> void:
 	var c := CapsuleShape3D.new(); c.radius = .34; c.height = 1.8; shape.shape = c; shape.position.y = .92; add_child(shape); floor_max_angle = deg_to_rad(52); floor_snap_length = .5; safe_margin = .03
 	add_child(body); hero = Rig.make("hero", world); horse = Rig.make("horse", world); grif = Rig.make("griffin", world); body.add_child(hero); body.add_child(horse); body.add_child(grif); horse.visible = false; grif.visible = false
 	lantern.light_color = Color(1, .76, .44); lantern.omni_range = 9.; lantern.position = Vector3(-.3, 1.1, -.35); lantern.light_energy = 0; body.add_child(lantern)
-	cam.fov = 58; cam.near = .08; cam.far = 9000; cam.top_level = true; add_child(cam); cam.make_current(); var at := CameraAttributesPractical.new(); cam.attributes = at
+	cam.fov = 58; cam.near = .08; cam.far = 60000; cam.top_level = true; add_child(cam); cam.make_current(); var at := CameraAttributesPractical.new(); cam.attributes = at
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
@@ -156,8 +156,8 @@ func _process(d: float) -> void:
 			vy = maxf(vy, -48.)
 		velocity = Vector3(h.x, vy, h.z)
 	if busy: velocity = Vector3(0, velocity.y, 0)
-	for i in [0, 2]: # the wind turns you round before the sea runs out; the world is two islands wide
-		var o: float = global_position[i] + (2048. + World.GAP * .5 if i == 0 else 0.); var out := absf(o) - (4128. + World.GAP * .5 if i == 0 else 2080.); if out > 0. and signf(velocity[i]) == signf(o): velocity[i] *= clampf(1. - out / 160., 0., 1.)
+	for i in [0, 2]: # the wind turns you round before the sea runs out; the world is 512 km wide
+		var o: float = global_position[i] + world.land.org[i / 2]; var out := absf(o) - Land.HALF + 3000.; if out > 0. and signf(velocity[i]) == signf(o): velocity[i] *= clampf(1. - out / 160., 0., 1.)
 	var was := on_g; var fv := velocity.y; floor_snap_length = 0. if velocity.y > .5 or mount == "griffin" and not on_g else .5
 	if on_g and mount != "griffin": _step(d)
 	if on_deck and on_g and velocity.y < .1: velocity.y = 0. # the hide below does the falling and rising for us
@@ -253,3 +253,7 @@ func _camera(d: float) -> void:
 	if deck >= 0: var dq: Array = get_parent().motion.deck(p); if dq.size(): p.y = maxf(p.y, dq[1] + .5)
 	shake = maxf(0., shake - d * 2.2); var sv := Vector3(randf() - .5, randf() - .5, 0) * shake * .12
 	var hs := velocity.length() if mount == "griffin" else Vector2(velocity.x, velocity.z).length(); cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 58. + clampf(hs - 7., 0, 10) * .9 + clampf((hs - 17.) / 43., 0, 1) * 13., 1. - exp(-d * 3.)); hero.visible = cdist > .9
+
+func moved(by: Vector3) -> void: # the whole world has just been moved by this much; nothing may show
+	eye -= by
+	for t in tips: for i in t.size(): t[i] -= by

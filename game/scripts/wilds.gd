@@ -1,0 +1,217 @@
+class_name Wilds extends Node3D
+## What grows and stands in the wide world. Squares of 128 m are sown by worker threads from the zone's own list (tools/zones.py), always the same way for the same place, and handed
+## to World as if they had been laid out by hand: it gives them their levels of detail, their shadows and something to bump into. Whole woods further off are one flat card a tree.
+const T := 128
+const R := 5 # squares each way
+const TS := 260 # things in a square, at most
+const GS := 10 # kinds of thing in a square, at most
+const FT := 512
+const FR := 6
+var w: World; var land: Land
+var base_i := 0; var base_g := 0
+var free_: Array[int] = []
+var tiles := {} # true square -> [slot, [groups], local square]
+var woods := {} # true 512 m square -> [[mm, rid], ..., where]
+var asked := {}; var asked_w := {}
+var done: Array = []; var mx := Mutex.new()
+var idx := {}
+var nz: PackedByteArray; var nn := 0; var nc := 4
+var marks := [] # [zone, state, groups]
+var mark_i := 0; var mark_g := 0
+const MS := 96
+
+func setup(world: World, l: Land) -> void:
+	w = world; land = l
+	for i in w.assets.size(): idx[w.assets[i].name] = i
+	var im: Image = (load("res://textures/noise.png") as Texture2D).get_image()
+	if im.is_compressed(): im.decompress()
+	im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8); nz = im.get_data(); nn = im.get_width()
+	var many := (2 * R + 3) * (2 * R + 3); base_i = w.inst_asset.size(); base_g = w.groups.size(); mark_i = base_i + many * TS; mark_g = base_g + many * GS
+	var ni := mark_i + MS; w.inst.resize(ni * 8); w.inst_asset.resize(ni); w.inst_group.resize(ni)
+	for s in many: free_.append(s)
+	for g in many * GS: w.groups.append([0, base_i, 0])
+	for z in land.zones.size():
+		for q in land.zones[z].mark: if idx.has(q[0]): marks.append([z, q, w.groups.size(), mark_i + marks.size(), false]); w.groups.append([idx[q[0]], mark_i + marks.size() - 1, 0])
+	if not w.reach_.is_empty(): w.reach_.resize(w.groups.size()); w.leaves_.resize(w.groups.size())
+
+static func hs(x: int, y: int, s: int) -> int:
+	var h := (x * 0x9E3779B1 ^ y * 0x85EBCA77 ^ s * 0xC2B2AE3D) & 0xFFFFFFFF; h ^= h >> 15; h = h * 0x2C1B3C6D & 0xFFFFFFFF; h ^= h >> 12; h = h * 0x297A2D39 & 0xFFFFFFFF; return h ^ h >> 15
+func noise(u: float, v: float) -> float: # the red of noise_tex, as the shaders read it
+	u = (u - floorf(u)) * nn - .5; v = (v - floorf(v)) * nn - .5; var i := floori(u); var j := floori(v); var f := u - i; var g := v - j; var m := nn - 1; var a := (j & m) * nn; var b := (j + 1 & m) * nn; var c := i & m; var d := i + 1 & m
+	return lerpf(lerpf(nz[(a + c) * 4], nz[(a + d) * 4], f), lerpf(nz[(b + c) * 4], nz[(b + d) * 4], f), g) / 255.
+const K := 1. / 8192.
+func wooded(tx: float, tz: float) -> Vector2: # (how thick the wood stands here, how far the ground is grown over): the same sums as terrain.gdshader
+	var wx := (noise(tx * 4. * K, tz * 4. * K) - .5) * 2600.; var wz := (noise(tx * 4. * K + .37, tz * 4. * K + .37) - .5) * 2600.; var a := land.look(1, tx + wx, tz + wz).a; var c := land.look(0, tx + wx, tz + wz).a; var n1 := noise(tx * 75. * K, tz * 75. * K); var n4 := noise(tx * 19. * K + .2, tz * 19. * K + .2); var n5 := noise(tx * 7. * K, tz * 7. * K)
+	return Vector2(a * smoothstep(.62 - a * .55, .80 - a * .55, n1 * .55 + n4 * .45 + .10 * (n5 - .5)), c)
+func zone_of(tx: float, tz: float) -> int:
+	var wx := (noise(tx * 4. * K, tz * 4. * K) - .5) * 2600.; var wz := (noise(tx * 4. * K + .37, tz * 4. * K + .37) - .5) * 2600.; return land.own[clampi(int((tz + wz + Land.HALF) / 1024.), 0, 511) * 512 + clampi(int((tx + wx + Land.HALF) / 1024.), 0, 511)]
+
+## every tree of a square: asset, x, y, z from the square's corner, turn, size
+func trees(c: Vector2i, g: Dictionary) -> PackedFloat32Array:
+	var r := PackedFloat32Array(); var zi := zone_of(c.x * T + 64., c.y * T + 64.); var kinds: Array = land.zones[zi].trees; if kinds.is_empty(): return r
+	for j in 8: for i in 8:
+		var q := wooded(c.x * T + i * 16. + 8., c.y * T + j * 16. + 8.); var lone := .014 * q.y
+		for s in 4:
+			var cx := c.x * 16 + i * 2 + (s & 1); var cz := c.y * 16 + j * 2 + (s >> 1); var h := hs(cx, cz, 7); var p := (h & 0xFFFF) / 65536.
+			if p > maxf(q.x * .62, lone): continue
+			var x := (i * 2 + (s & 1)) * 8. + 4. + ((h >> 16 & 0xFF) / 255. - .5) * 6.4; var z := (j * 2 + (s >> 1)) * 8. + 4. + ((h >> 24 & 0xFF) / 255. - .5) * 6.4; var tx := c.x * T + x; var tz := c.y * T + z; var y := Land.hat(g, tx, tz)
+			if is_nan(y) or y < 3.2 or w.away_not(tx, tz): continue
+			var sl := absf(Land.hat(g, tx + 3., tz) - y) + absf(Land.hat(g, tx, tz + 3.) - y); if not sl < 3.4: continue
+			var h2 := hs(cx, cz, 11); var line := land.look(2, tx, tz).a * 3000.; if line < 2900. and y > line + 180. + (h2 & 255) * .5: continue
+			var k: int = idx.get(kinds[(h2 >> 8 & 0xFFFF) % kinds.size()], -1); if k < 0: continue
+			r.append_array([k, x, y - .12 - sl * .10, z, (h2 & 1023) / 1024. * TAU, .85 + .75 * pow((h2 >> 20 & 1023) / 1024., 1.6)])
+	return r
+func sow(c: Vector2i, g: Dictionary) -> void:
+	var by := {}; var t := trees(c, g)
+	for i in range(0, t.size(), 6): var k := int(t[i]); if not by.has(k): by[k] = PackedFloat32Array()
+	for i in range(0, t.size(), 6): by[int(t[i])].append_array(t.slice(i + 1, i + 6))
+	var zi := zone_of(c.x * T + 64., c.y * T + 64.); var low: Array = land.zones[zi].low
+	if low.size(): for j in 9: for i in 9:
+		var h := hs(c.x * 9 + i, c.y * 9 + j, 23); var x := (i + .5) * 14.2 + ((h & 255) / 255. - .5) * 12.; var z := (j + .5) * 14.2 + ((h >> 8 & 255) / 255. - .5) * 12.; var tx := c.x * T + x; var tz := c.y * T + z
+		var gr := noise(tx * 75. * K + .5, tz * 75. * K); if (h >> 16 & 255) / 255. > smoothstep(.40, .66, gr) * .95 + .05: continue
+		var k: int = idx.get(low[mini(int(noise(tx * 23. * K, tz * 23. * K + .3) * 1.6 * low.size() - .3 * low.size() + (h >> 24 & 63) / 64. * .8), low.size() - 1) if low.size() > 1 else 0], -1); if k < 0: continue
+		var a: Dictionary = w.assets[k]; var big: bool = a.col == "mesh"; if big and (h >> 26 & 3) and not a.name.begins_with("rock"): continue
+		var y := Land.hat(g, tx, tz); var wet: bool = a.name in ["reeds", "lily"]; if is_nan(y) or w.away_not(tx, tz) or y < (-.4 if wet else 2.6) or wet and y > 2.4: continue
+		var sl := absf(Land.hat(g, tx + 2., tz) - y) + absf(Land.hat(g, tx, tz + 2.) - y); if not sl < (5. if big else 1.9): continue
+		var n := 1 if big or a.name in ["bones", "stump", "log", "cactus", "yucca", "ocotillo"] else 3
+		if not by.has(k): by[k] = PackedFloat32Array()
+		for m in n:
+			var h3 := hs(tx as int, tz as int, 31 + m); var ox := x + (((h3 & 255) / 255. - .5) * 7. if m else 0.); var oz := z + (((h3 >> 8 & 255) / 255. - .5) * 7. if m else 0.); var oy := Land.hat(g, c.x * T + ox, c.y * T + oz) if m else y
+			if not is_nan(oy): by[k].append_array([ox, (oy if a.name != "lily" else .02) - (.35 + sl * .4 if big else .03), oz, (h3 >> 16 & 255) / 255. * TAU, .8 + .8 * (h3 >> 24 & 255) / 255.])
+	mx.lock(); done.append([0, c, by]); mx.unlock()
+func wood(c: Vector2i, g: Dictionary) -> void:
+	var by := {}
+	for j in 4: for i in 4:
+		var t := trees(Vector2i(c.x * 4 + i, c.y * 4 + j), g)
+		for q in range(0, t.size(), 6):
+			var k := int(t[q]); if w.assets[k].imp <= 0: continue
+			if not by.has(k): by[k] = PackedFloat32Array()
+			var s := t[q + 5]; var a := t[q + 4]; var cs := cos(a) * s; var sn := sin(a) * s; var ss: float = w.assets[k].imp * w.lod_k * s
+			by[k].append_array([cs, 0, sn, t[q + 1] + i * T, 0, s, 0, t[q + 2], -sn, 0, cs, t[q + 3] + j * T, ss * (1. - World.BAND), ss * (1. + World.BAND), 0, 0])
+	mx.lock(); done.append([1, c, by]); mx.unlock()
+
+func _take(c: Vector2i, by: Dictionary) -> void:
+	asked.erase(c); if tiles.has(c) or free_.is_empty(): return
+	var s: int = free_.pop_back(); var gi := base_g + s * GS; var at := base_i + s * TS; var used := 0; var kinds := 0; var gs := []; var o := land.org; var lc := Vector2i(c.x - int(o.x) / T, c.y - int(o.y) / T)
+	for k: int in by:
+		var d: PackedFloat32Array = by[k]; var n := mini(d.size() / 5, TS - used); if n <= 0 or kinds >= GS: break
+		var a: Dictionary = w.assets[k]
+		for i in n:
+			var q := i * 5; var id := at + used + i; var v := id * 8; var yw := d[q + 3] * .5; w.inst[v] = lc.x * T + d[q]; w.inst[v + 1] = d[q + 1]; w.inst[v + 2] = lc.y * T + d[q + 2]; w.inst[v + 3] = 0.; w.inst[v + 4] = sin(yw); w.inst[v + 5] = 0.; w.inst[v + 6] = cos(yw); w.inst[v + 7] = d[q + 4]; w.inst_asset[id] = k; w.inst_group[id] = gi + kinds
+			if a.col != "": _solid(id, true)
+		w.groups[gi + kinds] = [k, at + used, n]; w.reach_[gi + kinds] = (a.imp * 1.5 if a.imp > 0 else a.view) + 190.; w.leaves_[gi + kinds] = 1; gs.append(gi + kinds); used += n; kinds += 1
+	tiles[c] = [s, gs, at, used]; if not w.stream_cells.has(lc): w.stream_cells[lc] = []
+	(w.stream_cells[lc] as Array).append_array(gs); w.scan_i = 0; w.scan_w = {}; w.scan_a = []; w.scan_c = Vector2i(floori(w.focus.x / World.SC), floori(w.focus.z / World.SC))
+func _solid(id: int, on: bool) -> void:
+	var cc := Vector2i(floori(w.inst[id * 8] / World.CC), floori(w.inst[id * 8 + 2] / World.CC))
+	if on:
+		if not w.col_cells.has(cc): w.col_cells[cc] = PackedInt32Array()
+		w.col_cells[cc].append(id); if w.col_live.has(cc): (w.col_live[cc] as Array).append(w._body(id, get_world_3d().space))
+	elif w.col_cells.has(cc): w.col_cells.erase(cc); if w.col_live.has(cc): for r in w.col_live[cc]: PhysicsServer3D.free_rid(r)
+	if not on: w.col_live.erase(cc)
+func _drop(c: Vector2i) -> void:
+	var t: Array = tiles[c]; tiles.erase(c); var o := land.org; var lc := Vector2i(c.x - int(o.x) / T, c.y - int(o.y) / T)
+	for gi in t[1]:
+		if w.live.has(gi): w._hide(gi); w.can_ids.erase(gi)
+		w.groups[gi] = [0, base_i, 0]
+		if w.stream_cells.has(lc): w.stream_cells[lc].erase(gi)
+	if w.stream_cells.has(lc) and w.stream_cells[lc].is_empty(): w.stream_cells.erase(lc)
+	for id in range(t[2], t[2] + t[3]): w.hidden.erase(id); if w.assets[w.inst_asset[id]].col != "": _solid(id, false)
+	free_.append(t[0])
+func _plant(c: Vector2i, by: Dictionary) -> void:
+	asked_w.erase(c); if woods.has(c): return
+	var p := Vector3(c.x * FT - land.org.x, 0, c.y * FT - land.org.y); var out := []; var b := land.broad(c.x * FT + 256., c.y * FT + 256.)
+	for k: int in by:
+		var d: PackedFloat32Array = by[k]; var mm := RenderingServer.multimesh_create(); var ct := d.size() / 16; RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, (w.lib[w.assets[k].name].imp as Mesh).get_rid()); RenderingServer.multimesh_set_buffer(mm, d)
+		var lo := 1e9; var hi := -1e9
+		for i in range(7, d.size(), 16): lo = minf(lo, d[i]); hi = maxf(hi, d[i])
+		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), p)); RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(-10, lo - 2., -10), Vector3(FT + 20, hi - lo + 50., FT + 20))); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF); out.append([mm, r])
+	woods[c] = [out, p]
+func _fell(c: Vector2i) -> void:
+	for q in woods[c][0]: RenderingServer.free_rid(q[1]); RenderingServer.free_rid(q[0])
+	woods.erase(c)
+
+var tick := 0; var last := Vector2i(1 << 28, 0); var lastw := Vector2i(1 << 28, 0); var due := false
+func update(eye: Vector3, speed: float, all := false) -> void:
+	var tx := eye.x + land.org.x; var tz := eye.z + land.org.y; tick += 1; var up := eye.y - land.height(eye.x, eye.z)
+	if land.org == Vector2.ZERO and eye.x > World.X0 + 3200. and eye.x < -1100. + 2048. and absf(eye.z) < 1.: return
+	var c := Vector2i(floori(tx / T), floori(tz / T)); var fc := Vector2i(floori(tx / FT), floori(tz / FT)); var g := land.got; if not g.has(2): return
+	if c != last or due or all or tick % 20 == 0:
+		last = c; due = false
+		for k in tiles.keys(): if maxi(absi(k.x - c.x), absi(k.y - c.y)) > R + 1: _drop(k)
+		if speed < 140. and up < 700.: for r in range(0, R + 1): for y in range(-r, r + 1): for x in range(-r, r + 1):
+			if maxi(absi(x), absi(y)) != r: continue
+			var k := c + Vector2i(x, y); if tiles.has(k) or asked.has(k) or not _dry(k, T) or asked.size() > (999 if all else 24): continue
+			if land.reads(k.x * T + 64., k.y * T + 64., 72.): asked[k] = WorkerThreadPool.add_task(sow.bind(k, g.duplicate()))
+	if fc != lastw or all or tick % 23 == 0:
+		lastw = fc
+		for k in woods.keys(): if maxi(absi(k.x - fc.x), absi(k.y - fc.y)) > FR + 1: _fell(k)
+		if speed < 400.: for r in range(0, FR + 1): for y in range(-r, r + 1): for x in range(-r, r + 1):
+			if maxi(absi(x), absi(y)) != r: continue
+			var k := fc + Vector2i(x, y); if woods.has(k) or asked_w.has(k) or not _dry(k, FT) or asked_w.size() > (999 if all else 8): continue
+			if land.reads(k.x * FT + 256., k.y * FT + 256., 262.): asked_w[k] = WorkerThreadPool.add_task(wood.bind(k, g.duplicate()))
+	if all: for q in asked.values() + asked_w.values(): WorkerThreadPool.wait_for_task_completion(q)
+	var t0 := Time.get_ticks_usec()
+	while true:
+		mx.lock(); var q: Array = done.pop_front() if done.size() else []; mx.unlock(); if q.is_empty(): break
+		if q[0] == 0: _take(q[1], q[2])
+		else: _plant(q[1], q[2])
+		if not all and Time.get_ticks_usec() - t0 > 700: break
+	if tick % 31 == 0 or all: _marks(tx, tz)
+	if all and OS.has_environment("WILDS"):
+		var n := 0; var m := 0
+		for q in tiles: n += tiles[q][3]
+		for q in woods: m += woods[q][0].size()
+		var tt := trees(c, g); print("prof things %d, wood kinds %d, trees here %d, groups live %d of %d, slope %s" % [n, m, tt.size() / 6, w.live.size(), w.can_ids.size(), Land.hat(g, tx, tz)])
+	if all and OS.has_environment("WILDS"): print("prof wilds: squares %d woods %d asked %d %d  org %s zone %d near %s  %s" % [tiles.size(), woods.size(), asked.size(), asked_w.size(), land.org, zone_of(tx, tz), wooded(tx, tz), land.reads(tx, tz, 72.)])
+func _dry(k: Vector2i, s: int) -> bool: # nothing to sow on the open sea or on the islands
+	var x := (k.x + .5) * s; var z := (k.y + .5) * s; if absf(x + 3072.) < 5120. + s and absf(z) < 2048. + s: return false
+	return land.broad(x, z)[0] > -22.
+
+func _marks(tx: float, tz: float) -> void: # what stands in the middle of each zone, on the flattest ground near it
+	for m in marks:
+		var a: Array = land.zones[m[0]].at; var q: Array = m[1]; var d := maxf(absf(a[0] - tx), absf(a[1] - tz)); var gi: int = m[2]; var id: int = m[3]
+		if d < 3300. and not m[4] and land.got.has(2) and land.reads(a[0], a[1], 700.):
+			var c := seat(a[0], a[1]); var x: float = c.x + q[2]; var z: float = c.y + q[3]; var y := 1e9; var s: float = q[1]; var bb: AABB = w.lib[q[0]].mesh.get_aabb(); var f := minf(maxf(bb.size.x, bb.size.z) * .35 * s, 40.)
+			for i in 9: y = minf(y, land.height(x + (i % 3 - 1) * f - land.org.x, z + (i / 3 - 1) * f - land.org.y))
+			var v := id * 8; var yw := deg_to_rad(q[4]) * .5; w.inst[v] = x - land.org.x; w.inst[v + 1] = y - q[5]; w.inst[v + 2] = z - land.org.y; w.inst[v + 3] = 0.; w.inst[v + 4] = sin(yw); w.inst[v + 5] = 0.; w.inst[v + 6] = cos(yw); w.inst[v + 7] = s
+			var k: int = idx[q[0]]; w.inst_asset[id] = k; w.inst_group[id] = gi; w.groups[gi] = [k, id, 1]; w.reach_[gi] = 99999.; w.leaves_[gi] = 0; w._show(gi); if w.assets[k].col != "": m.append(w._body(id, get_world_3d().space))
+			m[4] = true
+		elif d > 5200. and m[4]:
+			m[4] = false; w._hide(gi); w.can_ids.erase(gi); w.groups[gi] = [0, base_i, 0]
+			if m.size() > 5: PhysicsServer3D.free_rid(m.pop_back())
+func seat(x: float, z: float) -> Vector2: # true positions
+	var best := Vector2(x, z); var bs := 1e9
+	for j in range(-6, 7): for i in range(-6, 7):
+		var px := x + i * 90.; var pz := z + j * 90.; var lo := 1e9; var hi := -1e9
+		for q in 9: var y := land.height(px + (q % 3 - 1) * 45. - land.org.x, pz + (q / 3 - 1) * 45. - land.org.y); lo = minf(lo, y); hi = maxf(hi, y)
+		var s := hi - lo + (400. if lo < 4. else 0.) + Vector2(i, j).length() * .8; if s < bs: bs = s; best = Vector2(px, pz)
+	return best
+
+func moved(by: Vector3) -> void: # called after land.org has changed
+	var dc := Vector2i(int(by.x) / T, int(by.z) / T); var gs := {}
+	for c in tiles:
+		for id in range(tiles[c][2], tiles[c][2] + tiles[c][3]): w.inst[id * 8] -= by.x; w.inst[id * 8 + 2] -= by.z
+		for gi in tiles[c][1]: gs[gi] = true
+	for m in marks: if m[4]:
+		w.inst[m[3] * 8] -= by.x; w.inst[m[3] * 8 + 2] -= by.z; gs[m[2]] = true
+		if m.size() > 5: PhysicsServer3D.free_rid(m[5]); m[5] = w._body(m[3], get_world_3d().space)
+	for c in tiles: w.stream_cells.erase(c - Vector2i(int(land.org.x - by.x) / T, int(land.org.y - by.z) / T))
+	for c in tiles: w.stream_cells[c - Vector2i(int(land.org.x) / T, int(land.org.y) / T)] = tiles[c][1].duplicate()
+	for gi in gs:
+		if w.live.has(gi):
+			var st := int(w.groups[gi][1]) * 8; var o := Vector3(w.inst[st], w.inst[st + 1], w.inst[st + 2])
+			for r in w.live[gi]: RenderingServer.instance_set_transform(r, Transform3D(Basis(), o))
+		if w.canopy.has(gi): var k: Dictionary = w.canopy[gi]; k.o -= by; k.c -= by; k.at -= by
+	for q in w.col_live.keys(): for r in w.col_live[q]: PhysicsServer3D.free_rid(r)
+	w.col_live.clear(); w.col_cells = w.col_cells.duplicate()
+	for q in w.ter_live.keys(): PhysicsServer3D.free_rid(w.ter_live[q])
+	w.ter_live.clear()
+	for k in own_cells: w.col_cells.erase(k)
+	own_cells.clear()
+	for c in tiles: for id in range(tiles[c][2], tiles[c][2] + tiles[c][3]): if w.assets[w.inst_asset[id]].col != "":
+		var cc := Vector2i(floori(w.inst[id * 8] / World.CC), floori(w.inst[id * 8 + 2] / World.CC)); if not w.col_cells.has(cc): w.col_cells[cc] = PackedInt32Array()
+		w.col_cells[cc].append(id); own_cells[cc] = true
+	for c in woods: woods[c][1] -= by; for q in woods[c][0]: RenderingServer.instance_set_transform(q[1], Transform3D(Basis(), woods[c][1]))
+	w.last_cell = Vector2i(99999, 9); w.scan_c = Vector2i(99999, 9)
+var own_cells := {}

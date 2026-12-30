@@ -161,7 +161,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func update(d: float) -> void:
 	hush = maxf(hush - d, 0.); talk.visible = hush > 0.; talk.modulate.a = minf(hush * 2., 1.)
 	if env.region != seen:
-		seen = env.region; announce(seen, SUBT.get(seen, "")); look_t = 4.
+		seen = env.region; announce(seen, SUBT.get(seen, world.land.zone.get("sub", "nothing but weather between here and there"))); look_t = 4.
 	look_t -= d
 	if look_t <= 0. and not pl.cam_free:
 		look_t = .5; var p := pl.global_position

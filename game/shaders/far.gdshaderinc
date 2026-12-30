@@ -5,5 +5,5 @@ global uniform vec4 far_sun_; // direction to the light; w = how dark its far sh
 global uniform vec4 far_col; // its colour and strength; a = where the real shadows end
 global uniform vec4 far_amb; // average sky light; a = fog density
 global uniform vec4 far_fog; // fog colour
-float far_shadow(vec2 p,float layer){vec2 u=muv(p);float h=dot(texture(far_tex,vec3(u,layer)),far_wa)+dot(texture(far_tex,vec3(u,layer+1.)),far_wb);return mix(1.,smoothstep(-.030,.035,far_sun_.y-h),far_sun_.w);}
+float far_shadow(vec2 p,float layer){if(away(p))return mix(1.,llit(p).r,far_sun_.w);vec2 u=muv(p);float h=dot(texture(far_tex,vec3(u,layer)),far_wa)+dot(texture(far_tex,vec3(u,layer+1.)),far_wb);return mix(1.,smoothstep(-.030,.035,far_sun_.y-h),far_sun_.w);}
 float far_mix(float d){return smoothstep(far_col.a*.62,far_col.a*.92,d);}

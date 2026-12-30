@@ -6,6 +6,7 @@ const NW := 2 * N + GAP / 2 # two of them side by side with the sea between: the
 const SIZE := 4096.0
 const X0 := -6144. - GAP # where the map begins in the west
 var hdata: PackedFloat32Array
+var land: Land # everything outside the two islands
 var lib := {}            # name -> {mesh,far,imp,shapes,anchors,def}
 var assets: Array
 var inst: PackedFloat32Array
@@ -79,7 +80,7 @@ func _ready() -> void:
 	_tick("assets")
 	_index(); _forest(); _warm()
 	_tick("index")
-	_clipmaps(); _grass(); _tick("ground")
+	_clipmaps(); _grass(); _tick("ground"); var ld := Land.new(); add_child(ld); ld.setup(self); _tick("wide world")
 	for i in 30:
 		var l := OmniLight3D.new(); l.omni_range = 9; l.light_energy = 0; l.shadow_enabled = false; l.visible = false; l.light_volumetric_fog_energy = 1.4; l.distance_fade_enabled = true; l.distance_fade_begin = 90; l.distance_fade_length = 30; add_child(l); pool.append(l)
 
@@ -117,7 +118,9 @@ func skin_mesh(m: Mesh) -> void:
 		var o := m.surface_get_material(i); var k := o.resource_name if o else "s"
 		m.surface_set_material(i, mat({"s": "surface", "l": "leaf", "f": "facade", "g": "glass", "h": "holo", "e": "energy"}.get(k, "surface")))
 
+func away_not(tx: float, tz: float) -> bool: return tx > X0 and tx < 2048. and absf(tz) < 2048. # a true position on the hand-made map
 func height(x: float, z: float) -> float:
+	if land and land.away(x, z): return land.height(x, z)
 	var u := clampf((x - X0) * .5 - .5, 0, NW - 1.01); var v := clampf((z + SIZE * .5) * .5 - .5, 0, N - 1.01)
 	var i := int(u); var j := int(v); var f := u - i; var g := v - j; var k := j * NW + i
 	return lerpf(lerpf(hdata[k], hdata[k + 1], f), lerpf(hdata[k + NW], hdata[k + NW + 1], f), g)
@@ -329,7 +332,9 @@ func _body(id: int, space: RID) -> RID:
 
 func _terrain_body(c: Vector2i) -> RID:
 	var d := PackedFloat32Array(); d.resize(33 * 33); var bx := c.x * 32 + 3072 + GAP / 2; var bz := c.y * 32 + 1024
-	for j in 33:
+	if land and land.away(c.x * 64 + 33., c.y * 64 + 33.):
+		for j in 33: for i in 33: d[j * 33 + i] = land.height(c.x * 64 + 1. + i * 2., c.y * 64 + 1. + j * 2.) * .5
+	else: for j in 33:
 		for i in 33: d[j * 33 + i] = hdata[clampi(bz + j, 0, N - 1) * NW + clampi(bx + i, 0, NW - 1)] * .5
 	var s := HeightMapShape3D.new(); s.map_width = 33; s.map_depth = 33; s.map_data = d; _refs.append(s)
 	var b := PhysicsServer3D.body_create(); PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC); PhysicsServer3D.body_add_shape(b, s.get_rid(), Transform3D(Basis.from_scale(Vector3.ONE * 2), Vector3.ZERO))
@@ -436,11 +441,11 @@ func _clipmaps() -> void:
 	hmin.resize(HX * HC); hmin.fill(1e9); hmax.resize(HX * HC); hmax.fill(-1e9); var q := N / HC
 	for j in range(0, N, 4):
 		for i in range(0, NW, 4): var c := (j / q) * HX + i / q; var h := hdata[j * NW + i]; hmin[c] = minf(hmin[c], h); hmax[c] = maxf(hmax[c], h)
-	for l in 8:
+	for l in 11:
 		var T := []; var W := []
 		for k in 16:
 			var m := _ring_mesh(pow(2, l), l > 0, k % 4, k / 4)
-			if l < 7:
+			if l < 10:
 				var t := MeshInstance3D.new(); t.mesh = m; t.material_override = mat("terrain"); t.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if l < 4 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(t); T.append(t)
 			var w := MeshInstance3D.new(); w.mesh = m; w.material_override = mat("water"); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; w.sorting_offset = -500; add_child(w); W.append(w)
 		clip.append(T); wclip.append(W); cpos.append(Vector3.INF)
@@ -452,6 +457,12 @@ func _move_ring(l: int, p: Vector3) -> void: # tight bounds for culling; water t
 		var o := Vector3((k % 4 - 2) * sz, 0, (k / 4 - 2) * sz); var lo := 1e9; var hi := -1e9; var cell := SIZE / HC; var e := cs * 2.
 		for z in range(clampi(floori((p.z + o.z - e + SIZE * .5) / cell), 0, HC - 1), clampi(floori((p.z + o.z + sz + e + SIZE * .5) / cell), 0, HC - 1) + 1):
 			for x in range(clampi(floori((p.x + o.x - e - X0) / cell), 0, HX - 1), clampi(floori((p.x + o.x + sz + e - X0) / cell), 0, HX - 1) + 1): lo = minf(lo, hmin[z * HX + x]); hi = maxf(hi, hmax[z * HX + x])
+		if land and (land.org != Vector2.ZERO or p.x + o.x - e < X0 or p.x + o.x + sz + e > 2048. or p.z + o.z - e < -2048. or p.z + o.z + sz + e > 2048.): # some of it is wide world
+			if cs > 8.: lo = -70.; hi = maxf(hi, 3600.)
+			else:
+				if land.org != Vector2.ZERO: lo = 1e9; hi = -1e9
+				for q in 25: var y := land.height(p.x + o.x + (q % 5) * sz * .25, p.z + o.z + (q / 5) * sz * .25); lo = minf(lo, y); hi = maxf(hi, y)
+				var pad := (hi - lo) * .4 + cs * 8. + 4.; lo -= pad; hi += pad
 		if l < clip.size() and not clip[l].is_empty(): var t: MeshInstance3D = clip[l][k]; t.position = p; t.custom_aabb = AABB(Vector3(o.x - e, lo - 14., o.z - e), Vector3(sz + e * 2., hi - lo + 28., sz + e * 2.))
 		var w: MeshInstance3D = wclip[l][k]; w.position = p; w.custom_aabb = AABB(Vector3(o.x - e, -8., o.z - e), Vector3(sz + e * 2., 16., sz + e * 2.)); w.visible = lo < 3.
 
@@ -502,6 +513,7 @@ var stones := []
 var grass_on := 2
 var gmap: PackedByteArray # 8 m cells: does any grass grow here? lets whole tiles be skipped over streets, sea and snow
 func _grassy(x: float, z: float, T: float) -> bool:
+	if land and land.away(x, z): return land.look(0, x + land.org.x, z + land.org.y).a > .1
 	if x < -2048.: return x > X0 and absf(z) < 2048. and maxf(maxf(height(x, z), height(x + T, z + T)), maxf(height(x + T, z), height(x, z + T))) > 1. # the second island keeps no such map
 	if gmap.is_empty(): return true
 	for i in range(floori((x + 2048.) / 8.), floori((x + T + 2048.) / 8.) + 1): for j in range(floori((z + 2048.) / 8.), floori((z + T + 2048.) / 8.) + 1): if i >= 0 and j >= 0 and i < 512 and j < 512 and gmap[j * 512 + i] > 0: return true
@@ -512,7 +524,7 @@ func set_grass(on: int) -> void:
 
 var eye := Vector3.ZERO
 func update(cam: Vector3, delta: float) -> void:
-	eye = cam; _canopies()
+	eye = cam; land.update(delta, cam); _canopies()
 	for l in cpos.size(): var s := pow(2, l + 1); var cp := Vector3(snappedf(cam.x, s), 0, snappedf(cam.z, s)); if cp != cpos[l]: _move_ring(l, cp)
 	for q in [grass_n, grass_f]:
 		for g in q:

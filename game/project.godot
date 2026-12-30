@@ -49,6 +49,10 @@ far_wb={"type":"vec4","value":Vector4(0,0,0,0)}
 far_sun_={"type":"vec4","value":Vector4(0,1,0,1)}
 far_col={"type":"vec4","value":Vector4(1,1,1,320)}
 far_amb={"type":"vec4","value":Vector4(0.4,0.45,0.5,0.0005)}
+land_h={"type":"sampler2DArray","value":""}
+land_l={"type":"sampler2DArray","value":""}
+land_c={"type":"sampler2DArray","value":""}
+land_f={"type":"vec4","value":Vector4(0,0,0,0)}
 far_fog={"type":"vec4","value":Vector4(0.7,0.7,0.65,1)}
 
 [importer_defaults]

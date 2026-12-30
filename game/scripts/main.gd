@@ -152,7 +152,9 @@ func _cliff(y: float, z0: float) -> float:
 
 func _process(d: float) -> void:
 	if not ready_: return
-	var w0 := Time.get_ticks_usec(); var p := pl.global_position; world.focus = p + (pl.velocity * .9 if pl.velocity.length() > 12. else Vector3.ZERO) if not pl.cam_free else pl.cam.global_position; # at speed, load what is ahead
+	var w0 := Time.get_ticks_usec()
+	if not pl.cam_free: _settle()
+	var p := pl.global_position; world.focus = p + (pl.velocity * .9 if pl.velocity.length() > 12. else Vector3.ZERO) if not pl.cam_free else pl.cam.global_position; # at speed, load what is ahead
 	ind_t -= d
 	if ind_t < 0:
 		ind_t = .15; var o := pl.cam.global_position; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3.UP * 26., 1, [pl.get_rid()])); set_meta("ind", 1. if h else 0.)
@@ -203,7 +205,15 @@ func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; 
 	var f := Fx.burst(self, Vector3(q.x, g + .3, q.z), {n = 40, col = Color(3.2, 1.3, .35, .8), col2 = Color(1.4, .25, .05, .5), size = .9, speed = 2.2, spread = 18., grav = Vector3(0, 1.8, 0), life = .9, glow = true, loop = true, box = Vector3(1.2, .1, 1.2), grow = .1}); var l := OmniLight3D.new(); l.light_color = Color(1, .5, .2); l.light_energy = 3.; l.omni_range = 11; f.add_child(l); l.position.y = 1.
 	var s := Fx.burst(self, Vector3(q.x, g + 1., q.z), {n = 26, col = Color(.32, .32, .34, .35), size = 2.6, speed = 2.2, spread = 20., grav = Vector3(.6, 1.2, .3), life = 4., loop = true, grow = 2.4}); var tm := 7. if env.cur[2] > .3 else 22.; get_tree().create_timer(tm).timeout.connect(func(): f.emitting = false; l.queue_free()); get_tree().create_timer(tm + 6.).timeout.connect(func(): f.queue_free(); s.queue_free())
 
+func _settle() -> void: # far from the middle, everything near the traveller is moved back towards it, all at once and with nothing to see
+	var by: Vector3 = world.land.settle(pl.global_position)
+	if by != Vector3.ZERO: pl.global_position -= by; pl.cam.global_position -= by; pl.moved(by)
+
 func place(o: Dictionary) -> void:
+	if o.has("wide"): # [km east, km south, metres up]: somewhere in the wide world
+		var tx: float = o.wide[0] * 1000.; var tz: float = o.wide[1] * 1000.; var g: Vector2 = world.land.want(tx, tz); world.land.org = g; o = o.duplicate(); o.pos = [tx - g.x, o.wide[2], tz - g.y]
+	elif world.land.org != Vector2.ZERO: world.land.org = Vector2.ZERO
+	world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
 	var p: Array = o.pos; pl.set_process(false); pl.cam_free = true; var v := Vector3(p[0], p[1], p[2]); if o.get("rel", true): v.y += maxf(world.height(v.x, v.z), 0.)
 	env.auto_weather = false; env.weather = o.get("w", "Clear"); env.hour = o.get("h", 17.); env.speed = 0; pl.cam.global_position = v; pl.cam.rotation = Vector3(deg_to_rad(o.get("pitch", 0.)), deg_to_rad(o.get("yaw", 0.)), 0); pl.cam.fov = o.get("fov", 58.)
 	if o.has("hero"): var h: Array = o.hero; pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)

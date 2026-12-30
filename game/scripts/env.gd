@@ -103,6 +103,8 @@ func rates(lim: float, deep := .30) -> void: ## 0 shades every pixel; otherwise 
 func sm(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)
 
 func region_at(p: Vector3) -> String:
+	if world.land and world.land.away(p.x, p.z):
+		var z: int = world.land.zone_at(p.x, p.z); return "The Inner Sea" if z < 0 else world.land.zones[z].name
 	var c := Vector2(p.x, p.z)
 	if p.x < -604. and p.x > -4618. and absf(p.z + 800.) < 150. and p.y > world.height(p.x, p.z) + 7.: return "The Forsworn Span"
 	if p.x < -3072.: return "The Shallow Sea" if world.height(p.x, p.z) < -8 else ("The Everkiln" if p.x + 6144. + .22 * p.z < -300. else "The Vilemarch")
@@ -115,6 +117,10 @@ func region_at(p: Vector3) -> String:
 	if c.distance_to(Vector2(-90, -390)) < 260: return "Mirrormere"
 	if absf(c.x) > 1900 or absf(c.y) > 1880 or world.height(p.x, p.z) < -8: return "The Shallow Sea"
 	return "Hearthwood"
+func mood_of(r: String) -> Array:
+	if MOOD.has(r): return MOOD[r]
+	for z in (world.land.zones if world.land else []): if z.name == r: return [Color(z.fog), z.dens, z.sat, 1.10, 1., .012]
+	return [Color(.62, .70, .76), .00018, .94, 1.08, .99, .008]
 const MOOD := { # fog colour, fog density, saturation, contrast, brightness, volumetric density
 	"Hearthwood": [Color(.70, .67, .56), .00046, .92, 1.10, .98, .016], "Hollowcrown Keep": [Color(.50, .52, .56), .00070, .82, 1.14, .95, .024], "Larkspur": [Color(.74, .68, .58), .00040, .94, 1.08, 1.0, .012], "Vantage City": [Color(.48, .47, .62), .00072, 1.08, 1.14, .97, .024],
 	"Embermesa": [Color(.86, .62, .42), .00066, .96, 1.10, 1.0, .014], "The Frostspine": [Color(.66, .72, .80), .00056, .80, 1.10, .99, .016], "The Verdance": [Color(.44, .54, .42), .00105, .94, 1.12, .95, .036], "Mirrormere": [Color(.62, .66, .64), .00054, .88, 1.10, .97, .022], "The Shallow Sea": [Color(.62, .70, .74), .00036, .94, 1.08, .99, .010],
@@ -125,7 +131,7 @@ func update(delta: float, cam: Camera3D, p: Vector3) -> void:
 	region = region_at(p)
 	if auto_weather:
 		next_w -= delta
-		if next_w < 0: next_w = randf_range(110, 220); var opts: Array = {"The Vilemarch": ["Clear", "Clouds", "Clouds", "Mist"], "The Everkiln": ["Clear", "Clear", "Clouds"], "The Frostspine": ["Clear", "Snow", "Blizzard", "Mist"], "Embermesa": ["Clear", "Clear", "Sandstorm", "Clouds"], "The Verdance": ["Clear", "Mist", "Heavy rain", "Thunderstorm"], "Vantage City": ["Clouds", "Heavy rain", "Soft rain", "Clear", "Thunderstorm"]}.get(region, ["Clear", "Clear", "Clouds", "Soft rain", "Thunderstorm", "Mist"]); weather = opts.pick_random()
+		if next_w < 0: next_w = randf_range(110, 220); var opts: Array = {"The Vilemarch": ["Clear", "Clouds", "Clouds", "Mist"], "The Everkiln": ["Clear", "Clear", "Clouds"], "The Frostspine": ["Clear", "Snow", "Blizzard", "Mist"], "Embermesa": ["Clear", "Clear", "Sandstorm", "Clouds"], "The Verdance": ["Clear", "Mist", "Heavy rain", "Thunderstorm"], "Vantage City": ["Clouds", "Heavy rain", "Soft rain", "Clear", "Thunderstorm"]}.get(region, world.land.zone.get("sky", ["Clear", "Clear", "Clouds", "Soft rain", "Thunderstorm", "Mist"])); weather = opts.pick_random()
 	for i in 7: cur[i] = lerpf(cur[i], W[weather][i], k)
 	apply(delta, cam, p, k)
 
@@ -140,12 +146,12 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	if md.y > -.05: moonl.look_at_from_position(md * 10., Vector3.ZERO)
 	sun.visible = sd.y > -.07; moonl.visible = sd.y <= -.07 and md.y > 0
 	sun.light_color = Color(1., .905, .755).lerp(Color(1., .69, .43), gold); sun.light_energy = 3.1 * sm(-.07, .12, sd.y) * maxf(occ, .10); moonl.light_energy = .85 * sm(0, .2, md.y) * maxf(occ, .2) * sm(-.07, -.16, sd.y)
-	var vl := sm(-2050., -3700., p.x); var fi := sm(-6204., -6704., p.x + .22 * p.z) * vl; var fe := vl - fi # under the fel sky, and under the burning one
+	var vl := sm(-2050., -3700., p.x) * (0. if world.land and world.land.away(p.x, p.z) else 1.); var fi := sm(-6204., -6704., p.x + .22 * p.z) * vl; var fe := vl - fi # under the fel sky, and under the burning one
 	sun.light_color = sun.light_color.lerp(Color(1., .97, .78), fe * .65).lerp(Color(1., .66, .40), fi * .7); sun.light_energy *= 1. - .22 * fe - .16 * fi; moonl.light_color = Color(.55, .68, 1.).lerp(Color(.62, 1., .50), fe * .8).lerp(Color(1., .60, .42), fi * .8)
 	sky_mat.set_shader_parameter("vile", Vector4(fe, fi, 1., 0.)); var ec := cam.global_position; sky_mat.set_shader_parameter("rift", Vector3(-5844. - ec.x, 1650. - ec.y, 150. - ec.z))
 	# blue hour and moonlight: the sky keeps lighting the land, with a cool fill under it
 	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); var blue := sm(.17, .0, sd.y) * lerpf(1., .35, sm(-.10, -.30, sd.y)); env.ambient_light_energy = lerpf(1.18 + gold * .45, 2.9 + city * .3, night) + blue * 2.6 * (1. - vl) + 1.1 * vl; env.ambient_light_sky_contribution = lerpf(lerpf(1., .66, maxf(night, blue * .9)), .45, vl); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.40, .36, .52), blue * .6).lerp(Color(.42, .30, .62), city).lerp(Color(.30, .34, .40), fe).lerp(Color(.40, .32, .36), fi)
-	var m: Array = MOOD[region]; var fk := k if delta > .001 else 1.
+	var m: Array = mood_of(region); var fk := k if delta > .001 else 1.
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	# with the sun high the air is thinner and bluer, so far things keep their shape
 	var day: float = (1. - gold) * (1. - night) * (1. - cur[1]); var fc: Color = mood.fog.lerp(Color(.55, .66, .80), .42 * day * (1. - vl)) * lerpf(1., .055 + .10 * vl, night); fc = fc.lerp(Color(1., .70, .50) * .78, gold * .30 * (1. - night) * (1. - vl)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])

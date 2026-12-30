@@ -1,0 +1,1367 @@
+{
+"size": 512000.0,
+"n": 512,
+"land": 181037,
+"zones": [
+{
+"name": "Goldenmere Downs",
+"sub": "long grass, and nobody in a hurry",
+"at": [
+52000.0,
+26000.0
+],
+"trees": [
+"oak_a",
+"oak_b",
+"oak_c",
+"oak_d",
+"oak_e"
+],
+"low": [
+"bush",
+"flowers_a",
+"flowers_b"
+],
+"leaf": "a89038",
+"fog": "d8c89c",
+"dens": 0.0002,
+"sat": 1.04,
+"sky": [
+"Clear",
+"Clear",
+"Clouds",
+"Soft rain"
+],
+"mark": [
+[
+"rn_chapel",
+1.6,
+0,
+0,
+20,
+0
+],
+[
+"oak_e",
+2.6,
+60,
+-30,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Thornwick",
+"sub": "the trees have been listening for some time",
+"at": [
+-48000.0,
+-52000.0
+],
+"trees": [
+"pine_a",
+"pine_b",
+"pine_c",
+"pine_d",
+"pine_e",
+"pine_f",
+"pine_g"
+],
+"low": [
+"fern",
+"mushrooms",
+"stump",
+"log"
+],
+"leaf": "38502c",
+"fog": "6c7a70",
+"dens": 0.00034,
+"sat": 0.88,
+"sky": [
+"Mist",
+"Clouds",
+"Soft rain",
+"Clear"
+],
+"mark": [
+[
+"kn_circle",
+1.8,
+0,
+0,
+0,
+0
+],
+[
+"mourner_e",
+4.2,
+0,
+-70,
+180,
+1
+]
+],
+"dune": 0
+},
+{
+"name": "Bellwether Coast",
+"sub": "bells under the water, on some evenings",
+"at": [
+38000.0,
+-58000.0
+],
+"trees": [
+"birch",
+"birch_b",
+"birch_c"
+],
+"low": [
+"bush_b",
+"flowers_c"
+],
+"leaf": "64803c",
+"fog": "b8ccd4",
+"dens": 0.00022,
+"sat": 1.02,
+"sky": [
+"Clear",
+"Clouds",
+"Soft rain"
+],
+"mark": [
+[
+"watch_c",
+2.4,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Saltglass Flats",
+"sub": "a floor of sky",
+"at": [
+-66000.0,
+40000.0
+],
+"trees": [
+"deadtree",
+"gnarltree"
+],
+"low": [
+"rock_b",
+"bones"
+],
+"leaf": "a89c70",
+"fog": "e8dcd0",
+"dens": 0.00016,
+"sat": 0.86,
+"sky": [
+"Clear",
+"Clear",
+"Sandstorm"
+],
+"mark": [
+[
+"greatsword",
+6.0,
+0,
+0,
+15,
+3
+]
+],
+"dune": 0
+},
+{
+"name": "Highwinter",
+"sub": "the roof of the world, and it leaks",
+"at": [
+-20000.0,
+-178000.0
+],
+"trees": [
+"pine_a",
+"pine_b",
+"pine_c",
+"pine_d",
+"pine_e",
+"pine_f",
+"pine_g"
+],
+"low": [
+"crag_a",
+"ice_a"
+],
+"leaf": "3c5044",
+"fog": "a8bccc",
+"dens": 0.00016,
+"sat": 0.8,
+"sky": [
+"Clear",
+"Snow",
+"Blizzard",
+"Mist"
+],
+"mark": [
+[
+"ice_shrine",
+3.0,
+0,
+0,
+0,
+0
+],
+[
+"kn_gate",
+2.0,
+0,
+120,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Frostmarch",
+"sub": "walk on the blue, not on the white",
+"at": [
+92000.0,
+-196000.0
+],
+"trees": [
+"pine_a",
+"pine_b",
+"pine_c"
+],
+"low": [
+"rock_a",
+"ice_b"
+],
+"leaf": "4c6050",
+"fog": "c0d0dc",
+"dens": 0.0002,
+"sat": 0.8,
+"sky": [
+"Snow",
+"Clear",
+"Mist"
+],
+"mark": [
+[
+"colossus",
+2.4,
+0,
+0,
+40,
+2
+]
+],
+"dune": 0
+},
+{
+"name": "Stormcrown",
+"sub": "every road here is a ladder",
+"at": [
+-128000.0,
+-168000.0
+],
+"trees": [
+"pine_a",
+"pine_b",
+"pine_c",
+"pine_d",
+"pine_e",
+"pine_f",
+"pine_g"
+],
+"low": [
+"crag_a",
+"crag_b",
+"crag_c"
+],
+"leaf": "30482c",
+"fog": "8894a4",
+"dens": 0.0002,
+"sat": 0.88,
+"sky": [
+"Thunderstorm",
+"Clouds",
+"Clear",
+"Heavy rain"
+],
+"mark": [
+[
+"cw_tower",
+3.0,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Skerrow Fjords",
+"sub": "the sea has fingers",
+"at": [
+-206000.0,
+-132000.0
+],
+"trees": [
+"pine_a",
+"pine_b",
+"pine_c",
+"pine_d",
+"pine_e",
+"pine_f",
+"pine_g"
+],
+"low": [
+"crag_a",
+"crag_b",
+"crag_c"
+],
+"leaf": "385030",
+"fog": "a4b8c4",
+"dens": 0.00022,
+"sat": 0.92,
+"sky": [
+"Clouds",
+"Heavy rain",
+"Clear",
+"Mist"
+],
+"mark": [
+[
+"seagate",
+2.0,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Silverbirk",
+"sub": "paper bark and long light",
+"at": [
+154000.0,
+-150000.0
+],
+"trees": [
+"birch",
+"birch_b",
+"birch_c"
+],
+"low": [
+"fern",
+"bush_c"
+],
+"leaf": "c8b04c",
+"fog": "d0d4cc",
+"dens": 0.00022,
+"sat": 0.98,
+"sky": [
+"Clear",
+"Mist",
+"Clouds"
+],
+"mark": [
+[
+"ruin_ring",
+2.2,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Violet Steppe",
+"sub": "the wind combs it all one way",
+"at": [
+-134000.0,
+-78000.0
+],
+"trees": [
+"birch",
+"birch_b",
+"birch_c"
+],
+"low": [
+"flowers_c",
+"sage"
+],
+"leaf": "8a6ca0",
+"fog": "b8aed0",
+"dens": 0.0002,
+"sat": 1.06,
+"sky": [
+"Clear",
+"Clouds",
+"Clear"
+],
+"mark": [
+[
+"kn_stele",
+3.6,
+0,
+0,
+0,
+0
+],
+[
+"kn_stele",
+2.6,
+40,
+24,
+60,
+0
+],
+[
+"kn_stele",
+2.6,
+-40,
+30,
+-50,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Ochre Reach",
+"sub": "steps for something with longer legs",
+"at": [
+-138000.0,
+14000.0
+],
+"trees": [
+"ocotillo",
+"yucca"
+],
+"low": [
+"cactus",
+"sage",
+"sage_b"
+],
+"leaf": "8a8a40",
+"fog": "e0a878",
+"dens": 0.00018,
+"sat": 1.06,
+"sky": [
+"Clear",
+"Clear",
+"Sandstorm"
+],
+"mark": [
+[
+"arch_red",
+3.0,
+0,
+0,
+0,
+0
+],
+[
+"hoodoo_a",
+2.6,
+120,
+60,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Copperfall Canyons",
+"sub": "the river left, and took its time about it",
+"at": [
+-214000.0,
+-28000.0
+],
+"trees": [
+"ocotillo",
+"yucca"
+],
+"low": [
+"crag_red",
+"cactus"
+],
+"leaf": "7c8444",
+"fog": "d89c78",
+"dens": 0.0002,
+"sat": 1.06,
+"sky": [
+"Clear",
+"Clear",
+"Clouds"
+],
+"mark": [
+[
+"temple",
+2.0,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Bonewhite",
+"sub": "the dunes remember being mountains",
+"at": [
+-206000.0,
+72000.0
+],
+"trees": [
+"palm_a",
+"palm_b"
+],
+"low": [
+"bones",
+"vl_bones_0"
+],
+"leaf": "a89c60",
+"fog": "ecd8b4",
+"dens": 0.00018,
+"sat": 0.98,
+"sky": [
+"Clear",
+"Clear",
+"Sandstorm"
+],
+"mark": [
+[
+"vl_bones_1",
+5.0,
+0,
+0,
+30,
+1
+],
+[
+"sleeper",
+2.0,
+0,
+260,
+0,
+6
+]
+],
+"dune": 1.0
+},
+{
+"name": "Suncradle",
+"sub": "a tree for every lion",
+"at": [
+-128000.0,
+86000.0
+],
+"trees": [
+"oak_c",
+"oak_d"
+],
+"low": [
+"sage_b",
+"bush"
+],
+"leaf": "98983c",
+"fog": "ecc88c",
+"dens": 0.00018,
+"sat": 1.06,
+"sky": [
+"Clear",
+"Clear",
+"Clouds"
+],
+"mark": [
+[
+"fig_a",
+3.4,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Amberwood",
+"sub": "it has been October here for years",
+"at": [
+118000.0,
+-88000.0
+],
+"trees": [
+"maple",
+"maple_b",
+"maple_c"
+],
+"low": [
+"mushrooms",
+"fern",
+"log"
+],
+"leaf": "d87a28",
+"fog": "e0b88c",
+"dens": 0.00026,
+"sat": 1.08,
+"sky": [
+"Clear",
+"Mist",
+"Clouds",
+"Soft rain"
+],
+"mark": [
+[
+"shed",
+1.4,
+40,
+10,
+0,
+0
+],
+[
+"maple_b",
+3.0,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Blossom Vale",
+"sub": "everybody comes back from here quieter",
+"at": [
+116000.0,
+-14000.0
+],
+"trees": [
+"blossom"
+],
+"low": [
+"flowers_a",
+"stepping"
+],
+"leaf": "f09ab8",
+"fog": "ecd0d8",
+"dens": 0.00022,
+"sat": 1.06,
+"sky": [
+"Clear",
+"Clear",
+"Soft rain",
+"Mist"
+],
+"mark": [
+[
+"lot_shrine",
+1.6,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "The Crownlands",
+"sub": "three kings, one hill",
+"at": [
+180000.0,
+-44000.0
+],
+"trees": [
+"oak_a",
+"oak_b",
+"oak_c",
+"oak_d",
+"oak_e"
+],
+"low": [
+"bush",
+"flowers_b"
+],
+"leaf": "587830",
+"fog": "cccca8",
+"dens": 0.0002,
+"sat": 1.02,
+"sky": [
+"Clear",
+"Clouds",
+"Soft rain"
+],
+"mark": [
+[
+"castle_tower",
+1.0,
+0,
+0,
+0,
+0
+],
+[
+"rn_gate",
+1.8,
+0,
+110,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Titan's Steps",
+"sub": "somebody was going somewhere",
+"at": [
+212000.0,
+8000.0
+],
+"trees": [
+"pine_a",
+"pine_b",
+"pine_c",
+"pine_d",
+"pine_e",
+"pine_f",
+"pine_g"
+],
+"low": [
+"crag_a",
+"crag_b",
+"crag_c"
+],
+"leaf": "507038",
+"fog": "b4c0c8",
+"dens": 0.00018,
+"sat": 0.96,
+"sky": [
+"Clear",
+"Clouds",
+"Mist"
+],
+"mark": [
+[
+"colossus",
+4.0,
+0,
+0,
+0,
+3
+]
+],
+"dune": 0
+},
+{
+"name": "Ironmoor",
+"sub": "heather, iron, rain",
+"at": [
+128000.0,
+50000.0
+],
+"trees": [
+"deadtree",
+"gnarltree"
+],
+"low": [
+"rock_d",
+"bush_b"
+],
+"leaf": "4c5038",
+"fog": "949ca4",
+"dens": 0.0003,
+"sat": 0.84,
+"sky": [
+"Clouds",
+"Heavy rain",
+"Mist",
+"Soft rain"
+],
+"mark": [
+[
+"battlefield",
+2.0,
+0,
+0,
+0,
+0
+],
+[
+"greatsword",
+3.0,
+30,
+-30,
+40,
+1
+]
+],
+"dune": 0
+},
+{
+"name": "Mossgrave Fen",
+"sub": "the path is a suggestion",
+"at": [
+24000.0,
+78000.0
+],
+"trees": [
+"gnarltree",
+"maple_c",
+"deadtree"
+],
+"low": [
+"reeds",
+"lily",
+"mushrooms"
+],
+"leaf": "4c5c30",
+"fog": "8c9a80",
+"dens": 0.00044,
+"sat": 0.92,
+"sky": [
+"Mist",
+"Soft rain",
+"Clouds",
+"Heavy rain"
+],
+"mark": [
+[
+"mourner_b",
+3.4,
+0,
+0,
+0,
+1
+],
+[
+"graves_a",
+1.6,
+40,
+20,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Jadewater",
+"sub": "green on green on green",
+"at": [
+-54000.0,
+118000.0
+],
+"trees": [
+"kapok",
+"kapok_b",
+"kapok_c",
+"palm_a"
+],
+"low": [
+"bigleaf",
+"heliconia",
+"fern"
+],
+"leaf": "3c7c30",
+"fog": "98c0a0",
+"dens": 0.00036,
+"sat": 1.06,
+"sky": [
+"Clear",
+"Heavy rain",
+"Mist",
+"Thunderstorm"
+],
+"mark": [
+[
+"temple",
+2.6,
+0,
+0,
+0,
+0
+],
+[
+"sleeper",
+2.4,
+0,
+220,
+180,
+4
+]
+],
+"dune": 0
+},
+{
+"name": "Halcyon Shore",
+"sub": "the good towel weather",
+"at": [
+-134000.0,
+164000.0
+],
+"trees": [
+"palm_a",
+"palm_b"
+],
+"low": [
+"bigleaf",
+"orchids"
+],
+"leaf": "6c9c3c",
+"fog": "c4e4ec",
+"dens": 0.00016,
+"sat": 1.08,
+"sky": [
+"Clear",
+"Clear",
+"Clear",
+"Soft rain"
+],
+"mark": [
+[
+"seagate",
+1.6,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0.25
+},
+{
+"name": "Duskmire",
+"sub": "lanterns, but no hands",
+"at": [
+46000.0,
+142000.0
+],
+"trees": [
+"gnarltree",
+"blossom"
+],
+"low": [
+"mushrooms",
+"reeds"
+],
+"leaf": "7a5c9c",
+"fog": "8878a4",
+"dens": 0.0004,
+"sat": 1.0,
+"sky": [
+"Mist",
+"Clouds",
+"Clear"
+],
+"mark": [
+[
+"mourner_d",
+4.0,
+0,
+0,
+0,
+1
+],
+[
+"lamp",
+2.0,
+16,
+8,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Emberfall",
+"sub": "still falling",
+"at": [
+134000.0,
+130000.0
+],
+"trees": [
+"kn_tree_0",
+"kn_tree_1",
+"kn_tree_2"
+],
+"low": [
+"kn_shard_0",
+"kn_shard_1"
+],
+"leaf": "6a4a34",
+"fog": "7c6058",
+"dens": 0.0003,
+"sat": 0.94,
+"sky": [
+"Clouds",
+"Clear",
+"Mist"
+],
+"mark": [
+[
+"kn_column_1",
+3.0,
+0,
+0,
+0,
+0
+],
+[
+"kn_gate",
+2.4,
+0,
+140,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Cinder Barrens",
+"sub": "warm underfoot, at least",
+"at": [
+204000.0,
+96000.0
+],
+"trees": [
+"deadtree",
+"kn_tree_1"
+],
+"low": [
+"kn_shard_2",
+"rock_red"
+],
+"leaf": "6c5838",
+"fog": "b08870",
+"dens": 0.00024,
+"sat": 0.94,
+"sky": [
+"Clear",
+"Clouds",
+"Sandstorm"
+],
+"mark": [
+[
+"kn_circle",
+2.6,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Glimmerdeep",
+"sub": "the ground hums if you lie on it",
+"at": [
+84000.0,
+196000.0
+],
+"trees": [
+"vl_crystal_0",
+"pine_d"
+],
+"low": [
+"vl_crystal_1",
+"vl_crystal_2"
+],
+"leaf": "48a89c",
+"fog": "78b4bc",
+"dens": 0.00026,
+"sat": 1.08,
+"sky": [
+"Clear",
+"Mist",
+"Clouds"
+],
+"mark": [
+[
+"vl_crystal_2",
+7.0,
+0,
+0,
+0,
+1
+]
+],
+"dune": 0
+},
+{
+"name": "Wraithwood",
+"sub": "it is only the wind, says the wind",
+"at": [
+188000.0,
+176000.0
+],
+"trees": [
+"deadtree",
+"gnarltree"
+],
+"low": [
+"stump",
+"bones",
+"log"
+],
+"leaf": "9ca49c",
+"fog": "b4bcbc",
+"dens": 0.0004,
+"sat": 0.62,
+"sky": [
+"Mist",
+"Mist",
+"Clouds"
+],
+"mark": [
+[
+"graves_b",
+2.0,
+0,
+0,
+0,
+0
+],
+[
+"mourner_e",
+4.6,
+0,
+-60,
+0,
+1
+]
+],
+"dune": 0
+},
+{
+"name": "Windmother Plateau",
+"sub": "she leans on everything",
+"at": [
+-40000.0,
+184000.0
+],
+"trees": [
+"oak_a",
+"oak_b"
+],
+"low": [
+"flowers_a",
+"rock_f"
+],
+"leaf": "70883c",
+"fog": "c8d4dc",
+"dens": 0.00015,
+"sat": 1.0,
+"sky": [
+"Clear",
+"Clear",
+"Clouds"
+],
+"mark": [
+[
+"watch_a",
+3.0,
+0,
+0,
+0,
+0
+],
+[
+"watch_b",
+2.4,
+160,
+30,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "The Hollow Hills",
+"sub": "knock first",
+"at": [
+-212000.0,
+148000.0
+],
+"trees": [
+"oak_a",
+"oak_b",
+"oak_c",
+"oak_d",
+"oak_e"
+],
+"low": [
+"mushrooms",
+"flowers_c"
+],
+"leaf": "4c7434",
+"fog": "b4c8a4",
+"dens": 0.00022,
+"sat": 1.06,
+"sky": [
+"Clear",
+"Soft rain",
+"Clouds"
+],
+"mark": [
+[
+"kingtomb",
+2.4,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Greywater",
+"sub": "more lake than land, and more sky than lake",
+"at": [
+66000.0,
+-138000.0
+],
+"trees": [
+"pine_a",
+"pine_b",
+"pine_c",
+"pine_d",
+"pine_e",
+"pine_f",
+"pine_g"
+],
+"low": [
+"reeds",
+"fern"
+],
+"leaf": "4c6440",
+"fog": "b0bcc0",
+"dens": 0.00026,
+"sat": 0.92,
+"sky": [
+"Mist",
+"Clear",
+"Clouds",
+"Soft rain"
+],
+"mark": [
+[
+"wayshrine_b",
+2.6,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Kingsfold",
+"sub": "hedges older than the castle",
+"at": [
+8000.0,
+-96000.0
+],
+"trees": [
+"oak_a",
+"oak_b",
+"oak_c",
+"oak_d",
+"oak_e"
+],
+"low": [
+"hedge",
+"bush",
+"flowers_a"
+],
+"leaf": "60802e",
+"fog": "d0d4b4",
+"dens": 0.0002,
+"sat": 1.02,
+"sky": [
+"Clear",
+"Clouds",
+"Soft rain"
+],
+"mark": [
+[
+"rn_tower",
+2.0,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+},
+{
+"name": "Last Light",
+"sub": "you can see tomorrow from here",
+"at": [
+190000.0,
+-112000.0
+],
+"trees": [
+"pine_a",
+"pine_b",
+"pine_c",
+"pine_d",
+"pine_e",
+"pine_f",
+"pine_g"
+],
+"low": [
+"crag_a",
+"crag_b",
+"crag_c"
+],
+"leaf": "a87c38",
+"fog": "f0b490",
+"dens": 0.00018,
+"sat": 1.08,
+"sky": [
+"Clear",
+"Clear",
+"Clouds"
+],
+"mark": [
+[
+"watch_d",
+4.0,
+0,
+0,
+0,
+0
+]
+],
+"dune": 0
+}
+]
+}
