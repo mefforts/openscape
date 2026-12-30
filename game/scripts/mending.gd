@@ -101,6 +101,10 @@ func _shots() -> Array:
 	var g := world.height(150, 700)
 	return [[9.6, a + side * 520. + Vector3(-60, -190, 0), a + side * 400. + Vector3(90, -120, 0), a + Vector3.DOWN * 30., a + Vector3.UP * 10.], [5.2, b + side * 430. + Vector3(120, -60, 0), b + side * 350. + Vector3(20, -110, 0), b, b],
 		[14., Vector3(150, g + 30., 700), Vector3(150, g + 78., 650), Vector3(190, 320, -705), Vector3(190, 470, -705)]]
+func sit(cam: Camera3D, t: float) -> void: # the camera where the film has it at t
+	for sh in _shots():
+		if t < sh[0] or sh[0] > 12.: var u := clampf(t / sh[0], 0., 1.); u = u * u * (3. - 2. * u); cam.global_position = (sh[1] as Vector3).lerp(sh[2], u); cam.look_at((sh[3] as Vector3).lerp(sh[4], u)); return
+		t -= sh[0]
 func film(t: float) -> void: # the state of the sky, t seconds into the film
 	shards.visible = t < 12.2
 	for i in bits.size():

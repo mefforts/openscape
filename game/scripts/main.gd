@@ -297,12 +297,7 @@ func _shots(path: String) -> void:
 			mending.whole = false; mending._state()
 			if o.has("mend"):
 				for id in mending.debris(): world.set_hidden(id, true)
-				var mt_: float = o.mend
-				for sh in mending._shots():
-					if mt_ < sh[0] or sh[0] > 12.:
-						if o.get("from", true): var su: float = minf(mt_ / sh[0], 1.); su = su * su * (3. - 2. * su); pl.cam.global_position = (sh[1] as Vector3).lerp(sh[2], su); pl.cam.look_at((sh[3] as Vector3).lerp(sh[4], su))
-						break
-					mt_ -= sh[0]
+				if o.get("from", true): mending.sit(pl.cam, o.mend)
 				mending.film(o.mend); world.focus = pl.cam.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position)
 			mending.update(0., pl.cam.global_position)
 		if o.has("giant"): # where the camera is from the Sleepwalker, right, up and ahead of him, and how high on him it looks
@@ -327,6 +322,7 @@ func _shots(path: String) -> void:
 			for i in fr:
 				await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s.%04d.jpg" % [o.out, i], .92)
 				if o.has("ride"): _aboard(o.ride)
+				if o.has("mend"): var mt_: float = o.mend + motion.clock - float(o.clock); mending.sit(pl.cam, mt_); mending.film(mt_)
 				pl.cam.rotation.y += deg_to_rad(float(o.get("pan", 0.)) / fr); if o.has("tour"): var ch: Dictionary = tour.data.filter(func(x): return x.id == o.tour)[0]; tour.pose(ch, ch.secs * o.at + motion.clock - float(o.clock))
 		if o.has("vrs") and env.fine and float(o.vrs) > 0.: print("cost %s rates: %s" % [o.out.get_file(), env.fine.shares()])
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(o.out); if o.has("prof"): var vr := get_viewport().get_viewport_rid(); print("prof %s  view %d draws %.2fM   shadow %d draws %.2fM" % [o.out.get_file(), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME), RenderingServer.viewport_get_render_info(vr, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e6])
