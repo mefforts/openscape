@@ -4,6 +4,9 @@ class_name Wear extends Node
 const ALL := {
 	h_lantern = ["Waylamp Helm", "It thinks you are a road.", ["lamps", 3]],
 	h_antler = ["Rootcrown", "It was growing there anyway.", ["deep", "rootcellar"]],
+	h_note = ["The Last Note", "If you hum, it hums back.", ["deep", "icehall"]],
+	h_glass = ["Quarter To", "You are always slightly early.", ["deep", "sundial"]],
+	h_bloom = ["Under Glass", "Water twice a week. It will remind you.", ["deep", "glasshouse"]],
 	h_diver = ["Diver's Bell", "Everybody sounds further away. It is restful.", ["deep", "lampworks"]],
 	h_crown = ["Crown of Candles", "Do not nod.", ["lamps", 15]],
 	h_moth = ["Moth Mask", "You have been looking at lights differently.", ["gifts", 4]],
@@ -29,7 +32,7 @@ const ALL := {
 	s_garden = ["Garden of Rest", "Please close the gate behind you.", ["lord", 14]],
 	h_bell = ["Cracked, Rung", "You can hear the sea in it, and it can hear you.", ["lord", 15]]}
 const SAY := {lords = "light the lamps of all %d lords of the wide world", lord = "light the lamp %s", lamps = "light %d of the dead waylamps", deep = "reach the end of %s", gifts = "take %d gifts from behind the doors", coins = "%d coins, from me to you", wonders = "see %d wonders", keeper = "tell the last lamplighter that it is over", skills = "reach %d levels in all your skills together", letters = "carry %d letters", marks = "stand before %d of the great landmarks", felled = "put out %d of the Unlit", friends = "make friends with %d wild things"}
-const DEEP := {lampworks = "the Drowned Lampworks", rootcellar = "the Cellar of the World", kiln = "the Kiln Beneath"}
+const DEEP := {lampworks = "the Drowned Lampworks", rootcellar = "the Cellar of the World", kiln = "the Kiln Beneath", icehall = "the Hall That Froze Mid-Song", sundial = "the Court of Buried Hours", glasshouse = "the Greenhouse That Kept Going"}
 const SLOT := {h = ["head", Vector3(0, 1.58, 0)], b = ["chest", Vector3(0, 1.40, .17)], s = ["arm_l", Vector3(-.195, 1.435, 0)]}
 static var own := {}
 static var on := {h = "", b = "", s = ""}

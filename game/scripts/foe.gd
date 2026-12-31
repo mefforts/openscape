@@ -37,6 +37,13 @@ const KIND := {
 		moves = [["beam", 1.05, .16, 1.10, 26., .3, 20.]]},
 	kilnlord = {name = "The Lord of the Everkiln", fam = "mason", big = 3.05, boss = true, hp = 1150., walk = 1.6, run = 3.8, r = 2.6, h = 11., poise = 520., xp = 2000., coins = 320, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
 		moves = [["slam", 1.50, .18, 1.35, 12.5, TAU, 40.], ["sweep", 1.10, .30, 1.00, 11., 2.6, 32.], ["slam", .95, .18, 1.10, 10., TAU, 30.]]},
+	# the masters of the second three (tools/bosses2.py)
+	cantor = {name = "The Cantor", fam = "mason", big = 2.05, boss = true, hp = 640., walk = 1.5, run = 3.7, r = 2.1, h = 7.5, poise = 360., xp = 900., coins = 120, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["slam", 1.45, .18, 1.35, 9.4, TAU, 33.], ["over", 1.05, .20, 1.0, 8.6, .9, 34.], ["sweep", .90, .28, .90, 8.0, 2.5, 25.]]},
+	hours = {name = "The Keeper of Hours", fam = "husk", big = 3.5, boss = true, hp = 600., walk = 2.3, run = 5.6, r = 1.5, h = 8., poise = 300., xp = 1000., coins = 150, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["sweep", 1.0, .26, .55, 8.8, 2.7, 27.], ["sweep", .52, .24, .85, 8.6, 2.7, 24.], ["over", .95, .18, 1.0, 9.0, .9, 36.]]},
+	gardener = {name = "The Head Gardener", fam = "hound", big = 3.9, boss = true, hp = 680., walk = 2.4, run = 8.6, r = 2.3, h = 6.4, poise = 330., xp = 1100., coins = 140, keep = 0., jump = 10., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
+		moves = [["leap", .85, .58, 1.35, 13., 1.0, 29.], ["slam", 1.05, .16, 1.10, 8.6, TAU, 29.], ["leap", .64, .52, .95, 11.5, 1.0, 23.]]},
 	# the wide countries (tools/wilds.py): the Rimebound, the Sunken Court, the Overgrown, and four lords
 	rime = {name = "Rimewatch", fam = "husk", big = 1.05, hp = 84., walk = 1.8, run = 4.4, r = 0.55, h = 2.4, poise = 34., xp = 55., coins = 7, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
 		moves = [["over", .74, .16, .80, 3.8, 1.0, 19.], ["sweep", .62, .20, .75, 4.0, 2.4, 15.]]},
@@ -75,6 +82,9 @@ const AT := {
 	glare = {eye = [0., 0., 0.], ring = [0., 0., 0.], veil = [0., -.361, -.176]},
 	foreman = {body = [0., 2.05, 0.], head = [0., 5.71, 1.134], arm_l = [2.285, 5.08, 0.], arm_r = [-2.285, 5.08, 0.], leg_l = [.66, 1.96, 0.], leg_r = [-.66, 1.96, 0.]},
 	digger = {body = [0., 3.506, 0.], head = [0., 3.778, 2.369], leg_fl = [1.593, 3.906, 1.26], leg_fr = [-1.593, 3.906, 1.26], leg_bl = [1.47, 3.724, -1.32], leg_br = [-1.47, 3.724, -1.32], tail = [0., 3.738, -2.286]},
+	cantor = {body = [0, 1.951, 0], head = [0, 5.457, 0.579], leg_r = [-0.763, 1.565, 0], arm_r = [-2.459, 4.888, 0], leg_l = [0.763, 1.565, 0], arm_l = [2.459, 4.888, 0]},
+	hours = {body = [0, 2.89, 0], head = [0, 6.14, 0], leg_r = [-0.425, 2.78, 0], arm_r = [-1.57, 5.76, 0], leg_l = [0.425, 2.78, 0], arm_l = [1.57, 5.76, 0]},
+	gardener = {body = [0, 2.462, 0], head = [0, 2.423, 1.718], leg_fr = [-1.511, 2.619, 1.396], leg_br = [-1.511, 2.619, -1.38], leg_fl = [1.511, 2.619, 1.396], leg_bl = [1.511, 2.619, -1.38], tail = [0, 2.364, -1.699]},
 	first = {body = [0., 2.606, 0.], head = [0., 6.293, .227], arm_l = [2.926, 5.645, 0.], arm_r = [-2.926, 5.645, 0.], leg_l = [.804, 2.525, 0.], leg_r = [-.804, 2.525, 0.]},
 	imp = {body = [0., .47, 0.], head = [0., .813, .049], arm_l = [.296, .704, 0.], arm_r = [-.296, .704, 0.], leg_l = [.086, .422, 0.], leg_r = [-.086, .422, 0.]},
 	gnasher = {body = [0., 1.16, 0.], head = [0., 1.19, .804], leg_fl = [.58, 1.249, .468], leg_fr = [-.58, 1.249, .468], leg_bl = [.507, 1.089, -.657], leg_br = [-.507, 1.089, -.657], tail = [0., 1.072, -1.071]},
@@ -147,7 +157,7 @@ func setup(f, k: String, p: Vector3, seed_: int, tier: float) -> void:
 		if m[1]: var de := MeshInstance3D.new(); de.mesh = m[1]; de.visibility_range_end = 18. if fam == k else 45.; de.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.add_child(de)
 	far = MeshInstance3D.new(); far.mesh = model(f.w, "fo_%s_all" % mk, Vector3(.8, D.h, .6))[2]; add_child(far); far.visible = false; if fam == "glare": far.position.y = -float(D.get("base", 1.6))
 	if D.has("boss"): # the light it is held together by falls on the rest of it
-		var col: Color = {foreman = Color(.75, 1., .5), digger = Color(1., .85, .5), first = Color(1., .7, .45), tyrant = Color(.62, 1., .45), kilnlord = Color(1., .58, .28), winter = Color(.60, .88, 1.), sunken = Color(1., .82, .48), mother = Color(.80, .62, 1.), toll = Color(1., .78, .42)}.get(k, Color(1, 1, 1))
+		var col: Color = {foreman = Color(.75, 1., .5), digger = Color(1., .85, .5), first = Color(1., .7, .45), cantor = Color(1., .72, .42), hours = Color(1., .9, .62), gardener = Color(.86, .62, 1.), tyrant = Color(.62, 1., .45), kilnlord = Color(1., .58, .28), winter = Color(.60, .88, 1.), sunken = Color(1., .82, .48), mother = Color(.80, .62, 1.), toll = Color(1., .78, .42)}.get(k, Color(1, 1, 1))
 		for q in [[Vector3(0, D.h * .62, D.h * .75), 1.], [Vector3(-D.h * .7, D.h * 1.05, -D.h * .45), .8]]: var l := OmniLight3D.new(); l.position = q[0]; l.light_color = col if q[1] == 1. else Color(.72, .80, 1.); l.omni_range = D.h * 2.1; l.light_energy = q[1] * 2.6; l.omni_attenuation = .9; add_child(l)
 	if far.mesh == null: far.mesh = model(f.w, "fo_%s_all" % mk, Vector3.ONE)[0]
 func hover() -> float: return 0. if fam != "glare" else 2.7 if not D.has("boss") else float(D.base) # how high above the ground its eye floats

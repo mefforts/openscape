@@ -13,7 +13,7 @@ const OF := {
 	library = [["The Overdue", "The Stair of Unread Books", "The Reader's Rest", "The Last Chapter"], "a stair of books going up to nothing", ["The pages turned to stone at the best part.", "Every book here is the second volume."]],
 	hands = [["The Held Breath", "The Cupbearer", "What the Earth Kept", "The Gentle Quarry"], "two stone hands holding up a pond", ["They have never spilled any.", "The tree was planted by someone very tall, or very patient."]],
 	harbour = [["Lantern Stair", "Kettle Quay", "The Late Tide", "Widow's Landing"], "a pier with its lamps lit, and a ship in", ["The ship has been leaving tomorrow for as long as anyone can remember.", "They keep the light on for boats that are not due."]],
-	deep = [["The Lampworks Stair", "The Cellar Door of the World", "The Masons' Way Down", "The Other Way Down"], "a mouth in a green hill, with steps going down into the dark", ["Two lamps by the door, both out. Warm air comes up, and with it the sound of work.", "Somebody has worn the first step hollow, going down. There is no wear from coming up."]],
+	deep = [["The Lampworks Stair", "The Cellar Door of the World", "The Masons' Way Down", "The Crack in the Blue Ice", "The Stair of Sand", "The Garden Door"], "a mouth in a green hill, with steps going down into the dark", ["Two lamps by the door, both out. Warm air comes up, and with it the sound of work.", "Somebody has worn the first step hollow, going down. There is no wear from coming up."]],
 	spindle = [["The Unwinding", "The Engine of Yesterdays", "The Three Who Turn", "The Quiet Machine"], "an engine that has forgotten to stop", ["It is winding something. The rope goes down.", "One ring fell a long time ago. The other two pretend not to have noticed."]]}
 ## the great landmark of every country, by its number: [what it is called, what you would say you saw, what is said of it]. Places: world/seats.json (selftest --seats)
 const MARK := [["The Miller's Patience", "a mill that has never been in a hurry", "It grinds whatever the wind brings. Mostly wind."],
@@ -65,7 +65,7 @@ const QUAY := [["Lantern", "Kettle", "Widow's", "Late Tide", "Herring", "Button"
 static func title(i: int) -> String:
 	if all[i][0] == "harbour": var k := int(all[i][1]) * 37 % 160; return "%s %s" % [QUAY[0][k % 20], QUAY[1][k / 20]]
 	if all[i][0] == "mark": return MARK[int(all[i][1])][0]
-	return OF[all[i][0]][0][int(all[i][1]) % 4]
+	var n: Array = OF[all[i][0]][0]; return n[int(all[i][1]) % n.size()]
 static func room(i: int) -> float: return all[i][6] if all[i][0] == "mark" else 22. # how far its level ground goes
 static func lore(i: int) -> String: return MARK[int(all[i][1])][2] if all[i][0] == "mark" else OF[all[i][0]][2][i % 2]
 static func rumour(x: float, z: float) -> Array: # the nearest nobody has shown you: [what it looks like, where, how far]

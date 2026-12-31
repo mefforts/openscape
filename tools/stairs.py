@@ -1,7 +1,8 @@
-"""Where the ways down to the three deeps are: twelve green mounds with a mouth, off the roads. Run after finds.py:  python tools/stairs.py
+"""Where the ways down to the six deeps are: twenty-four green mounds with a mouth, off the roads. Run after finds.py:  python tools/stairs.py
 Output: game/world/stairs.json, rows of ["deep", which deep, x, z, turned, height], read by game/scripts/finds.gd. The models are dp_* and wo_deep (tools/deeps.py)."""
 from ways import *
-GOES=[['Bellwether Coast','Greywater','Halcyon Shore','Jadewater'],['Thornwick','The Hollow Hills','Amberwood','Silverbirk'],['Ochre Reach','Cinder Barrens','Copperfall Canyons','Kingsfold']]
+GOES=[['Bellwether Coast','Greywater','Halcyon Shore','Jadewater'],['Thornwick','The Hollow Hills','Amberwood','Silverbirk'],['Ochre Reach','Cinder Barrens','Copperfall Canyons','Kingsfold'],
+ ['Frostmarch','Highwinter','Skerrow Fjords','Stormcrown'],['Bonewhite','Suncradle','Saltglass Flats',"Titan's Steps"],['Mossgrave Fen','Duskmire','Wraithwood','Glimmerdeep']]
 def bake_stairs():
     r=np.random.default_rng(5);Z=[z['name'] for z in json.load(open(GAME+'/world/land.json'))['zones']];raw=zlib.decompress(open(GAME+'/world/land.bin','rb').read());own=np.frombuffer(raw[512*512*32:],'u1').reshape(512,512)
     J=json.load(open(GAME+'/world/ways.json'));f=open(GAME+'/world/ways.bin','rb').read();b=zlib.decompress(f[4:]);n=int(np.frombuffer(b,'<i4',1)[0]);P=np.frombuffer(b,'<f4',n*4,16).reshape(-1,4)

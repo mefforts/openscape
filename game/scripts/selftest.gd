@@ -311,15 +311,16 @@ func duel(P: Player, W: World) -> void: # the last lamplighter, met on the road 
 	Keeper.freed = was; R.draw_arm(-1)
 func delve(P: Player, W: World) -> void: # down the stairs, through five chambers, and out with something on your head
 	var R: Fray = m.fray; var X: Deep = m.deep; var had: Dictionary = Wear.deeps.duplicate(); var own_: Dictionary = Wear.own.duplicate(); var was: Dictionary = Wear.on.duplicate(); m.ui.open("")
-	for k in 3:
-		if OS.get_cmdline_user_args().has("--pit") and k != 1 or OS.get_cmdline_user_args().has("--kiln") and k != 2: continue # only one of them
+	for k in Deep.PLACES.size():
+		var only := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("--at="): only = a.substr(5)
+		if only != "" and Deep.PLACES[k].id != only: continue # only one of them: --at=kiln
 		var i := -1; for q in Finds.all.size(): if Finds.all[q][0] == "deep" and int(Finds.all[q][1]) == k and i < 0: i = q
 		var D: Array = Finds.all[i]; var P_: Dictionary = Deep.PLACES[k]; var f := Vector2(0, 14.).rotated(-D[4]); m.journey(D[2] + f.x, D[3] + f.y, D[4]); await secs(3.); P.auto_in = Vector2(0, 1); P.yaw = D[4]; P.cyaw = P.yaw; var t := 0.
 		while X.seek(P.global_position) != "Go down" and t < 6.: await secs(.1); t += .1
 		P.auto_in = Vector2.ZERO; check("there is a way down to %s" % P_.name, t < 6., "%.1f s from the grass" % t); await pic("deep%d" % k)
 		if t >= 6.: X.stair = i
 		X.enter(X.stair); await secs(3.5); check("and it leads there", X.at == k and absf(P.global_position.y - Deep.UP) < 1.5 and P.is_on_floor()); if X.at != k: continue
-		R.hp = 100.; R.sips = 3; R.glow = 0.; R.draw_arm(k); R.taken = 0.; R.by = {}; Skills.xp.blade = [0., 4000., 16000.][k]; var falls := 0; var log_ := []
+		R.hp = 100.; R.sips = 3; R.glow = 0.; R.draw_arm(k % 3); R.taken = 0.; R.by = {}; Skills.xp.blade = [0., 4000., 16000., 6000., 12000., 20000.][k]; var falls := 0; var log_ := []
 		for c in 5:
 			t = 0.; var limit := 140. if c < 4 else 200.; var to := X.room.position + X.mid(c)
 			while c and t < 14. and Vector2(X.room.position.x + X.marks["gate%d" % c][0].x - P.global_position.x, X.room.position.z + X.marks["gate%d" % c][0].z - 2. - P.global_position.z).length() > 1.5: var g: Vector3 = X.room.position + X.marks["gate%d" % c][0] + Vector3(0, 0, -2.); P.yaw = atan2(-(g.x - P.global_position.x), -(g.z - P.global_position.z)); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1); t += .1

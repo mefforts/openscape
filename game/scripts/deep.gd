@@ -1,6 +1,6 @@
 class_name Deep extends Node3D
 ## The places under the ground: five chambers in a row, each shut until the one before is quiet, something large in the last, and a thing to wear at the end of it.
-## Models dp_* (tools/deeps.py). A stair (Finds, kind "deep") leads down; the place itself is hung three kilometres above it, like those behind the lone doors (elsewhere.gd).
+## Models dp_* (tools/deeps.py, tools/deeps2.py). A stair (Finds, kind "deep") leads down; the place itself is hung three kilometres above it, like those behind the lone doors (elsewhere.gd).
 const UP := 3000.
 const PLACES := [
 	{id = "lampworks", name = "The Drowned Lampworks", line = "every lamp there ever was began here", lines = ["The lamps on the line are still warm.", "Something very large is asleep on the other side of the glass.", "They kept making them after the orders stopped.", "Mind your voice. It turns over when it hears singing.", "Ten thousand lamps, and nobody to light them for."],
@@ -10,8 +10,17 @@ const PLACES := [
 		who = ["husk reed husk", "hound hound reed hound", "reed mason reed hound", "hound reed mason hound reed"], help = "hound hound reed", tier = 1.5, boss = "digger", said = ["Old Digger Lies Down", "good dog; nobody had told it that in a hundred years"], turn = [Vector3.UP, 0.], gate = [0., 0., 0., 0.],
 		low = "1c0f1a", high = "0a060c", veil = "5a2a4a", veil2 = "7a5a24", key = "ffe6c0", e = .6, fill = "7a5a5c", warm = "ffb86a", cool = "b8f0a0", lit = "ffd8a0"},
 	{id = "kiln", name = "The Kiln Beneath", line = "the masons were not born; they were fired", lines = ["Rows of them, waiting for their faces.", "The bellows have not stopped breathing. There is nobody at the handles.", "That river is glaze. It has been cooling for nine hundred years.", "The last ones they made look a little like you.", "There is a hole in the roof, so that the finished ones could see what they were for."],
-		who = ["mason husk husk", "husk mason hound husk", "mason glare mason husk", "mason mason glare hound glare"], help = "husk husk hound", tier = 2.2, boss = "first", said = ["The First One Goes Out", "it was cracked from the start, and it stood up anyway"], turn = [Vector3.BACK, -14.], gate = [0., 0., 0., 0.],
-		low = "2c0a08", high = "080306", veil = "a02a10", veil2 = "2a6a70", key = "ffd0b0", e = .5, fill = "7a4c50", warm = "ff8a48", cool = "6ce0d8", lit = "ffe0b8"}]
+		who = ["mason husk husk", "husk mason hound husk", "mason glare mason husk", "mason husk glare hound husk"], help = "husk husk hound", tier = 2.2, boss = "first", said = ["The First One Goes Out", "it was cracked from the start, and it stood up anyway"], turn = [Vector3.BACK, -14.], gate = [0., 0., 0., 0.],
+		low = "2c0a08", high = "080306", veil = "a02a10", veil2 = "2a6a70", key = "ffd0b0", e = .5, fill = "7a4c50", warm = "ff8a48", cool = "6ce0d8", lit = "ffe0b8"},
+	{id = "icehall", name = "The Hall That Froze Mid-Song", line = "the ice came in by the window, and nobody liked to stop the music", lines = ["The door was never shut. The ice was let in, like a guest.", "They were dancing. You can see where.", "The fire has not gone out. It has only stopped.", "Listen. It is one note, and it has been going on for four hundred years.", "It started to fall during the second verse."],
+		who = ["rime rime rime", "rime skate rime skate", "drift skate rime rime", "drift rime skate rime skate"], help = "rime rime skate", tier = 1.3, boss = "cantor", said = ["The Cantor Breathes Out", "the note stops, and four hundred years later somebody claps"], turn = [Vector3.UP, 7.], gate = [0., 0., 0., 0.],
+		low = "0a1c3a", high = "040814", veil = "1c5a7a", veil2 = "1f7a62", key = "cfe6ff", e = .6, fill = "4a6c90", warm = "ff9a4c", cool = "8cd4ff", lit = "ffd9a0"},
+	{id = "sundial", name = "The Court of Buried Hours", line = "they kept their time in sand, and then the sand kept them", lines = ["It is always a quarter to noon in here.", "That is last Tuesday, running through the floor.", "Mind the glass. There is an hour in it, and it bites.", "The laps of kings are very good for growing things.", "Nobody sat down at noon. It would have been rude to be first."],
+		who = ["usher usher usher", "usher scarab mirage scarab", "plinth usher scarab usher", "plinth mirage usher scarab usher"], help = "usher usher mirage", tier = 1.8, boss = "hours", said = ["The Keeper Runs Out", "and for the first time in an age it is five past"], turn = [Vector3.BACK, -5.], gate = [0., 0., 0., 0.],
+		low = "2a1c10", high = "0c0a14", veil = "8a6030", veil2 = "2c4a8a", key = "fff0cc", e = .8, fill = "8a7458", warm = "ffcc78", cool = "ffe9b8", lit = "fff2d0"},
+	{id = "glasshouse", name = "The Greenhouse That Kept Going", line = "it sank in a night, and the plants never noticed", lines = ["Please wipe your feet. Please do not feed the feet of others to anything.", "Seedlings. They turn to look at you, as they would at the sun.", "Do not wake the one over the door. It has only just gone off.", "Every seed there is, in drawers. Some of the drawers are breathing.", "It has been about to open for ninety years."],
+		who = ["bramble bramble bramble", "bramble wisp bramble wisp", "bogback bramble wisp bramble", "bogback wisp bramble bramble wisp"], help = "bramble bramble wisp", tier = 2.6, boss = "gardener", said = ["The Head Gardener Puts Down Tools", "and in the middle of the room, without any hurry, something opens"], turn = [Vector3.BACK, 12.], gate = [0., 0., 0., 0.],
+		low = "06201c", high = "05060f", veil = "1c6a4c", veil2 = "5a2c7a", key = "d8f0e0", e = .8, fill = "5e8c7a", warm = "ffb0c8", cool = "a0f0b0", lit = "ffd8e0"}]
 var main
 var w: World
 var pl: Player
@@ -106,7 +115,7 @@ func _pedestal() -> void: # what is waiting at the end, dark until it is earned
 	prize = Node3D.new(); room.add_child(prize); prize.position = marks.prize[0] + Vector3(0, 1.79, 0); var id := prize_id()
 	if Wear.has(id): _piece(load("res://models/wr_%s.glb" % id), prize).free(); prize.scale = Vector3.ONE * 1.7
 	var l := OmniLight3D.new(); l.light_color = Color(PLACES[at].warm); l.omni_range = 7.; l.light_energy = 2.; prize.add_child(l)
-func prize_id() -> String: return {lampworks = "h_diver", rootcellar = "h_antler", kiln = "h_mason"}[PLACES[at].id]
+func prize_id() -> String: return {lampworks = "h_diver", rootcellar = "h_antler", kiln = "h_mason", icehall = "h_note", sundial = "h_glass", glasshouse = "h_bloom"}[PLACES[at].id]
 func _take() -> void:
 	var g := prize.global_position; prize.queue_free(); prize = null; var id := prize_id(); var c := Color(PLACES[at].warm); Trade.coin += 120; Skills.gain("blade", 400.); Skills.gain("dream", 200.)
 	Fx.burst(room, g, {n = 70, col = Color(c.r * 4., c.g * 4., c.b * 4., .9), size = .10, speed = 4.5, spread = 180., grav = Vector3(0, -.6, 0), life = 1.8, glow = true}); Fx.ring(room, g, Color(c.r, c.g, c.b, .9), 5., .9); Fx.sound(self, "discover", -3., 1.25)
@@ -120,7 +129,7 @@ func chamber(i: int) -> void: # the ones who wait in it
 	var F: Fray = main.fray; var P: Dictionary = PLACES[at]; if F.camps.has(key_(i)): F.strike_camp(key_(i))
 	var c0 := mid(i); var c := {mid = Vector2(room.position.x + c0.x + w.land.org.x, room.position.z + c0.z + w.land.org.y), foes = [], node = Node3D.new(), lit = false, key = key_(i), zone = P.name, woke = false, y = room.position.y + c0.y, pit = i}; F.add_child(c.node); F.camps[key_(i)] = c
 	if i == 4: boss = _put(c, P.boss, c0, 40, P.tier); helped = 0
-	else: var who: PackedStringArray = P.who[i].split(" "); var M: Array = marks["foe%d" % (i + 1)]; for j in M.size(): _put(c, who[j % who.size()], M[j], i * 9 + j, P.tier)
+	else: var who: PackedStringArray = P.who[i].split(" "); var M: Array = marks["foe%d" % (i + 1)]; for j in M.size(): _put(c, who[j % who.size()], M[j], i * 9 + j, P.tier * (.72 + .07 * i)) # the first rooms teach, the last one asks
 	F._put(c)
 func _put(c: Dictionary, kind: String, q: Vector3, seed_: int, tier: float) -> Foe: var f := Foe.new(); main.fray.add_child(f); var c0 := mid(c.pit); f.setup(main.fray, kind, Vector3(q.x - c0.x, room.position.y + q.y, q.z - c0.z), seed_ * 7919 + 13, tier); c.foes.append(f); return f
 func _help() -> void: # it calls, and some of them come

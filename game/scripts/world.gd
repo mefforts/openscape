@@ -351,9 +351,11 @@ func _terrain_body(c: Vector2i, d: PackedFloat32Array) -> RID:
 	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis(), Vector3(c.x * 64 + 33, 0, c.y * 64 + 33))); PhysicsServer3D.body_set_collision_layer(b, 1); PhysicsServer3D.body_set_space(b, get_world_3d().space)
 	s.set_meta("b", b); return b
 
+var clocks = null # a Dictionary while somebody wants to know where the time goes: what -> microseconds
 var slow_log = null # an Array while the benchmark names the chapters it wants: [what, ms] of anything that took over 2 ms
 func slow(t0: int, what: String) -> int: # returns now, so that calls can be chained
-	var n := Time.get_ticks_usec(); if slow_log != null and n - t0 > 2000: slow_log.append([what, (n - t0) / 1000.])
+	var n := Time.get_ticks_usec(); if clocks != null: clocks[what] = clocks.get(what, 0) + n - t0
+	if slow_log != null and n - t0 > 2000: slow_log.append([what, (n - t0) / 1000.])
 	return n
 var queued := {}
 var last_focus := Vector3.ZERO

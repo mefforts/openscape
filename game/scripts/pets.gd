@@ -25,15 +25,21 @@ const ALL := { # name, build, the skill it comes from ("" for the rest), what is
 	drift = ["Snowdrift", "two", "", "somebody lives in its hat"],
 	sandcat = ["Sand Kitten", "four", "", "casts a very small noon"],
 	fawn = ["Lantern Fawn", "four", "", "she sent it to see you home"],
+	chorister = ["Chorister", "two", "", "knows one song, all of it"],
+	minute = ["The Minute", "air", "", "sorry, it has to dash"],
+	sprout = ["Sprout", "four", "", "waters itself, and then you"],
 	bell = ["Handbell", "air", "", "it rang. Nobody is as surprised as it is"]}
-const FROM := {foremanling = "Beat the Foreman, with a little luck", diggerpup = "Beat Old Digger, with a little luck", firstling = "Beat the First One Fired, with a little luck", wick = "Tell the Last Lamplighter it is over", tyrantling = "Light the lamp at the Unmade Throne", emberling = "Light the lamp before the Hall of the Everkiln", drift = "Light the lamp in Frostmarch", sandcat = "Light the lamp in Suncradle", fawn = "Light the lamp in Wraithwood", bell = "Light the lamp on the Windmother Plateau"}
+const FROM := {foremanling = "Beat the Foreman, with a little luck", diggerpup = "Beat Old Digger, with a little luck", firstling = "Beat the First One Fired, with a little luck", chorister = "Beat the Cantor, with a little luck", minute = "Beat the Keeper of Hours, with a little luck", sprout = "Beat the Head Gardener, with a little luck", wick = "Tell the Last Lamplighter it is over", tyrantling = "Light the lamp at the Unmade Throne", emberling = "Light the lamp before the Hall of the Everkiln", drift = "Light the lamp in Frostmarch", sandcat = "Light the lamp in Suncradle", fawn = "Light the lamp in Wraithwood", bell = "Light the lamp on the Windmother Plateau"}
 const LORDS := {6: "tyrantling", 11: "emberling", 12: "drift", 13: "sandcat", 14: "fawn", 15: "bell"} # by the lamp, Fray.OLD
-const DEEP := {lampworks = "foremanling", rootcellar = "diggerpup", kiln = "firstling"}
+const DEEP := {lampworks = "foremanling", rootcellar = "diggerpup", kiln = "firstling", icehall = "chorister", sundial = "minute", glasshouse = "sprout"}
 ## where each part turns, in metres from the ground between the feet; for those that fly, from their middle (Astra's NOTES.md)
 const AT := {
 	drift = {body = [0, 0.157, 0], head = [0, 0.25, 0], leg_r = [-0.074, 0.128, 0], arm_r = [-0.132, 0.216, 0], leg_l = [0.074, 0.128, 0], arm_l = [0.132, 0.216, 0]},
 	sandcat = {body = [0, 0.179, -0.02], leg_fr = [-0.081, 0.145, 0.117], leg_br = [-0.081, 0.145, -0.131], leg_fl = [0.081, 0.145, 0.117], leg_bl = [0.081, 0.145, -0.131], tail = [0, 0.224, -0.202], head = [0, 0.278, 0.127]},
 	fawn = {body = [0, 0.276, -0.02], leg_fr = [-0.069, 0.242, 0.124], leg_br = [-0.069, 0.242, -0.143], leg_fl = [0.069, 0.242, 0.124], leg_bl = [0.069, 0.242, -0.143], tail = [0, 0.321, -0.214], head = [0, 0.406, 0.149]},
+	chorister = {body = [0, 0.143, 0], head = [0, 0.264, 0.004], leg_r = [-0.064, 0.102, 0], arm_r = [-0.127, 0.212, 0], leg_l = [0.064, 0.102, 0], arm_l = [0.127, 0.212, 0]},
+	minute = {body = [0, 0, 0], arm_r = [-0.128, 0.034, 0], arm_l = [0.128, 0.034, 0]},
+	sprout = {body = [0, 0.202, 0], head = [0, 0.321, 0.003], tail = [0, 0.236, -0.137], leg_br = [-0.092, 0.123, -0.096], leg_fr = [-0.092, 0.123, 0.096], leg_bl = [0.092, 0.123, -0.096], leg_fl = [0.092, 0.123, 0.096]},
 	bell = {body = [0, 0, 0], arm_r = [-0.101, 0.022, 0], arm_l = [0.101, 0.022, 0]},
 	twig = {leg_r = [-0.0658, 0.1488, 0], leg_l = [0.0658, 0.1488, 0], body = [0, 0.1397, 0], head = [0, 0.1974, 0], arm_r = [-0.1144, 0.1589, 0], arm_l = [0.1144, 0.1589, 0]},
 	geode = {body = [0, 0, 0], head = [0, 0.1579, -0.1338], tail = [0, 0.0864, -0.13]},

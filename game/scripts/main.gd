@@ -26,7 +26,13 @@ var benching := false
 var tour: Tour
 var wtime := 0.
 
+## Full screen is not only for looks: in a window Windows lays every frame into the desktop itself, which on a laptop with two graphics chips cost 8 ms of a 19 ms frame
+func fill_screen(on: bool, mode := DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN) -> void:
+	DisplayServer.window_set_mode(mode if on else DisplayServer.WINDOW_MODE_WINDOWED); if ready_: ui._save()
 func _ready() -> void:
+	var said := OS.get_cmdline_user_args(); var first := ConfigFile.new()
+	if DisplayServer.get_name() != "headless" and (said.is_empty() or said[0].begins_with("--tour")) and not (first.load("user://settings.cfg") == OK and first.get_value("g", "window", false)): fill_screen(true)
+	for a in said: if a.begins_with("--screen="): fill_screen(true, int(a.substr(9)))
 	var load_l := CanvasLayer.new(); var c := ColorRect.new(); c.color = Color(.03, .04, .07); c.set_anchors_preset(Control.PRESET_FULL_RECT); var l := Label.new(); l.text = "OPENSCAPE\n\nraising the land..."; l.set_anchors_preset(Control.PRESET_FULL_RECT); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size", 30); c.add_child(l); load_l.add_child(c); add_child(load_l)
 	await get_tree().process_frame; await get_tree().process_frame
 	var t0 := Time.get_ticks_msec(); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
@@ -210,7 +216,7 @@ func _process(d: float) -> void:
 	arcade.update(d); _graze(d, pl.cam.global_position); z = world.slow(z, "all grazing")
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
 	life.update(p if not pl.cam_free else pl.cam.global_position); small.update(d, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
-	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
+	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); z = world.slow(z, "motion"); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); z = world.slow(z, "beasts and ships"); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
 	if home == null: home = Home.new(); add_child(home); home.setup(self)
 	if deep == null: deep = Deep.new(); add_child(deep); deep.setup(self)
@@ -225,7 +231,7 @@ func _process(d: float) -> void:
 	if armoury == null: armoury = Armoury.new(); add_child(armoury); armoury.setup(self)
 	if lamp == null: lamp = FirstLamp.new(); add_child(lamp); lamp.setup(self)
 	if pl.stable == null: pl.stable = Stable.new(); pl.body.add_child(pl.stable); pl.stable.setup(self); pl.stable.visible = false
-	behind.update(d); home.update(d); deep.update(d); skills.update(d); trade.update(d); fray.update(d); wear.update(d); book.update(d); pets.update(d); lamp.update(d); armoury.update(d); pl.stable.update(d)
+	behind.update(d); home.update(d); deep.update(d); skills.update(d); trade.update(d); z = world.slow(z, "all doors and trades"); fray.update(d); z = world.slow(z, "all fighting"); wear.update(d); book.update(d); pets.update(d); lamp.update(d); armoury.update(d); pl.stable.update(d); z = world.slow(z, "all belongings")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -256,6 +262,7 @@ func _process(d: float) -> void:
 	wtime = (Time.get_ticks_usec() - w0) / 1000.
 
 func _input(e: InputEvent) -> void:
+	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F11: fill_screen(DisplayServer.window_get_mode() < 3); get_viewport().set_input_as_handled(); return
 	if ready_ and not benching and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_T: tour.play(); get_viewport().set_input_as_handled(); return
 	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open:
 		if tale == "~": mending.act()
@@ -487,6 +494,15 @@ func _shots(path: String) -> void:
 			for k in (["grass", "sun", "ssao", "volumetric_fog", "glow", "msaa", "smaa", "sky", "lamps", "terrain", "water", "adjust", "half"] if o.costs is not String else o.costs.split(",")):
 				var a: float = await tour._gpu(24); tour._fx(k, false); var b: float = await tour._gpu(30); tour._fx(k, true); var c: float = await tour._gpu(24); row += "  %s %.2f" % [k, (a + c) * .5 - b]
 			env.lock = false; print("cost %s parts:%s" % [o.out.get_file(), row])
+		if o.has("cpu"): # where the processor's part of a frame goes
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); shot_mode = false; var rid := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(rid, true)
+			for i in 60: await get_tree().process_frame
+			world.clocks = {}; var N := 240; var t1 := Time.get_ticks_usec(); var sum := [0., 0., 0., 0., 0.]
+			for i in N:
+				await get_tree().process_frame; sum[0] += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.; sum[1] += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.; sum[2] += RenderingServer.viewport_get_measured_render_time_cpu(rid); sum[3] += RenderingServer.get_frame_setup_time_cpu(); sum[4] += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+			var T := (Time.get_ticks_usec() - t1) / 1000. / N; var ks: Array = world.clocks.keys(); var C: Dictionary = world.clocks; world.clocks = null; ks.sort_custom(func(a, b): return C[a] > C[b]); var row := ""
+			for k in ks: if C[k] / 1000. / N > .008: row += "  %s %.2f" % [k, C[k] / 1000. / N]
+			shot_mode = true; print("cost %s frame %.2f ms: scripts and scene %.2f, physics %.2f, drawing it up %.2f + %.2f, card %.2f, nodes %d, draws %d |%s" % [o.out.get_file(), T, sum[0] / N, sum[1] / N, sum[2] / N, sum[3] / N, sum[4] / N, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), row])
 		if o.has("tris"): # thousands of triangles each kind of thing puts in the view and in the shadow maps, largest first
 			var by := {}; env.lock = true; for gi in world.live: by.get_or_add(world.assets[int(world.groups[gi][0])].name, []).append_array(world.live[gi])
 			for r in world.clip: for t in r: by.get_or_add("(terrain)", []).append(t.get_instance())

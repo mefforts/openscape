@@ -47,7 +47,10 @@ const FILM := [
 	{id = "h_glass", title = "", sub = "", hour = 20, weather = "Clear", drift = .0, secs = 6, path = [], den = "kiln_b"},
 	{id = "x_works", title = "The Drowned Lampworks", sub = "every lamp there ever was began here", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 0, arm = 1, wear = ["h_lantern", "b_kiln", "s_lamp"]},
 	{id = "x_cellar", title = "The Cellar of the World", sub = "under the oldest tree, everything is put by for later", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 1, arm = 0, wear = ["h_moth", "b_wings", "s_leaf"]},
-	{id = "x_kiln", title = "The Kiln Beneath", sub = "the masons were not born; they were fired", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 2, arm = 2, wear = ["h_heron", "b_quiver", "s_drake"]}]
+	{id = "x_kiln", title = "The Kiln Beneath", sub = "the masons were not born; they were fired", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 2, arm = 2, wear = ["h_heron", "b_quiver", "s_drake"]},
+	{id = "x_song", title = "The Hall That Froze Mid-Song", sub = "it is one note, and it has been going on for four hundred years", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 3, arm = 1, wear = ["h_lantern", "b_hut", ""]},
+	{id = "x_hours", title = "The Court of Buried Hours", sub = "it is always a quarter to noon in here", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 4, arm = 0, wear = ["h_noon", "b_wings", ""]},
+	{id = "x_garden", title = "The Greenhouse That Kept Going", sub = "it sank in a night, and the plants never noticed", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 5, arm = 2, wear = ["h_moth", "", "s_garden"]}]
 var kept := {} # what was so before the hero went to work for the camera
 var lamp := Vector2i.ZERO
 var turn := 0.
@@ -106,7 +109,7 @@ func _site(c: Dictionary) -> void:
 		ground = func(s: float) -> Array: b.clock = 300. + s; var g: Array = b.stride(best, 0); return [g[0], NAN, g[1], g[2]]
 	else:
 		var i: int = range(Finds.all.size()).filter(func(o): return Finds.all[o][0] == String(q[0]).rstrip("_"))[q[1]]; var w: Array = Finds.all[i]; c.title = Finds.title(i); c.sub = Finds.lore(i).to_lower().trim_suffix("."); if q[0] == "mark": # its keys from how big it is
-			var Z: Array = land.zones[int(w[1])].mark[0]; var bb: AABB = m.world.lib[Z[0]].mesh.get_aabb(); var H: float = bb.size.y * Z[1]; var W_: float = maxf(bb.size.x, bb.size.z) * Z[1] * .5 + 7.; c.keys = [[W_ * 2.7, -W_ * 1.1, 2.6, 0, 0, H * .5], [W_ * 2.1, -W_ * .3, 4., 0, 0, H * .52], [W_ * 1.75, W_ * .8, H * .22 + 3., 0, 0, H * .5], [W_ * 1.1, W_ * 1.7, H * .5, 0, 0, H * .5], [W_ * .1, W_ * 2.3, H * .8, 0, 0, H * .45]]
+			var Z: Array = land.zones[int(w[1])].mark[0]; var bb: AABB = m.world.lib[Z[0]].mesh.get_aabb(); var H: float = bb.size.y * Z[1]; var W_: float = maxf(bb.size.x, bb.size.z) * Z[1] * .5 + 7.; c.keys = [[W_ * 2.7, -W_ * 1.1, 2.6, 0, 0, H * .5], [W_ * 2.1, -W_ * .3, 4., 0, 0, H * .52], [W_ * 1.75, W_ * .8, H * .22 + 3., 0, 0, H * .5], [W_ * 1.1, W_ * 1.7, H * .5, 0, 0, H * .5], [W_ * .1, W_ * 2.3, H * .8, 0, 0, H * .45]] if c.id != "m_coil" else [[W_ * 2.9, -W_ * 1.3, H * .62, 0, 0, H * .55], [W_ * 2.4, -W_ * .4, H * .5, 0, 0, H * .58], [W_ * 2.1, W_ * .7, H * .52, 0, 0, H * .6], [W_ * 1.7, W_ * 1.6, H * .7, 0, 0, H * .62], [W_ * .8, W_ * 2.3, H * .95, 0, 0, H * .6]] # over the tree tops
 		ground = func(_s: float) -> Array: return [w[2], w[5], w[3], w[4]]
 	var a: Array = ground.call(0.); c.wide = [a[0] / 1000., a[2] / 1000.]
 func _keyed(c: Dictionary) -> Array:
