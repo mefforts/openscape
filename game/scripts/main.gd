@@ -248,6 +248,8 @@ func journey(tx: float, tz: float, face := INF) -> void: # straight to a place g
 func place(o: Dictionary) -> void:
 	if o.has("town"): # [its name, metres along its street, across it, up]: yaw nought looks back along the street to the middle
 		for t in world.land.ways.towns: if t.n == o.town[0]: o = o.duplicate(); var al := Vector2(sin(t.a), cos(t.a)); var at: Vector2 = Vector2(t.x, t.q) + al * o.town[1] + Vector2(al.y, -al.x) * o.town[2]; o.wide = [at.x / 1000., at.y / 1000., o.town[3]]; o.yaw = rad_to_deg(t.a) + o.get("yaw", 0.)
+	if o.has("wonder"): # [kind, which of them, how far off, how high]: yaw nought is face to face
+		var L := Finds.all.filter(func(q): return q[0] == o.wonder[0]); var q: Array = L[int(o.wonder[1]) % L.size()]; o = o.duplicate(); var y1: float = q[4] + deg_to_rad(o.get("yaw", 0.)); o.wide = [(q[2] + sin(y1) * float(o.wonder[2])) / 1000., (q[3] + cos(y1) * float(o.wonder[2])) / 1000., float(o.wonder[3])]; o.yaw = rad_to_deg(y1)
 	if o.has("herd"): # [kind, a zone, which herd of that kind near its middle, how far off, how high]
 		var Z: Dictionary = world.land.zones.filter(func(q): return q.name == o.herd[1])[0]; var giant: bool = o.herd[0] == "hillwalker"; var S: float = 6144. if giant else Beasts.CELL; var c0 := Vector2i(floori(Z.at[0] / S), floori(Z.at[1] / S)); var left := int(o.herd[2]); var hit := Vector2(INF, 0)
 		for ring in 40:

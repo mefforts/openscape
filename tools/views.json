@@ -906,5 +906,18 @@
 "hs_north":{"town": ["Hrimgard", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 10.5, "fov": 64},
 "hs_lamp":{"town": ["Paper Bark", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 18.4, "fov": 64},
 "hs_steppe":{"town": ["Combed Grass", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 10.5, "fov": 64},
-"hs_kiln":{"town": ["Stillfalling", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 19, "fov": 64}
+"hs_kiln":{"town": ["Stillfalling", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 19, "fov": 64},
+"wo_giant":{"wonder": ["giant", 0, 52, 3], "yaw": 25, "pitch": 16, "h": 17.6, "w": "Clear", "fov": 60},
+"wo_clock":{"wonder": ["clock", 3, 40, 6], "yaw": -30, "pitch": 2, "h": 9, "w": "Clear", "fov": 60},
+"wo_bell":{"wonder": ["bell", 2, 48, 2.5], "yaw": 20, "pitch": 14, "h": 18.6, "w": "Clear", "fov": 60},
+"wo_door":{"wonder": ["door", 6, 36, 2.5], "yaw": -15, "pitch": 15, "h": 20.8, "fov": 60},
+"wo_chess":{"wonder": ["chess", 1, 44, 9], "yaw": 30, "pitch": -6, "h": 10, "w": "Clear", "fov": 60},
+"wo_orrery":{"wonder": ["orrery", 4, 44, 3], "yaw": 20, "pitch": 12, "h": 19.2, "w": "Clear", "fov": 60},
+"wo_whale":{"wonder": ["whale", 2, 50, 3], "yaw": 40, "pitch": 16, "h": 8, "w": "Clear", "fov": 60},
+"wo_library":{"wonder": ["library", 6, 46, 4], "yaw": -35, "pitch": 12, "h": 16.5, "w": "Clear", "fov": 60},
+"wo_hands":{"wonder": ["hands", 3, 46, 3], "yaw": 15, "pitch": 12, "h": 17.8, "w": "Clear", "fov": 60},
+"wo_spindle":{"wonder": ["spindle", 2, 50, 3], "yaw": 20, "pitch": 14, "h": 21.5, "w": "Clear", "fov": 60},
+"wo_airship":{"wonder": ["airship", 4, 50, 5], "yaw": -60, "pitch": 8, "h": 15, "w": "Clear", "fov": 60},
+"wo_dragon":{"wonder": ["dragon", 1, 46, 5], "yaw": 30, "pitch": 3, "h": 20, "w": "Clear", "fov": 60},
+"wo_b2":{"wide": [0, 0, 3], "wonder": ["orrery", 7, 20, 2], "yaw": -10, "pitch": 22, "h": 16.5, "fov": 70}
 }

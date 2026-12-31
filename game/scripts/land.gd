@@ -35,7 +35,7 @@ var ways := Ways.new(); var w_buf: RID
 var spent := 0. # for the tests: what the last frame cost here, ms
 
 func setup(w: World) -> void:
-	world = w; w.land = self; ways.setup(); var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/land.json")); zones = js.zones; sites = js.sites; own_models = js.own; var n := int(js.n); var q := n * n
+	world = w; w.land = self; ways.setup(); Finds.setup(); var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/land.json")); zones = js.zones; sites = js.sites; own_models = js.own; var n := int(js.n); var q := n * n
 	var raw := FileAccess.get_file_as_bytes("res://world/land.bin").decompress(q * 33, FileAccess.COMPRESSION_DEFLATE); var im: Array[Image] = []
 	for i in 2: im.append(Image.create_from_data(n, n, false, Image.FORMAT_RGBAH, raw.slice(q * 8 * i, q * 8 * (i + 1))))
 	for i in 4: cols.append(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, raw.slice(q * 16 + q * 4 * i, q * 16 + q * 4 * (i + 1))))

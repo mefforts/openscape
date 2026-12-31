@@ -60,10 +60,13 @@ static func country(kind: String, land: Land, night: float, rain: float) -> Arra
 	if r < .30: # the next town along
 		var n := land.ways.towns.filter(func(q): return q.i != t.i and absf(q.x - t.x) < 60000. and absf(q.q - t.q) < 60000.); n.sort_custom(func(a, b): return Vector2(a.x - t.x, a.q - t.q).length() < Vector2(b.x - t.x, b.q - t.q).length())
 		if n.size(): var q: Dictionary = n[mini(randi() % 3, n.size() - 1)]; s = DAYS % [q.n, bearing(here, Vector2(q.x, q.q)).to_lower(), roundi(Vector2(q.x - t.x, q.q - t.q).length() * .00125 + .5)]
-	elif r < .46: s = _one(["You're in %s now. You know what they say: %s.", "%s, this is. %s, as my mother used to put it.", "First time in %s? There's a saying. %s."], "z") % [z.name, z.sub]
-	elif r < .56: s = "There's something worth seeing %s of here. You'll know it when you're looking up at it." % bearing(here, Vector2(z.at[0], z.at[1])).to_lower()
-	elif r < .63 and rain > .3: s = _one(["Come in under something. Anything. We're not proud.", "Good for the roots, bad for the hats."], "cr")
-	elif r < .70 and night > .6: s = _one(["Late to be on the road. The road doesn't mind, but still.", "You can see the green light from here on a clear night. Far off, over the sea. We don't talk about it at supper."], "cn")
+	elif r < .44: # something to go and look for
+		var f := Finds.rumour(t.x, t.q)
+		if f.size(): s = _one(["Have you seen it yet? There's %s, %s of here, %s.", "My cousin swears there's %s, %s of here, %s. My cousin also swears.", "Folk ride out to look at %s. It's %s of here, %s.", "You've the look of someone who'd go and see %s. Go %s, %s."], "f") % [f[0], bearing(here, f[1]).to_lower(), "an hour's walk" if f[2] < 5000. else "%d miles" % roundi(f[2] * .000621)]
+	elif r < .54: s = _one(["You're in %s now. You know what they say: %s.", "%s, this is. %s, as my mother used to put it.", "First time in %s? There's a saying. %s."], "z") % [z.name, z.sub]
+	elif r < .60: s = "There's something worth seeing %s of here. You'll know it when you're looking up at it." % bearing(here, Vector2(z.at[0], z.at[1])).to_lower()
+	elif r < .66 and rain > .3: s = _one(["Come in under something. Anything. We're not proud.", "Good for the roots, bad for the hats."], "cr")
+	elif r < .73 and night > .6: s = _one(["Late to be on the road. The road doesn't mind, but still.", "You can see the green light from here on a clear night. Far off, over the sea. We don't talk about it at supper."], "cn")
 	elif r < .78 and KIND.has(kind) and kind in ["smith", "merchant", "pilgrim"]: s = _one(KIND[kind], kind)
 	if s == "": s = _one(OF[t.way], t.way)
 	return [WHO.get(kind, "Stranger") if kind != "guard" else "Watch of " + String(t.n), s]

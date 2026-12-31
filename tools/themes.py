@@ -70,8 +70,12 @@ def voice(n):
     if n=='grunt': FM=((420,200,1.),(1000,300,.4));x=np.concatenate([throat(.16,lambda q:98-120*q,1.,.9)*g for g in(1.,.8)]+[throat(.30,lambda q:84-60*q,1.,.9)])
     if n=='chime': q=T(3.4);x=sum(np.sin(2*np.pi*f*q+3*np.sin(2*np.pi*.7*q))*np.exp(-((q-c)/.5)**2)*a for f,c,a in((277,.7,1.),(415,1.2,.8),(554,1.7,.6),(831,2.1,.3)))
     if n=='giant': FM=((95,40,1.),(210,70,.7),(430,120,.25));x=throat(5.5,lambda q:38+13*np.sin(np.pi*np.clip(q/4.5,0,1))-3*q/5,1.,.12);x+=np.roll(x,int(.7*SR))*.35+np.roll(x,int(1.5*SR))*.2
+    if n=='discover': # you have come across something
+        x=np.zeros(int(5.5*SR))
+        for i,(m,g) in enumerate(((50,.5),(62,.4),(69,.35),(74,.35),(78,.32),(81,.30),(86,.22))): v=bell(hz(m),4.5,2.0+.76*(i%2))*g;a=int(i*.11*SR);x[a:a+len(v)]+=v[:len(x)-a]
+        x+=np.roll(x,int(.31*SR))*.3+np.roll(x,int(.67*SR))*.18
     if n=='whale_bell': q=T(5.);x=bell(110,5.,2.4)+bell(165,5.,2.7)*.4
     save(n,x*np.minimum((len(x)-np.arange(len(x)))/(SR*.05),1),.7)
 def go(n): return theme(n) if n.startswith('music') else voice(n)
 if __name__=='__main__':
-    with ProcessPoolExecutor(4) as ex: list(ex.map(go,sys.argv[1:] or 'music_north music_sand music_lamp music_glow music_steppe music_town bleat low bark bugle groan grunt chime giant'.split()))
+    with ProcessPoolExecutor(4) as ex: list(ex.map(go,sys.argv[1:] or 'music_north music_sand music_lamp music_glow music_steppe music_town bleat low bark bugle groan grunt chime giant discover'.split()))

@@ -78,6 +78,7 @@ func _ready() -> void:
 	hint = lab(Label.new(), 15, Color(.95, .90, .79, .8), HORIZONTAL_ALIGNMENT_RIGHT); hint.text = "T tour   M map   Tab weather, time & graphics   I satchel   F1 controls"; hint.set_anchors_preset(Control.PRESET_TOP_RIGHT); hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN; hint.offset_right = -16; hint.offset_top = 12; root.add_child(hint)
 	ga.prompt.connect(func(t): prompt.text = t); ga.loot.connect(say); ga.equipped.connect(func(k, n): slots[k].tooltip_text = n; say(n)); pl.msg.connect(say); var cf := ConfigFile.new()
 	if not "--selftest" in OS.get_cmdline_user_args() and cf.load("user://settings.cfg") == OK: for n in cf.get_value("g", "found", []): found[n] = true
+	for n in cf.get_value("g", "wonders", []): Finds.seen[int(n)] = true
 	if cf.has_section_key("g", "stage"): var st: Dictionary = cf.get_value("g", "stage"); for k in pl.stage: pl.stage[k] = clampi(int(st.get(k, 0)), 0, 3)
 	pl.staged.connect(func(): _paces(); _save()); _paces()
 	_map(); _world(); _help(); _bag()
@@ -109,24 +110,29 @@ func _wide() -> void: # the chart of everything
 	var at := func(x: float, z: float) -> Vector2: return Vector2(x + Land.HALF, z + Land.HALF) / (2. * Land.HALF) * MS
 	for z in world.land.zones + [{name = "The Islands", at = [-3072., 0.], sub = "home"}]:
 		var l := big(Label.new(), 15, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Color(.88, .79, .60, .9)); l.text = z.name.replace(" ", "\n"); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_constant_override("line_spacing", -5); l.size = Vector2(120, 40); l.position = at.call(z.at[0], z.at[1]) - Vector2(60, 20); t.add_child(l)
-	var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = "512 km from edge to edge.  Click anywhere to travel there"; v.add_child(fo); var b := Button.new(); b.text = "The islands"; b.focus_mode = Control.FOCUS_NONE; b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(b); b.pressed.connect(func(): open("map"))
+	var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = wide_line(); v.add_child(fo); var b := Button.new(); b.text = "The islands"; b.focus_mode = Control.FOCUS_NONE; b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(b); b.pressed.connect(func(): open("map"))
 	var me := lab(Label.new(), 26, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 7); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; t.add_child(me); t.draw.connect(func(): me.position = at.call(pl.global_position.x + world.land.org.x, pl.global_position.z + world.land.org.y) - Vector2(11, 18)); t.set_meta("me", me)
 	var W: Ways = world.land.ways; var web := PackedVector2Array()
 	for p in W.piece.size() / 2: # the roads
 		var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1] - 1; var q0: Vector2 = at.call(W.pts[a * 4], W.pts[a * 4 + 2])
 		for k in range(1, 5): var j := a + n * k / 4; var q1: Vector2 = at.call(W.pts[j * 4], W.pts[j * 4 + 2]); web.append(q0); web.append(q1); q0 = q1
-	var ov := Control.new(); ov.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.add_child(ov); t.move_child(ov, 0) # its own sheet: the parchment's shader would paint over it
+	var ov := Control.new(); chart_o = ov; ov.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.add_child(ov); t.move_child(ov, 0) # its own sheet: the parchment's shader would paint over it
 	ov.draw.connect(func():
 		if web.size(): ov.draw_multiline(web, Color(.33, .10, .04, .72), 1.1, true)
-		for q in W.towns: var c: Vector2 = at.call(q.x, q.q); var r := 3.2 if q.main else 1.9; ov.draw_circle(c, r + 1.2, Color(.95, .88, .70)); ov.draw_circle(c, r, Color(.55, .08, .04) if q.main else Color(.16, .09, .05)))
+		for q in W.towns: var c: Vector2 = at.call(q.x, q.q); var r := 3.2 if q.main else 1.9; ov.draw_circle(c, r + 1.2, Color(.95, .88, .70)); ov.draw_circle(c, r, Color(.55, .08, .04) if q.main else Color(.16, .09, .05))
+		for i: int in Finds.seen: if i < Finds.all.size(): var c: Vector2 = at.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_colored_polygon([c + Vector2(0, -6), c + Vector2(4.4, 0), c + Vector2(0, 6), c + Vector2(-4.4, 0)], Color(.95, .88, .70)); ov.draw_colored_polygon([c + Vector2(0, -4.4), c + Vector2(3.1, 0), c + Vector2(0, 4.4), c + Vector2(-3.1, 0)], Color(.05, .38, .42)))
 	t.gui_input.connect(func(e):
 		if not e is InputEventMouse: return
 		var best = null; var bd := 8.
 		for q in W.towns: var l: float = (at.call(q.x, q.q) as Vector2).distance_to(e.position); if l < bd: bd = l; best = q
-		fo.text = "512 km from edge to edge.  Click anywhere to travel there" if best == null else "%s,  %s" % [best.n, Talk.greeting(best, world.land.zones[int(best.z)])]
+		var won := -1
+		for i: int in Finds.seen: if i < Finds.all.size(): var l: float = (at.call(Finds.all[i][2], Finds.all[i][3]) as Vector2).distance_to(e.position); if l < bd: bd = l; won = i
+		fo.text = Finds.title(won) if won >= 0 else wide_line() if best == null else "%s,  %s" % [best.n, Talk.greeting(best, world.land.zones[int(best.z)])]
 		if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
-		open("wide"); if best != null: var s: float = (best.r + 26.) * (1. if int(best.ends) & 1 else -1.); get_parent().journey(best.x + sin(best.a) * s, best.q + cos(best.a) * s, best.a + (0. if s > 0. else PI))
+		open("wide"); if won >= 0: var w: Array = Finds.all[won]; get_parent().journey(w[2] + sin(w[4]) * 48., w[3] + cos(w[4]) * 48., w[4])
+		elif best != null: var s: float = (best.r + 26.) * (1. if int(best.ends) & 1 else -1.); get_parent().journey(best.x + sin(best.a) * s, best.q + cos(best.a) * s, best.a + (0. if s > 0. else PI))
 		else: var p: Vector2 = e.position / MS * 2. * Land.HALF - Vector2.ONE * Land.HALF; get_parent().journey(p.x, p.y))
+var chart_o: Control
 func _chart(x: float, z: float) -> Vector2: return Vector2(x - World.X0, z + 2048.) / 4096. * 480.
 func _ink(n: String) -> void: # a found place, drawn on the chart in the mapmaker's red
 	for q in LAND:
@@ -134,6 +140,7 @@ func _ink(n: String) -> void: # a found place, drawn on the chart in the mapmake
 		var l := big(Label.new(), 26, Color(.66, .07, .04)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(.93, .85, .66)); l.text = "◆"; l.size = Vector2(26, 30); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.position = _chart(q[2], q[3]) - Vector2(13, 15); map_t.add_child(l)
 		l.mouse_filter = Control.MOUSE_FILTER_PASS; var fo: Label = map_t.get_meta("foot"); l.mouse_entered.connect(func(): fo.text = "%s,  %s" % [q[0], q[1]]); l.mouse_exited.connect(func(): fo.text = _tally())
 	(map_t.get_meta("foot") as Label).text = _tally()
+func wide_line() -> String: return "512 km from edge to edge.  %sClick anywhere to travel there" % ("%d of %d wonders seen.  " % [Finds.seen.size(), Finds.all.size()] if Finds.seen.size() else "")
 func _tally() -> String: return "%d of %d places found%s.  Click anywhere to travel there" % [found.size(), LAND.size(), ",  %d of 5 notes woken" % (5 - Talk.notes.size()) if Talk.notes.size() < 5 and not Talk.whole else ""]
 func announce(t: String, line: String, size := 72) -> void:
 	region.text = t; region.add_theme_font_size_override("font_size", size); sub.text = line; if title_tw: title_tw.kill()
@@ -154,7 +161,7 @@ func _world() -> void:
 	var h := HBoxContainer.new(); v.add_child(h); var b := Button.new(); b.text = "Play the tour"; b.focus_mode = Control.FOCUS_NONE; h.add_child(b); b.pressed.connect(func(): get_parent().tour.play()); var bb := Button.new(); bb.text = "Benchmark (2 min)"; bb.focus_mode = Control.FOCUS_NONE; h.add_child(bb); bb.pressed.connect(func(): get_parent().tour.bench()); var x := Button.new(); x.text = "Fullscreen"; x.focus_mode = Control.FOCUS_NONE; h.add_child(x); x.pressed.connect(func(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)); var z := Button.new(); z.text = "Quit"; z.focus_mode = Control.FOCUS_NONE; h.add_child(z); z.pressed.connect(func(): get_tree().quit())
 func _save() -> void:
 	if "--selftest" in OS.get_cmdline_user_args(): return # checks neither read a player's settings nor leave their own behind
-	var c := ConfigFile.new(); c.set_value("g", "q", env.quality); c.set_value("g", "found", found.keys()); c.set_value("g", "stage", pl.stage); c.save("user://settings.cfg")
+	var c := ConfigFile.new(); c.set_value("g", "q", env.quality); c.set_value("g", "found", found.keys()); c.set_value("g", "wonders", Finds.seen.keys()); c.set_value("g", "stage", pl.stage); c.save("user://settings.cfg")
 func _help() -> void:
 	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
 	var cols := [[["Mouse", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Wheel", "zoom"], ["On foot", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],
@@ -194,6 +201,9 @@ func update(d: float) -> void:
 	look_t -= d
 	if look_t <= 0. and not pl.cam_free:
 		look_t = .5; var p := pl.global_position
+		if world.land.away(p.x, p.z): for i: int in Finds.near(p.x + world.land.org.x, p.z + world.land.org.y, 62.):
+			if Finds.seen.has(i) or p.y > world.height(p.x, p.z) + 60.: continue
+			Finds.seen[i] = true; _save(); announce(Finds.title(i), Finds.lore(i), 60); look_t = 8.; Fx.sound(self, "discover", -4.); if chart_o: chart_o.queue_redraw()
 		for q in LAND:
 			if not found.has(q[0]) and Vector2(p.x - q[2], p.z - q[3]).length() < q[4] and (p.y < world.height(p.x, p.z) + 45. or env.region == "The Forsworn Span"): found[q[0]] = true; _ink(q[0]); _save(); announce(q[0], q[1], 60); look_t = 7.; break
 	hint.modulate.a = lerpf(hint.modulate.a, 1. if Time.get_ticks_msec() < 90000 or pl.ui_open else 0., 1. - exp(-d * .8)) # gone once you have settled in

@@ -2,12 +2,12 @@ class_name Towns extends Node3D
 ## Puts up the towns of the wide world (places: ways.gd) when somebody comes near, always the same way for the same town, and what stands beside the roads and over the rivers.
 ## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_* (tools/hamlet.py), tk_* (tools/townkit.py), fa_* (tools/farm.py); by the road br_* (tools/bridges.py) and wy_* (tools/wayside.py).
 const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay"]
-const POOL := [[3, 700, 80], [30, 48, 14]] # towns, stretches of road: how many at once, things in one, kinds in one
+const POOL := [[3, 700, 80], [30, 48, 14], [5, 3, 3]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
 const TOWN_R := 3600.
 const ROAD_R := 2300.
 var w: World; var land: Land; var wl: Wilds
 var base := [] # per pool: first instance, first group
-var free_ := [[], []]
+var free_ := [[], [], []]
 var up := {} # "t12" or "r3401" -> what has been put up
 var todo := [] # what is being put up, a little each frame
 var idx := {}
@@ -24,7 +24,7 @@ func setup(world: World, l: Land, wilds: Wilds) -> void:
 		var e := w.load_asset(n); var b: AABB = e.mesh.get_aabb(); size[n] = b; var big := maxf(b.size.x, maxf(b.size.y, b.size.z)); var field: bool = n.substr(3) in ["wheat", "cabbage", "corn", "pumpkin", "lavender", "vines"]
 		idx[n] = w.assets.size(); w.assets.append({name = n, cell = 128, view = 900. if field else clampf(big * 260., 420., 3600.), far = clampf(big * 7., 34., 110.) if not field else 40., imp = 0, r = 0, col = "mesh" if e.shapes.size() else "", g = "", shadow = 0 if field else 1})
 	for i in w.assets.size(): if not idx.has(w.assets[i].name): idx[w.assets[i].name] = i
-	for p in 2:
+	for p in 3:
 		var ni := w.inst_asset.size(); var ng := w.groups.size(); base.append([ni, ng]); var q: Array = POOL[p]; ni += q[0] * q[1]; w.inst.resize(ni * 8); w.inst_asset.resize(ni); w.inst_group.resize(ni)
 		for k in q[0] * q[2]: w.groups.append([0, wl.base_i, 0])
 		for k in q[0]: free_[p].append(k)
@@ -169,6 +169,7 @@ func _step(key: String) -> bool: # one kind of thing, or two of them shown; true
 			var v := id * 8; w.inst[v] = x; w.inst[v + 1] = y - q[5]; w.inst[v + 2] = z; w.inst[v + 3] = qt.x; w.inst[v + 4] = qt.y; w.inst[v + 5] = qt.z; w.inst[v + 6] = qt.w; w.inst[v + 7] = q[4]; w.inst_asset[id] = ai; w.inst_group[id] = gi
 			if solid: wl._solid(id, true)
 			var tf := w.xform(id)
+			if nm == "wo_spindle" and idx.has("wo_spindle_outer"): u.turn.append(_part("wo_spindle_outer", tf * Vector3(0, 16, 0), "z", .22, u, tf.basis)); u.turn.append(_part("wo_spindle_inner", tf * Vector3(0, 16, 0), "z", -.61, u, tf.basis * Basis(Vector3.UP, 1.1)))
 			for an in w.lib[nm].anchors:
 				if World.LK.has(an[0]): u.lamps.append([tf * an[1], an[0]])
 				elif an[0] == "core" and idx.has("tk_waystone_core"): u.turn.append(_part("tk_waystone_core", tf * an[1], "y", .42, u))
@@ -211,6 +212,9 @@ func update(tx: float, tz: float, all := false) -> void:
 			for q in P: var p := where_(t, q[1], q[2]); L.append([q[0], p.x, p.y, t.a + q[3], q[4], q[5], NAN, 0.])
 			L.append_array(fields(t))
 			_start(key, 0, L, {x = t.x, z = t.q, far = TOWN_R + 500., town = t, plan = P, people = -1})
+		for i: int in Finds.near(tx, tz, TOWN_R):
+			var q: Array = Finds.all[i]; var key := "w%d" % i; if up.has(key) or not idx.has("wo_" + String(q[0])) or not land.reads(q[2], q[3], 60.): continue
+			_start(key, 2, [["wo_" + String(q[0]), q[2], q[3], q[4], 1., -.42 if q[0] in ["chess", "orrery", "library"] else .12, NAN, 0.]], {x = q[2], z = q[3], far = TOWN_R + 500.})
 		for p: int in land.ways.pieces(tx, tz, ROAD_R):
 			var key := "r%d" % p; if up.has(key): continue
 			var b := land.ways.box; var m := Vector2((b[p * 4] + b[p * 4 + 2]) * .5, (b[p * 4 + 1] + b[p * 4 + 3]) * .5); if m.distance_to(Vector2(tx, tz)) > ROAD_R or not land.reads(m.x, m.y, 560.): continue
