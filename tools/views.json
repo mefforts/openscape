@@ -1005,5 +1005,9 @@
 "fl25":{"pos": [0, 0, 0], "grove": [25, 70, 3.2, 0.12], "yaw": 40, "pitch": 3, "h": 16.5, "fov": 62},
 "fl26":{"pos": [0, 0, 0], "grove": [26, 70, 3.2, 0.12], "yaw": 40, "pitch": 3, "h": 16.5, "fov": 62},
 "fl27":{"pos": [0, 0, 0], "grove": [27, 70, 3.2, 0.12], "yaw": 40, "pitch": 3, "h": 16.5, "fov": 62},
-"fl28":{"pos": [0, 0, 0], "grove": [28, 70, 3.2, 0.12], "yaw": 40, "pitch": 3, "h": 16.5, "fov": 62}
+"fl28":{"pos": [0, 0, 0], "grove": [28, 70, 3.2, 0.12], "yaw": 40, "pitch": 3, "h": 16.5, "fov": 62},
+"td1":{"town": ["Stillfalling", 0, 3, 2.2], "yaw": -60, "h": 17, "ui": true, "trade": ["smith", {"Oak": 14, "Birch": 5, "Windswept Lilac": 7, "Azure Geode": 6, "Sunvein Ore": 3, "Brook Trout": 3, "Lantern Koi": 1, "Ice Char": 2}, 120]},
+"td2":{"town": ["Quiet Petal", 0, 3, 2.2], "yaw": -60, "h": 17, "ui": true, "trade": ["teakeeper", {"Oak": 14, "Birch": 5, "Windswept Lilac": 7, "Azure Geode": 6, "Sunvein Ore": 3, "Brook Trout": 3, "Lantern Koi": 1, "Ice Char": 2}, 120]},
+"td3":{"town": ["Octobermarket", 0, 3, 2.2], "yaw": -60, "h": 17, "ui": true, "trade": ["merchant", {"Oak": 14, "Birch": 5, "Windswept Lilac": 7, "Azure Geode": 6, "Sunvein Ore": 3, "Brook Trout": 3, "Lantern Koi": 1, "Ice Char": 2}, 120]},
+"td4":{"pos": [-3, 2.0, 184.5], "yaw": 0, "pitch": -8, "h": 10, "hero": [-3, 0, 181], "face": 150, "trade": ["", {}, 0, "Poppy"], "fov": 40}
 }

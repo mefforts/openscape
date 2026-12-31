@@ -114,14 +114,14 @@ func update(d: float) -> void:
 		"work":
 			prompt.emit("Move to stop"); var df := def(); var wood := kind == "axe"
 			if df.id == "pick_sonic": _drill(d); return
-			t += d * df.rate; pl.tool_state = "chop" if wood else "mine"; pl.tool_phase = t
+			t += d * df.rate * Trade.edge(kind); pl.tool_state = "chop" if wood else "mine"; pl.tool_phase = t
 			if t > .53 and not struck: struck = true; _impact(df, wood)
 			if t >= 1.: t = 0.; struck = false; if hits >= df.hits: _finish(wood)
 		"cast":
-			t += d * def().rate; pl.tool_state = "cast"; pl.tool_phase = t; var sp: Vector3 = spots[spot].pos; var v := sp - pl.global_position; pl.yaw = lerp_angle(pl.yaw, atan2(-v.x, -v.z), 1. - exp(-d * 9.)); prompt.emit("")
+			t += d * def().rate * Trade.edge("rod"); pl.tool_state = "cast"; pl.tool_phase = t; var sp: Vector3 = spots[spot].pos; var v := sp - pl.global_position; pl.yaw = lerp_angle(pl.yaw, atan2(-v.x, -v.z), 1. - exp(-d * 9.)); prompt.emit("")
 			if t > .52 and not struck: struck = true; Fx.sound(self, "cast", -4); bob.visible = true; bob.material_override.emission = Color(1, .2, .7) if variant.rod == 1 else Color.BLACK; bob.material_override.emission_energy_multiplier = 5.
 			if struck: var u := clampf((t - .52) / .48, 0, 1); bobp = _tip().lerp(sp, u) + Vector3.UP * sin(u * PI) * 2.6; bob.position = bobp; _line()
-			if t >= 1.: state = "wait"; wait = randf_range(1.8, 4.5) / def().rate / (1. + .01 * Skills.up("fish")); t = 0.; bobp = sp; _splash(sp, .6)
+			if t >= 1.: state = "wait"; wait = randf_range(1.8, 4.5) / def().rate / Trade.edge("rod") / (1. + .01 * Skills.up("fish")); t = 0.; bobp = sp; _splash(sp, .6)
 		"wait":
 			wait -= d; t += d; pl.tool_state = "fish"; var bite := wait < 0.; var y := sin(t * 2.2) * .03 - (.13 + .07 * sin(t * 30.) if bite else 0.); bob.position = bobp + Vector3(sin(t * .8) * .1, y, 0); _line(); prompt.emit("E   Hook it!" if bite else "Waiting for a bite...")
 			if bite and fmod(t, .3) < d: _splash(bobp, .35)
@@ -150,7 +150,7 @@ func _impact(df: Dictionary, wood: bool) -> void:
 func _leafcol(n: String) -> Color: return {"maple": Color(.72, .26, .08), "blossom": Color(.95, .55, .65), "birch": Color(.55, .55, .12)}.get(n.get_slice("_", 0), Color(.22, .38, .10))
 
 func _drill(d: float) -> void:
-	t += d; pl.tool_state = "drill"; var o := tpos(); var v := (pl.global_position - o) * Vector3(1, 0, 1); var at: Vector3 = o + v.normalized() * .85 + Vector3.UP * .75; at.y = pl.global_position.y + .85; pl.shake = .22
+	t += d * Trade.edge("pick"); pl.tool_state = "drill"; var o := tpos(); var v := (pl.global_position - o) * Vector3(1, 0, 1); var at: Vector3 = o + v.normalized() * .85 + Vector3.UP * .75; at.y = pl.global_position.y + .85; pl.shake = .22
 	if beam == null: beam = Fx.burst(self, at, {n = 110, col = Color(.6, 2.2, 3.), col2 = Color(2.6, 1.2, .4, .8), size = .07, speed = 6.5, spread = 55., dir = (v.normalized() + Vector3.UP * .5).normalized(), grav = Vector3(0, -7, 0), life = .55, glow = true, loop = true})
 	if fmod(t, .22) < d: Fx.ring(self, at, Color(.4, 1.5, 2.2, .8), 1.1, .4); Fx.flash(self, at, Color(.4, .9, 1.), 2., 6., .2); Fx.sound(self, "mine", -12, 1.9 + randf() * .3, at); Fx.burst(self, at, {n = 4, col = Color(.6, .56, .6, .35), size = .8, speed = 1.1, spread = 90., grav = Vector3(0, .5, 0), life = 1.1, grow = 1.8})
 	if t > 2.1: hits = 1; _finish(false)

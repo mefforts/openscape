@@ -17,7 +17,7 @@ func run(main) -> void:
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--places" in OS.get_cmdline_user_args(): await places(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--doors" in OS.get_cmdline_user_args(): await behind(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
-	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await learn(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await deal(P, W); await learn(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--rides" in OS.get_cmdline_user_args(): await rides(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	P.warp(Vector3(700, 30, 330)); P.global_position.y = W.height(700, 330) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
@@ -252,7 +252,7 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	await rides(P, W)
-	await behind(P, W); await reap(P, W); await learn(P, W)
+	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W)
 func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
 	if OS.has_environment("PICS"): await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png(OS.get_environment("PICS") + "/" + n + ".png")
 func reap(P: Player, W: World) -> void: # wood, stone and fish out in the wide world, far from anything laid out by hand
@@ -274,6 +274,16 @@ func reap(P: Player, W: World) -> void: # wood, stone and fish out in the wide w
 			var a := i * TAU / 24.; var x := p.x + cos(a) * r; var z := p.z + sin(a) * r; if W.height(x, z) > .5 and W.height(x, z) < 5. and W.height(x + cos(a) * 14., z + sin(a) * 14.) < -1.2: bank = Vector3(x, W.height(x, z) + .3, z)
 		if bank != Vector3.INF: P.warp(bank, 0.); await secs(1.8)
 		G.find(); check("and there is something to catch off any shore", G.spot >= 0 and G.spot == G.roam, "%s" % [G.spots[G.roam].get("call", "") if G.roam >= 0 else "no shoal"])
+func deal(P: Player, W: World) -> void: # what a smith, a cook and a merchant do for you
+	var T: Trade = m.trade; var G: Gather = m.ga; var town: Dictionary = {}; for q in W.land.ways.towns: if q.main and q.way == "down": town = q; break
+	m.journey(town.x, town.q); P.set_mount(""); await secs(3.); G.holster(); await secs(.1)
+	Trade.bag.clear(); for q in [["Oak", 20], ["Birch", 6], ["Azure Geode", 9], ["Brook Trout", 6]]: Trade.bag[q[0]] = q[1]
+	Trade.temper = {axe = 0, pick = 0, rod = 0}; Trade.coin = 0; T.open("smith", ["Smith", "Good steel wants patience."]); await secs(.2); var shown: bool = m.ui.panels.trade.visible; var e0 := Trade.edge("axe"); T.temper_("axe")
+	check("a smith makes an axe better", shown and Trade.temper.axe == 1 and Trade.edge("axe") > e0 * 1.1 and Trade.have("wood") == 20 and Trade.have("ore") == 6, "%.2f times as fast, %d logs left" % [Trade.edge("axe"), Trade.have("wood")])
+	T.temper_("axe"); T.temper_("axe"); check("and asks for more each time", Trade.temper.axe < 3, "%s wants %s" % [Trade.TEMPER[Trade.temper.axe], Trade.cost("axe")])
+	T.role = "cook"; T.cook("speed"); check("a meal puts a spring in your step", Trade.fed("speed") > 1.19 and Trade.bag.get("Brook Trout", 0) == 4, "%d minutes of it" % (Trade.left / 60.))
+	T.role = "merchant"; T.sell(); var c0 := Trade.coin; Trade.coin += 100; T.chart(); T.dip("Poppy"); check("a merchant buys, sells maps, and dyes cloth", c0 > 20 and Trade.maps.size() == 1 and Trade.dye == "Poppy" and Trade.coin == c0, "%d coins for it" % c0)
+	m.ui.open(""); Trade.meal = ""; Trade.left = 0.; T.dip("Harbour Teal"); Trade.temper = {axe = 0, pick = 0, rod = 0}; Trade.maps.clear(); Trade.bag.clear()
 func learn(P: Player, _W: World) -> void: # doing things makes you better at them, and it shows
 	var had := Skills.xp; Skills.xp = {}; Skills.still = false; Letters.quiet = true; var a := Skills.lv("ride"); Skills.gain("ride", 700.); var b := Skills.lv("ride"); var up_ := true; for l in range(2, Skills.TOP + 1): up_ = up_ and Skills.need(l) > Skills.need(l - 1)
 	check("skills grow by use", a == 1 and b == 10 and up_ and Skills.line("ride") == "horse and friends 4.5% faster", "riding %d to %d; the top takes %d" % [a, b, int(Skills.need(Skills.TOP))])

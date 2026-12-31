@@ -45,6 +45,7 @@ static func line(k: String) -> String:
 	return (o[1] as String) % v
 static func gain(k: String, n: float, quietly := false) -> void:
 	if still or n <= 0.: return
+	n *= Trade.fed("learn")
 	var was := lv(k); xp[k] = xp.get(k, 0.) + n; var now := lv(k)
 	if me: me.shown(k, n, now > was, quietly)
 

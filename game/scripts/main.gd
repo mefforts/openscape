@@ -172,6 +172,7 @@ func _cliff(y: float, z0: float) -> float:
 
 var behind: Elsewhere
 var skills: Skills
+var trade: Trade
 var abroad := false
 var stowed := [] # [thing, its layers] while the islands are out of the picture
 ## far out, places are measured from a middle that has moved, so what stands on the islands would be drawn in the wrong country: it is taken out of the picture until we are home
@@ -204,7 +205,8 @@ func _process(d: float) -> void:
 	if skills == null:
 		skills = Skills.new(); add_child(skills); skills.setup(self)
 		ga.main_region = func() -> String: return env.region
-	behind.update(d); skills.update(d)
+	if trade == null: trade = Trade.new(); add_child(trade); trade.setup(self)
+	behind.update(d); skills.update(d); trade.update(d)
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -221,7 +223,7 @@ func _process(d: float) -> void:
 			elif pal.size(): near_book = true; tale = "%"; ui.prompt.text = "E   " + ("Ride the " + pal[0].kind if Beasts.STEEDS.has(pal[0].kind) else "Say hello")
 			elif up_.size(): near_book = true; tale = "^"; ui.prompt.text = "E   Climb the hillwalker"
 			else:
-				who = people.beside(p, pl.yaw); if who >= 0 and ui.hush < .2: near_book = true; tale = "@"; ui.prompt.text = "E   Speak"
+				who = people.beside(p, pl.yaw); if who >= 0 and ui.hush < .2: near_book = true; tale = "@"; ui.prompt.text = "E   " + {"": "Speak", "smith": "Speak to the smith", "cook": "Ask what is cooking", "merchant": "See what is for sale"}[Trade.ROLE.get(people.names[int(people.folk[who])], "")]
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
 	for c in cars: (c[0] as Node3D).visible = city
 	if city:
@@ -243,17 +245,20 @@ func _input(e: InputEvent) -> void:
 		elif tale == "_": pl.jump()
 		elif tale == "@":
 			var fg := people.names[int(people.folk[who])]; var there: bool = not world.land.town.is_empty() and world.land.away(pl.global_position.x, pl.global_position.z); var l: Array
+			posted_ = false
 			if there: l = _abroad_talk(fg)
 			else: l = Talk.line(fg, env.region, pl.global_position, ui.LAND, ui.found, world.night, env.cur[2])
+			if Trade.ROLE.has(fg) and not posted_: trade.open(fg, l)
 			ui.speak(l[0], l[1], (1.32 if fg in ["dress", "curl", "goodwife", "maid", "coat"] else .84) * (.93 + .14 * people.folk[who + 14]))
 		else: ui.read(tale)
 		get_viewport().set_input_as_handled()
 
+var posted_ := false # a letter changed hands
 func _abroad_talk(fg: String) -> Array: # in a town of the wide world: a letter delivered, or one to carry, or only talk
 	var t: Dictionary = world.land.town; var l = Letters.to_town(int(t.i))
 	if l != null and Vector2(t.x - pl.global_position.x - world.land.org.x, t.q - pl.global_position.z - world.land.org.y).length() < t.r + 60.:
-		var r := Letters.take(l, t); Skills.gain("post", 80.); ga.bag[r[2]] = ga.bag.get(r[2], 0) + (2 if Letters.gifts.has("library") else 1); Fx.sound(self, "discover", -7., 1.12); ui.posted("%d letter%s carried. They call you %s." % [Letters.done, "" if Letters.done == 1 else "s", Letters.rank()]); return [r[0], r[1]]
-	if randf() < (.75 if Letters.done == 0 and Letters.held.is_empty() else .30): var s := Letters.give(world.land, t); if s != "": Fx.sound(self, "page", -4.); ui.posted(""); return [Talk.WHO.get(fg, "Stranger"), s]
+		posted_ = true; Trade.coin += 15; var r := Letters.take(l, t); Skills.gain("post", 80.); ga.bag[r[2]] = ga.bag.get(r[2], 0) + (2 if Letters.gifts.has("library") else 1); Fx.sound(self, "discover", -7., 1.12); ui.posted("%d letter%s carried. They call you %s." % [Letters.done, "" if Letters.done == 1 else "s", Letters.rank()]); return [r[0], r[1]]
+	if randf() < (.75 if Letters.done == 0 and Letters.held.is_empty() else .30): var s := Letters.give(world.land, t); if s != "": posted_ = true; Fx.sound(self, "page", -4.); ui.posted(""); return [Talk.WHO.get(fg, "Stranger"), s]
 	return Talk.country(fg, world.land, world.night, env.cur[2])
 
 func befriend() -> void:
@@ -344,6 +349,11 @@ func place(o: Dictionary) -> void:
 	if o.has("all"): for q in UI.LAND: if not ui.found.has(q[0]): ui.found[q[0]] = true; ui._ink(q[0])
 	ui.visible = o.get("ui", false); if o.get("ui", false): ui.open(""); ui.region.text = o.get("title", ""); ui.sub.text = UI.SUBT.get(ui.region.text, ""); ui.region.modulate.a = 1; ui.sub.modulate.a = 1; ui.seen = env.region_at(v)
 	if o.has("xp"): Skills.xp = o.xp # for pictures
+	if o.has("trade"): # [who, what is in the satchel, coins, the dye]
+		if trade == null: trade = Trade.new(); add_child(trade); trade.setup(self)
+		for k in o.trade[1]: Trade.bag[k] = int(o.trade[1][k])
+		Trade.coin = int(o.trade[2]); if o.trade.size() > 3: Trade.dye = o.trade[3]; trade.wear()
+		if o.trade[0] != "": ui.open(""); trade.open(o.trade[0], [Talk.WHO[o.trade[0]], Talk.KIND.get(o.trade[0], Talk.OF.down)[0]])
 	if o.has("gifts"): for g in o.gifts: Letters.gifts[g] = true
 	if o.has("panel"): ui.open(o.panel)
 	if o.has("bolt"): _struck(Vector3(o.bolt[0], world.height(o.bolt[0], o.bolt[1]), o.bolt[1]))
