@@ -186,7 +186,8 @@ def talkers(q,P,n,ok): # little knots of people, where there is room to stand ab
         P.disc(x,z,R+.35)
 def block(job):
     i,j,I,A=job;cx,cz=CITY[0]+i*100+50,CITY[1]+j*100+50;g=CITY_Y+.18;P=Plan(cx-46,cz-46,92,92,lambda x,z:g,I,A);q=Crowd(7000+i*31+j*977,list(range(9)));k=np.exp(-(np.hypot(cx-CITY[0],cz-CITY[1])/360)**2)
-    zz,xx=np.mgrid[0:P.nz,0:P.nx];xx=xx*C-46+C/2;zz=zz*C-46+C/2;allow=(np.abs(xx)<41.7)&(np.abs(zz)<41.7);furniture(q,P,I,cx,cz,46);indoors(q,P,I,cx,cz,46);P.ready(allow);canal=i==0 and cz>180
+    zz,xx=np.mgrid[0:P.nz,0:P.nx];xx=xx*C-46+C/2;zz=zz*C-46+C/2;canal=i==0 and cz>180;allow=(np.abs(xx)<41.7)&(np.abs(zz)<41.7)&((not canal)|(np.abs(xx)>19.3)) # nobody stands on the water
+    furniture(q,P,I,cx,cz,46);indoors(q,P,I,cx,cz,46);P.ready(allow)
     talkers(q,P,2+int(4*k),(P.cl>1.3)&(np.maximum(np.abs(xx),np.abs(zz))<40.5)&np.repeat(np.repeat(P.main,2,0),2,1)[:P.nz,:P.nx]);P.ready(allow)
     e=39.3;S=[[(e,-e),(e,0),(e,e),(0,e),(-e,e),(-e,0),(-e,-e),(0,-e)],[(e,-e),(e,0),(0,0),(0,-e)],[(-e,e),(-e,0),(0,0),(0,e)],[(e,e),(0,e),(0,0),(0,-e),(e,-e),(e,0)]]
     if canal: S=[[(s*39,-39),(s*39,0),(s*39,39),(s*22,39),(s*22,0),(s*22,-39)] for s in(-1,1)]

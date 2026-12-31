@@ -78,10 +78,11 @@ func plan(t: Dictionary) -> Array:
 const LOOKS := {down = [["7a4a2c", "8a6a3c", "5c6a3c", "a8583c"], ["d8cbb0", "4a5a6a", "6a4a34"]], north = [["3c5a78", "6a3436", "4a5a4c", "8a8478"], ["2c3444", "5a4636", "c8c0b0"]], sand = [["e0b060", "d8d0bc", "3f8f9a", "c8683c"], ["f0e4cc", "8a5a34", "2c5a7a"]], lamp = [["6a3a6a", "8a3040", "3a4a6a", "c88aa0"], ["2c2a3a", "4a3a4a", "d8c8b0"]], kiln = [["8a3a20", "3c3836", "b0702c", "5a4a44"], ["2a2626", "6a4a34", "4a4a50"]], glow = [["4a7a6a", "6a5a9a", "3c5a44", "8a6aa8"], ["2c3a34", "4a4460", "c0c8a8"]], steppe = [["c83a2c", "2e6ab0", "e8b23c", "3f8a5a"], ["7a5a3c", "d8c8a0", "8a2c28"]]}
 const HAIR := ["14100e", "2a1c14", "3a2418", "5a3220", "7a4a28", "a86a34", "c89858", "8a8478"]
 const SKIN := ["f2cdb0", "ecbc98", "e0ac86", "d29a72", "b87c56", "9a6240", "7a4c30", "5a3622"]
-const WHO := [9, 10, 11, 13, 14, 7, 10, 9, 7, 14, 13]
+const WHO := [9, 10, 11, 13, 14, 7, 10, 9, 7, 14, 13] # figures of people.py. Each way of living has its own dress, and a few strangers passing through
+const OWN := {north = [15, 16, 15, 16, 15, 16, 9, 10, 13, 7], sand = [17, 18, 17, 18, 17, 18, 11, 13, 14], lamp = [19, 20, 19, 20, 19, 20, 11, 13, 7], kiln = [21, 22, 21, 22, 22, 21, 9, 13, 11], glow = [23, 24, 23, 24, 23, 24, 13, 14, 7], steppe = [25, 26, 25, 26, 25, 26, 13, 11, 9]}
 func souls(t: Dictionary, P: Array) -> Array: # [paths, people]; a harbour is a town with a pier for a street
 	var r := RandomNumberGenerator.new(); r.seed = int(t.i) * 104729 + 5; var o := land.org; var R: float = t.r; var big := bool(t.main); var rows := []; var out := []; var len_ := []; var mid := []
-	var pier := int(t.get("pier", 0))
+	var pier := int(t.get("pier", 0)); var who_: Array = OWN.get(t.way, WHO)
 	var place := func(s: float, c: float) -> Vector3: var p := where_(t, s, c); var y := land.height(p.x - o.x, p.y - o.y) + .02; return Vector3(p.x - o.x, maxf(y, 1.62) if pier and s > 18. and absf(c) < 2.3 else y, p.y - o.y)
 	var lay := func(L: PackedVector2Array) -> void: # a closed line, made into evenly spaced points
 		var ds := PackedFloat32Array([0.]); for i in L.size(): ds.append(ds[i] + L[i].distance_to(L[(i + 1) % L.size()]))
@@ -107,9 +108,9 @@ func souls(t: Dictionary, P: Array) -> Array: # [paths, people]; a harbour is a 
 		lay.call(lane)
 	var dress := func(k: int) -> Array: var Q: Array = LOOKS[t.way]; return [People.pack(Q[0][r.randi() % 4] if k != 12 else "9a2c34"), People.pack(Q[1][r.randi() % 3] if k != 12 else "3a3a42"), People.pack(HAIR[r.randi() % 8] if k != 7 else "c8c4bc"), People.pack(SKIN[r.randi() % 8])]
 	var walk := func(row: int, n: int, lane: float) -> void:
-		for i in n: var k: int = WHO[r.randi() % WHO.size()]; var d := 1. if r.randf() < .5 else -1.; out.append([k, mid[row][0], mid[row][1], mid[row][2], row, d * r.randf_range(1.0, 1.4), 0., 0., len_[row], lane * r.randf_range(.3, 1.), 0., 0., len_[row] * (i + r.randf() * .8) / n, r.randf_range(.9, 1.05), r.randf(), 0.] + dress.call(k) + [1., t.y, 0., 0., 0.])
+		for i in n: var k: int = who_[r.randi() % who_.size()]; var d := 1. if r.randf() < .5 else -1.; out.append([k, mid[row][0], mid[row][1], mid[row][2], row, d * r.randf_range(1.0, 1.4), 0., 0., len_[row], lane * r.randf_range(.3, 1.), 0., 0., len_[row] * (i + r.randf() * .8) / n, r.randf_range(.9, 1.05), r.randf(), 0.] + dress.call(k) + [1., t.y, 0., 0., 0.])
 	var stand := func(s: float, c: float, look: Vector2, pose: float, k := -1, up_ := 0.) -> void: # look: the way they face, in s and c
-		if k < 0: k = WHO[r.randi() % WHO.size()]
+		if k < 0: k = who_[r.randi() % who_.size()]
 		var v: Vector3 = place.call(s, c) + Vector3.UP * up_; var f := where_(t, s + look.x, c + look.y) - where_(t, s, c); out.append([k, v.x, v.z, .6, -1., 0., pose, v.x, 1., 0., atan2(-f.x, -f.y), v.y, 0., r.randf_range(.9, 1.05), r.randf() * (0. if pose == 6. else .8), v.z] + dress.call(k) + [0., v.y, 0., 0., 0.])
 	walk.call(0, 22 if big else 9 if not pier else 6, .55 if not pier else .25); walk.call(1, 6 if big else 3, .5)
 	if pier: stand.call(20. + pier * 8., 1.2, Vector2(.3, 1.), 2.); stand.call(28., -1.3, Vector2(0., -1.), 1.); stand.call(15., 5.4 * t.m, Vector2(1., .3), 5.)
@@ -117,11 +118,11 @@ func souls(t: Dictionary, P: Array) -> Array: # [paths, people]; a harbour is a 
 	for q in P:
 		var f := Vector2(cos(q[3]), sin(q[3])) # its front looks this way, in s and c
 		if q[0].begins_with("hm_") and q[0].ends_with("4"):
-			stand.call(q[1] - f.x * .9, q[2] - f.y * .9, f, 2., 11)
+			stand.call(q[1] - f.x * .9, q[2] - f.y * .9, f, 2., 11 if t.way == "down" else who_[r.randi() % 4])
 			if r.randf() < .7: stand.call(q[1] + f.x * 2.3, q[2] + f.y * 2.3, -f, 1.)
 		elif q[0].begins_with("hs_") and q[0].ends_with("_b") and r.randf() < .7: stand.call(q[1] + f.x * (size[q[0]].end.z + .9) - f.y * 1.2, q[2] + f.y * (size[q[0]].end.z + .9) + f.x * 1.2, -f, 1.)
 		elif q[0] in ["rm_bar", "rm_postbox", "rm_desk", "rm_anvil", "rm_shelf_books", "rm_harp", "rm_workbench"]:
-			if q[0] != "rm_shelf_books" or r.randf() < .3: stand.call(q[1] + f.x * 1.5, q[2] + f.y * 1.5, -f, 5. if q[0] in ["rm_anvil", "rm_workbench"] else 2., 9 if q[0] == "rm_anvil" else -1, .54)
+			if q[0] != "rm_shelf_books" or r.randf() < .3: stand.call(q[1] + f.x * 1.5, q[2] + f.y * 1.5, -f, 5. if q[0] in ["rm_anvil", "rm_workbench"] else 2., (21 if t.way == "kiln" else 9) if q[0] == "rm_anvil" else -1, .54)
 		elif q[0] == "tk_quest": stand.call(q[1] + f.x * 1.9, q[2] + f.y * 1.9, -f, 1.)
 		elif q[0] == "tk_forge": stand.call(q[1] + f.x * 2.6, q[2] + f.y * 2.6, -f, 5., 9)
 		elif q[0].begins_with("tk_gate"): for sg in [1., -1.]: stand.call(q[1] + f.x * 2.6, q[2] + sg * 3.3, f, 6., 12)
