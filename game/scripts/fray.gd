@@ -1,0 +1,314 @@
+class_name Fray extends Node3D
+## Fighting. About two in five of the places in the wide world have the Unlit standing round a dead waylamp; put them out and the lamp burns again, for good (user://lamps.cfg).
+## 4 draws a blade (again for the next), a click strikes, Ctrl rolls, Q lets go of the light you have gathered.
+const ARMS := [
+	{id = "we_dawn", name = "Dawnblade", harm = 14., force = 9., col = Color(3.2, 2.3, 1.0), tip = 1.15, moves = [["cut", .46, .17, 2.1, 2.9, 1.], ["back", .44, .16, 2.1, 2.9, 1.], ["stab", .62, .24, 1.0, 3.7, 1.7]]},
+	{id = "we_moon", name = "Moonhook", harm = 17., force = 12., col = Color(1.1, 2.0, 3.4), tip = 1.7, moves = [["cut", .68, .27, 2.7, 3.7, 1.], ["back", .66, .26, 2.7, 3.7, 1.], ["spin", .92, .34, TAU, 4.0, 1.5]]},
+	{id = "we_bell", name = "Cracked Bell", harm = 31., force = 30., col = Color(3.4, 1.5, .5), tip = 1.4, moves = [["smash", .98, .46, 1.4, 3.2, 1.], ["back", .86, .36, 2.0, 3.2, .9], ["quake", 1.25, .60, TAU, 4.6, 1.5]]}]
+const LIVES := { # who stands round the lamps of a country, and how hard they are
+	"Goldenmere Downs": ["husk husk hound", 1.], "Bellwether Coast": ["husk reed husk", 1.], "Blossom Vale": ["reed reed husk", 1.], "Kingsfold": ["husk hound hound", 1.], "The Crownlands": ["husk mason husk", 1.5], "Silverbirk": ["reed hound husk", 1.], "Halcyon Shore": ["husk glare husk", 1.5], "The Hollow Hills": ["hound hound reed", 1.5],
+	"Thornwick": ["hound reed hound", 2.], "Highwinter": ["mason hound hound", 3.], "Frostmarch": ["hound hound glare", 2.5], "Stormcrown": ["glare mason glare", 3.], "Ironmoor": ["mason husk mason", 3.], "Duskmire": ["husk husk glare", 3.], "Wraithwood": ["husk reed husk", 3.], "Mossgrave Fen": ["reed husk hound", 2.5], "Glimmerdeep": ["glare glare hound", 2.5], "Titan's Steps": ["mason mason reed", 3.5], "Emberfall": ["mason glare hound", 4.], "Cinder Barrens": ["hound mason glare", 4.]}
+static var lit := {} # squares whose lamp burns
+static var felled := 0
+var w: World
+var main
+var pl: Player
+var camps := {} # square -> {mid, lamp, light, foes, body, omni}
+var arm := -1 # which blade is in the hand, -1 none
+var last_arm := 0
+var held: MeshInstance3D
+var hp := 100.
+var wind := 100.
+var glow := 0.
+var calm := 9. # seconds since anything hurt us
+var act: Array = [] # the blow we are in the middle of
+var act_t := 0.
+var act_n := 0
+var act_d := 0.
+var next := false
+var landed := false
+var roll := 0.
+var roll_dir := Vector3.ZERO
+var press := 9.
+var moved := 0.
+var stop_t := 0. # the world holds its breath when a blow lands
+var down := 0.
+var trail: Array = []
+var ribbon := MeshInstance3D.new()
+var bolts := [] # arrows: [node, camp, where, speed, harm, seconds left]
+var hud: Control
+var show_ := 0.
+var look := 0.
+var words := [] # numbers rising from what was struck: [where, text, seconds, colour]
+var hard := true
+
+func setup(m) -> void:
+	main = m; w = m.world; pl = m.pl; ribbon.mesh = ImmediateMesh.new(); ribbon.top_level = true; ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ribbon.custom_aabb = AABB(Vector3(-1e5, -1e4, -1e5), Vector3(2e5, 2e4, 2e5)); add_child(ribbon)
+	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mt.vertex_color_use_as_albedo = true; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.disable_receive_shadows = true; ribbon.material_override = mt
+	hud = Control.new(); hud.set_anchors_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; m.ui.root.add_child(hud); hud.draw.connect(_draw_hud); hard = not Letters.quiet
+	var c := ConfigFile.new(); if not Letters.quiet and c.load("user://lamps.cfg") == OK: lit = c.get_value("f", "lit", {}); felled = c.get_value("f", "felled", 0); last_arm = c.get_value("f", "arm", 0)
+func save_() -> void:
+	if Letters.quiet: return
+	var c := ConfigFile.new(); c.set_value("f", "lit", lit); c.set_value("f", "felled", felled); c.set_value("f", "arm", last_arm); c.save("user://lamps.cfg")
+
+# ---- the camps
+func spot(mid: Vector2, x: float, z: float) -> Vector3: return Vector3(mid.x - w.land.org.x + x, 0, mid.y - w.land.org.y + z) # from a camp's own measure to where it is drawn
+func ground(mid: Vector2, x: float, z: float) -> float: return w.height(mid.x - w.land.org.x + x, mid.y - w.land.org.y + z)
+func stands(k: Vector2i) -> bool: return Wilds.hs(k.x, k.y, 83) % 5 < 2
+func pitch(k: Vector2i, true_: Vector2, zone: String) -> void:
+	var mid := true_.round(); var best := Vector2(24, 0); var bs := 1e9
+	for i in 16: # beside the place itself, on the flattest ground there
+		var q := Vector2.from_angle(i * TAU / 16.) * (23. + 5. * (i % 3)); var y := ground(mid, q.x, q.y); var s := 0.; for j in 6: var e := Vector2.from_angle(j * TAU / 6.) * 6.; s += absf(ground(mid, q.x + e.x, q.y + e.y) - y)
+		if y < 1.: s += 100.
+		if s < bs: bs = s; best = q
+	mid += best.round(); var c := {mid = mid, foes = [], node = Node3D.new(), lit = lit.has(k), key = k, zone = zone, woke = false}; add_child(c.node); var gy := ground(mid, 0, 0); c.y = gy
+	var lamp := Foe.model(w, "fo_lamp", Vector3(.8, 7., .8)); for n in 2: if lamp[n]: var mi := MeshInstance3D.new(); mi.mesh = lamp[n]; c.node.add_child(mi); if n: mi.visibility_range_end = 45.
+	if ResourceLoader.exists("res://models/fo_lamp.glb"):
+		var b := StaticBody3D.new(); for s in w.load_asset("fo_lamp").shapes: var cs := CollisionShape3D.new(); cs.shape = s; b.add_child(cs)
+		c.node.add_child(b)
+	var li := Foe.model(w, "fo_light", Vector3(1.2, .8, 1.2)); c.light = MeshInstance3D.new(); c.light.mesh = li[0]; c.node.add_child(c.light); c.light.visible = c.lit
+	c.omni = OmniLight3D.new(); c.omni.position = Vector3(0, 5.8, 0); c.omni.omni_range = 26.; c.omni.light_color = Color(1., .78, .46); c.omni.light_energy = 5. if c.lit else 0.; c.node.add_child(c.omni)
+	if not c.lit:
+		var L: Array = LIVES.get(zone, ["husk hound husk", 2.]); var who: PackedStringArray = L[0].split(" "); var h := Wilds.hs(k.x, k.y, 91); var n := 3 + h % 3
+		for i in n:
+			var a := i * TAU / n + (h >> 4 & 7) * .3; var r := 5. + (h >> (7 + i) & 3) * 1.6; var x := cos(a) * r; var z := sin(a) * r; var f := Foe.new(); add_child(f); f.setup(self, who[(i + (h >> 12)) % who.size()], Vector3(x, ground(mid, x, z), z), h + i * 77, L[1]); c.foes.append(f)
+	camps[k] = c; _put(c)
+func strike_camp(k: Vector2i) -> void:
+	var c: Dictionary = camps[k]; for f in c.foes: f.queue_free()
+	c.node.queue_free(); camps.erase(k)
+	for b in bolts.duplicate(): if b[1] == k: b[0].queue_free(); bolts.erase(b)
+func _put(c: Dictionary) -> void:
+	c.node.global_position = spot(c.mid, 0, 0) + Vector3.UP * c.y
+	for f: Foe in c.foes: if f.state != "dead": f.global_position = spot(c.mid, f.at.x, f.at.z) + Vector3.UP * f.at.y; f.rotation.y = f.yaw
+func _tend(p: Vector3) -> void:
+	var o := w.land.org; var tx := p.x + o.x; var tz := p.z + o.y
+	for k in camps.keys(): if (camps[k].mid as Vector2).distance_to(Vector2(tx, tz)) > 620. or main.env.beyond.size(): strike_camp(k)
+	if not hard or main.env.beyond.size() or w.land.wilds == null: return
+	for k in w.land.wilds.sites:
+		var s: Array = w.land.wilds.sites[k]; if s.is_empty() or camps.has(k) or not stands(k) or (s[4] as Vector2).distance_to(Vector2(tx, tz)) > 480.: continue
+		var z := w.land.zone_at(s[4].x - o.x, s[4].y - o.y); pitch(k, s[4], w.land.zones[z].name if z >= 0 else "")
+
+# ---- what they do
+func _live(c: Dictionary, f: Foe, d: float, p: Vector3) -> void:
+	if f.state == "dead": return
+	f.t += d; f.white = maxf(f.white - d * 7., 0.); f.seen = maxf(f.seen - d, 0.); var me := spot(c.mid, f.at.x, f.at.z) + Vector3.UP * f.at.y; var to := p - me; var dist := Vector2(to.x, to.z).length(); var dir := Vector3(to.x, 0, to.z).normalized(); var want := Vector3.ZERO; var sp := 0.; var face := f.yaw
+	var can := down <= 0. and absf(to.y) < (16. if f.D.keep > 0. else 5.) and not pl.cam_free and Vector2(f.at.x - f.home.x, f.at.z - f.home.z).length() < 46.
+	match f.state:
+		"idle":
+			if f.t > 4. + f.ph: f.state = "walk"; f.t = 0.; var a := f.rng.randf() * TAU; f.goal = f.home + Vector3(cos(a), 0, sin(a)) * f.rng.randf_range(.5, 4.)
+		"walk":
+			want = f.goal - f.at; want.y = 0.; sp = f.D.walk; if want.length() < .5 or f.t > 6.: f.state = "idle"; f.t = f.rng.randf() * 2.
+		"hunt":
+			var keep: float = f.D.keep; var reach: float = f.mv_reach(); face = atan2(dir.x, dir.z); sp = f.D.run
+			if not can and f.seen <= 0.:
+				want = f.home - f.at; if want.length() < 1.: f.state = "idle"; f.hp = f.full
+			elif keep > 0. and dist < keep * .55: want = -dir * 5. + Vector3(dir.z, 0, -dir.x) * f.side * 3.; sp = f.D.walk * 1.3
+			elif dist > (keep if keep > 0. else reach * .72) * 1.25: want = dir * 5.
+			elif f.t > f.wait and busy_ < 2 and can: f.mv = f.D.moves[f.rng.randi() % f.D.moves.size()]; f.state = "wind"; f.t = 0.; f.hit = false; busy_ += 1; f.from = f.at; f.aim = p + Vector3.UP; Fx.sound(self, "growl" if f.kind == "hound" else "low", -9., {husk = 1.5, mason = .8, reed = 1.9, hound = 1.3, glare = 2.4}[f.kind], me)
+			else: want = Vector3(dir.z, 0, -dir.x) * f.side * 4. + dir * ((dist - maxf(keep, reach * .8)) * .8); sp = f.D.walk; if fmod(f.t, 3.1) < d: f.side = -f.side
+		"wind":
+			busy_ += 1; if f.t < f.mv[1] * .78: face = atan2(dir.x, dir.z); f.aim = p + Vector3.UP * 1.1 + pl.velocity * (dist / 27. if f.kind == "reed" else 0.)
+			if f.kind == "glare": _line(f, .012 + .02 * f.t, Color(1., .25, .18, .55))
+			if f.t >= f.mv[1]: f.state = "blow"; f.t = 0.; f.from = f.at; Fx.sound(self, "whoosh", -7., .8 if f.kind == "mason" else 1.15, me); _loose(c, f, me)
+		"blow":
+			busy_ += 1; var u: float = f.t / f.mv[2]
+			if f.mv[0] == "leap": var fw := Vector3(sin(f.yaw), 0, cos(f.yaw)); f.at = f.from + fw * minf(5.2, 5.2 * u); f.lift = sin(clampf(u, 0., 1.) * PI) * 1.0
+			if not f.hit and f.mv[0] in ["over", "sweep", "slam", "leap"] and (u > .45 if f.mv[0] != "leap" else true):
+				var re: float = f.mv[4] if f.mv[0] != "leap" else 1.5; var off := absf(wrapf(atan2(to.x, to.z) - f.yaw, -PI, PI))
+				if dist < re + .35 and off < f.mv[5] * .5 + .15 or dist < f.D.r + .4: if absf(to.y) < (2.4 if f.mv[0] != "slam" else .8): f.hit = true; hurt(f.mv[6] * f.hard, dir * (7. if f.kind == "mason" else 4.), f)
+			if f.t >= f.mv[2]:
+				if f.mv[0] == "slam": var q := me + Vector3(sin(f.yaw), 0, cos(f.yaw)) * 1.6; Fx.ring(self, q + Vector3.UP * .15, Color(1., .75, .4, .9), 5.4, .5); Fx.burst(self, q, {n = 34, col = Color(.55, .49, .40, .5), size = 1.5, speed = 6., spread = 85., grav = Vector3(0, .3, 0), life = 1., grow = 1.7}); Fx.sound(self, "stomp", -3., 1., q); pl.shake = maxf(pl.shake, .9 - dist * .04)
+				f.state = "rest"; f.t = 0.; f.lift = 0.
+		"rest": if f.t > f.mv[3]: f.state = "hunt"; f.t = 0.; f.mv = []; f.wait = f.rng.randf_range(.5, 1.7); f._dark()
+		"reel": if f.t > .75: f.state = "hunt"; f.t = 0.; f.wait = .35
+	if f.state in ["idle", "walk"] and can and dist < (17. if absf(wrapf(atan2(to.x, to.z) - f.yaw, -PI, PI)) < 1.3 else 8.) and absf(to.y) < 12.: _wake(c)
+	if want.length() > .4 and sp > 0.:
+		var go := want.normalized(); var nx := f.at + go * sp * d; for g: Foe in c.foes: # room for one another
+			if g != f and g.state != "dead": var a := nx - g.at; a.y = 0.; var gap: float = f.D.r + g.D.r + .5; if a.length() < gap and a.length() > .01: nx += a.normalized() * (gap - a.length()) * minf(d * 6., 1.)
+		if dist < f.D.r + .75 and go.dot(dir) > 0.: nx = f.at
+		if ground(c.mid, nx.x, nx.z) > -.4 or f.kind == "glare": f.at = nx
+		if f.state == "walk": face = atan2(go.x, go.z)
+	f.go = lerpf(f.go, minf(sp / f.D.run, 1.) if want.length() > .4 else 0., 1. - exp(-d * 7.)); f.yaw = lerp_angle(f.yaw, face, 1. - exp(-d * (7. if f.state != "wind" else 5.)))
+	var gy := ground(c.mid, f.at.x, f.at.z) + f.lift + (2.7 + .4 * sin(f.home.x + Time.get_ticks_msec() * .0009) if f.kind == "glare" else 0.); f.at.y = lerpf(f.at.y, gy, 1. - exp(-d * (14. if f.kind != "glare" else 3.))) if f.lift == 0. else gy
+	f.global_position = spot(c.mid, f.at.x, f.at.z) + Vector3.UP * f.at.y; f.rotation.y = f.yaw; var near := me.distance_squared_to(pl.cam.global_position) < 70. * 70.
+	if f.far.visible == near: f.far.visible = not near; for n in f.part: f.part[n].visible = near
+	if near: f.pose(d, p + Vector3.UP * 1.3)
+var busy_ := 0
+func _wake(c: Dictionary) -> void:
+	for f: Foe in c.foes: if f.state in ["idle", "walk"]: f.state = "hunt"; f.t = 0.; f.wait = f.rng.randf_range(.3, 1.6); f.seen = 5.
+	if not c.woke: c.woke = true; Fx.sound(self, "wake", -5.); if arm < 0 and pl.mount == "": main.ui.say("They have seen you.   4 draws a blade")
+func _line(f: Foe, wide: float, col: Color) -> void: # the glare lets you see where it is going to look
+	if f.beam == null: f.beam = MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 1.; cy.bottom_radius = 1.; cy.height = 1.; cy.radial_segments = 6; cy.rings = 1; f.beam.mesh = cy; f.beam.top_level = true; f.beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; f.beam.material_override = m; add_child(f.beam)
+	var a := f.global_position; var b := f.aim; var v := (b - a).normalized(); b += v * 6.; var y := (b - a).normalized(); var x := y.cross(Vector3.UP if absf(y.y) < .95 else Vector3.RIGHT).normalized(); f.beam.global_transform = Transform3D(Basis(x * wide, y * a.distance_to(b), x.cross(y) * wide), (a + b) * .5); (f.beam.material_override as StandardMaterial3D).albedo_color = col
+func _loose(c: Dictionary, f: Foe, me: Vector3) -> void:
+	if f.kind == "glare":
+		_line(f, .16, Color(4., 1.6, .8, 1.)); var a := f.global_position; var v := (f.aim - a).normalized(); var q := pl.global_position + Vector3.UP * .9 - a; var off := (q - v * q.dot(v)).length(); Fx.flash(self, f.aim, Color(1., .5, .3), 4., 7., .3); Fx.burst(self, f.aim, {n = 20, col = Color(4., 1.6, .7), size = .12, speed = 5., spread = 90., life = .5, glow = true}); Fx.sound(self, "blink", -6., 1.7, me)
+		if off < .75 and q.dot(v) > 0.: hurt(f.mv[6] * f.hard, Vector3(v.x, 0, v.z) * 4., f)
+		get_tree().create_timer(.14).timeout.connect(func(): if is_instance_valid(f): f._dark())
+	elif f.kind == "reed":
+		var n := MeshInstance3D.new(); n.mesh = Foe.model(w, "fo_reed_arrow", Vector3(.06, .06, 1.1))[0]; add_child(n); var a := Vector3(f.at.x, f.at.y + 1.9, f.at.z) + Vector3(sin(f.yaw), 0, cos(f.yaw)) * .7; var o := spot(c.mid, 0, 0); var v := ((f.aim - o) - a); var T := v.length() / 27.; v = v / maxf(T, .1) + Vector3.UP * 4.9 * T; bolts.append([n, c.key, a, v, f.mv[6] * f.hard, 3.])
+func _fly(d: float, p: Vector3) -> void:
+	for b in bolts.duplicate():
+		if not camps.has(b[1]): b[0].queue_free(); bolts.erase(b); continue
+		var o := spot(camps[b[1]].mid, 0, 0); b[5] -= d; if b[3] != Vector3.ZERO: b[3].y -= 9.8 * d; b[2] += b[3] * d
+		var g: Vector3 = o + b[2]; b[0].global_position = g; if b[3].length() > 1.: b[0].look_at(g - b[3], Vector3.UP if absf(b[3].normalized().y) < .99 else Vector3.RIGHT)
+		if b[3] != Vector3.ZERO:
+			if g.distance_to(p + Vector3.UP * .95) < .75 and roll <= 0.: hurt(b[4], Vector3(b[3].x, 0, b[3].z).normalized() * 3., null); b[5] = 0.
+			elif g.y < w.height(g.x, g.z): b[3] = Vector3.ZERO; b[5] = 4.; Fx.sound(self, "chop", -14., 1.8, g)
+		if b[5] <= 0.: b[0].queue_free(); bolts.erase(b)
+
+# ---- the hero
+func hurt(n: float, push: Vector3, f) -> void:
+	if down > 0. or roll > .12 or main.env.beyond.size() or main.tour.on: return
+	hp -= n; calm = 0.; pl.shake = maxf(pl.shake, .5 + n * .02); red = 1.; Fx.sound(self, "grunt", -4., .9); Fx.sound(self, "chop", -5., .7); pl.push += push; stop_t = .05
+	if pl.mount != "": pl.set_mount(""); main.ui.say("Thrown")
+	if n > 20. and act.size(): act = []; pl.hold = 1.
+	if hp <= 0.: _fall()
+var red := 0.
+func _fall() -> void:
+	hp = 0.; down = 6.; act = []; pl.busy = true; pl.tool_state = "down"; Fx.sound(self, "relit", -4., .5); main.ui.announce("Your Lamp Went Out", "sit down a while; somebody will light it again", 66); main.ui.look_t = 6.
+func _rise() -> void:
+	hp = 100.; wind = 100.; glow = 0.; down = 0.; calm = 9.; pl.busy = false; pl.tool_state = ""; bolts = bolts.filter(func(b): b[0].queue_free(); return false)
+	for k in camps.keys(): strike_camp(k)
+	var o := w.land.org; var p := Vector2(pl.global_position.x + o.x, pl.global_position.z + o.y); var best: Dictionary = {}; var bd := INF
+	for q in w.land.ways.towns: var l := Vector2(q.x, q.q).distance_to(p); if l < bd: bd = l; best = q
+	if best.size() and w.land.away(pl.global_position.x, pl.global_position.z): main.journey(best.x + sin(best.a) * 14., best.q + cos(best.a) * 14., best.a)
+func draw_arm(n: int) -> void:
+	if pl.mount != "" or pl.swim or down > 0.: return
+	arm = n; act = []; pl.hold = 1.; if held: held.queue_free(); held = null
+	if n < 0: Fx.sound(self, "whoosh", -16., .9); pl.blade = false; return
+	last_arm = n; main.ga.holster(); pl.blade = true; held = MeshInstance3D.new(); held.mesh = Foe.model(w, ARMS[n].id, Vector3(.08, ARMS[n].tip, .05))[0]; main.ga.hand.add_child(held); held.position = Vector3(0, -.07, -.01); held.basis = Basis(Vector3.RIGHT, -PI / 2); Fx.sound(self, "draw", -8., 1.1 - n * .12); main.ui.say(ARMS[n].name)
+func _unhandled_input(e: InputEvent) -> void:
+	if pl == null or pl.ui_open or down > 0. or main.env.beyond.size(): return
+	if e is InputEventMouseMotion: moved += e.relative.length()
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and arm >= 0:
+		if e.pressed: press = 0.; moved = 0.
+		elif press < .26 and moved < 14.: swing()
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_4: draw_arm(last_arm if arm < 0 else (arm + 1) % ARMS.size())
+			KEY_5: if arm >= 0: draw_arm(-1)
+			KEY_1, KEY_2, KEY_3: if arm >= 0: draw_arm(-1)
+			KEY_CTRL: dodge()
+			KEY_Q: burst()
+func swing() -> void:
+	if arm < 0 or pl.mount != "" or pl.swim or roll > 0. or down > 0.: return
+	if act.size(): next = next or act_t > act[1] * .35
+	elif wind > 4.: _go()
+func _go() -> void:
+	var M: Array = ARMS[arm].moves; act_n = act_n % M.size() if since < .5 else 0; act = M[act_n]; act_n += 1; act_t = 0.; landed = false; next = false; wind = maxf(wind - (10. + 5. * arm), 0.); lull = .7
+	var f := nearest(6.5, 2.4)
+	if f: var v := f.global_position - pl.global_position; pl.yaw = atan2(-v.x, -v.z); var l: float = Vector2(v.x, v.z).length() - f.D.r; pl.push += Vector3(v.x, 0, v.z).normalized() * clampf(l - 1.6, 0., 3.4) * 4.2
+	else: pl.push += Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)) * 3.
+	Fx.sound(self, "swing", -7., [1.15, .95, .72][arm] * randf_range(.94, 1.06))
+var since := 9.
+var lull := 0.
+func nearest(reach: float, wide: float) -> Foe:
+	var best: Foe = null; var bs := 1e9; var p := pl.global_position
+	for k in camps: for f: Foe in camps[k].foes:
+		if f.state == "dead": continue
+		var v := f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > reach or off > wide * .5 + .5 or absf(v.y) > 4.5: continue
+		var s: float = l + off * 1.6; if s < bs: bs = s; best = f
+	return best
+func dodge() -> void:
+	if roll > 0. or not pl.on_g or pl.mount != "" or pl.swim or wind < 12. or down > 0. or pl.busy: return
+	var a := (arm >= 0 or show_ > 0.); if not a: return
+	act = []; pl.hold = 1.; roll = .52; wind -= 18.; lull = .6; var v := Vector3(pl.velocity.x, 0, pl.velocity.z); roll_dir = v.normalized() if v.length() > 1.5 else Vector3(sin(pl.yaw), 0, cos(pl.yaw)); Fx.sound(self, "whoosh", -9., 1.2); Fx.burst(self, pl.global_position, {n = 8, col = Color(.62, .56, .46, .4), size = .6, speed = 1.8, spread = 85., grav = Vector3(0, .3, 0), life = .6, grow = 1.6})
+func burst() -> void: # everything you have gathered, let go at once
+	if glow < 100. or down > 0. or pl.mount != "": return
+	glow = 0.; hp = minf(hp + 50., 100.); var p := pl.global_position; pl.shake = 1.4; Fx.sound(self, "relit", 0., 1.25); Fx.flash(self, p + Vector3.UP * 2., Color(1., .85, .55), 16., 26., .9)
+	for i in 3: get_tree().create_timer(i * .12).timeout.connect(func(): Fx.ring(self, p + Vector3.UP * (.2 + i * .5), Color(3., 2.1, 1., .9), 10. - i * 2., .6))
+	Fx.burst(self, p, {n = 170, col = Color(4., 2.8, 1.2), size = .16, speed = 13., spread = 60., grav = Vector3(0, 2., 0), life = 1.3, glow = true, box = Vector3(1.4, .2, 1.4)}); act = ["quake", .9, .1, TAU, 9., 0.]; act_t = 0.; landed = true
+	for k in camps: for f: Foe in camps[k].foes: if f.state != "dead" and f.global_position.distance_to(p) < 9.5: _land(k, f, 85., 99., (f.global_position - p).normalized())
+func _land(k: Vector2i, f: Foe, harm: float, force: float, dir: Vector3) -> void:
+	var c: Dictionary = camps[k]; harm *= 1. + .02 * Skills.up("blade"); f.strike(harm, Vector3(dir.x, 0, dir.z), force); var at := f.middle(); words.append([at + Vector3(randf() - .5, .5, 0), str(roundi(harm)), .9, Color(1., .92, .72)]); glow = minf(glow + 6., 100.); if not c.woke: _wake(c)
+	Fx.burst(self, at, {n = 20, col = ARMS[maxi(arm, 0)].col, size = .075, speed = 7., spread = 70., dir = dir + Vector3.UP * .4, life = .45, glow = true}); Fx.burst(self, at, {n = 7, kind = "chip", col = Color(.30, .30, .34), size = .10, speed = 4.5, spread = 60., dir = dir + Vector3.UP * .6, life = .9, grow = .7}); Fx.flash(self, at, Color(1., .8, .5), 3., 5., .16); Fx.sound(self, "clang", -5., randf_range(.9, 1.1) * [1.12, 1.25, .7][maxi(arm, 0)], at)
+	if f.state == "dead": _out(c, f, at)
+func _out(c: Dictionary, f: Foe, at: Vector3) -> void: # what held it together goes free
+	felled += 1; Trade.coin += int(f.D.coins * (1. + f.hard)); Skills.gain("blade", f.D.xp * (.6 + .5 * f.hard)); glow = minf(glow + 12., 100.); Fx.sound(self, "crumble", -3., .8 if f.kind == "mason" else 1.1, at); Fx.sound(self, "chime", -10., 1.3, at); Fx.flash(self, at, Color(.7, .9, 1.), 7., 11., .7)
+	Fx.burst(self, at, {n = 46, col = Color(1.3, 2.2, 3.2), size = .11, speed = 2.6, spread = 40., grav = Vector3(0, 2.6, 0), life = 2.2, glow = true, box = Vector3(.4, .6, .4), grow = .3})
+	if not c.lit and c.foes.all(func(g): return g.state == "dead"): _relight(c)
+func _relight(c: Dictionary) -> void:
+	c.lit = true; lit[c.key] = true; save_(); Trade.coin += 25; await get_tree().create_timer(1.1).timeout; if not is_instance_valid(c.node): return
+	var p: Vector3 = c.node.global_position; c.light.visible = true; Fx.sound(self, "relit", 0.); pl.shake = .5; create_tween().tween_property(c.omni, "light_energy", 5., 1.2); Fx.flash(self, p + Vector3.UP * 6., Color(1., .8, .45), 18., 60., 1.8)
+	for i in 4: get_tree().create_timer(i * .3).timeout.connect(func(): if is_instance_valid(c.node): Fx.ring(self, p + Vector3.UP * (5.8 - i * 1.7), Color(3., 1.9, .8, .85), 9. + i * 7., 1.5))
+	Fx.burst(self, p + Vector3.UP * 5.8, {n = 160, col = Color(4., 2.4, .8), size = .14, speed = 7., spread = 180., grav = Vector3(0, -1.2, 0), life = 2.6, glow = true, grow = .2}); hp = 100.; Skills.gain("blade", 90.)
+	main.ui.announce("A Lamp Is Lit", "%d now burn in the wide world" % lit.size() if lit.size() > 1 else "the first in a very long time", 62); main.ui.look_t = 6.; if main.ui.chart_o: main.ui.chart_o.queue_redraw()
+
+var stuck := 0.
+var bot := 0. # fights for itself: how good it is, 0 to 1 (tests and films)
+func _fight(d: float) -> void:
+	var best: Foe = null; var bs := 1e9; var p := pl.global_position; pl.auto_in = Vector2.ZERO
+	for k in camps: for f: Foe in camps[k].foes:
+		var l := f.global_position.distance_to(p); if f.state != "dead" and l < bs: bs = l; best = f
+	if best == null or down > 0.: return
+	var v := best.global_position - p; pl.yaw = lerp_angle(pl.yaw, atan2(-v.x, -v.z), 1. - exp(-d * 9.)); pl.cyaw = lerp_angle(pl.cyaw, pl.yaw + .5, 1. - exp(-d * 2.)); var l: float = Vector2(v.x, v.z).length() - best.D.r
+	for k in camps: for f: Foe in camps[k].foes:
+		if f.state == "wind" and f.mv[1] - f.t < .17 and f.global_position.distance_to(p) < f.mv[4] + 1.5 and fmod(f.ph, 1.) < bot: dodge()
+	if glow >= 100. and l < 6.: burst()
+	elif l > 3.2: stuck = stuck + d if Vector2(pl.velocity.x, pl.velocity.z).length() < 1. else maxf(stuck - d * .5, 0.); pl.auto_in = Vector2(0 if stuck < .4 else 1, 1 if stuck < .4 else -.3)
+	else: swing()
+func update(d: float) -> void:
+	if bot > 0.: _fight(d)
+	var p := pl.global_position; look -= d; if look < 0.: look = .4; _tend(p)
+	if stop_t > 0.: stop_t -= d; d *= .08
+	press += d; since += d; calm += d; lull -= d; red = maxf(red - d * 2.2, 0.); busy_ = 0; var near := false
+	for k in camps:
+		var c: Dictionary = camps[k]; _put(c)
+		for f: Foe in c.foes.duplicate():
+			if f.state == "dead": if f._tumble(d): c.foes.erase(f); f.queue_free()
+			else: _live(c, f, d, p); near = near or f.state not in ["idle", "walk"]
+	_fly(d, p); show_ = move_toward(show_, 1. if near or arm >= 0 or hp < 100. else 0., d * 2.)
+	if calm > 4.5 and down <= 0.: hp = minf(hp + d * 9., 100.)
+	if lull <= 0.: wind = minf(wind + d * 42., 100.)
+	if not near: glow = maxf(glow - d * .5, 0.)
+	if arm >= 0 and (pl.mount != "" or pl.swim or main.ga.kind != ""): draw_arm_away()
+	pl.tuck = 0.
+	if down > 0.:
+		down -= d; pl.tool_state = "down"; pl.tool_phase = clampf((6. - down) / 1.2, 0., 1.); main.behind.shut.color = Color(0, 0, 0, smoothstep(2.6, .8, down)); _up()
+	elif roll > 0.:
+		roll -= d; pl.push = roll_dir * 9.5 * clampf(roll / .52 + .25, 0., 1.); pl.tuck = 1. - clampf(roll / .52, 0., 1.); pl.hold = 0.; pl.roll_yaw = atan2(-roll_dir.x, -roll_dir.z); _still()
+	elif act.size():
+		act_t += d; pl.hold = .22; pl.tool_state = act[0]; pl.tool_phase = clampf(act_t / act[1], 0., 1.); since = 0.; var u := act_t / float(act[1]); var h: float = act[2] / act[1]
+		if not landed and act_t >= act[2]: _blow()
+		if held and u > h - .22 and u < h + .28: var t := held.global_transform; trail.append([t * Vector3(0, ARMS[arm].tip, 0), t * Vector3(0, ARMS[arm].tip * .45, 0), .16])
+		_over()
+	elif arm >= 0 and pl.mount == "" and not pl.swim: pl.tool_state = "ready"
+	_ribbon(d); if show_ > 0. or words.size() or red > 0.: hud.queue_redraw()
+	hud.visible = show_ > 0. or words.size() > 0 or red > 0.
+func _up() -> void: if down <= 0.: _rise(); create_tween().tween_property(main.behind.shut, "color:a", 0., 1.2)
+func _still() -> void: if roll <= 0.: pl.hold = 1.; pl.push *= .3
+func _over() -> void:
+	if act_t < act[1] * (.72 if next else 1.): return
+	act = []; pl.hold = 1.
+	if next and wind > 4.: _go()
+func draw_arm_away() -> void: arm = -1; act = []; pl.hold = 1.; pl.blade = false; if held: held.queue_free(); held = null
+func _blow() -> void:
+	landed = true; var p := pl.global_position; var got := 0; var A: Dictionary = ARMS[arm]
+	if act[0] in ["quake", "smash"]: var q := p + Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)) * (1.9 if act[0] == "smash" else .2); q.y = w.height(q.x, q.z) if absf(w.height(q.x, q.z) - p.y) < 2. else p.y; pl.shake = 1.; Fx.ring(self, q + Vector3.UP * .1, Color(3., 1.7, .7, .8), 2.4 if act[0] == "smash" else 5., .4); Fx.burst(self, q, {n = 22, col = Color(.58, .52, .42, .5), size = 1., speed = 4., spread = 80., grav = Vector3(0, .3, 0), life = .8, grow = 1.7}); Fx.sound(self, "chime", -6., .5)
+	for k in camps.keys(): for f: Foe in camps[k].foes:
+		if f.state == "dead": continue
+		var v := f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > act[4] or off > act[3] * .5 + .1 and l > .5 or absf(v.y) > 4.4: continue
+		got += 1; _land(k, f, A.harm * act[5] * randf_range(.92, 1.08) * (1. + .10 * float(Trade.meal == "work")), A.force * act[5], v.normalized())
+	if got: stop_t = [.055, .06, .11][arm]; pl.shake = maxf(pl.shake, [.35, .4, .8][arm])
+func _ribbon(d: float) -> void:
+	var im := ribbon.mesh as ImmediateMesh; im.clear_surfaces(); for q in trail: q[2] -= d
+	trail = trail.filter(func(q): return q[2] > 0.); if trail.size() < 3 or arm < 0: return
+	ribbon.global_transform = Transform3D(); var c: Color = ARMS[arm].col; im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in trail.size(): var a: float = trail[i][2] / .16 * float(i) / trail.size(); im.surface_set_color(Color(c.r, c.g, c.b, a * .8)); im.surface_add_vertex(trail[i][0]); im.surface_set_color(Color(c.r, c.g, c.b, 0.)); im.surface_add_vertex(trail[i][1])
+	im.surface_end()
+
+func _bar(at: Vector2, wide: float, tall: float, u: float, c: Color, a: float) -> void:
+	hud.draw_rect(Rect2(at - Vector2(1, 1), Vector2(wide + 2, tall + 2)), Color(.02, .018, .015, .72 * a)); hud.draw_rect(Rect2(at, Vector2(wide * clampf(u, 0., 1.), tall)), Color(c, a)); hud.draw_rect(Rect2(at + Vector2(0, tall), Vector2(wide, 1)), Color(.86, .72, .46, .5 * a))
+func _draw_hud() -> void:
+	var s := hud.size; var a := show_; var cam := pl.cam; var x := 34.; var f := main.ui.caps as Font
+	if a > 0.:
+		_bar(Vector2(x, 34), 300, 11, hp / 100., Color(.72, .16, .10) if hp > 28. or fmod(Time.get_ticks_msec() * .001, .5) < .25 else Color(1., .4, .2), a); _bar(Vector2(x, 51), 220, 6, wind / 100., Color(.40, .62, .26), a)
+		_bar(Vector2(x, 63), 150, 6, glow / 100., Color(1., .80, .36) if glow < 100. else Color(1.4, 1.2, .8), a); if glow >= 100.: hud.draw_string(f, Vector2(x + 160, 72), "Q   Daybreak", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1., .9, .64, a))
+	for k in camps: for g: Foe in camps[k].foes:
+		if g.state == "dead" or g.seen <= 0. and g.state in ["idle", "walk"]: continue
+		var q: Vector3 = g.global_position + Vector3.UP * (g.D.h + .45 if g.kind != "glare" else 1.2); if cam.is_position_behind(q) or q.distance_to(cam.global_position) > 42.: continue
+		var v := cam.unproject_position(q); var wide := 78. if g.kind != "mason" else 120.; _bar(v - Vector2(wide * .5, 0), wide, 5, g.hp / g.full, Color(.78, .20, .12).lerp(Color(1, 1, 1), g.white), 1.)
+	for q in words: q[2] -= get_process_delta_time(); q[0].y += get_process_delta_time() * 1.3; if not cam.is_position_behind(q[0]): var v := cam.unproject_position(q[0]); var al := clampf(q[2] * 2.5, 0., 1.); hud.draw_string_outline(f, v, q[1], HORIZONTAL_ALIGNMENT_CENTER, -1, 24, 6, Color(.05, .04, .03, al * .8)); hud.draw_string(f, v, q[1], HORIZONTAL_ALIGNMENT_CENTER, -1, 24, Color(q[3], al))
+	words = words.filter(func(q): return q[2] > 0.)
+	if red > 0.: for i in 5: hud.draw_rect(Rect2(Vector2(i * 14, i * 14), s - Vector2(i * 28, i * 28)), Color(.7, .05, .02, red * .22 * (1. - i * .18)), false, 28.)

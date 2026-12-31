@@ -49,6 +49,7 @@ func setup(world: World, l: Land) -> void:
 	for q in SL * PM: w.groups.append([0, base_i, 0])
 	for q in SL: free_s.append(q)
 	fires.transform_format = MultiMesh.TRANSFORM_3D; fires.use_custom_data = true; var qm := QuadMesh.new(); qm.center_offset = Vector3(0, .5, 0); fires.mesh = qm; fires.instance_count = 32; fires.visible_instance_count = 0; fire_n.multimesh = fires; fire_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; fire_n.custom_aabb = AABB(Vector3(-30000, -500, -30000), Vector3(60000, 5000, 60000)); add_child(fire_n)
+	for q in Finds.all: if q[0] == "mark": seats[int(q[1])] = Vector2(q[2], q[3])
 	towns = Towns.new(); add_child(towns); towns.setup(world, l, self)
 	if not w.reach_.is_empty(): w.reach_.resize(w.groups.size()); w.leaves_.resize(w.groups.size())
 
@@ -213,7 +214,7 @@ func _dry(k: Vector2i, s: int) -> bool: # nothing to sow on the open sea or on t
 
 func _marks(tx: float, tz: float) -> void: # what stands in the middle of each zone, on the flattest ground near it
 	for m in marks:
-		var a: Array = land.zones[m[0]].at; var q: Array = m[1]; var d := maxf(absf(a[0] - tx), absf(a[1] - tz)); var gi: int = m[2]; var id: int = m[3]
+		var a = land.zones[m[0]].at if not seats.has(m[0]) else seats[m[0]]; var q: Array = m[1]; var d := maxf(absf(a[0] - tx), absf(a[1] - tz)); var gi: int = m[2]; var id: int = m[3]
 		if d < 3300. and not m[4] and land.got.has(2) and land.reads(a[0], a[1], 700.):
 			if not seats.has(m[0]): seats[m[0]] = seat(a[0], a[1])
 			var c: Vector2 = seats[m[0]]; var x: float = c.x + q[2]; var z: float = c.y + q[3]; var y := 1e9; var s: float = q[1]; var bb: AABB = w.lib[q[0]].mesh.get_aabb(); var f := minf(maxf(bb.size.x, bb.size.z) * .35 * s, 40.)
@@ -222,8 +223,8 @@ func _marks(tx: float, tz: float) -> void: # what stands in the middle of each z
 			var v := id * 8; var yw := deg_to_rad(q[4]) * .5; w.inst[v] = x - land.org.x; w.inst[v + 1] = y - q[5]; w.inst[v + 2] = z - land.org.y; w.inst[v + 3] = 0.; w.inst[v + 4] = sin(yw); w.inst[v + 5] = 0.; w.inst[v + 6] = cos(yw); w.inst[v + 7] = s
 			var k: int = idx[q[0]]; w.inst_asset[id] = k; w.inst_group[id] = gi; w.groups[gi] = [k, id, 1]; w.reach_[gi] = 99999.; w.leaves_[gi] = 0
 			if q.size() > 8: # it turns, so it is a thing of its own
-				var n := MeshInstance3D.new(); n.mesh = w.lib[q[0]].mesh; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if q[0] == "wd_beam" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; if q[0] == "wd_beam": n.material_override = ShaderMaterial.new(); n.material_override.shader = load("res://shaders/beam.gdshader")
-				add_child(n); n.position = Vector3(x - land.org.x, last_y + q[8], z - land.org.y); n.scale = Vector3.ONE * s; turners.append([n, q[6], q[7], m])
+				var n := MeshInstance3D.new(); n.mesh = w.lib[q[0]].mesh; _parts(n, q[0]); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if q[0] == "wd_beam" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; if q[0] == "wd_beam": n.material_override = ShaderMaterial.new(); n.material_override.shader = load("res://shaders/beam.gdshader")
+				add_child(n); n.position = Vector3(x - land.org.x, last_y + q[8], z - land.org.y); n.scale = Vector3.ONE * s; turners.append([n, q[6], q[7], m, q[9] if q.size() > 9 else 0.])
 			else:
 				w._show(gi); if w.assets[k].col != "": m.append(w._body(id, get_world_3d().space))
 				var L := []; var tf := w.xform(id)
@@ -283,6 +284,11 @@ func _burn() -> void:
 	var n := 0; fire_n.material_override = w.flame_mat
 	for k in sites: if sites[k].size(): for f in sites[k][3]: if n < 32: fires.set_instance_transform(n, Transform3D(Basis.IDENTITY, f[0])); fires.set_instance_custom_data(n, Color(f[1], f[2], fposmod(f[0].x * .37 + f[0].z * .71, 1.), 0.)); n += 1
 	fires.visible_instance_count = n
+func _parts(n: MeshInstance3D, a: String) -> void: # its small parts near by, its plain shape far off
+	if a.begins_with("wd_") or w.lib[a].far == null: return
+	n.visibility_range_end = 420.; var L: Dictionary = w.lib[a]
+	if L.det: var e := MeshInstance3D.new(); e.mesh = L.det; e.visibility_range_end = 160.; n.add_child(e)
+	var v := MeshInstance3D.new(); v.mesh = L.far; v.visibility_range_begin = 420.; n.add_child(v)
 var seats := {}
 var why := "" # what the last frame here went on, for the tests
 var turners := [] # [node, axis, radians a second, its mark]
@@ -296,17 +302,23 @@ func _process(d: float) -> void:
 		match q[1]:
 			"z": n.basis = Basis(Vector3.BACK, a)
 			"y": n.basis = Basis(Vector3.UP, a)
+			"sz": n.basis = Basis(Vector3.BACK, sin(a) * q[4]) # hangs and swings
+			"sx": n.basis = Basis(Vector3.RIGHT, sin(a) * q[4])
+			"sy": n.basis = Basis(Vector3.UP, sin(a) * q[4])
+			"bob": n.position.y += (cos(a) * q[2] * d) * q[4]
 			"o": n.basis = Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, .4) # the brass rings, each on an axis of its own
 			"p": n.basis = Basis(Vector3(1, .5, .2).normalized(), -a) * Basis(Vector3.RIGHT, 1.2)
 			"q": n.basis = Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 1.32 + .1 * sin(a * 2.))
 		n.scale = s
 		if n.mesh == w.lib.wd_beam.mesh: n.visible = w.night > .05
-func seat(x: float, z: float) -> Vector2: # true positions
+func seat(x: float, z: float, room := 0.) -> Vector2: # true positions
 	var best := Vector2(x, z); var bs := 1e9
 	for j in range(-6, 7): for i in range(-6, 7):
 		var px := x + i * 90.; var pz := z + j * 90.; var lo := 1e9; var hi := -1e9
 		for q in 9: var y := land.height(px + (q % 3 - 1) * 45. - land.org.x, pz + (q / 3 - 1) * 45. - land.org.y); lo = minf(lo, y); hi = maxf(hi, y)
-		var s := hi - lo + (400. if lo < 4. else 0.) + Vector2(i, j).length() * .8; if s < bs: bs = s; best = Vector2(px, pz)
+		var s := hi - lo + (400. if lo < 4. else 0.) + Vector2(i, j).length() * .8
+		if room > 0. and Ways.clear(land.ways.within(px, pz, 200.), px, pz) < room + 8.: s += 300.
+		if s < bs: bs = s; best = Vector2(px, pz)
 	return best
 
 func moved(by: Vector3) -> void: # called after land.org has changed

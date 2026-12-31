@@ -57,6 +57,11 @@ var cam_free := false
 var auto_in := Vector2.ZERO
 var eye := Vector3.ZERO
 var shake := 0.0
+var push := Vector3.ZERO # thrown, or throwing ourselves, forward (fray.gd)
+var hold := 1. # how freely the feet move while the arms are busy
+var tuck := 0. # how far round a roll
+var roll_yaw := 0.
+var blade := false
 signal msg(t: String)
 signal staged
 
@@ -164,7 +169,7 @@ func _process(d: float) -> void:
 		if mount == "horse": sp = (pace("horse") if mv.y >= 0 else HORSE * .5) * (Beasts.STEEDS[steed][3] if steed != "" else 1.) * (1.25 if Letters.gifts.has("snow") else 1.) * (1. + .005 * Skills.up("ride")) * Trade.fed("ride")
 		var acc := 14. if on_g else 4.5; if swim: sp = WALK * (.62 if not Letters.gifts.has("tide") else 1.24) * (1. + .01 * Skills.up("swim"))
 		if gliding_ and Letters.gifts.has("garden"): sp *= 2.; acc = 2.5
-		var h := Vector3(velocity.x, 0, velocity.z).lerp(dir * sp, 1. - exp(-d * acc)); var vy := velocity.y
+		var h := Vector3(velocity.x, 0, velocity.z).lerp(dir * sp * hold, 1. - exp(-d * acc)); var vy := velocity.y
 		if swim: # look down and swim, or hold Ctrl, to dive; weightless until you surface
 			jumps = 0; var ud := 0. if ui_open or busy else float(k.call(KEY_SPACE)) - float(k.call(KEY_CTRL) or k.call(KEY_V)); var pt := cpitch if rmb and mv.y > .1 else 0.; var want := (ud + sin(pt) * mv.y) * WALK * .62
 			if global_position.y > wy - 1.3 and want > -.4: diving = false
@@ -177,12 +182,14 @@ func _process(d: float) -> void:
 			vy = maxf(vy, -48.)
 		velocity = Vector3(h.x, vy, h.z)
 	if busy: velocity = Vector3(0, velocity.y, 0)
+	if push.length_squared() > .01: velocity.x += push.x; velocity.z += push.z
 	for i in [0, 2]: # the wind turns you round before the sea runs out; the world is 512 km wide
 		var o: float = global_position[i] + world.land.org[i / 2]; var out := absf(o) - Land.HALF + 3000.; if out > 0. and signf(velocity[i]) == signf(o): velocity[i] *= clampf(1. - out / 160., 0., 1.)
 	var was := on_g; var fv := velocity.y; floor_snap_length = 0. if velocity.y > .5 or mount == "griffin" and not on_g else .5
 	if on_g and mount != "griffin": _step(d)
 	if on_deck and on_g and velocity.y < .1: velocity.y = 0. # the hide below does the falling and rising for us
 	move_and_slide()
+	if push != Vector3.ZERO: velocity.x -= push.x; velocity.z -= push.z; push = push.lerp(Vector3.ZERO, 1. - exp(-d * 9.)) if push.length_squared() > .01 else Vector3.ZERO
 	if global_position.y < gy - .05: global_position.y = gy; velocity.y = maxf(velocity.y, 0.); on_g = true
 	else: on_g = is_on_floor() if mount != "griffin" else is_on_floor() and velocity.y < .6
 	on_deck = false
@@ -202,13 +209,14 @@ func _process(d: float) -> void:
 	if mount == "griffin" and not on_g and sin(grif.flap) < 0 and flap_s >= 0 and grif.act.get("eff", 0) > .3: Fx.sound(self, "flap", -14, randf_range(.9, 1.1))
 	flap_s = sin(grif.flap); var facing := atan2(-velocity.x, -velocity.z) if hv > .8 and mv.length() > .1 and not rmb and mount == "" else yaw
 	if mount == "" and rmb and mv.length() > .1: facing = yaw + atan2(-mv.x, maxf(mv.y, .0) + .35) * .8 if mv.y >= 0 else yaw
+	if hold < .5: facing = roll_yaw if tuck > 0. else yaw
 	body.rotation.y = lerp_angle(body.rotation.y, facing, 1. - exp(-d * (13. if mount == "" else 7.))); var fl := mount == "griffin" and not on_g
 	bank = lerpf(bank, turn * (.62 if fl else .10) if mount != "" else 0., 1. - exp(-d * 3.5)); body.rotation.z = bank
 	var slope := 0.
 	if mount != "" and not fl and on_g: var a := global_position + f * 1.1; var b := global_position - f * 1.1; if global_position.y - gy < .6: slope = atan2(world.height(a.x, a.z) - world.height(b.x, b.z), 2.2)
 	step_off = clampf(lerpf(step_off, 0., 1. - exp(-d * 14.)), -.8, 0.); body.position.y = step_off
 	body.rotation.x = lerpf(body.rotation.x, asin(clampf(velocity.y / air_sp, -.9, .9)) * .85 if fl else slope, 1. - exp(-d * 5.))
-	var lv := body.global_basis.inverse() * velocity; var s := {speed = hv, vel = lv, vy = velocity.y, ground = on_g or coyote > .04, mount = mount, glide = gliding, swim = swim, dive = clampf(-velocity.y / 3.7, -1, 1) if diving else 0., turn = turn, tool = tool_state, tp = tool_phase}
+	var lv := body.global_basis.inverse() * velocity; var s := {speed = hv, vel = lv, vy = velocity.y, ground = on_g or coyote > .04, mount = mount, glide = gliding, swim = swim, dive = clampf(-velocity.y / 3.7, -1, 1) if diving else 0., turn = turn, tool = tool_state, tp = tool_phase, tuck = tuck}
 	var bs_: Beasts = get_parent().beasts
 	if mount == "horse" and steed != "" and bs_ and bs_.kinds.has(steed):
 		var S: Array = Beasts.STEEDS[steed]; var K: Dictionary = bs_.kinds[steed]; var w1: float = Beasts.WALK[steed]; var run := clampf((hv - w1) / maxf(Beasts.RUN[steed] - w1, 1.), 0., 1.); sride[1] = lerpf(sride[1], minf(hv / w1, 1.) + run, 1. - exp(-d * 8.)); sride[0] = fposmod(sride[0] + minf(hv, 16.) * d * TAU / (K.legs * S[2] * lerpf(1.5, 3.7, run)), TAU)

@@ -40,7 +40,7 @@ func plan(t: Dictionary) -> Array:
 	var put := func(n: String, s: float, c: float, a: float, k := 1., gap := .8, sink := .06) -> bool: # false if something is already there
 		if not idx.has(n): return false
 		var b: AABB = size[n] if size.has(n) else w.lib[n].mesh.get_aabb(); var hx := b.size.x * .5 * k; var hz := b.size.z * .5 * k; var ox := (b.position.x + b.size.x * .5) * k; var oz := (b.position.z + b.size.z * .5) * k; var ca := cos(a); var sa := sin(a)
-		var es := absf(ca) * hz + absf(sa) * hx + gap; var ec := absf(ca) * hx + absf(sa) * hz + gap; var ms := s + ca * oz - sa * ox; var mc := c + sa * oz + ca * ox; var q := Rect2(ms - es, mc - ec, es * 2., ec * 2.)
+		var es := maxf(absf(ca) * hz + absf(sa) * hx + gap, .02); var ec := maxf(absf(ca) * hx + absf(sa) * hz + gap, .02); var ms := s + ca * oz - sa * ox; var mc := c + sa * oz + ca * ox; var q := Rect2(ms - es, mc - ec, es * 2., ec * 2.)
 		for o in B: if o.intersects(q): return false
 		B.append(q); P.append([n, s, c, a, k, sink]); return true
 	# the square

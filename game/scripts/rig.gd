@@ -69,7 +69,23 @@ func hero(d: float, s: Dictionary) -> void:
 			p("arm_r", .82 + .02 * br, 0, -.06); p("fore_r", .72); p("hand_r", .30); p("arm_l", .75, .35, .18); p("fore_l", .85); p("spine", -.03 + br * .015)
 		"reel":
 			var j := sin(t * 13.); rate = 24.; p("arm_r", 1.25 + .06 * j, 0, -.06); p("fore_r", .95); p("hand_r", .55); p("arm_l", .85 + .12 * j, .4, .22); p("fore_l", 1.0 + .2 * cos(t * 13.)); p("spine", .16); p("chest", .10); p("leg_l", .25); p("shin_l", -.3); p("leg_r", -.15)
+		"ready": # a blade in the hand, weight on the back foot when standing
+			if s.mount == "" and not s.swim and g > .6: var st := 1. - minf(r * 2., 1.); p("arm_r", .30 - a * .30 * r, 0, .22); p("fore_r", .95 - .35 * minf(r, 1.)); p("hand_r", -.25); p("arm_l", .35 * st + a * .4 * r, 0, -.25); p("fore_l", .75); p("chest", -.05, -.28 * st); p("leg_l", .22 * st + a * .62 * minf(r * 1.3, 1.) * (1. if r > .05 else 0.), .1, -.10); p("shin_l", -.26 * st - (.12 + maxf(c, 0.) * 1.05) * minf(r * 1.4, 1.)); p("head", .05, .22 * st)
+		"cut", "back": # across, from the right; and back again from the left
+			var w := _swing(tp) * (1. if s.tool == "cut" else -1.); rate = 32.; var on := absf(w); p("root", -.14, -.46 * w); p("spine", -.10, -.30 * w); p("chest", -.10, -.55 * w); p("arm_r", 1.36, -.55 * w, .15 + .75 * w); p("fore_r", .30 + .65 * maxf(w, 0.) + .5 * maxf(-w, 0.) * float(s.tool == "back")); p("hand_r", -1.10 + .35 * w); p("arm_l", .55 * on, 0, -.55); p("fore_l", .9); p("leg_l", .42, .1, -.14); p("shin_l", -.50); p("leg_r", -.34, 0, .14); p("shin_r", -.22); p("head", .08, .85 * w)
+		"stab":
+			var w := _swing(tp); rate = 34.; var th := maxf(-w, 0.); var wu := maxf(w, 0.); p("root", -.10 - .22 * th, -.35 * wu + .30 * th); p("spine", -.12 * th, -.25 * wu + .2 * th); p("chest", -.08, -.55 * wu + .45 * th); p("arm_r", -.55 * wu + 1.52 * th + .3, 0, .12); p("fore_r", 1.75 * wu + .10); p("hand_r", -1.35 * wu - 1.45 * th - .1); p("arm_l", .9 * wu - .5 * th, 0, -.35); p("fore_l", .6); p("leg_l", .30 + .55 * th, 0, -.08); p("shin_l", -.42 - .3 * th); p("leg_r", -.30 - .45 * th, 0, .08); p("shin_r", -.18); p("head", .1 * th, .5 * wu - .4 * th)
+		"smash", "quake":
+			var w := _swing(tp); rate = 26.; var big := 1. if s.tool == "quake" else .8; p("root", -.14 + .16 * w * big); p("spine", -.24 + .34 * w * big); p("chest", -.24 + .38 * w * big); p("arm_r", 1.50 + 1.30 * w, 0, -.10); p("fore_r", .40 + .60 * maxf(w, 0.)); p("arm_l", 1.45 + 1.2 * w, 0, .12); p("fore_l", .55 + .4 * maxf(w, 0.)); p("hand_r", -.45 + .5 * w); p("leg_l", .42, .1, -.14); p("shin_l", -.55); p("leg_r", -.30, 0, .14); p("shin_r", -.25); p("head", -.14 * w); by = .16 * maxf(w, 0.) * float(s.tool == "quake")
+		"spin":
+			var u := smoothstep(.12, .80, tp); rate = 40.; p("root", -.16, TAU * u); p("spine", -.10, -.15); p("chest", -.08, .30); p("arm_r", 1.42, 0, 1.05); p("fore_r", .20); p("hand_r", -1.35); p("arm_l", .9, 0, -.9); p("fore_l", .4); p("leg_l", .45, 0, -.22); p("shin_l", -.6); p("leg_r", -.35, 0, .22); p("shin_r", -.4)
+		"down": # on the knees, then no further
+			rate = 7.; p("root", -.25 * tp); p("spine", -.45 * tp); p("chest", -.35 * tp); p("head", -.55 * tp); p("arm_r", .25, 0, .15); p("arm_l", .25, 0, -.15); p("fore_r", .3); p("fore_l", .3); p("leg_l", .15 * tp); p("shin_l", -1.65 * tp); p("leg_r", .1 * tp); p("shin_r", -1.65 * tp); by = -.46 * tp
 		"hold": if s.mount == "" and not s.swim and g > .6: p("fore_r", .62 + .25 * r); p("arm_r", .12 - a * .25 * r, 0, .14)
+	var tk: float = s.get("tuck", 0.)
+	if tk > 0.: # head over heels
+		var u := smoothstep(0., .92, tk); var cu := sin(clampf(tk, 0., 1.) * PI) ** .6; rate = 60.; p("root", -TAU * u); p("spine", -.55 * cu); p("chest", -.55 * cu); p("head", -.6 * cu); by = -.42 * cu
+		for x in [["l", -1.], ["r", 1.]]: p("leg_" + x[0], 1.9 * cu); p("shin_" + x[0], -2.0 * cu); p("arm_" + x[0], 1.2 * cu, 0, .25 * x[1]); p("fore_" + x[0], 1.4 * cu)
 	# cape and scarf: lagged springs driven by real velocity
 	var v: Vector3 = s.vel; var want := Vector3(clampf(-v.z * .105 - maxf(-v.y, 0) * .06, -.05, 1.35), 0, clampf(v.x * .05, -.4, .4)); lag = lag.lerp(want, 1. - exp(-d * 5.)); var fl := .05 + .075 * lag.x
 	if s.mount == "" and tgt.has(b["spine"]):
@@ -78,7 +94,7 @@ func hero(d: float, s: Dictionary) -> void:
 		for i in 4: p("cape%d" % i, -([.75, .35, .1, .0][i] + lag.x * .25 + sin(t * 6.5 - i * 1.05) * fl * (.5 + .4 * i)), 0, sin(t * 3.1 - i * .8) * .05)
 	for i in 3: p("scarf%d" % i, 1.0 * maxf(0., 1. - lag.x * 1.1) * (.9 if i == 0 else .25) * -1. * -1. - sin(t * (5. + lag.x * 6.) - i * 1.2) * (.08 + .13 * lag.x), sin(t * 4.1 - i) * .18 * (.3 + lag.x), 0)
 	root_y(by if s.mount == "" else 0.); flush(d, rate)
-	var gripw := 1. if s.tool in ["chop", "mine", "drill"] else 0.; grip = move_toward(grip, gripw, d * 6.)
+	var gripw := 1. if s.tool in ["chop", "mine", "drill", "smash", "quake"] else 0.; grip = move_toward(grip, gripw, d * 6.)
 	if grip > .01: # off hand holds the haft: slide toward the head on the wind-up, like a real swing
 		var hr := sk.get_bone_global_pose(b["hand_r"]); var up := clampf(_swing(tp), 0., 1.) * .16 if s.tool != "drill" else 0.; _reach("l", hr * Vector3(0, -.07, -.30 - up) if s.tool != "drill" else hr * Vector3(-.10, .02, -.34), Vector3(-.8, -1, .3), grip)
 

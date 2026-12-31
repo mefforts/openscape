@@ -1,5 +1,5 @@
 class_name Skills extends Node
-## Thirteen skills that grow by being used, and what each of them is good for. Kept in user://skills.cfg. K shows them (the pictures: tools/icons.py).
+## Fourteen skills that grow by being used, and what each of them is good for. Kept in user://skills.cfg. K shows them (the pictures: tools/icons.py).
 const TOP := 60
 const OF := { # name, what it does for you, how it is said at this level, and how you get better
 	wood = ["Felling", "%d%% chance of a second log", 1., "Fell trees"],
@@ -14,6 +14,7 @@ const OF := { # name, what it does for you, how it is said at this level, and ho
 	friend = ["Friendship", "animals come %d%% sooner", 3., "Befriend animals"],
 	find = ["Seeing", "you notice wonders from %d m", -2., "Find wonders and places"],
 	dream = ["Dreaming", "you blink %.1f m farther", .2, "Go through the lone doors"],
+	blade = ["Lightbearing", "you strike %d%% harder", 2., "Put out the Unlit; light the lamps they stand round"],
 	mend = ["Mending", "what you cut grows back %d%% sooner", 1., "Wake the ring's notes, and mend it"]}
 const RANK := ["Novice", "Apprentice", "Able", "Seasoned", "Master", "Storied", "Legend"]
 static var xp := {}

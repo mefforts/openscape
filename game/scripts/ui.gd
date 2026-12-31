@@ -70,7 +70,7 @@ func _ready() -> void:
 		q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; root.add_child(q[0])
 	rule_r = Ornament.rule(620); rule_r.set_anchors_preset(Control.PRESET_CENTER_TOP); rule_r.anchor_top = .40; rule_r.anchor_bottom = .40; rule_r.offset_left = -310; rule_r.offset_right = 310; rule_r.offset_top = -7; rule_r.offset_bottom = 7; root.add_child(rule_r); rule_r.modulate.a = 0; region.modulate.a = 0; sub.modulate.a = 0; toast.modulate.a = 0; lab(perf, 14, Color(.8, 1, .85), HORIZONTAL_ALIGNMENT_LEFT); perf.position = Vector2(14, 12); perf.visible = false; root.add_child(perf)
 	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); bar.grow_horizontal = Control.GROW_DIRECTION_BOTH; bar.offset_bottom = -18; bar.offset_top = -80; bar.add_theme_constant_override("separation", 6); root.add_child(bar)
-	for s in [["1", "axe", "Axe"], ["2", "pick", "Pick"], ["3", "rod", "Rod"], ["Z", "Skyhop Boots", "Skyhop\nBoots"], ["X", "Featherfall Mantle", "Feather\nMantle"], ["C", "Blink Stone", "Blink\nStone"], ["H", "horse", "Horse"], ["G", "griffin", "Griffin"]]:
+	for s in [["1", "axe", "Axe"], ["2", "pick", "Pick"], ["3", "rod", "Rod"], ["4", "blade", "Blade"], ["Z", "Skyhop Boots", "Skyhop\nBoots"], ["X", "Featherfall Mantle", "Feather\nMantle"], ["C", "Blink Stone", "Blink\nStone"], ["H", "horse", "Horse"], ["G", "griffin", "Griffin"]]:
 		var b := Button.new(); b.custom_minimum_size = Vector2(62, 62); b.focus_mode = Control.FOCUS_NONE; b.tooltip_text = s[2].replace("\n", " "); for q in [["normal", .42, .30], ["hover", .60, .9], ["pressed", .7, 1.]]: var sb := box(Color(.03, .027, .023, q[1]), Color(.86, .72, .46, q[2])); sb.set_border_width_all(1); b.add_theme_stylebox_override(q[0], sb)
 		var ic := Ornament.icon(s[1]); ic.set_anchors_preset(Control.PRESET_FULL_RECT); ic.offset_left = 13; ic.offset_top = 13; ic.offset_right = -13; ic.offset_bottom = -13; b.add_child(ic); var k := big(Label.new(), 13, Color(.95, .82, .56)); k.text = s[0]; k.position = Vector2(6, 1); b.add_child(k); bar.add_child(b); slots[s[1]] = b
 		if s[1] in ["horse", "griffin"]: var pc := lab(Label.new(), 12, Color(.95, .86, .62)); pc.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); pc.offset_top = -17; pc.offset_bottom = -1; b.add_child(pc); paces[s[1]] = pc
@@ -87,6 +87,7 @@ func _ready() -> void:
 func _paces() -> void: for k in paces: paces[k].text = "+%d%%" % roundi(pl.STAGES[k][pl.stage[k]] * 100.)
 func _slot(k: String) -> void:
 	if k in ["axe", "pick", "rod"]: ga.equip(k)
+	elif k == "blade": var fr: Fray = get_parent().fray; fr.draw_arm(fr.last_arm if fr.arm < 0 else (fr.arm + 1) % 3)
 	elif k in ["horse", "griffin"]: pl.set_mount(k if pl.mount != k else "")
 	else: pl.toggle(k)
 func say(t: String) -> void: toast.text = t; var tw := create_tween(); toast.modulate.a = 1; tw.tween_interval(1.6); tw.tween_property(toast, "modulate:a", 0., .8)
@@ -134,7 +135,7 @@ func _wide() -> void: # the chart of everything
 		for i: int in Finds.seen: if i < Finds.all.size(): var l: float = (at.call(Finds.all[i][2], Finds.all[i][3]) as Vector2).distance_to(e.position); if l < bd: bd = l; won = i
 		fo.text = Finds.title(won) if won >= 0 else wide_line() if best == null else "%s,  %s" % [best.n, Talk.greeting(best, world.land.zones[int(best.z)])]
 		if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
-		open("wide"); if won >= 0: var w: Array = Finds.all[won]; var off := 48. if w[0] != "harbour" else -34.; get_parent().journey(w[2] + sin(w[4]) * off, w[3] + cos(w[4]) * off, w[4])
+		open("wide"); if won >= 0: var w: Array = Finds.all[won]; var off := (26. + Finds.room(won) if w[0] == "mark" else 48.) if w[0] != "harbour" else -34.; get_parent().journey(w[2] + sin(w[4]) * off, w[3] + cos(w[4]) * off, w[4])
 		elif best != null: var s: float = (best.r + 26.) * (1. if int(best.ends) & 1 else -1.); get_parent().journey(best.x + sin(best.a) * s, best.q + cos(best.a) * s, best.a + (0. if s > 0. else PI))
 		else: var p: Vector2 = e.position / MS * 2. * Land.HALF - Vector2.ONE * Land.HALF; get_parent().journey(p.x, p.y))
 var chart_o: Control
@@ -170,7 +171,7 @@ func _save() -> void:
 func _help() -> void:
 	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
 	var cols := [[["Mouse", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Wheel", "zoom"], ["On foot", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],
-		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "put tool away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["I  K", "satchel, skills"], ["F3   F10", "performance, hide interface"]]]
+		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "draw a blade; again for the next"], ["Click  Ctrl  Q", "with a blade: strike, roll, Daybreak"], ["5", "put it away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["I  K", "satchel, skills"], ["F3   F10", "performance, hide interface"]]]
 	for c in cols:
 		var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 18); gr.add_theme_constant_override("v_separation", 3); g.add_child(gr)
 		for r in c: var hd: bool = r[1] == ""; for i in 2: var l := big(Label.new(), 19, Color(.84, .72, .48)) if hd else lab(Label.new(), 18, Color(.95, .84, .60) if i == 0 else Color(.86, .82, .74)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.text = r[i]; l.custom_minimum_size.x = [96, 270][i]; gr.add_child(l)
@@ -230,8 +231,8 @@ func update(d: float) -> void:
 	look_t -= d
 	if look_t <= 0. and not pl.cam_free:
 		look_t = .5; var p := pl.global_position
-		if world.land.away(p.x, p.z): for i: int in Finds.near(p.x + world.land.org.x, p.z + world.land.org.y, 62. + 4. * Skills.up("find")):
-			if Finds.seen.has(i) or p.y > world.height(p.x, p.z) + 60.: continue
+		if world.land.away(p.x, p.z): for i: int in Finds.near(p.x + world.land.org.x, p.z + world.land.org.y, 170.):
+			if Finds.seen.has(i) or Vector2(Finds.all[i][2] - p.x - world.land.org.x, Finds.all[i][3] - p.z - world.land.org.y).length() > 40. + Finds.room(i) + 4. * Skills.up("find") or p.y > world.height(p.x, p.z) + 60.: continue
 			Finds.seen[i] = true; _save(); announce(Finds.title(i), Finds.lore(i), 60); Skills.gain("find", 120. if Finds.all[i][0] != "harbour" else 40.); look_t = 8.; Fx.sound(self, "discover", -4.); if chart_o: chart_o.queue_redraw()
 		for q in LAND:
 			if not found.has(q[0]) and Vector2(p.x - q[2], p.z - q[3]).length() < q[4] and (p.y < world.height(p.x, p.z) + 45. or env.region == "The Forsworn Span"): found[q[0]] = true; _ink(q[0]); _save(); announce(q[0], q[1], 60); Skills.gain("find", 60.); look_t = 7.; break

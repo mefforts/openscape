@@ -17,6 +17,8 @@ func run(main) -> void:
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--places" in OS.get_cmdline_user_args(): await places(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--doors" in OS.get_cmdline_user_args(): await behind(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--seats" in OS.get_cmdline_user_args(): await perch_all(P, W); m.get_tree().quit(); return
+	if "--fight" in OS.get_cmdline_user_args(): await brawl(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await deal(P, W); await learn(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--rides" in OS.get_cmdline_user_args(): await rides(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -252,7 +254,7 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	await rides(P, W)
-	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W)
+	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await brawl(P, W)
 func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
 	if OS.has_environment("PICS"): await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png(OS.get_environment("PICS") + "/" + n + ".png")
 func reap(P: Player, W: World) -> void: # wood, stone and fish out in the wide world, far from anything laid out by hand
@@ -288,6 +290,36 @@ func learn(P: Player, _W: World) -> void: # doing things makes you better at the
 	var had := Skills.xp; Skills.xp = {}; Skills.still = false; Letters.quiet = true; var a := Skills.lv("ride"); Skills.gain("ride", 700.); var b := Skills.lv("ride"); var up_ := true; for l in range(2, Skills.TOP + 1): up_ = up_ and Skills.need(l) > Skills.need(l - 1)
 	check("skills grow by use", a == 1 and b == 10 and up_ and Skills.line("ride") == "horse and friends 4.5% faster", "riding %d to %d; the top takes %d" % [a, b, int(Skills.need(Skills.TOP))])
 	Skills.xp = {}; m.skills.acc = {}; m.journey(-48000., -52000.); P.set_mount(""); await secs(2.5); P.auto_in = Vector2(0, 1); await secs(12.); P.auto_in = Vector2.ZERO; var got_: float = Skills.xp.get("wander", 0.) + m.skills.acc.get("wander", 0.); check("and walking teaches walking", got_ > 2., "%.1f in 12 s" % got_); Skills.still = true; Skills.xp = had
+func perch_all(P: Player, W: World) -> void: # not a test: finds where the landmark of every country stands, for world/seats.json. Delete that file first
+	var out := []
+	for i in W.land.zones.size():
+		var z: Dictionary = W.land.zones[i]; m.journey(z.at[0], z.at[1]); P.set_mount("griffin"); await secs(1.2); if not W.land.reads(z.at[0], z.at[1], 700.): await secs(4.)
+		var q: Array = z.mark[0]; var b: AABB = W.lib[q[0]].mesh.get_aabb(); var room := clampf(maxf(b.size.x, b.size.z) * .5 * q[1], 14., 60.); var s: Vector2 = W.land.wilds.seat(z.at[0], z.at[1], room)
+		if W.land.height(s.x - W.land.org.x, s.y - W.land.org.y) < 4.: # its heart is under water: the nearest low shore
+			for j in 900:
+				var c := Vector2(z.at[0], z.at[1]) + Vector2.from_angle(j * 2.39996) * sqrt(float(j)) * 420.; var h: float = W.land.broad(c.x, c.y)[0]
+				if W.land.wilds.zone_of(c.x, c.y) == i and h > 26. and h < 90. and j % 7 == 0: m.journey(c.x, c.y); await secs(2.5); s = W.land.wilds.seat(c.x, c.y, room); if W.land.height(s.x - W.land.org.x, s.y - W.land.org.y) > 5.: break
+		var y := 0.; for k in 9: y += W.land.height(s.x + (k % 3 - 1) * room * .6 - W.land.org.x, s.y + (k / 3 - 1) * room * .6 - W.land.org.y) / 9.
+		out.append([i, s.x, s.y, snappedf(y, .01), snappedf(room, .1)]); print("    ", z.name, "  ", out[-1])
+	var f := FileAccess.open("res://world/seats.json", FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close(); print("PASS seats for %d countries" % out.size())
+func brawl(P: Player, W: World) -> void: # the Unlit stand round a dead lamp; put them out and it burns
+	var R: Fray = m.fray; R.lit = {}; R.hard = true; var won := 0; var fell := 0; var n := 0; var spent := 0.; var rep := []
+	for zi in [0, 9, 28, 3, 21]:
+		var z: Dictionary = W.land.zones[zi]; var key := Vector2i(1 << 20, 0); m.journey(z.at[0], z.at[1]); P.set_mount(""); await secs(1.5)
+		for ring_ in 5:
+			for k in W.land.wilds.sites: if key.x == 1 << 20 and W.land.wilds.sites[k].size() and R.stands(k): key = k
+			if key.x < 1 << 20: break
+			m.journey(z.at[0] + [5000., -5000., 0., 0., 7000.][ring_], z.at[1] + [0., 0., 5000., -5000., 7000.][ring_]); await secs(1.5)
+		if key.x == 1 << 20: print("    %s: no camp" % z.name); continue
+		n += 1; var s: Array = W.land.wilds.sites[key]; m.journey(s[4].x + 30., s[4].y + 30.); P.set_mount(""); R.look = 0.; await secs(1.); if not R.camps.has(key): print("    %s: not pitched" % z.name); continue
+		var c: Dictionary = R.camps[key]; var out: Vector2 = (c.mid - s[4]).normalized() * 16.; m.journey(c.mid.x + out.x, c.mid.y + out.y); P.set_mount(""); R.hp = 100.; R.glow = 0.; R.draw_arm(n % 3); R.bot = .85; var t := 0.; var many: int = c.foes.size(); var who: Array = c.foes.map(func(f): return f.kind)
+		while t < 60. and R.down <= 0. and not c.lit:
+			await secs(.25); t += .25
+		if c.lit: won += 1
+		if R.down > 0.: fell += 1
+		spent += t; print("   ", "%s %s with %s: %s in %.0f s, %d health left" % [z.name, who, Fray.ARMS[n % 3].name, "lit" if c.lit else "fell" if R.down > 0. else "still at it, %d of %d left" % [c.foes.size(), many], t, int(R.hp)]); R.bot = 0.; P.auto_in = Vector2.ZERO; await secs(2.5 if R.down <= 0. else R.down + 1.5)
+	check("the Unlit stand round dead lamps, and can be put out", n >= 4 and won >= 1 and won + fell >= n - 1, "%d camps, %d lit, %d falls, %.0f s each" % [n, won, fell, spent / maxi(n, 1)])
+	check("and a hero who falls gets up in the next town", R.down <= 0. and not P.busy and P.tool_state != "down" and R.hp > 0., "%d health" % int(R.hp)); R.draw_arm(-1); R.hard = false; R.lit = {}; for k in R.camps.keys(): R.strike_camp(k)
 func behind(P: Player, W: World) -> void: # through a door that stands alone in a field, and what is on the other side
 	var E: Elsewhere = m.behind; var had: Dictionary = Letters.gifts.duplicate(); Letters.gifts.clear(); m.ui.open(""); var i := -1
 	for q in Finds.all.size(): if Finds.all[q][0] == "door" and i < 0: i = q

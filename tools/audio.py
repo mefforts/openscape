@@ -129,7 +129,13 @@ def job(n):
      flap=lambda q:band(q.size,70,500,r,.3)*np.sin(np.pi*q/q[-1])**3,
      hoof=lambda q:np.sin(2*np.pi*(240*q-500*q*q))*np.exp(-q*55)+r.normal(size=q.size)*np.exp(-q*110)*.4,
      cast=lambda q:band(q.size,900,4000,r)*np.exp(-((q-.12)/.07)**2))
-    dur=dict(thunder=5,fall=2.4,splash=.8,whoosh=.5,blink=.45,pick=.8,flap=.5)
+    one.update(swing=lambda q:band(q.size,500,3800,r)*np.exp(-((q-.15)/.07)**2)+band(q.size,140,600,r)*np.exp(-((q-.17)/.09)**2)*.6,
+     draw=lambda q:band(q.size,3000,11000,r)*np.exp(-((q-.16)/.11)**2)*.6+sum(np.sin(2*np.pi*f*q)*np.exp(-q*d)*(q>.2)*a for f,d,a in((2310,5,.22),(3490,7,.16),(5230,9,.09))),
+     clang=lambda q:sum(np.sin(2*np.pi*f*q+3*np.exp(-q*30))*np.exp(-q*d)*a for f,d,a in((412,9,.5),(1033,8,.42),(1690,11,.34),(2744,15,.22),(4110,22,.14)))+r.normal(size=q.size)*np.exp(-q*85)*.9+np.sin(2*np.pi*(95*q-60*q*q))*np.exp(-q*20),
+     crumble=lambda q:sum(np.roll(r.normal(size=q.size)*np.exp(-q*(38+30*k%50))*(.9-.06*k),int(SR*.085*k*(1+.4*r.random())))*(q>.08*k) for k in range(11))*.5+band(q.size,60,420,r)*np.exp(-q*4)*.8,
+     wake=lambda q:sum(np.sin(2*np.pi*np.cumsum(f*(1-.18*np.exp(-q*3)))/SR+1.6*np.sin(2*np.pi*f*.503*q))*a for f,a in((55,.5),(82.6,.35),(116.5,.3),(165,.14)))*np.minimum(q/.5,1)*np.exp(-np.maximum(q-.7,0)*2.)+band(q.size,900,4000,r)*np.exp(-((q-.6)/.25)**2)*.12,
+     relit=lambda q:sum((q>k*.13)*np.sin(2*np.pi*440*2**((m-69)/12)*q)*np.exp(-np.maximum(q-k*.13,0)*1.25)*np.minimum(np.maximum(q-k*.13,0)*50,1)*.2 for k,m in enumerate((50,57,62,66,69,74,78)))+band(q.size,60,500,r)*np.exp(-((q-.15)/.16)**2)*.8+band(q.size,2500,9000,r)*np.minimum(q,1)*np.exp(-q*1.6)*.12)
+    dur=dict(swing=.4,draw=.8,clang=.7,crumble=1.5,wake=2.4,relit=4.,thunder=5,fall=2.4,splash=.8,whoosh=.5,blink=.45,pick=.8,flap=.5)
     if n in one: save(n,one[n](T(dur.get(n,.35))))
 if __name__=='__main__':
-    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire fork mend chop mine step splash whoosh blink thunder fall pick flap hoof cast growl snort flare stomp song crowd mumbleA mumbleB mumbleC'.split()))
+    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire fork mend chop mine step splash whoosh blink thunder fall pick flap hoof cast growl swing draw clang crumble wake relit snort flare stomp song crowd mumbleA mumbleB mumbleC'.split()))

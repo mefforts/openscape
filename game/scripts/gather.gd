@@ -66,7 +66,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_1: equip("axe")
 			KEY_2: equip("pick")
 			KEY_3: equip("rod")
-			KEY_4: if state == "": holster()
+			KEY_5: if state == "": holster()
 			KEY_E: use()
 
 func find() -> void:

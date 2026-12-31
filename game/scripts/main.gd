@@ -173,6 +173,7 @@ func _cliff(y: float, z0: float) -> float:
 var behind: Elsewhere
 var skills: Skills
 var trade: Trade
+var fray: Fray
 var abroad := false
 var stowed := [] # [thing, its layers] while the islands are out of the picture
 ## far out, places are measured from a middle that has moved, so what stands on the islands would be drawn in the wrong country: it is taken out of the picture until we are home
@@ -206,7 +207,8 @@ func _process(d: float) -> void:
 		skills = Skills.new(); add_child(skills); skills.setup(self)
 		ga.main_region = func() -> String: return env.region
 	if trade == null: trade = Trade.new(); add_child(trade); trade.setup(self)
-	behind.update(d); skills.update(d); trade.update(d)
+	if fray == null: fray = Fray.new(); add_child(fray); fray.setup(self)
+	behind.update(d); skills.update(d); trade.update(d); fray.update(d)
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -333,6 +335,18 @@ func place(o: Dictionary) -> void:
 	if o.has("find"): # [zone, which of the places near its middle, how far off, how high]
 		var zf: Dictionary = world.land.zones[int(o.find[0])]; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(zf.at[0], zf.at[1])); var lf := world.land.org; world.land.update(0., Vector3(zf.at[0] - lf.x, 0, zf.at[1] - lf.y), true); var S: Array = world.land.wilds.sites.values().filter(func(q): return q.size() > 0); print("prof places: ", S.map(func(q): return q[5]))
 		if S.size(): var q: Vector2 = S[int(o.find[1]) % S.size()][4]; var yf := deg_to_rad(o.get("yaw", 0.)); o.pos = [q.x - lf.x + sin(yf) * o.find[2], o.find[3], q.y - lf.y + cos(yf) * o.find[2]]; world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
+	if fray == null and o.has("camp"): fray = Fray.new(); add_child(fray); fray.setup(self)
+	if fray: fray.bot = 0.; fray.hard = o.has("camp"); fray.look = 0.; for k in fray.camps.keys(): fray.strike_camp(k)
+	if o.has("camp"): # [zone, how far off the hero stands, blade, fights for itself, lit]: at the first of its places where the Unlit stand
+		var zc: Dictionary = world.land.zones[int(o.camp[0])]; o = o.duplicate(); var kc := Vector2i(floori(zc.at[0] / Wilds.CS), floori(zc.at[1] / Wilds.CS)); var got := {}
+		for i in 60:
+			var kk := kc + Vector2i((Vector2.from_angle(i * 2.39996) * sqrt(float(i))).round()); if not fray.stands(kk): continue
+			var cx := (kk.x + .5) * Wilds.CS; var cz := (kk.y + .5) * Wilds.CS; world.land.shift(world.land.want(cx, cz)); world.land.update(0., Vector3(cx - world.land.org.x, 0, cz - world.land.org.y), true); var s: Array = world.land.wilds.sites.get(kk, [])
+			if s.size() and world.land.zone_at(s[4].x - world.land.org.x, s[4].y - world.land.org.y) == int(o.camp[0]): fray.lit.erase(kk); if o.camp.size() > 4: fray.lit[kk] = true
+			if s.size() and world.land.zone_at(s[4].x - world.land.org.x, s[4].y - world.land.org.y) == int(o.camp[0]): fray.pitch(kk, s[4], zc.name); got = fray.camps[kk]; break
+		if got.size():
+			var yc := deg_to_rad(o.get("yaw", 0.)); var q: Vector2 = got.mid + Vector2(sin(yc), cos(yc)) * float(o.camp[1]); var y := fray.ground(q, 0, 0); o.hero = [q.x - world.land.org.x, y + .2, q.y - world.land.org.y]; o.pos = o.hero.duplicate(); o.pos[1] = y + float(o.get("up", 1.8)); var bk: float = o.get("back", 5.); o.pos[0] += sin(yc) * bk + cos(yc) * bk * .3; o.pos[2] += cos(yc) * bk - sin(yc) * bk * .3; o.rel = false
+			fray.show_ = 1.; fray.hp = 100.; fray.bot = float(o.camp[3]) if o.camp.size() > 3 else 0.
 	if o.has("grove"): # [which zone, how far back, how high]: at the edge of the nearest thick wood to its heart
 		var z: Array = world.land.zones[int(o.grove[0])].at; var wl: Wilds = world.land.wilds; var c := Vector2(z[0], z[1]); var hit := c
 		for i in 4000:
@@ -341,8 +355,8 @@ func place(o: Dictionary) -> void:
 			if thick > float(o.grove[3] if o.grove.size() > 3 else .30): hit = q; break
 		o = o.duplicate(); world.land.shift(world.land.want(hit.x, hit.y)); var by := Vector2(-sin(deg_to_rad(float(o.yaw))), -cos(deg_to_rad(float(o.yaw)))) * float(o.grove[1]); var lp := hit - world.land.org - by; o.pos = [lp.x, float(o.grove[2]), lp.y]; o.erase("rel"); world.land.update(0., Vector3(lp.x, 0, lp.y), true)
 	if o.has("zone"): # [which, how far off, how high]: looking at the landmark of a zone
-		var zz: Dictionary = world.land.zones[int(o.zone[0])]; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(zz.at[0], zz.at[1])); var lo := world.land.org; world.land.update(0., Vector3(zz.at[0] - lo.x, 0, zz.at[1] - lo.y), true); var st: Vector2 = world.land.wilds.seat(zz.at[0], zz.at[1]); var yw := deg_to_rad(o.get("yaw", 0.)); o.pos = [st.x - lo.x + sin(yw) * o.zone[1], o.zone[2], st.y - lo.y + cos(yw) * o.zone[1]]; world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
-	var p: Array = o.pos; pl.set_process(false); pl.cam_free = true; var v := Vector3(p[0], p[1], p[2]); if o.get("rel", true): v.y += maxf(world.height(v.x, v.z), 0.)
+		var st: Vector2 = world.land.wilds.seats[int(o.zone[0])]; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(st.x, st.y)); var lo := world.land.org; var yw := deg_to_rad(o.get("yaw", 0.)); o.pos = [st.x - lo.x + sin(yw) * o.zone[1], o.zone[2], st.y - lo.y + cos(yw) * o.zone[1]]; world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
+	var p: Array = o.pos; pl.set_process(o.has("camp") and fray.bot > 0.); pl.cam_free = true; var v := Vector3(p[0], p[1], p[2]); if o.get("rel", true): v.y += maxf(world.height(v.x, v.z), 0.)
 	env.auto_weather = false; env.weather = o.get("w", "Clear"); env.hour = o.get("h", 17.); env.speed = 0; pl.cam.global_position = v; pl.cam.rotation = Vector3(deg_to_rad(o.get("pitch", 0.)), deg_to_rad(o.get("yaw", 0.)), 0); pl.cam.fov = o.get("fov", 58.)
 	if o.has("hero"): var h: Array = o.hero; pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)
 	else: pl.global_position = v + Vector3(0, -400, 0)

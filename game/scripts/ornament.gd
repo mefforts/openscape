@@ -32,6 +32,7 @@ func _icon(s: Vector2) -> void:
 		"axe": draw_line(Vector2(6, 21.5), Vector2(15.5, 5), d, 1.8, true); draw_colored_polygon([Vector2(12.6, 6.2), Vector2(14.8, 2.4), Vector2(18.5, 2.6), Vector2(22, 6.5), Vector2(21.6, 12.6), Vector2(18.4, 9.6), Vector2(15.2, 9.4)], c)
 		"pick": draw_line(Vector2(12, 22), Vector2(12, 5), d, 1.8, true); draw_colored_polygon([Vector2(2, 11.5), Vector2(6, 6), Vector2(12, 3.6), Vector2(18, 6), Vector2(22, 11.5), Vector2(17, 8.4), Vector2(12, 7), Vector2(7, 8.4)], c)
 		"rod": draw_line(Vector2(3, 22), Vector2(19.5, 3), c, 1.6, true); draw_line(Vector2(19.5, 3), Vector2(19.5, 14), d, .8, true); draw_arc(Vector2(17.7, 14.5), 1.8, 0, PI * 1.1, 10, c, 1.2, true); draw_circle(Vector2(7.6, 16.6), 1.9, d)
+		"blade": draw_colored_polygon([Vector2(20.5, 2.5), Vector2(20.8, 5.6), Vector2(9.6, 17.0), Vector2(7.2, 14.6), Vector2(17.6, 3.0)], c); draw_line(Vector2(4.6, 12.6), Vector2(11.6, 19.6), d, 2., true); draw_line(Vector2(7.4, 16.8), Vector2(3.6, 20.6), d, 1.8, true); draw_circle(Vector2(3.4, 20.8), 1.5, c)
 		"Skyhop Boots": draw_colored_polygon([Vector2(9, 5), Vector2(15, 5), Vector2(14.6, 13), Vector2(20.5, 16), Vector2(21, 19), Vector2(8.5, 19)], c); draw_line(Vector2(8, 20.6), Vector2(21.4, 20.6), d, 1.4, true); for i in 3: draw_line(Vector2(8, 7.5 + i * 3.4), Vector2(1.8 + i * 1.3, 4.5 + i * 3.6), c, 1.5, true)
 		"Featherfall Mantle":
 			var p: PackedVector2Array = []; for i in 11: var t := i / 10.; p.append(Vector2(19, 2.5).lerp(Vector2(7, 18), t) + Vector2(-.79, -.61) * sin(t * PI) * 4.6)
