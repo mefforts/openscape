@@ -36,6 +36,7 @@ for n in('mourner_b','mourner_c','mourner_d','mourner_e'): asset(n,96,420,col='m
 for n in('wayshrine_b','wayshrine_c'): asset(n,96,260,col='mesh')
 for n in('rampart','rampart_b','rampart_c','rampart_d','rampart_e','rampart_f'): asset(n,256,1500,col='mesh')
 for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,col='mesh' if n!='lanedash' else '',shadow=0)
+for n in 'ramen flowers records robots bakery arcade tailor lobby garage blank'.split(): asset('fr_'+n,100,150,col='mesh')
 for n,v in dict(ck_noodle=170,ck_kiosk=170,ck_phone=110,ck_courier=120,ck_fountain=260,ck_sign_a=380,ck_sign_b=380,ck_sign_c=380,ck_sign_d=380).items(): asset(n,100,v,col='mesh' if n in('ck_noodle','ck_kiosk','ck_phone','ck_fountain') else '')
 for n,v in dict(rk_drain=60,rk_manhole_a=80,rk_manhole_b=80,rk_stud=130,rk_expansion=110,rk_bollard=170,rk_island=260).items(): asset(n,100,v,col='mesh' if n in('rk_bollard','rk_island') else '',shadow=int(n in('rk_bollard','rk_island')))
 for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
@@ -328,6 +329,41 @@ for i in range(-7,7):
 _r6=np.random.default_rng(4242);_sg=0;_sgn={}
 for x,z,u,v,hx_,hz_,q,r in _tw: # neon beasts over the ways in
     if r<430 and _r6.random()<.45: put('ck_sign_'+'abcd'[_sg%4],x,z+v*(hz_+SIGN.get(q,.4)),0 if v>0 else np.pi,1.15,y=y0+6.2);_sg+=1
+_ft={}
+def foot(n): # how far out a tower's wall stands at street level, along each of its four sides: {side: [(middle of an 8 m stretch, distance)]}
+    if n in _ft: return _ft[n]
+    import json,struct
+    d=open(f'{GAME}/models/{n}.glb','rb').read();k=struct.unpack('<I',d[12:16])[0];j=json.loads(d[20:20+k]);bn=d[28+k:];T=[]
+    def acc(i):
+        a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];dt={5126:'f4',5125:'u4',5123:'u2'}[a['componentType']];m={'SCALAR':1,'VEC3':3}[a['type']];o=v.get('byteOffset',0)+a.get('byteOffset',0);return np.frombuffer(bn,dt,a['count']*m,o).reshape(-1,m)
+    for m in j['meshes']:
+        if not m['name'].endswith('_mesh'): continue
+        for p in m['primitives']: P=acc(p['attributes']['POSITION']);T.append(P[acc(p['indices']).ravel()].reshape(-1,3,3).astype(float) if 'indices' in p else P.reshape(-1,3,3).astype(float))
+    T=np.concatenate(T);T=T[(T[...,1].min(1)<5.5)&(T[...,1].max(1)>.3)];out={}
+    def hit(ax,sg,u,y): # outermost wall met by a line coming in at u, y
+        U=T[...,2 if ax==0 else 0];D=T[...,ax]*sg;a,b,c=[np.stack([U[:,q],T[:,q,1]],1) for q in range(3)];p=np.array([u,y]);den=(b[:,1]-c[:,1])*(a[:,0]-c[:,0])+(c[:,0]-b[:,0])*(a[:,1]-c[:,1]);ok=np.abs(den)>1e-9;den=np.where(ok,den,1)
+        l=((b[:,1]-c[:,1])*(p[0]-c[:,0])+(c[:,0]-b[:,0])*(p[1]-c[:,1]))/den;m=((c[:,1]-a[:,1])*(p[0]-c[:,0])+(a[:,0]-c[:,0])*(p[1]-c[:,1]))/den;k=ok&(l>=-1e-6)&(m>=-1e-6)&(l+m<=1+1e-6);return (l*D[:,0]+m*D[:,1]+(1-l-m)*D[:,2])[k].max() if k.any() else -99
+    for ax in(0,2):
+        for sg in(-1,1):
+            E_=np.abs(T[...,2 if ax==0 else 0]).max();cnt=int((2*E_-.5)//8);L=[]
+            for q in range(cnt):
+                m=(q-(cnt-1)/2)*8.;h=np.array([[hit(ax,sg,m+a,y) for a in(-3.7,-1.9,.1,1.9,3.7)] for y in(.9,2.6,4.4)])
+                if h.max()-np.median(h)<1.3 and h.min()>h.max()-2.4 and h.min()>5: L.append((m,h.max()))
+            out[(ax,sg)]=L
+    _ft[n]=out;return out
+_fr=0;_fk=['ramen','lobby','records','flowers','blank','robots','bakery','garage','arcade','tailor']
+for x,z,u,v,hx_,hz_,q,r in _tw: # shops along the feet of the towers, on the two sides that face a street
+    yw=np.pi if v<0 else 0.;s=hx_*2/dict(tw_c=43,tw_f=38,tw_j=39,tw_a=34).get(q,33);w_=foot(q);c_,s_=np.cos(yw),np.sin(yw)
+    for (ax,sg),L in w_.items():
+        nx,nz=(sg,0) if ax==0 else (0,sg);wx,wz=nx*c_+nz*s_,-nx*s_+nz*c_
+        if not(round(wx)==u or round(wz)==v): continue
+        for m,d in L:
+            k=_fk[(_fr*7+int(_r6.integers(3)))%10];_fr+=1
+            if _r6.random()<.10: continue
+            lx,lz=(sg*(d+.03),m) if ax==0 else (m,sg*(d+.03));px,pz=x+(lx*c_+lz*s_)*s,z+(-lx*s_+lz*c_)*s;cx_,cz_=x-u*21,z-v*21
+            if max(abs(px-cx_)*(round(wx)!=0),abs(pz-cz_)*(round(wz)!=0))>39.3: continue
+            put('fr_'+k,px,pz,np.arctan2(wx,wz),s,y=y0)
+print('shopfronts',sum(len(a_) for n_ in I if n_[:3]=='fr_' for a_ in I[n_]))
 for i in range(-7,7):
     for j in range(-7,7):
         cx,cz=CITY[0]+i*100+50,CITY[1]+j*100+50;r=np.hypot(cx-CITY[0],cz-CITY[1])

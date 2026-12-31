@@ -881,8 +881,8 @@
 "we4":{"spot": ["wy_balloon", 7000, 30, 3], "yaw": 18, "pitch": 10, "h": 9, "fov": 60},
 "we5":{"spot": ["wy_tower", 1500, 30, 3], "yaw": 15, "pitch": 8, "h": 18, "fov": 60},
 "we6":{"spot": ["wy_sign", 3000, 8, 1.8], "yaw": 15, "pitch": 3, "h": 14, "fov": 60},
-"wf1":{"pos": [770, 9, 582], "yaw": 40, "pitch": -1, "h": 20.3, "w": 0.7, "fov": 60},
-"wf2":{"pos": [944, 8.2, 143], "yaw": -14, "pitch": 10, "h": 21, "w": 0.8, "fov": 60},
+"wf1":{"pos": [770, 9, 582], "yaw": 40, "pitch": -1, "h": 20.3, "w": "Clear", "fov": 60},
+"wf2":{"pos": [944, 8.2, 143], "yaw": -14, "pitch": 10, "h": 21, "w": "Clear", "fov": 60},
 "wf3":{"pos": [1262, 8.5, 300], "yaw": 15, "pitch": -2, "h": 16.5, "fov": 60},
 "wf4":{"ship": ["sea", 3, 70, 8], "yaw": 30, "pitch": 5, "h": 17.5, "fov": 60},
 "wf5":{"ship": ["air", 40, 60, -12], "yaw": -35, "pitch": 12, "h": 9, "fov": 60},
@@ -895,5 +895,9 @@
 "wg6":{"herd": ["cinderhog", "Emberfall", 0, 13, 2], "yaw": 10, "pitch": -4, "h": 18, "fov": 50},
 "wg7":{"herd": ["lanternback", "Glimmerdeep", 0, 13, 2], "yaw": 10, "pitch": -3, "h": 21, "fov": 50},
 "wg8":{"herd": ["hillwalker", "Suncradle", 0, 95, 3], "yaw": 60, "pitch": 9, "h": 17, "fov": 55},
-"wh4":{"town": ["Quiet Petal", 150, 60, 9], "yaw": 40, "pitch": -4, "h": 17.5, "fov": 55}
+"wh4":{"town": ["Quiet Petal", 150, 60, 9], "yaw": 40, "pitch": -4, "h": 17.5, "fov": 55},
+"sf4":{"town": ["Haywain", 34, 0, 1.8], "yaw": 0, "pitch": 3, "h": 10, "fov": 64},
+"sf1":{"pos": [876.47, 8.18, -6.64], "yaw": 90.0, "pitch": 2, "h": 20.5, "w": "Clear", "fov": 62, "rel": false},
+"sf2":{"pos": [983.65, 7.98, 542.34], "yaw": -128.0, "pitch": 2, "h": 21, "w": "Soft rain", "fov": 62, "rel": false},
+"sf3":{"pos": [1175.49, 7.98, 843.35], "yaw": 125.0, "pitch": 2, "h": 13, "w": "Clear", "fov": 62, "rel": false}
 }

@@ -17,7 +17,7 @@ var names: Array = []
 func setup(world: World, l: Land, wilds: Wilds) -> void:
 	w = world; land = l; wl = wilds
 	for f in DirAccess.get_files_at("res://models"):
-		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_")) or names.has(n): continue
+		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("hs_") or n.begins_with("wo_")) or names.has(n): continue
 		names.append(n)
 	names.sort()
 	for n: String in names:
@@ -56,6 +56,8 @@ func plan(t: Dictionary) -> Array:
 		var s := 23. + r.randf() * 3. if row == 0 else r.randf_range(4., 12.) + (24. if row == 1 else 0.)
 		while s < R:
 			var n := hm + ("1" if r.randf() < (.55 if s < 52. and row == 0 else .18) else "0"); if row == 0 and r.randf() < .10: n = "tk_forge" if s > 40. and not P.any(func(q): return q[0] == "tk_forge") else n
+			var hs_ := r.randf(); var o2: String = "hs_%s_" % t.way
+			if hs_ < (.44 if row == 0 else .16) and n != "tk_forge": n = o2 + ("a" if hs_ < (.22 if row == 0 else .12) else "b")
 			if not idx.has(n): break
 			var b: AABB = size[n]; var wd := b.size.x; s += wd * .5; var c: float = sd * (rows[row] + r.randf_range(0., 1.6 if row == 0 else 5.) + b.end.z)
 			if Vector2(s + wd * .5, absf(c)).length() < R - 3.: put.call(n, dr * s, c, -sd * PI / 2. + (r.randf_range(-.08, .08) if row == 0 else r.randf_range(-.25, .25)), r.randf_range(.94, 1.06))
@@ -104,6 +106,7 @@ func souls(t: Dictionary, P: Array) -> Array: # [paths, people]
 	for q in P:
 		var f := Vector2(cos(q[3]), sin(q[3])) # its front looks this way, in s and c
 		if q[0].begins_with("hm_") and q[0].ends_with("4"): stand.call(q[1] - f.x * .9, q[2] - f.y * .9, f, 2., 11); if r.randf() < .7: stand.call(q[1] + f.x * 2.3, q[2] + f.y * 2.3, -f, 1.)
+		elif q[0].begins_with("hs_") and q[0].ends_with("_b") and r.randf() < .7: stand.call(q[1] + f.x * (size[q[0]].end.z + .9) - f.y * 1.2, q[2] + f.y * (size[q[0]].end.z + .9) + f.x * 1.2, -f, 1.)
 		elif q[0] == "tk_quest": stand.call(q[1] + f.x * 1.9, q[2] + f.y * 1.9, -f, 1.)
 		elif q[0] == "tk_forge": stand.call(q[1] + f.x * 2.6, q[2] + f.y * 2.6, -f, 5., 9)
 		elif q[0].begins_with("tk_gate"): for sg in [1., -1.]: stand.call(q[1] + f.x * 2.6, q[2] + sg * 3.3, f, 6., 12)
