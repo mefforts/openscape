@@ -228,10 +228,10 @@ func update(d: float) -> void:
 	_post(d)
 	hush = maxf(hush - d, 0.); talk.visible = hush > 0.; talk.modulate.a = minf(hush * 2., 1.)
 	if env.region != seen:
-		seen = env.region; announce(seen, SUBT.get(seen, world.land.zone.get("sub", "nothing but weather between here and there"))); look_t = 4.
+		seen = env.region; announce(seen, SUBT.get(seen, _sub(seen))); look_t = 4.
 	var tn: Dictionary = world.land.town; var here: bool = not tn.is_empty() and world.land.away(pl.global_position.x, pl.global_position.z) and Vector2(tn.x - world.land.org.x - pl.global_position.x, tn.q - world.land.org.y - pl.global_position.z).length() < tn.r + 25. and pl.global_position.y < tn.y + 60.
 	if here and seen_town != tn.n: seen_town = tn.n; announce(tn.n, Talk.greeting(tn, world.land.zones[int(tn.z)]), 66); look_t = 5.
-	elif not here: seen_town = ""
+	elif not here and env.beyond.is_empty(): seen_town = ""
 	look_t -= d
 	if look_t <= 0. and not pl.cam_free:
 		look_t = .5; var p := pl.global_position
@@ -248,3 +248,6 @@ func update(d: float) -> void:
 	if perf.visible and Engine.get_process_frames() % 15 == 0:
 		var s := frames.duplicate(); s.sort(); var av := 0.; for x in s: av += x
 		av /= s.size(); perf.text = "%d fps   avg %.2f ms   99%% %.2f ms\ndraws %d   tris %.2f M   VRAM %d MB\ngpu %.2f ms   render cpu %.2f ms\n%s, %s   (%d, %d, %d)" % [roundi(1000. / av), av, s[int(s.size() * .99)], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576., RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), env.region, env.weather, pl.global_position.x, pl.global_position.y, pl.global_position.z]
+func _sub(n: String) -> String:
+	for z: Dictionary in world.land.zones: if z.name == n: return z.get("sub", "")
+	return "nothing but weather between here and there"

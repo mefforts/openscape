@@ -5,15 +5,18 @@ const ARMS := [
 	{id = "we_dawn", name = "Dawnblade", harm = 14., force = 9., col = Color(3.2, 2.3, 1.0), tip = 1.15, moves = [["cut", .46, .17, 2.1, 2.9, 1.], ["back", .44, .16, 2.1, 2.9, 1.], ["stab", .62, .24, 1.0, 3.7, 1.7]]},
 	{id = "we_moon", name = "Moonhook", harm = 13., force = 12., col = Color(1.1, 2.0, 3.4), tip = 1.7, moves = [["cut", .68, .27, 2.7, 3.7, 1.], ["back", .66, .26, 2.7, 3.7, 1.], ["spin", .92, .34, TAU, 4.0, 1.5]]},
 	{id = "we_bell", name = "Cracked Bell", harm = 31., force = 30., col = Color(3.4, 1.5, .5), tip = 1.4, moves = [["smash", .98, .46, 1.4, 3.2, 1.], ["back", .86, .36, 2.0, 3.2, .9], ["quake", 1.25, .60, TAU, 4.6, 1.5]]}]
+const FOOT := {6: "at the foot of the Unmade Throne", 11: "before the Hall of the Everkiln", 12: "in Frostmarch, where the hut is lit", 13: "in Suncradle, where it is always noon", 14: "in Wraithwood, under Grandmother Root", 15: "on the Windmother Plateau, under the bell"} # the lamps the lords keep, by number in OLD
 const LIVES := { # who stands round the lamps of a country, and how hard they are
-	"Goldenmere Downs": ["husk husk hound", 1.], "Bellwether Coast": ["husk reed husk", 1.], "Blossom Vale": ["reed reed husk", 1.], "Kingsfold": ["husk hound hound", 1.], "The Crownlands": ["husk mason husk", 1.5], "Silverbirk": ["reed hound husk", 1.], "Halcyon Shore": ["husk glare husk", 1.5], "The Hollow Hills": ["hound hound reed", 1.5],
-	"Thornwick": ["hound reed hound", 2.], "Highwinter": ["mason hound hound", 3.], "Frostmarch": ["hound hound glare", 2.5], "Stormcrown": ["glare mason glare", 3.], "Ironmoor": ["mason husk mason", 3.], "Duskmire": ["husk husk glare", 3.], "Wraithwood": ["husk reed husk", 3.], "Mossgrave Fen": ["reed husk hound", 2.5], "Glimmerdeep": ["glare glare hound", 2.5], "Titan's Steps": ["mason mason reed", 3.5], "Emberfall": ["mason glare hound", 4.], "Cinder Barrens": ["hound mason glare", 4.]}
+	"Goldenmere Downs": ["husk husk hound", 1.], "Bellwether Coast": ["husk reed husk", 1.], "Blossom Vale": ["reed reed husk", 1.], "Kingsfold": ["husk hound hound", 1.], "The Crownlands": ["husk mason husk", 1.5], "The Hollow Hills": ["hound hound reed", 1.5], "Ironmoor": ["mason husk mason", 3.], "Titan's Steps": ["mason mason reed", 3.5],
+	"Highwinter": ["drift skate skate", 3.0], "Frostmarch": ["rime skate rime", 2.5], "Stormcrown": ["rime drift rime", 3.0], "Skerrow Fjords": ["rime rime skate", 2.0], "Silverbirk": ["skate reed rime", 1.5], "Saltglass Flats": ["mirage usher scarab", 2.0], "Ochre Reach": ["scarab usher scarab", 2.0], "Copperfall Canyons": ["plinth scarab usher", 2.5], "Bonewhite": ["usher plinth mirage", 3.0], "Suncradle": ["scarab usher mirage", 2.0], "Halcyon Shore": ["mirage scarab usher", 1.5], "Thornwick": ["bramble hound bramble", 2.0], "Amberwood": ["bramble wisp hound", 1.5], "Jadewater": ["bogback wisp wisp", 2.0], "Mossgrave Fen": ["bogback bramble wisp", 2.5], "Glimmerdeep": ["wisp wisp bramble", 2.5], "Duskmire": ["bramble wisp bogback", 3.0], "Wraithwood": ["bramble bramble wisp", 3.0], "Emberfall": ["cinder magma whirl", 3.0], "Cinder Barrens": ["magma cinder cinder", 3.5]}
 ## lamps on the first two islands: [where, whose country, who stands there, how hard]
 const OLD := [[Vector2(-146, 137), "Hearthwood", "husk husk", .4],
 	[Vector2(-4904, 250), "the Vilemarch", "imp gnasher imp imp", 1.2], [Vector2(-5417, 634), "the Vilemarch", "gnasher gnasher gazer", 1.4], [Vector2(-5344, 965), "the Vilemarch", "imp gazer imp gazer imp", 1.5],
 	[Vector2(-5126, -1010), "the Vilemarch", "brute imp gnasher imp", 1.7], [Vector2(-5530, -1268), "the Vilemarch", "brute gazer brute", 1.9], [Vector2(-5844, 232), "the Unmade Throne", "tyrant", 1.8],
 	[Vector2(-7434, 220), "the Everkiln", "cinder whirl cinder magma", 2.], [Vector2(-6730, 1050), "the Everkiln", "cinder cinder cinder", 1.8], [Vector2(-7404, 1010), "the Everkiln", "magma cinder magma", 2.2],
-	[Vector2(-6604, -1190), "the Everkiln", "whirl cinder whirl", 2.], [Vector2(-7004, 620), "the Hall of the Everkiln", "kilnlord", 2.2]]
+	[Vector2(-6604, -1190), "the Everkiln", "whirl cinder whirl", 2.], [Vector2(-7004, 620), "the Hall of the Everkiln", "kilnlord", 2.2],
+	# the four lords of the wide world, each within sight of its country's landmark (level ground: --clear)
+	[Vector2(91770, -197100), "Frostmarch", "winter", 1.9], [Vector2(-127160, 85500), "Suncradle", "sunken", 1.9], [Vector2(193740, 166230), "Wraithwood", "mother", 1.9], [Vector2(-40370, 184400), "Windmother Plateau", "toll", 1.9]]
 static var lit := {} # squares whose lamp burns
 static var felled := 0
 var w: World
@@ -98,11 +101,12 @@ func _put(c: Dictionary) -> void:
 	for f: Foe in c.foes: if f.state != "dead": f.global_position = spot(c.mid, f.at.x, f.at.z) + Vector3.UP * f.at.y; f.rotation.y = f.yaw
 func _tend(p: Vector3) -> void:
 	var o := w.land.org; var tx := p.x + o.x; var tz := p.z + o.y
-	for k in camps.keys(): if not camps[k].has("pit") and ((camps[k].mid as Vector2).distance_to(Vector2(tx, tz)) > 620. or main.env.beyond.size()): strike_camp(k)
+	for k in camps.keys(): if not camps[k].has("pit") and ((camps[k].mid as Vector2).distance_to(Vector2(tx, tz)) > (1100. if k.x == 1 << 22 else 620.) or main.env.beyond.size()): strike_camp(k)
 	if not hard or main.env.beyond.size() or w.land.wilds == null: return
 	if not w.land.away(p.x, p.z):
 		for i in OLD.size(): if not camps.has(old(i)) and (OLD[i][0] as Vector2).distance_to(Vector2(tx, tz)) < 420.: pitch(old(i), OLD[i][0], OLD[i][1], OLD[i])
 		return
+	for i in range(12, OLD.size()): if not camps.has(old(i)) and (OLD[i][0] as Vector2).distance_to(Vector2(tx, tz)) < 900. and ResourceLoader.exists("res://models/fo_%s_body.glb" % OLD[i][2] if OLD[i][2] != "toll" else "res://models/fo_toll_eye.glb"): pitch(old(i), OLD[i][0], OLD[i][1], OLD[i])
 	for k in w.land.wilds.sites:
 		var s: Array = w.land.wilds.sites[k]; if s.is_empty() or camps.has(k) or not stands(k) or (s[4] as Vector2).distance_to(Vector2(tx, tz)) > 480.: continue
 		var z := w.land.zone_at(s[4].x - o.x, s[4].y - o.y); pitch(k, s[4], w.land.zones[z].name if z >= 0 else "")
@@ -133,7 +137,7 @@ func all() -> Array: # everything a blade can find: [its camp or null, it]
 func _live(c: Dictionary, f: Foe, d: float, p: Vector3) -> void:
 	if f.state == "dead": return
 	f.t += d; f.white = maxf(f.white - d * 7., 0.); f.seen = maxf(f.seen - d, 0.); var me := spot(c.mid, f.at.x, f.at.z) + Vector3.UP * f.at.y; var to := p - me; var dist := Vector2(to.x, to.z).length(); var dir := Vector3(to.x, 0, to.z).normalized(); var want := Vector3.ZERO; var sp := 0.; var face := f.yaw
-	var can := down <= 0. and absf(to.y) < (16. if f.D.keep > 0. else 5.) and (not pl.cam_free or bot > 0.) and Vector2(f.at.x - f.home.x, f.at.z - f.home.z).length() < 46.
+	var can := down <= 0. and absf(to.y + f.aloft()) < (16. if f.D.keep > 0. else 5. if not f.D.has("boss") else 11.) and (not pl.cam_free or bot > 0.) and Vector2(f.at.x - f.home.x, f.at.z - f.home.z).length() < 46.
 	match f.state:
 		"idle":
 			if f.t > 4. + f.ph: f.state = "walk"; f.t = 0.; var a := f.rng.randf() * TAU; f.goal = f.home + Vector3(cos(a), 0, sin(a)) * f.rng.randf_range(.5, 4.)
@@ -145,7 +149,7 @@ func _live(c: Dictionary, f: Foe, d: float, p: Vector3) -> void:
 				want = f.home - f.at; if want.length() < 1.: f.state = "idle"; f.hp = f.full
 			elif keep > 0. and dist < keep * .55: want = -dir * 5. + Vector3(dir.z, 0, -dir.x) * f.side * 3.; sp = f.D.walk * 1.3
 			elif dist > (keep if keep > 0. else reach * .72) * 1.25: want = dir * 5.
-			elif f.t > f.wait and busy_ < (2 if c.foes.size() < 4 else 3) and can: f.mv = f.D.moves[f.rng.randi() % f.D.moves.size()]; f.state = "wind"; f.t = 0.; f.hit = false; busy_ += 1; f.from = f.at; f.aim = p + Vector3.UP; Fx.sound(self, "growl" if f.fam == "hound" else "low", -9. if not f.D.has("boss") else 2., {husk = 1.5, mason = .8, reed = 1.9, hound = 1.3, glare = 2.4, foreman = .5, digger = .45, first = .4, imp = 2.6, gnasher = 1.1, brute = .75, gazer = 2.1, tyrant = .4, cinder = 1.8, magma = .65, whirl = 2.8, kilnlord = .35}[f.kind], me); if f.D.has("boss") and f.mv[0] == "slam": _ring(me, f.mv[4], f.mv[1] + .1)
+			elif f.t > f.wait and busy_ < (2 if c.foes.size() < 4 else 3) and can: f.mv = f.D.moves[f.rng.randi() % f.D.moves.size()]; f.state = "wind"; f.t = 0.; f.hit = false; busy_ += 1; f.from = f.at; f.aim = p + Vector3.UP; Fx.sound(self, "growl" if f.fam == "hound" else "low", -9. if not f.D.has("boss") else 2., {husk = 1.5, mason = .8, reed = 1.9, hound = 1.3, glare = 2.4, foreman = .5, digger = .45, first = .4, imp = 2.6, gnasher = 1.1, brute = .75, gazer = 2.1, tyrant = .4, cinder = 1.8, magma = .65, whirl = 2.8, kilnlord = .35, rime = 1.35, drift = .7, skate = 1.6, usher = 1.7, plinth = .65, scarab = 1.5, mirage = 2.6, bramble = 1.2, bogback = .6, wisp = 2.9, winter = .32, sunken = .42, mother = .38, toll = .5}.get(f.kind, 1.), me); if f.D.has("boss") and f.mv[0] == "slam": _ring(me, f.mv[4], f.mv[1] + .1)
 			else: want = Vector3(dir.z, 0, -dir.x) * f.side * 4. + dir * ((dist - maxf(keep, reach * .8)) * .8); sp = f.D.walk; if fmod(f.t, 3.1) < d: f.side = -f.side
 		"wind":
 			busy_ += 1; if f.t < f.mv[1] * .78: face = atan2(dir.x, dir.z); f.aim = p + Vector3.UP * 1.1 + pl.velocity * (dist / 27. if f.fam == "reed" else 0.)
@@ -158,13 +162,13 @@ func _live(c: Dictionary, f: Foe, d: float, p: Vector3) -> void:
 				f.lift = sin(clampf(u, 0., 1.) * PI) * (1. if jp < 6. else 2.4)
 			if not f.hit and f.mv[0] in ["over", "sweep", "slam", "leap"] and (u > .45 if f.mv[0] != "leap" else u > .12 and u < .68):
 				var re: float = f.mv[4] if f.mv[0] != "leap" else 1.5 * minf(f.D.get("big", 1.), 2.7); var off := absf(wrapf(atan2(to.x, to.z) - f.yaw, -PI, PI))
-				if dist < re + .35 and off < f.mv[5] * .5 + .15 or dist < f.D.r + .4: if absf(to.y) < ((2.4 if f.mv[0] != "slam" else .8) if not f.D.has("boss") else 2.8 if f.mv[0] != "slam" else 1.): f.hit = true; hurt(f.mv[6] * f.hard, dir * (7. if f.fam == "mason" else 4.), f)
+				if dist < re + .35 and off < f.mv[5] * .5 + .15 or dist < f.D.r + .4: if absf(to.y + (f.hover() + _heave(f, d) if f.D.has("boss") else 0.)) < ((2.4 if f.mv[0] != "slam" else .8) if not f.D.has("boss") else 2.8 if f.mv[0] != "slam" else 1.): f.hit = true; hurt(f.mv[6] * f.hard, dir * (7. if f.fam == "mason" else 4.), f)
 			if f.t >= f.mv[2]:
 				if f.mv[0] == "slam": var q := me + Vector3(sin(f.yaw), 0, cos(f.yaw)) * 1.6; Fx.ring(self, q + Vector3.UP * .15, Color(1., .75, .4, .9), 5.4 if not f.D.has("boss") else f.mv[4], .5); Fx.burst(self, q, {n = 34 if not f.D.has("boss") else 70, col = Color(.55, .49, .40, .5), size = 1.5, speed = 6., spread = 85., grav = Vector3(0, .3, 0), life = 1., grow = 1.7}); Fx.sound(self, "stomp", -3., 1., q); pl.shake = maxf(pl.shake, .9 - dist * .04)
 				f.state = "rest"; f.t = 0.; f.lift = 0.
 		"rest": if f.t > f.mv[3]: f.state = "hunt"; f.t = 0.; f.mv = []; f.wait = f.rng.randf_range(.5, 1.7); f._dark()
 		"reel": if f.t > .75: f.state = "hunt"; f.t = 0.; f.wait = .35
-	if f.state in ["idle", "walk"] and can and dist < (17. if absf(wrapf(atan2(to.x, to.z) - f.yaw, -PI, PI)) < 1.3 else 8.) and absf(to.y) < 12.: _wake(c)
+	if f.state in ["idle", "walk"] and can and dist < (17. if absf(wrapf(atan2(to.x, to.z) - f.yaw, -PI, PI)) < 1.3 else 8.) * (1. if not f.D.has("boss") else 1.7) and absf(to.y) < 12.: _wake(c)
 	if want.length() > .4 and sp > 0.:
 		var go := want.normalized(); var nx := f.at + go * sp * d; for g: Foe in c.foes: # room for one another
 			if g != f and g.state != "dead": var a := nx - g.at; a.y = 0.; var gap: float = f.D.r + g.D.r + .5; if a.length() < gap and a.length() > .01: nx += a.normalized() * (gap - a.length()) * minf(d * 6., 1.)
@@ -174,10 +178,13 @@ func _live(c: Dictionary, f: Foe, d: float, p: Vector3) -> void:
 		if f.state == "walk": face = atan2(go.x, go.z)
 	if pit: pit.keep(f)
 	f.go = lerpf(f.go, minf(sp / f.D.run, 1.) if want.length() > .4 else 0., 1. - exp(-d * 7.)); f.yaw = lerp_angle(f.yaw, face, 1. - exp(-d * (7. if f.state != "wind" else 5.)))
-	var gy := ground(c.mid, f.at.x, f.at.z) + f.lift + (2.7 + .4 * sin(f.home.x + Time.get_ticks_msec() * .0009) if f.fam == "glare" else 0.); f.at.y = lerpf(f.at.y, gy, 1. - exp(-d * (14. if f.fam != "glare" else 3.))) if f.lift == 0. else gy
-	f.global_position = spot(c.mid, f.at.x, f.at.z) + Vector3.UP * f.at.y; f.rotation.y = f.yaw; var near := me.distance_squared_to(pl.cam.global_position) < 70. * 70.
+	var gy := ground(c.mid, f.at.x, f.at.z) + f.lift + _heave(f, d) + (f.hover() + .4 * sin(f.home.x + Time.get_ticks_msec() * .0009) if f.fam == "glare" else 0.); f.at.y = lerpf(f.at.y, gy, 1. - exp(-d * (14. if f.fam != "glare" else 3. if f.state != "blow" else 26.))) if f.lift == 0. else gy
+	f.global_position = spot(c.mid, f.at.x, f.at.z) + Vector3.UP * f.at.y; f.rotation.y = f.yaw; var near := me.distance_squared_to(pl.cam.global_position) < (70. * 70. if not f.D.has("boss") else 190. * 190.)
 	if f.far.visible == near: f.far.visible = not near; for n in f.part: f.part[n].visible = near
 	if near: f.pose(d, p + Vector3.UP * 1.3)
+func _heave(f: Foe, _d: float) -> float: # the great bell goes up, and comes down
+	if f.fam != "glare" or not f.D.has("boss") or f.mv.is_empty() or f.mv[0] != "slam": return 0.
+	return 5. * smoothstep(0., 1., f.t / f.mv[1]) if f.state == "wind" else -f.D.h * .06 if f.state == "blow" else -f.D.h * .06 * (1. - smoothstep(.4, 1., f.t / f.mv[3])) if f.state == "rest" else 0.
 var busy_ := 0
 func _ring(q: Vector3, r: float, secs: float) -> void: # where not to be
 	var m := MeshInstance3D.new(); var to := TorusMesh.new(); to.outer_radius = r; to.inner_radius = r - .3; to.rings = 48; to.ring_segments = 4; m.mesh = to; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mt.albedo_color = Color(2.6, .8, .25, .8); m.material_override = mt; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); m.global_position = q + Vector3.UP * .12; m.scale = Vector3(.2, .3, .2); var t := create_tween(); t.tween_property(m, "scale", Vector3(1, .3, 1), secs * .8); t.tween_interval(secs * .2); t.tween_callback(m.queue_free)
@@ -267,7 +274,7 @@ var lull := 0.
 func nearest(reach: float, wide: float): # a Foe, the Keeper, or null
 	var best = null; var bs := 1e9; var p := pl.global_position
 	for q in all():
-		var f = q[1]; var v: Vector3 = f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > reach or off > wide * .5 + .5 or absf(v.y) > 4.5: continue
+		var f = q[1]; var v: Vector3 = f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > reach or off > wide * .5 + .5 or absf(v.y - (f.aloft() if f is Foe else 0.)) > 4.5: continue
 		var s: float = l + off * 1.6; if s < bs: bs = s; best = f
 	return best
 func dodge() -> void:
@@ -305,7 +312,7 @@ func _out(c: Dictionary, f: Foe, at: Vector3) -> void: # what held it together g
 		if c.has("pit"): c.lit = true; pit.cleared(c.pit)
 		else: _relight(c)
 func _relight(c: Dictionary) -> void:
-	c.lit = true; lit[c.key] = [c.mid.x, c.mid.y, c.y]; save_(); if c.key in [old(6), old(11)] and Pets.me and not Letters.quiet: get_tree().create_timer(9.).timeout.connect(func(): Pets.me.give("tyrantling" if c.key == old(6) else "emberling"))
+	c.lit = true; lit[c.key] = [c.mid.x, c.mid.y, c.y]; save_(); if c.key.x == 1 << 22 and Pets.LORDS.has(c.key.y) and Pets.me and not Letters.quiet: get_tree().create_timer(9.).timeout.connect(func(): Pets.me.give(Pets.LORDS[c.key.y]))
 	Trade.coin += 25; await get_tree().create_timer(1.1).timeout; if not is_instance_valid(c.node): return
 	var p: Vector3 = c.node.global_position; c.light.visible = true; Fx.sound(self, "relit", 0.); pl.shake = .5; create_tween().tween_property(c.omni, "light_energy", 5., 1.2); Fx.flash(self, p + Vector3.UP * 6., Color(1., .8, .45), 18., 60., 1.8)
 	for i in 4: get_tree().create_timer(i * .3).timeout.connect(func(): if is_instance_valid(c.node): Fx.ring(self, p + Vector3.UP * (5.8 - i * 1.7), Color(3., 1.9, .8, .85), 9. + i * 7., 1.5))
@@ -324,7 +331,7 @@ func _fight(d: float) -> void:
 	if best == null or down > 0.: return
 	var v: Vector3 = best.global_position - p; pl.yaw = lerp_angle(pl.yaw, atan2(-v.x, -v.z), 1. - exp(-d * 9.)); pl.cyaw = lerp_angle(pl.cyaw, pl.yaw + .5, 1. - exp(-d * 2.)); var l: float = Vector2(v.x, v.z).length() - best.D.r
 	for k in camps: for f: Foe in camps[k].foes:
-		if f.state == "wind" and f.mv[1] - f.t < .17 and f.global_position.distance_to(p) < f.mv[4] + 1.5 * f.scale.x and fmod(f.ph, 1.) < bot: dodge()
+		if f.state == "wind" and f.mv[1] - f.t < clampf(.38 - f.mv[2] * (.68 if f.mv[0] == "leap" else 1.), .03, .17) and f.global_position.distance_to(p) < f.mv[4] + 1.5 * f.scale.x and fmod(f.ph, 1.) < bot: dodge()
 	if hp < 42. and sips > 0 and l > .8 and bot > .3 and not (best.state in ["wind", "blow"] and l < 6.) and gulp <= 0. and roll <= 0.: sip()
 	if gulp > 0.: pl.auto_in = Vector2(0, -1); return
 	for b in bolts: if b[3].length() > 5. and fmod(b[5], 1.) < bot and (b[0].global_position as Vector3).distance_to(p) < 5.: dodge()
@@ -338,7 +345,7 @@ func _fight(d: float) -> void:
 		return
 	if glow >= 100. and l < 6.: burst()
 	elif l > 3.2: stuck = stuck + d if Vector2(pl.velocity.x, pl.velocity.z).length() < 1. or stuck > .4 and fmod(stuck, 3.) < 2.9 else 0.; pl.auto_in = Vector2(0, 1) if stuck < .4 else Vector2(1. if fmod(stuck, 3.) < 1.7 else -1., .25)
-	else: swing()
+	elif not best is Foe or not best.D.has("boss") or wind > 40. or act.size() and wind > 26.: swing() # keep breath enough to roll out of the way
 func update(d: float) -> void:
 	if bot > 0.: _fight(d)
 	var p := pl.global_position; look -= d; if look < 0.: look = .4; _tend(p)
@@ -356,7 +363,7 @@ func update(d: float) -> void:
 				_live(c, f, d * (.5 if f.chill > 0. else 1.), p); near = near or f.state not in ["idle", "walk"]
 				if f.D.has("boss") and f.state not in ["idle", "walk", "dead"]: great = f
 	_night(d, p); near = near or keeper != null and keeper.state not in ["rounds", "peace"]
-	var boss := keeper != null and keeper.state != "rounds" or great != null; main.env.strife = [1. if near else 0., 1. if boss else 0.]
+	var boss := keeper != null and keeper.state != "rounds" or great != null; main.env.strife = [1. if near else 0., 1. if boss else 0.]; pl.loom_t = clampf((great.D.h - 4.) / 6., 0., 1.) if great and pit == null else .7 if boss and pit == null else 0.
 	_fly(d, p); show_ = move_toward(show_, 1. if near or arm >= 0 or hp < 100. else 0., d * 2.)
 	if calm > 4.5 and down <= 0.: hp = minf(hp + d * 9., 100.)
 	if lull <= 0.: wind = minf(wind + d * 42., 100.)
@@ -390,7 +397,7 @@ func _blow() -> void:
 	landed = true; var p := pl.global_position; var got := 0; var A: Dictionary = Armoury.of(arm)
 	if act[0] in ["quake", "smash"]: var q := p + Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)) * (1.9 if act[0] == "smash" else .2); q.y = w.height(q.x, q.z) if absf(w.height(q.x, q.z) - p.y) < 2. else p.y; pl.shake = 1.; Fx.ring(self, q + Vector3.UP * .1, Color(3., 1.7, .7, .8), 2.4 if act[0] == "smash" else 5., .4); Fx.burst(self, q, {n = 22, col = Color(.58, .52, .42, .5), size = 1., speed = 4., spread = 80., grav = Vector3(0, .3, 0), life = .8, grow = 1.7}); Fx.sound(self, "chime", -6., .5)
 	for q in all():
-		var k = q[0]; var f = q[1]; var v: Vector3 = f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > act[4] or off > act[3] * .5 + .1 and l > .5 or absf(v.y) > 4.4: continue
+		var k = q[0]; var f = q[1]; var v: Vector3 = f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > act[4] or off > act[3] * .5 + .1 and l > .5 or absf(v.y - (f.aloft() if f is Foe else 0.)) > 4.4: continue
 		got += 1; _land(k, f, A.harm * act[5] * (1. if got == 1 else .65) * randf_range(.92, 1.08) * (1. + .10 * float(Trade.meal == "work")), A.force * act[5], v.normalized())
 	if got: stop_t = [.055, .06, .11][arm]; pl.shake = maxf(pl.shake, [.35, .4, .8][arm])
 func _ribbon(d: float) -> void:

@@ -21,6 +21,8 @@ func run(main) -> void:
 	if "--deep" in OS.get_cmdline_user_args(): await delve(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--duel" in OS.get_cmdline_user_args(): await duel(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--seats" in OS.get_cmdline_user_args(): await perch_all(P, W); m.get_tree().quit(); return
+	if "--lords" in OS.get_cmdline_user_args(): await lords(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--homes" in OS.get_cmdline_user_args(): await homes(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--dawn" in OS.get_cmdline_user_args(): await dawn(P); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--fight" in OS.get_cmdline_user_args(): await brawl(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -258,7 +260,7 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	await rides(P, W)
-	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W)
+	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); await homes(P, W)
 	if "--places" in OS.get_cmdline_user_args(): return # the long fights have commands of their own
 	await brawl(P, W); await duel(P, W); await delve(P, W); await dawn(P)
 func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
@@ -310,16 +312,16 @@ func duel(P: Player, W: World) -> void: # the last lamplighter, met on the road 
 func delve(P: Player, W: World) -> void: # down the stairs, through five chambers, and out with something on your head
 	var R: Fray = m.fray; var X: Deep = m.deep; var had: Dictionary = Wear.deeps.duplicate(); var own_: Dictionary = Wear.own.duplicate(); var was: Dictionary = Wear.on.duplicate(); m.ui.open("")
 	for k in 3:
-		if OS.get_cmdline_user_args().has("--pit") and k != 1: continue # only the cellar
+		if OS.get_cmdline_user_args().has("--pit") and k != 1 or OS.get_cmdline_user_args().has("--kiln") and k != 2: continue # only one of them
 		var i := -1; for q in Finds.all.size(): if Finds.all[q][0] == "deep" and int(Finds.all[q][1]) == k and i < 0: i = q
 		var D: Array = Finds.all[i]; var P_: Dictionary = Deep.PLACES[k]; var f := Vector2(0, 14.).rotated(-D[4]); m.journey(D[2] + f.x, D[3] + f.y, D[4]); await secs(3.); P.auto_in = Vector2(0, 1); P.yaw = D[4]; P.cyaw = P.yaw; var t := 0.
 		while X.seek(P.global_position) != "Go down" and t < 6.: await secs(.1); t += .1
 		P.auto_in = Vector2.ZERO; check("there is a way down to %s" % P_.name, t < 6., "%.1f s from the grass" % t); await pic("deep%d" % k)
 		if t >= 6.: X.stair = i
 		X.enter(X.stair); await secs(3.5); check("and it leads there", X.at == k and absf(P.global_position.y - Deep.UP) < 1.5 and P.is_on_floor()); if X.at != k: continue
-		R.hp = 100.; R.sips = 3; R.glow = 0.; R.draw_arm(k); R.taken = 0.; R.by = {}; var falls := 0; var log_ := []
+		R.hp = 100.; R.sips = 3; R.glow = 0.; R.draw_arm(k); R.taken = 0.; R.by = {}; Skills.xp.blade = [0., 4000., 16000.][k]; var falls := 0; var log_ := []
 		for c in 5:
-			t = 0.; var limit := 90. if c < 4 else 170.; var to := X.room.position + X.mid(c)
+			t = 0.; var limit := 140. if c < 4 else 200.; var to := X.room.position + X.mid(c)
 			while c and t < 14. and Vector2(X.room.position.x + X.marks["gate%d" % c][0].x - P.global_position.x, X.room.position.z + X.marks["gate%d" % c][0].z - 2. - P.global_position.z).length() > 1.5: var g: Vector3 = X.room.position + X.marks["gate%d" % c][0] + Vector3(0, 0, -2.); P.yaw = atan2(-(g.x - P.global_position.x), -(g.z - P.global_position.z)); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1); t += .1
 			t = 0.
 			while t < 25. and Vector2(to.x - P.global_position.x, to.z - P.global_position.z).length() > 9.: P.yaw = atan2(-(to.x - P.global_position.x), -(to.z - P.global_position.z)); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1); t += .1
@@ -443,3 +445,44 @@ func dawn(P: Player) -> void: # everything in the book is done: go and look at t
 	await secs(1.); check("the First Lamp has risen and burns", m.lamp.up >= 1. and m.lamp.fire >= 1. and m.lamp.visible and top > .9 and not m.pl.cam_free and not m.pl.busy, "a film of %.0f s" % t)
 	var a := deg_to_rad(200.); P.warp(Vector3(FirstLamp.AT.x + 92. * sin(a), 66., FirstLamp.AT.y + 92. * cos(a))); await secs(3.); var y := P.global_position.y; check("one can stand on its gallery", absf(y - 62.) < 1.5 and P.on_g, "y %.1f" % y)
 	P.yaw = a + PI / 2.; P.cyaw = P.yaw; var p0 := P.global_position; P.auto_in = Vector2(0, 1); await secs(2.); P.auto_in = Vector2.ZERO; check("and walk about on it", P.global_position.distance_to(p0) > 3. and P.global_position.y > 60., "%.1f m" % P.global_position.distance_to(p0)); FirstLamp.risen = false; m.book.over = false
+func homes(P: Player, W: World) -> void: # in at a door in one town of each way of building, and out again
+	var L: Land = W.land; var H: Home = m.home; var seen := {}; var inside := 0; var lost := []; Letters.quiet = true; m.ui.open("")
+	for t: Dictionary in L.ways.towns:
+		if seen.has(t.way) or not t.main or Array(OS.get_cmdline_user_args()).any(func(a_): return a_.begins_with("--way=") and a_ != "--way=" + t.way): continue
+		seen[t.way] = true; m.journey(t.x, t.q); await secs(1.5); var k := "t%d" % t.i; var s := 0.
+		while s < 25. and not (W.land.wilds.towns.up.has(k) and W.land.wilds.towns.up[k].done): await m.get_tree().process_frame; s += m.get_process_delta_time()
+		if not W.land.wilds.towns.up.has(k): lost.append(t.way + ": no town"); continue
+		var u: Dictionary = W.land.wilds.towns.up[k]; var got := false; var tried := 0; var kinds := {}
+		for q in u.plan:
+			if not Home.lived(q[0]) or kinds.has(q[0]): continue
+			kinds[q[0]] = true; tried += 1; var c: Vector2 = W.land.wilds.towns.where_(t, q[1], q[2]); var a: float = t.a + q[3]; var e: float = W.land.wilds.towns.size[q[0]].end.z * q[4] + 1.4; var p := Vector3(c.x + sin(a) * e - L.org.x, 0, c.y + cos(a) * e - L.org.y); p.y = W.height(p.x, p.z) + 1.; P.set_mount(""); P.warp(p, a); await secs(.8)
+			if H.seek(P.global_position) != "Go in": lost.append("%s: no way in (%.1v)" % [q[0], P.global_position - p]); continue
+			var was := P.global_position + Vector3(L.org.x, 0, L.org.y); H.act(); await secs(2.); var hi := P.global_position.y
+			if H.at == "" or not P.on_g or absf(hi - Home.HIGH) > 1.: lost.append("%s: not inside, y %.1f" % [q[0], hi]); if H.at != "": H.leave(true); continue
+			if got == false:
+				got = true; pic("home_" + H.at); P.auto_in = Vector2(0, 1); await secs(1.2); P.auto_in = Vector2.ZERO; if absf(P.global_position.y - Home.HIGH) > 4.: lost.append(H.at + ": walked out of the room")
+				var who := 0; for i in m.people.close: if absf(m.people.spot(i).y - Home.HIGH) < 6.: who += 1
+				if who == 0: lost.append(H.at + ": nobody in")
+			P.warp(H.room.position + H.marks.door[0] + Vector3(0, .2, -.5)); await secs(.3); if H.seek(P.global_position) != "Go out": lost.append(H.at + ": no way out")
+			H.act(); await secs(1.6); var now := P.global_position + Vector3(L.org.x, 0, L.org.y); if H.at != "" or now.distance_to(was) > 3.: lost.append("%s: came out %.0f m off" % [q[0], now.distance_to(was)])
+			else: inside += 1
+	check("the doors of houses open, and lead home again", lost.is_empty() and inside >= 2 * seen.size(), "%d houses in %d ways of building%s" % [inside, seen.size(), "" if lost.is_empty() else "; " + str(lost)])
+	if Home.any(): # a night's sleep
+		P.warp(Vector3(0, Home.HIGH + 1., 0)); H.build("down_a", Vector3(0, Home.HIGH, 0)); P.warp(H.room.position + H.marks.bed[0] + Vector3(0, .3, 0)); m.env.hour = 23.; await secs(.3); var s1 := H.seek(P.global_position); H.act(); await secs(4.); check("sleep until morning", s1.begins_with("Sleep") and absf(m.env.hour - 6.9) < .3 and Skills.rested > 500., "%s, hour %.1f" % [s1, m.env.hour]); H._clear()
+func lords(P: Player, W: World) -> void: # the four lords of the wide world, each fought at its own lamp
+	var R: Fray = m.fray; Letters.quiet = true; m.ui.open(""); m.env.speed = 0; m.env.hour = 15.; var had: Dictionary = Skills.xp.duplicate(); var was: Dictionary = Fray.lit.duplicate(); R.hard = true
+	for i in range(12, Fray.OLD.size()):
+		if Array(OS.get_cmdline_user_args()).any(func(a_): return a_.begins_with("--who=") and a_ != "--who=" + Fray.OLD[i][2]): continue
+		var O: Array = Fray.OLD[i]; var k := Fray.old(i); Fray.lit.erase(k); if R.camps.has(k): R.strike_camp(k)
+		m.journey(O[0].x + 15., O[0].y + 15.); P.set_mount(""); await secs(4.); var nm: String = Foe.KIND[O[2]].name
+		if not R.camps.has(k) or R.camps[k].foes.is_empty(): check(nm + " keeps a lamp", false, "nobody there"); continue
+		var f: Foe = R.camps[k].foes[0]; check(nm + " keeps a lamp", absf(f.global_position.y - f.hover() - R.floor_(f.global_position)) < 1.6, "%.0f m tall, %d to strike off, %.0f m away" % [f.D.h, int(f.full), f.global_position.distance_to(P.global_position)])
+		R.hp = 100.; R.sips = 3; R.glow = 0.; R.taken = 0.; R.by = {}; Skills.xp.blade = 24000.; R.draw_arm(i % 3); R.bot = .9; var t := 0.; var falls := 0; var dn := false; var blows := {}; var last := ""; var left := 1.; var spent := {}; pic("lord_%s0" % O[2])
+		while t < 240. and is_instance_valid(f) and f.state != "dead" and falls < 4:
+			await secs(.1); t += .1; if not is_instance_valid(f): break
+			left = f.hp / f.full; spent[f.state] = spent.get(f.state, 0) + 1
+			if R.down > 0. and not dn: dn = true; falls += 1
+			if R.down <= 0.: dn = false
+			if f.state != last: last = f.state; if last == "blow": blows[f.mv[0]] = blows.get(f.mv[0], 0) + 1; if blows.size() == 2 and not has_meta(O[2]): set_meta(O[2], 1); pic("lord_%s1" % O[2])
+		var won := not is_instance_valid(f) or f.state == "dead"; R.bot = 0.; P.auto_in = Vector2.ZERO; await secs(3.); check(nm + " can be beaten, and its lamp burns", won and Fray.lit.has(k), "%.0f s, %d falls, %d harm %s, blows %s%s" % [t, falls, int(R.taken), str(R.by), str(blows), "" if won else "; %.0f%% left of it; %s" % [left * 100., str(spent)]]); await pic("lord_%s2" % O[2])
+	Skills.xp = had; Fray.lit = was; R.hard = false; R.draw_arm(-1)

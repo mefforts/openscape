@@ -14,6 +14,7 @@ var idx := {}
 var size := {} # model -> its box
 var names: Array = []
 
+var lodged := false # somebody is in one of the houses, and the seats kept for a harbour are taken
 var halls := {} # what stands inside the great buildings (tools/halls.py)
 func setup(world: World, l: Land, wilds: Wilds) -> void:
 	world.load_asset("sh_crane_wheel")
@@ -255,7 +256,7 @@ func update(tx: float, tz: float, all := false) -> void:
 			else: _start(key, 1, L, {x = m.x, z = m.y, far = ROAD_R + 400.})
 		z = w.slow(z, "road pieces")
 		for key: String in up: # the nearest towns are peopled; three at most
-			var u: Dictionary = up[key]; if not u.has("town") or not u.done or not w.folk: continue
+			var u: Dictionary = up[key]; if not u.has("town") or not u.done or not w.folk or lodged and u.has("desk"): continue
 			var d := Vector2(u.x - tx, u.z - tz).length()
 			if d < 520. and u.people < 0 and (not u.has("desk") or not up.values().any(func(v): return v.has("desk") and v.people >= 0)): var S := souls(u.town, u.plan); u.people = u.get("desk", u.slot); w.folk.guests(u.people, S[0], S[1], Vector3(u.x - land.org.x, 0, u.z - land.org.y))
 			elif d > 700. and u.people >= 0: w.folk.guests(u.people, [], [], Vector3.ZERO); u.people = -1

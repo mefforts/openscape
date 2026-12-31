@@ -172,6 +172,7 @@ func _cliff(y: float, z0: float) -> float:
 	return z + .8
 
 var behind: Elsewhere
+var home: Home
 var deep: Deep
 var skills: Skills
 var trade: Trade
@@ -191,7 +192,7 @@ func _abroad() -> void:
 		for q in stowed: if is_instance_valid(q[0]): q[0].layers = q[1]
 		stowed.clear(); return
 	for c in get_children():
-		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind or c is Deep or c is Fray or c is Book or c is Pets: continue
+		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind or c is Home or c is Deep or c is Fray or c is Book or c is Pets: continue
 		var all := c.find_children("*", "VisualInstance3D", true, false); if c is VisualInstance3D: all.append(c)
 		for v in all: if not v is Light3D and v.layers != 0: stowed.append([v, v.layers]); v.layers = 0
 func _process(d: float) -> void:
@@ -211,6 +212,7 @@ func _process(d: float) -> void:
 	life.update(p if not pl.cam_free else pl.cam.global_position); small.update(d, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
 	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
+	if home == null: home = Home.new(); add_child(home); home.setup(self)
 	if deep == null: deep = Deep.new(); add_child(deep); deep.setup(self)
 	if skills == null:
 		skills = Skills.new(); add_child(skills); skills.setup(self)
@@ -223,7 +225,7 @@ func _process(d: float) -> void:
 	if armoury == null: armoury = Armoury.new(); add_child(armoury); armoury.setup(self)
 	if lamp == null: lamp = FirstLamp.new(); add_child(lamp); lamp.setup(self)
 	if pl.stable == null: pl.stable = Stable.new(); pl.body.add_child(pl.stable); pl.stable.setup(self); pl.stable.visible = false
-	behind.update(d); deep.update(d); skills.update(d); trade.update(d); fray.update(d); wear.update(d); book.update(d); pets.update(d); lamp.update(d); armoury.update(d); pl.stable.update(d)
+	behind.update(d); home.update(d); deep.update(d); skills.update(d); trade.update(d); fray.update(d); wear.update(d); book.update(d); pets.update(d); lamp.update(d); armoury.update(d); pl.stable.update(d)
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -232,6 +234,7 @@ func _process(d: float) -> void:
 		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; tale = ""; break
 		for r in tales: if Vector2(p.x - r[1], p.z - r[2]).length_squared() < 12.: near_book = true; tale = r[0]; ui.prompt.text = "E   Read the stone"; break
 		var thr: String = behind.seek(p); if thr == "": thr = deep.seek(p)
+		if thr == "" : thr = home.seek(p)
 		if thr != "": near_book = true; tale = "|"; ui.prompt.text = "E   " + thr
 		var todo := mending.seek(p) if thr == "" else ""; if todo != "": near_book = true; tale = "~"; ui.prompt.text = todo
 		elif not arcade.playing and arcade.seek(p, pl.yaw): near_book = true; tale = "#"; ui.prompt.text = "E   Play  " + Arcade.NAMES[arcade.spots[arcade.near][1]]
@@ -257,7 +260,8 @@ func _input(e: InputEvent) -> void:
 	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open:
 		if tale == "~": mending.act()
 		elif tale == "|" and behind.seek(pl.global_position) != "": behind.act()
-		elif tale == "|": deep.act()
+		elif tale == "|" and deep.seek(pl.global_position) != "": deep.act()
+		elif tale == "|": home.act()
 		elif tale == "#": arcade.play()
 		elif tale == "%": befriend()
 		elif tale == "^": climb()
@@ -312,6 +316,7 @@ func journey(tx: float, tz: float, face := INF) -> void: # straight to a place g
 func place(o: Dictionary) -> void:
 	if pets == null: pets = Pets.new(); add_child(pets); pets.setup(self)
 	if behind and behind.at >= 0: behind._clear()
+	if home and home.at != "": home._clear()
 	if deep and deep.at >= 0: deep._clear()
 	if o.has("deep"): # [which, chamber 0 to 4, metres before its middle, aside, up]: under the ground
 		if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
@@ -320,6 +325,9 @@ func place(o: Dictionary) -> void:
 		var d0: Array = o.deep; pl.global_position = Vector3(0, Deep.UP, 0); deep.build(int(d0[0]), Vector3(0, Deep.UP, 0)); var ch := int(d0[1]); for i in ch: deep.gates[i].visible = false; deep.open = i + 1
 		if ch: deep.chamber(ch)
 		var dm := deep.mid(ch); o = o.duplicate(); o.pos = [dm.x + float(d0[3]), Deep.UP + dm.y + float(d0[4]), dm.z + float(d0[2])]; o.rel = false; pl.global_position = Vector3(o.pos[0], o.pos[1], o.pos[2])
+	if o.has("home"): # [which, x, z, up, seed]: inside a house; pos is not used
+		if home == null: home = Home.new(); add_child(home); home.setup(self)
+		var h0: Array = o.home; env.hour = o.get("h", 14.); home.build(h0[0], Vector3(0, Home.HIGH, 0), int(h0[4]) if h0.size() > 4 else 1); o = o.duplicate(); o.pos = [h0[1], Home.HIGH + float(h0[3]), h0[2]]; o.rel = false
 	if o.has("beyond"): # [which place, x, z, up]: behind a door
 		if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
 		var b0: Array = o.beyond; behind.build(int(b0[0]), Vector3(0, Elsewhere.UP, 0)); o = o.duplicate(); o.pos = [b0[1], Elsewhere.UP + float(b0[3]), b0[2]]; o.rel = false
@@ -376,7 +384,9 @@ func place(o: Dictionary) -> void:
 	if fray and fray.keeper: fray.keeper.queue_free(); fray.keeper = null
 	if fray: fray.bot = 0.; fray.hard = o.has("camp"); fray.look = 0.; for k in fray.camps.keys(): if not fray.camps[k].has("pit"): fray.strike_camp(k)
 	if o.has("old"): # [which of the lamps on the first islands, how far off the hero stands, blade, autopilot]
-		o = o.duplicate(); fray.hard = false; var OL: Array = Fray.OLD[int(o.old[0])]; world.focus = Vector3(OL[0].x, 0, OL[0].y); fray.pitch(Fray.old(int(o.old[0])), OL[0], OL[1], OL); var yc := deg_to_rad(o.get("yaw", 0.)); var q: Vector2 = OL[0] + Vector2(sin(yc), cos(yc)) * float(o.old[1]); var y := world.height(q.x, q.y); o.hero = [q.x, y + .2, q.y, 1]; o.n = o.get("n", 60); var bk: float = o.get("back", 5.); o.pos = [q.x + sin(yc) * bk + cos(yc) * bk * .3, y + float(o.get("up", 1.8)), q.y + cos(yc) * bk - sin(yc) * bk * .3]; o.rel = false; fray.draw_arm.call_deferred(int(o.old[2])); fray.show_ = 1.; fray.hp = 100.; fray.bot = float(o.old[3])
+		o = o.duplicate(); fray.hard = false; var OL: Array = Fray.OLD[int(o.old[0])]; world.focus = Vector3(OL[0].x, 0, OL[0].y)
+		if int(o.old[0]) > 11: world.land.shift(world.land.want(OL[0].x, OL[0].y)); world.land.update(0., Vector3(OL[0].x - world.land.org.x, 0, OL[0].y - world.land.org.y), true); world.focus -= Vector3(world.land.org.x, 0, world.land.org.y)
+		var og: Vector2 = world.land.org if world.land else Vector2.ZERO; fray.pitch(Fray.old(int(o.old[0])), OL[0], OL[1], OL); var yc := deg_to_rad(o.get("yaw", 0.)); var q: Vector2 = OL[0] - og + Vector2(sin(yc), cos(yc)) * float(o.old[1]); var y := world.height(q.x, q.y); o.hero = [q.x, y + .2, q.y, 1]; o.n = o.get("n", 60); var bk: float = o.get("back", 5.); o.pos = [q.x + sin(yc) * bk + cos(yc) * bk * .3, y + float(o.get("up", 1.8)), q.y + cos(yc) * bk - sin(yc) * bk * .3]; o.rel = false; fray.draw_arm.call_deferred(int(o.old[2])); fray.show_ = 1.; fray.hp = 100.; fray.bot = float(o.old[3])
 	if o.has("camp"): # [zone, how far off the hero stands, blade, fights for itself, lit]: at the first of its places where the Unlit stand
 		var zc: Dictionary = world.land.zones[int(o.camp[0])]; o = o.duplicate(); var kc := Vector2i(floori(zc.at[0] / Wilds.CS), floori(zc.at[1] / Wilds.CS)); var got := {}
 		for i in 60:

@@ -36,7 +36,36 @@ const KIND := {
 	whirl = {name = "Whirl", fam = "glare", big = 1.1, hp = 48., walk = 2.8, run = 6., r = .9, h = 1.8, poise = 16., xp = 60., coins = 8, keep = 10., parts = ["eye", "ring", "veil"],
 		moves = [["beam", 1.05, .16, 1.10, 26., .3, 20.]]},
 	kilnlord = {name = "The Lord of the Everkiln", fam = "mason", big = 3.05, boss = true, hp = 1150., walk = 1.6, run = 3.8, r = 2.6, h = 11., poise = 520., xp = 2000., coins = 320, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
-		moves = [["slam", 1.50, .18, 1.35, 12.5, TAU, 40.], ["sweep", 1.10, .30, 1.00, 11., 2.6, 32.], ["slam", .95, .18, 1.10, 10., TAU, 30.]]}}
+		moves = [["slam", 1.50, .18, 1.35, 12.5, TAU, 40.], ["sweep", 1.10, .30, 1.00, 11., 2.6, 32.], ["slam", .95, .18, 1.10, 10., TAU, 30.]]},
+	# the wide countries (tools/wilds.py): the Rimebound, the Sunken Court, the Overgrown, and four lords
+	rime = {name = "Rimewatch", fam = "husk", big = 1.05, hp = 84., walk = 1.8, run = 4.4, r = 0.55, h = 2.4, poise = 34., xp = 55., coins = 7, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["over", .74, .16, .80, 3.8, 1.0, 19.], ["sweep", .62, .20, .75, 4.0, 2.4, 15.]]},
+	drift = {name = "Drift", fam = "mason", big = 1.12, hp = 200., walk = 1.2, run = 3.0, r = 1.05, h = 4.2, poise = 120., xp = 115., coins = 15, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["slam", 1.15, .16, 1.30, 6.0, TAU, 33.], ["sweep", .90, .24, 1.0, 5.0, 2.5, 26.]]},
+	skate = {name = "Skate", fam = "hound", big = 1.1, hp = 56., walk = 2.6, run = 9.2, r = 0.7, h = 1.6, poise = 22., xp = 45., coins = 5, keep = 0., jump = 7., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
+		moves = [["leap", .48, .40, .80, 7.5, 1.0, 15.]]},
+	usher = {name = "Usher", fam = "reed", big = 1.0, hp = 58., walk = 2.0, run = 4.2, r = 0.45, h = 2.8, poise = 18., xp = 60., coins = 9, keep = 16., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["bow", 1.0, .10, 1.0, 36., .3, 17.]]},
+	plinth = {name = "Plinth", fam = "mason", big = 1.18, hp = 215., walk = 1.2, run = 2.8, r = 1.1, h = 4.4, poise = 135., xp = 120., coins = 18, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["slam", 1.10, .16, 1.35, 6.2, TAU, 34.], ["over", .95, .18, 1.0, 5.4, 1.0, 30.]]},
+	scarab = {name = "Scarab", fam = "hound", big = 1.1, hp = 78., walk = 2.0, run = 7.0, r = 0.85, h = 1.6, poise = 40., xp = 55., coins = 8, keep = 0., jump = 3., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
+		moves = [["leap", .62, .42, .95, 6.2, 1.1, 18.]]},
+	mirage = {base = 1.266, name = "Mirage", fam = "glare", big = 1.0, hp = 46., walk = 2.6, run = 5.4, r = 0.85, h = 1.8, poise = 14., xp = 60., coins = 10, keep = 12., parts = ["eye", "ring", "veil"],
+		moves = [["beam", 1.10, .16, 1.15, 28., .3, 20.]]},
+	bramble = {name = "Bramble Knight", fam = "husk", big = 1.05, hp = 80., walk = 1.8, run = 4.6, r = 0.5, h = 2.4, poise = 30., xp = 55., coins = 7, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["sweep", .60, .20, .70, 4.6, 2.6, 15.], ["over", .72, .16, .85, 4.2, .9, 19.]]},
+	bogback = {name = "Bogback", fam = "mason", big = 1.12, hp = 205., walk = 1.1, run = 2.7, r = 1.1, h = 4.2, poise = 125., xp = 115., coins = 14, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["slam", 1.20, .16, 1.30, 6.4, TAU, 33.], ["sweep", 1.0, .24, 1.0, 5.0, 2.5, 27.]]},
+	wisp = {base = 1.090, name = "Foxfire", fam = "glare", big = 1.0, hp = 42., walk = 2.8, run = 5.6, r = 0.8, h = 1.7, poise = 12., xp = 55., coins = 8, keep = 11., parts = ["eye", "ring", "veil"],
+		moves = [["beam", 1.15, .16, 1.10, 26., .3, 18.]]},
+	winter = {name = "The Winter That Walked", fam = "mason", big = 3.05, boss = true, hp = 1250., walk = 1.7, run = 4.0, r = 2.6, h = 11., poise = 540., xp = 2400., coins = 380, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["slam", 1.55, .18, 1.40, 12.5, TAU, 40.], ["over", 1.15, .20, 1.05, 12., .9, 40.], ["sweep", 1.05, .30, .95, 11., 2.6, 31.]]},
+	sunken = {name = "The Buried Noon", fam = "husk", big = 5.2, boss = true, hp = 1200., walk = 2.1, run = 4.9, r = 2.2, h = 12., poise = 500., xp = 2400., coins = 420, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["sweep", 1.05, .28, .80, 12., 2.6, 32.], ["over", 1.10, .20, 1.10, 12.5, .9, 42.], ["sweep", .62, .26, .85, 11.5, 2.6, 27.], ["slam", 1.55, .18, 1.40, 12., TAU, 38.]]},
+	mother = {name = "Grandmother Root", fam = "hound", big = 6.2, boss = true, hp = 1150., walk = 2.8, run = 10.0, r = 2.8, h = 9., poise = 480., xp = 2400., coins = 360, keep = 0., jump = 14., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
+		moves = [["leap", .95, .62, 1.45, 17., 1.0, 32.], ["leap", .72, .56, .95, 15., 1.0, 25.], ["slam", 1.15, .16, 1.15, 10., TAU, 32.]]},
+	toll = {base = 5.676, name = "The Bell Nobody Rang", fam = "glare", big = 5.0, boss = true, hp = 1000., walk = 2.6, run = 5.2, r = 2.8, h = 9., poise = 420., xp = 2400., coins = 400, keep = 0., parts = ["eye", "ring", "veil"],
+		moves = [["slam", 1.60, .18, 1.40, 12., TAU, 36.], ["beam", 1.20, .16, .95, 40., .3, 28.], ["slam", 1.15, .18, 1.05, 10.5, TAU, 29.]]}}
 ## where each part turns, in metres from the ground between the feet (Astra's NOTES.md)
 const AT := {
 	husk = {body = [0., 1., 0.], head = [0., 1.719, .222], arm_l = [.42, 1.53, 0.], arm_r = [-.42, 1.53, 0.], leg_l = [.137, .94, 0.], leg_r = [-.137, .94, 0.]},
@@ -55,7 +84,21 @@ const AT := {
 	cinder = {body = [0., 1.062, 0.], head = [0., 1.711, 0.], arm_l = [.431, 1.567, 0.], arm_r = [-.431, 1.567, 0.], leg_l = [.129, .954, 0.], leg_r = [-.129, .954, 0.]},
 	magma = {body = [0., 1.533, 0.], head = [0., 3.281, .706], arm_l = [1.994, 3., 0.], arm_r = [-1.994, 3., 0.], leg_l = [.493, 1.235, 0.], leg_r = [-.493, 1.235, 0.]},
 	whirl = {eye = [0., 0., 0.], ring = [0., 0., 0.], veil = [0., -.264, -.562]},
-	kilnlord = {body = [0., 3.8325, 0.], head = [0., 8.2025, 1.9225], arm_l = [5.07, 7.5, 0.], arm_r = [-5.07, 7.5, 0.], leg_l = [1.2325, 3.0875, 0.], leg_r = [-1.2325, 3.0875, 0.]}}
+	kilnlord = {body = [0., 3.8325, 0.], head = [0., 8.2025, 1.9225], arm_l = [5.07, 7.5, 0.], arm_r = [-5.07, 7.5, 0.], leg_l = [1.2325, 3.0875, 0.], leg_r = [-1.2325, 3.0875, 0.]},
+	rime = {leg_r = [-0.1449, 0.92, 0.], leg_l = [0.1449, 0.92, 0.], body = [0., 0.943, 0.], head = [0., 1.886, 0.046], arm_r = [-0.529, 1.702, 0.], arm_l = [0.529, 1.702, 0.]},
+	drift = {leg_r = [-0.4, 1.28, 0.], leg_l = [0.4, 1.28, 0.], body = [0., 1.36, 0.], head = [0., 3.16, 0.56], arm_r = [-1.824, 2.88, 0.], arm_l = [1.824, 2.88, 0.]},
+	skate = {body = [0., 1.15, 0.], leg_br = [-0.4, 1.1, -0.625], leg_bl = [0.4, 1.1, -0.625], leg_fr = [-0.4, 1.175, 0.625], leg_fl = [0.4, 1.175, 0.625], head = [0., 1.225, 1.275], tail = [0., 1.15, -0.975]},
+	usher = {leg_r = [-0.147196, 1.07477, 0.], leg_l = [0.147196, 1.07477, 0.], body = [0., 1.09813, 0.], head = [0., 1.91589, 0.046729], arm_r = [-0.490654, 1.72897, 0.], arm_l = [0.490654, 1.72897, 0.], arrow = [-0.490654, 0.747664, 0.023364]},
+	plinth = {leg_r = [-0.42, 1.344, 0.], leg_l = [0.42, 1.344, 0.], body = [0., 1.428, 0.], head = [0., 3.318, 0.588], arm_r = [-1.764, 3.024, 0.], arm_l = [1.764, 3.024, 0.]},
+	scarab = {body = [0., 0.799348, 0.], leg_br = [-0.469182, 0.764593, -0.330165], leg_bl = [0.469182, 0.764593, -0.330165], leg_fr = [-0.469182, 0.816725, 0.330165], leg_fl = [0.469182, 0.816725, 0.330165], head = [0., 0.851479, 0.573445], tail = [0., 0.799348, -0.573445]},
+	mirage = {eye = [0., 0., 0.], ring = [0., 0., 0.], veil = [0., -0.3234, -0.45]},
+	bramble = {leg_r = [-0.142059, 0.901961, 0.], leg_l = [0.142059, 0.901961, 0.], body = [0., 0.92451, 0.], head = [0., 1.84902, 0.045098], arm_r = [-0.541176, 1.66863, 0.], arm_l = [0.541176, 1.66863, 0.]},
+	bogback = {leg_r = [-0.369269, 1.18166, 0.], leg_l = [0.369269, 1.18166, 0.], body = [0., 1.25552, 0.], head = [0., 2.91723, 0.516977], arm_r = [-1.66171, 2.65874, 0.], arm_l = [1.66171, 2.65874, 0.]},
+	wisp = {eye = [0., 0., 0.], ring = [0., 0., 0.], veil = [0., -0.2787, -0.3877]},
+	winter = {leg_r = [-1.07269, 2.82801, 0.], leg_l = [1.07269, 2.82801, 0.], body = [0., 3.02305, 0.], head = [0., 6.43617, 1.95036], arm_r = [-4.77837, 6.0461, 0.195035], arm_l = [4.77837, 6.0461, 0.195035]},
+	sunken = {leg_r = [-0.75, 4.78125, 0.], leg_l = [0.75, 4.78125, 0.], body = [0., 4.875, 0.], head = [0., 8.0625, 0.28125], arm_r = [-3., 7.40625, 0.], arm_l = [3., 7.40625, 0.]},
+	mother = {body = [0., 3.46825, 0.], leg_br = [-2.18651, 3.31746, -2.56349], leg_bl = [2.18651, 3.31746, -2.56349], leg_fr = [-2.18651, 3.54365, 2.56349], leg_fl = [2.18651, 3.54365, 2.56349], head = [0., 3.84524, 4.07143], tail = [0., 3.46825, -3.61905]},
+	toll = {eye = [0., 0., 0.], ring = [0., -0.3274, -3.0561], veil = [0., -1.8009, -0.8186]}}
 var kind := ""
 var fam := "" # which of the five it is put together and moves like
 var J: Dictionary
@@ -95,18 +138,20 @@ var chill := 0. # how long it will go slowly, and how long it will burn (armoury
 var burn := 0.
 var leap := 6. # how far a lord jumps: to where you stood, not through you
 func setup(f, k: String, p: Vector3, seed_: int, tier: float) -> void:
-	fray = f; kind = k; D = KIND[k]; fam = D.get("fam", k); J = AT.get(k, AT[fam]); var own := ResourceLoader.exists("res://models/fo_%s_body.glb" % k) or fam == k; var mk := k if own else fam
+	fray = f; kind = k; D = KIND[k]; fam = D.get("fam", k); J = AT.get(k, AT[fam]); var own := ResourceLoader.exists("res://models/fo_%s_%s.glb" % [k, D.parts[0]]) or fam == k; var mk := k if own else fam
 	if not own: J = AT[fam]; scale = Vector3.ONE * float(D.big)
 	at = p; home = p; rng.seed = seed_; hard = .85 + .30 * tier; full = D.hp * (1.45 + .45 * tier); if D.get("boss", false): hard = .80 + .17 * tier; full = D.hp * (1.35 + .22 * tier)
 	hp = full; poise = D.poise; yaw = rng.randf() * TAU; t = rng.randf() * 4.; side = 1. if rng.randf() < .5 else -1.; ph = rng.randf() * 6.
 	for n in D.parts:
 		var mi := MeshInstance3D.new(); var m := model(f.w, "fo_%s_%s" % [mk, n], Vector3(.4, D.h * .3, .3)); mi.mesh = m[0]; add_child(mi); part[n] = mi
 		if m[1]: var de := MeshInstance3D.new(); de.mesh = m[1]; de.visibility_range_end = 18. if fam == k else 45.; de.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.add_child(de)
-	far = MeshInstance3D.new(); far.mesh = model(f.w, "fo_%s_all" % mk, Vector3(.8, D.h, .6))[2]; add_child(far); far.visible = false; if fam == "glare": far.position.y = -1.6
+	far = MeshInstance3D.new(); far.mesh = model(f.w, "fo_%s_all" % mk, Vector3(.8, D.h, .6))[2]; add_child(far); far.visible = false; if fam == "glare": far.position.y = -float(D.get("base", 1.6))
 	if D.has("boss"): # the light it is held together by falls on the rest of it
-		var col: Color = {foreman = Color(.75, 1., .5), digger = Color(1., .85, .5), first = Color(1., .7, .45), tyrant = Color(.62, 1., .45), kilnlord = Color(1., .58, .28)}.get(k, Color(1, 1, 1))
+		var col: Color = {foreman = Color(.75, 1., .5), digger = Color(1., .85, .5), first = Color(1., .7, .45), tyrant = Color(.62, 1., .45), kilnlord = Color(1., .58, .28), winter = Color(.60, .88, 1.), sunken = Color(1., .82, .48), mother = Color(.80, .62, 1.), toll = Color(1., .78, .42)}.get(k, Color(1, 1, 1))
 		for q in [[Vector3(0, D.h * .62, D.h * .75), 1.], [Vector3(-D.h * .7, D.h * 1.05, -D.h * .45), .8]]: var l := OmniLight3D.new(); l.position = q[0]; l.light_color = col if q[1] == 1. else Color(.72, .80, 1.); l.omni_range = D.h * 2.1; l.light_energy = q[1] * 2.6; l.omni_attenuation = .9; add_child(l)
 	if far.mesh == null: far.mesh = model(f.w, "fo_%s_all" % mk, Vector3.ONE)[0]
+func hover() -> float: return 0. if fam != "glare" else 2.7 if not D.has("boss") else float(D.base) # how high above the ground its eye floats
+func aloft() -> float: return hover() if D.has("boss") else 0. # what is not counted when one asks whether a blade reaches it
 func middle() -> Vector3: return global_position + Vector3.UP * (D.h * .55 if fam != "glare" else 0.)
 func alive() -> bool: return state != "dead"
 
@@ -121,7 +166,8 @@ func pose(d: float, look: Vector3) -> void:
 	var B := {}; var O := {}; for n in J: B[n] = Basis(); O[n] = Vector3(J[n][0], J[n][1], J[n][2])
 	if fam == "glare":
 		var fast := 1. + wu * 9.; ring_ += d * fast * 1.1; var bob := Vector3(0, sin(w * 1.4) * .16, 0); var tilt := Basis(Vector3.RIGHT, clampf(atan2(global_position.y - look.y, Vector2(look.x - global_position.x, look.z - global_position.z).length()), -1.2, 1.2) if state != "idle" else .2)
-		B.eye = tilt * Basis.from_scale(Vector3.ONE * (1. + .22 * wu - .5 * bl)); B.ring = tilt * Basis(Vector3.BACK, ring_) * Basis.from_scale(Vector3.ONE * (1. - .22 * wu + .35 * bl)); B.veil = Basis(Vector3.RIGHT, .25 * go + .12 * sin(w * 1.9)) * Basis(Vector3.BACK, .1 * sin(w * 1.3)); for n in O: O[n] += bob + Vector3(0, 0, -.5 * reel)
+		if D.has("boss"): tilt = Basis(Vector3.RIGHT, .10 + .16 * sin(w * .9) + (-.35 * wu + .2 * bl if name_ == "slam" else .12 * wu)) * Basis(Vector3.BACK, .10 * sin(w * .7)); bob *= 2.; ring_ -= d * fast * .75 # so great a bell swings, slowly
+		B.eye = tilt * Basis.from_scale(Vector3.ONE * (1. + (.22 * wu - .5 * bl) * (1. if not D.has("boss") else .12))); B.ring = tilt * Basis(Vector3.BACK, ring_) * Basis.from_scale(Vector3.ONE * (1. - .22 * wu + .35 * bl)); B.veil = Basis(Vector3.RIGHT, .25 * go + .12 * sin(w * 1.9)) * Basis(Vector3.BACK, .1 * sin(w * 1.3)); for n in O: O[n] += bob + Vector3(0, 0, -.5 * reel)
 	elif fam == "hound":
 		var cr := wu * .34; var gal := smoothstep(.45, .8, go); var sw := .62 * minf(go * 2.4, 1.); var lift := sin(clampf(t / mv[2], 0., 1.) * PI) if state == "blow" else 0.
 		var big: float = float(D.get("big", 1.)) if scale.x < 1.01 else 1.; var y: float = (-cr + absf(c) * .07 * go - .25 * reel) * big; var bp := .26 * wu - .42 * lift * (1. - 2. * bl) + a * .10 * gal; B.body = Basis(Vector3.RIGHT, bp) * Basis(Vector3.BACK, .5 * reel)

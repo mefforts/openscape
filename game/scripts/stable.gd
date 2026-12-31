@@ -50,7 +50,7 @@ static func has(n: String) -> bool: return AT.has(n) and ResourceLoader.exists("
 static func due(n: String) -> bool:
 	var how: Array = ALL[n][4]; return Fray.lit.has(Fray.old(how[1])) if how[0] == "lord" else Wear.deeps.has(how[1]) if how[0] == "deep" else Wear.count(how[0]) >= how[1]
 static func how_(n: String) -> String:
-	var how: Array = ALL[n][4]; if how[0] == "lord": return "Light the lamp " + ("at the foot of the Unmade Throne" if how[1] == 6 else "before the Hall of the Everkiln")
+	var how: Array = ALL[n][4]; if how[0] == "lord": return "Light the lamp " + String(Fray.FOOT[how[1]])
 	return "To earn it: " + (Wear.SAY[how[0]] % (Wear.DEEP[how[1]] if how[0] == "deep" else how[1])) + ("" if how[0] == "deep" else "  (%d so far)" % Wear.count(how[0]))
 func give(n: String) -> void:
 	own[n] = true; on[ALL[n][2]] = n; save_(); t = 9.; main.ui.announce(ALL[n][0], "%s.   %s calls it" % [ALL[n][3], "H" if ALL[n][2] == "horse" else "G"], 60); main.ui.look_t = 8.; Fx.sound(main, "discover", -4., .8)

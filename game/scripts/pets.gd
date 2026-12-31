@@ -21,11 +21,20 @@ const ALL := { # name, build, the skill it comes from ("" for the rest), what is
 	firstling = ["Firstling", "two", "", "came out slightly wrong, and glad of it"],
 	wick = ["Wick", "two", "", "the apprentice, at last"],
 	tyrantling = ["Tyrantling", "two", "", "bow, please"],
-	emberling = ["Emberling", "hop", "", "hiccups; stand back"]}
-const FROM := {foremanling = "Beat the Foreman, with a little luck", diggerpup = "Beat Old Digger, with a little luck", firstling = "Beat the First One Fired, with a little luck", wick = "Tell the Last Lamplighter it is over", tyrantling = "Light the lamp at the Unmade Throne", emberling = "Light the lamp before the Hall of the Everkiln"}
+	emberling = ["Emberling", "hop", "", "hiccups; stand back"],
+	drift = ["Snowdrift", "two", "", "somebody lives in its hat"],
+	sandcat = ["Sand Kitten", "four", "", "casts a very small noon"],
+	fawn = ["Lantern Fawn", "four", "", "she sent it to see you home"],
+	bell = ["Handbell", "air", "", "it rang. Nobody is as surprised as it is"]}
+const FROM := {foremanling = "Beat the Foreman, with a little luck", diggerpup = "Beat Old Digger, with a little luck", firstling = "Beat the First One Fired, with a little luck", wick = "Tell the Last Lamplighter it is over", tyrantling = "Light the lamp at the Unmade Throne", emberling = "Light the lamp before the Hall of the Everkiln", drift = "Light the lamp in Frostmarch", sandcat = "Light the lamp in Suncradle", fawn = "Light the lamp in Wraithwood", bell = "Light the lamp on the Windmother Plateau"}
+const LORDS := {6: "tyrantling", 11: "emberling", 12: "drift", 13: "sandcat", 14: "fawn", 15: "bell"} # by the lamp, Fray.OLD
 const DEEP := {lampworks = "foremanling", rootcellar = "diggerpup", kiln = "firstling"}
 ## where each part turns, in metres from the ground between the feet; for those that fly, from their middle (Astra's NOTES.md)
 const AT := {
+	drift = {body = [0, 0.157, 0], head = [0, 0.25, 0], leg_r = [-0.074, 0.128, 0], arm_r = [-0.132, 0.216, 0], leg_l = [0.074, 0.128, 0], arm_l = [0.132, 0.216, 0]},
+	sandcat = {body = [0, 0.179, -0.02], leg_fr = [-0.081, 0.145, 0.117], leg_br = [-0.081, 0.145, -0.131], leg_fl = [0.081, 0.145, 0.117], leg_bl = [0.081, 0.145, -0.131], tail = [0, 0.224, -0.202], head = [0, 0.278, 0.127]},
+	fawn = {body = [0, 0.276, -0.02], leg_fr = [-0.069, 0.242, 0.124], leg_br = [-0.069, 0.242, -0.143], leg_fl = [0.069, 0.242, 0.124], leg_bl = [0.069, 0.242, -0.143], tail = [0, 0.321, -0.214], head = [0, 0.406, 0.149]},
+	bell = {body = [0, 0, 0], arm_r = [-0.101, 0.022, 0], arm_l = [0.101, 0.022, 0]},
 	twig = {leg_r = [-0.0658, 0.1488, 0], leg_l = [0.0658, 0.1488, 0], body = [0, 0.1397, 0], head = [0, 0.1974, 0], arm_r = [-0.1144, 0.1589, 0], arm_l = [0.1144, 0.1589, 0]},
 	geode = {body = [0, 0, 0], head = [0, 0.1579, -0.1338], tail = [0, 0.0864, -0.13]},
 	bucketfish = {leg_r = [-0.0758, 0.1453, 0], leg_l = [0.0758, 0.1453, 0], body = [0, 0.1325, 0], head = [0, 0.3301, 0], arm_r = [-0.1357, 0.392, 0], arm_l = [0.1357, 0.392, 0]},
@@ -109,7 +118,7 @@ func update(d: float) -> void:
 	var y := pl.yaw; var spot := p + Vector3(cos(y), 0, -sin(y)) * 1.35 * side + Vector3(sin(y), 0, cos(y)) * .9; var want := spot - at; want.y = 0.; var far_ := want.length(); var run := clampf((far_ - .5) * 2.6, 0., 11.) if far_ > .5 and (l > 2.3 or idle < .4) else 0.
 	vel = vel.lerp(want.normalized() * run, 1. - exp(-d * 7.)); at += vel * d; var sp := vel.length(); go = lerpf(go, clampf(sp / 4.5, 0., 1.3), 1. - exp(-d * 9.)); idle = 0. if sp > .4 else idle + d
 	gy = lerpf(gy, _floor(Vector3(at.x, maxf(at.y, p.y - 1.), at.z)), 1. - exp(-d * 16.)); var face := atan2(vel.x, vel.z) if sp > .5 else atan2(to.x, to.z); yaw = lerp_angle(yaw, face, 1. - exp(-d * (9. if sp > .5 else 3.)))
-	trick = maxf(trick - d * .9, 0.); at.y = gy + (1.25 + .12 * sin(ph * .4) if air else 0.); global_position = at; rotation.y = yaw; glow.light_energy = .9 * main.world.night if with in ["foxlamp", "wick", "candle", "forkling", "emberling"] else 0.
+	trick = maxf(trick - d * .9, 0.); at.y = gy + (1.25 + .12 * sin(ph * .4) if air else 0.); global_position = at; rotation.y = yaw; glow.light_energy = .9 * main.world.night if with in ["foxlamp", "wick", "candle", "forkling", "emberling", "drift", "fawn"] else 0.
 	_pose(d)
 func _pose(d: float) -> void:
 	var w := Time.get_ticks_msec() * .001; ph += d * (4. + 13. * go) if go > .04 or ALL[with][1] == "air" else 0.; var a := sin(ph); var c := cos(ph); var B := {}; var O := {}; for n in J: B[n] = Basis(); O[n] = Vector3(J[n][0], J[n][1], J[n][2])
@@ -131,6 +140,7 @@ func _pose(d: float) -> void:
 			for n in ["wing_l", "wing_r"]: if O.has(n): var s := 1. if n == "wing_l" else -1.; O[n] = B.body * O[n]; B[n] = B.body * Basis(Vector3.BACK, s * (.10 + .55 * f))
 			if O.has("tail"): O.tail = B.body * O.tail; B.tail = B.body * Basis(Vector3.RIGHT, .18 * sin(w * 2.7) - .2 * go) * Basis(Vector3.UP, .25 * sin(w * 2.1))
 			if O.has("head"): O.head = B.body * O.head; B.head = B.body * Basis(Vector3.UP, look)
+			for n in ["arm_l", "arm_r"]: if O.has(n): var s := 1. if n == "arm_l" else -1.; O[n] = B.body * O[n]; B[n] = B.body * Basis(Vector3.BACK, s * (.25 * sin(w * 8.) + 1.3 * hop))
 		"hop":
 			var u := fposmod(ph / TAU * 1.2, 1.); var up1 := sin(clampf((u - .25) / .75, 0., 1.) * PI) * minf(go * 1.6, 1.); y = (up1 * .55 + hop * .8) * .5; var sq := 1. + .16 * up1 - .20 * (1. - smoothstep(0., .25, u)) * minf(go * 1.6, 1.) + .025 * sin(w * 2.3); B.body = Basis.from_scale(Vector3(1. / sqrt(sq), sq, 1. / sqrt(sq))); O.head.y *= sq
 			B.head = Basis(Vector3.UP, look) * Basis(Vector3.RIGHT, -.5 * hop - .22 * up1 - .10 * maxf(sin(w * .8), 0.)); if O.has("tail"): O.tail.y *= sq

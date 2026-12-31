@@ -25,6 +25,8 @@ var cyaw := 0.0
 var cpitch := -.20
 var zoom := 5.6
 var zoom_t := 5.6
+var loom := 0. # how far the camera steps back for something as tall as a house (Fray)
+var loom_t := 0.
 var cdist := 5.6
 var lmb := false
 var rmb := false
@@ -301,7 +303,7 @@ func _footfall(gy: float) -> void:
 	elif mount == "horse": Fx.burst(get_parent(), global_position + Vector3.UP * .1, {n = 5, col = Color(.60, .52, .40, .30), size = .8, speed = 1., spread = 80., grav = Vector3(0, .4, 0), life = .9, grow = 1.7})
 
 func _camera(d: float) -> void:
-	zoom = lerpf(zoom, zoom_t, 1. - exp(-d * 9.)); var hgt: float = {"": 1.62, "horse": 2.5, "griffin": 2.6}[mount]; var piv := global_position + Vector3.UP * hgt
+	loom = lerpf(loom, loom_t, 1. - exp(-d * 1.6)); zoom = lerpf(zoom, zoom_t + loom * 5.5, 1. - exp(-d * 9.)); var hgt: float = {"": 1.62, "horse": 2.5, "griffin": 2.6}[mount] + loom * 1.1; var piv := global_position + Vector3.UP * hgt
 	eye.x = piv.x; eye.z = piv.z; eye.y = lerpf(eye.y, piv.y, 1. - exp(-d * 16.)) if absf(eye.y - piv.y) < 3 else piv.y
 	var bs := Basis.from_euler(Vector3(cpitch, cyaw, 0)); var back := bs.z; var sph := SphereShape3D.new(); sph.radius = .22; var q := PhysicsShapeQueryParameters3D.new(); q.shape = sph; q.transform = Transform3D(Basis(), eye); q.motion = back * zoom; q.exclude = [get_rid()]; q.collision_mask = 1
 	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); p.y = maxf(p.y, world.height(p.x, p.z) + .28)

@@ -44,9 +44,10 @@ static func line(k: String) -> String:
 	var o: Array = OF[k]; var v: float = up(k) * absf(o[2]); if k == "post": v = 3 + lv(k) / 10
 	elif k == "find": v = 62. + 4. * up(k)
 	return (o[1] as String) % v
+static var rested := 0. # seconds left of a good night's sleep (home.gd)
 static func gain(k: String, n: float, quietly := false) -> void:
 	if still or n <= 0.: return
-	n *= Trade.fed("learn")
+	n *= Trade.fed("learn") * (1.33 if rested > 0. else 1.)
 	var was := lv(k); xp[k] = xp.get(k, 0.) + n; var now := lv(k)
 	if me: me.shown(k, n, now > was, quietly)
 	Pets.luck(k, n)
@@ -62,6 +63,7 @@ func _more(k: String, n: float) -> void: # learned a little at a time: handed ov
 	acc[k] = acc.get(k, 0.) + n; if acc[k] >= 5.: gain(k, acc[k], true); acc[k] = 0.
 func update(d: float) -> void:
 	var pl: Player = main.pl; var p := pl.global_position; var t := p + Vector3(main.world.land.org.x, 0, main.world.land.org.y); save_t += d
+	rested = maxf(rested - d, 0.)
 	if save_t > 20.: save_t = 0.; save_()
 	if card: ring_t -= d; card.modulate.a = clampf(ring_t, 0., 1.); card.visible = not pl.ui_open; if ring_t <= 0.: card.queue_free(); card = null
 	if last != Vector3.INF and not pl.cam_free and not main.tour.on:

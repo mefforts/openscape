@@ -239,10 +239,10 @@ func _vol(n: String, v: float, d: float) -> void:
 var strife := [0., 0.] # how much of a fight there is, and whether it is with him (fray.gd)
 func _audio(d: float, p: Vector3) -> void:
 	_vol("music_fight", .30 * strife[0] * (1. - strife[1]), d * 1.4); _vol("music_keeper", .34 * strife[1], d * .8)
-	_vol("music_else", .26 if beyond.size() and not beyond.has("deep") else 0., d)
+	_vol("music_else", .26 if beyond.size() and not beyond.has("deep") and not beyond.has("home") else 0., d)
 	_vol("music_deep", .30 if beyond.has("deep") else 0., d)
 	if beyond.size():
-		for q in players: if q not in ["music_else", "music_deep", "music_fight", "music_keeper"]: _vol(q, 0., d)
+		for q in players: if q not in ["music_else", "music_deep", "music_fight", "music_keeper"]: _vol(q, {music_town = .11, fire = .07}.get(q, 0.) if beyond.has("home") else 0., d)
 		return
 	if OWN_TUNE.is_empty() and world.land and world.land.ways: for i in world.land.zones.size(): if world.land.ways.styles[i] != "down": OWN_TUNE.append(world.land.zones[i].name)
 	var on_span := region == "The Forsworn Span"; var turn := sm(.44, .56, (-604. - p.x) / 3984.); var west := region in ["The Vilemarch", "The Everkiln"] or on_span # the bridge changes key as you cross it

@@ -1,7 +1,8 @@
 class_name Book extends Node3D
 ## The lamplight book: what there is to do, in one place (key J), and what the world shows for it: a pillar of light over every lamp that has been lit, seen from the next country and the one after.
 const HINTS := 3
-const LORDS := [[6, "The Tyrant of the Vilemarch", "keeps the lamp at the foot of the Unmade Throne"], [11, "The Lord of the Everkiln", "keeps the lamp before his own hall"]] # which of Fray.OLD
+const LORDS := [[6, "The Tyrant of the Vilemarch", "keeps the lamp at the foot of the Unmade Throne"], [11, "The Lord of the Everkiln", "keeps the lamp before his own hall"],
+	[12, "The Winter That Walked", "keeps a lamp in Frostmarch, and carries a lit house to it"], [13, "The Buried Noon", "keeps a lamp in Suncradle, though she needs none"], [14, "Grandmother Root", "keeps a lamp in Wraithwood, under the trees she planted"], [15, "The Bell Nobody Rang", "keeps a lamp on the Windmother Plateau"]] # which of Fray.OLD
 var main
 var pil: MultiMeshInstance3D
 var mat := ShaderMaterial.new()
@@ -65,7 +66,7 @@ func fill() -> void:
 		_line("The Last Blow", "in the anvil beyond the bridge, when all five are awake", false, M.count() == 5)
 	main.ui.head(box, "The lamps")
 	_line("%d lit" % n, "strike down whatever stands round a dead lamp and it will burn again; what you light can be seen from the next country" if n < 5 else "%d more and nobody could call it dark" % (25 - n) if n < 25 else "nobody could call it dark", n >= 25, n > 0)
-	for q in LORDS: _line(q[1], "his lamp burns" if Fray.lit.has(Fray.old(q[0])) else q[2], Fray.lit.has(Fray.old(q[0])))
+	for q in LORDS: _line(q[1], "the lamp burns" if Fray.lit.has(Fray.old(q[0])) else q[2], Fray.lit.has(Fray.old(q[0])))
 	main.ui.head(box, "Under the ground")
 	for i in Deep.PLACES.size(): var P: Dictionary = Deep.PLACES[i]; var done := Wear.deeps.has(P.id); _line(P.name, P.line if done else _deep_at(i), done)
 	main.ui.head(box, "On the road, after dark")

@@ -23,8 +23,12 @@ const ALL := {
 	s_stone = ["Capstones", "The moss was included.", ["felled", 30]],
 	s_bell = ["Nested Bells", "You will never surprise anybody again.", ["coins", 350]],
 	s_drake = ["Sleeping Drakes", "They wake up for soup.", ["friends", 2]],
-	s_cloud = ["Small Weather", "It only ever rains gold, and only a bit.", ["marks", 12]]}
-const SAY := {lamps = "light %d of the dead waylamps", deep = "reach the end of %s", gifts = "take %d gifts from behind the doors", coins = "%d coins, from me to you", wonders = "see %d wonders", keeper = "tell the last lamplighter that it is over", skills = "reach %d levels in all your skills together", letters = "carry %d letters", marks = "stand before %d of the great landmarks", felled = "put out %d of the Unlit", friends = "make friends with %d wild things"}
+	s_cloud = ["Small Weather", "It only ever rains gold, and only a bit.", ["marks", 12]],
+	b_hut = ["Leave the Lamp On", "Somebody might still come home to it.", ["lord", 12]],
+	h_noon = ["The Other Half", "She would like it back one day. Not today.", ["lord", 13]],
+	s_garden = ["Garden of Rest", "Please close the gate behind you.", ["lord", 14]],
+	h_bell = ["Cracked, Rung", "You can hear the sea in it, and it can hear you.", ["lord", 15]]}
+const SAY := {lord = "light the lamp %s", lamps = "light %d of the dead waylamps", deep = "reach the end of %s", gifts = "take %d gifts from behind the doors", coins = "%d coins, from me to you", wonders = "see %d wonders", keeper = "tell the last lamplighter that it is over", skills = "reach %d levels in all your skills together", letters = "carry %d letters", marks = "stand before %d of the great landmarks", felled = "put out %d of the Unlit", friends = "make friends with %d wild things"}
 const DEEP := {lampworks = "the Drowned Lampworks", rootcellar = "the Cellar of the World", kiln = "the Kiln Beneath"}
 const SLOT := {h = ["head", Vector3(0, 1.58, 0)], b = ["chest", Vector3(0, 1.40, .17)], s = ["arm_l", Vector3(-.195, 1.435, 0)]}
 static var own := {}
@@ -57,7 +61,7 @@ static func count(k: String) -> int:
 		"skills": return Skills.total()
 	return 0
 static func due(id: String) -> bool:
-	var how: Array = ALL[id][2]; return deeps.has(how[1]) if how[0] == "deep" else false if how[0] == "coins" else count(how[0]) >= how[1]
+	var how: Array = ALL[id][2]; return Fray.lit.has(Fray.old(how[1])) if how[0] == "lord" else deeps.has(how[1]) if how[0] == "deep" else false if how[0] == "coins" else count(how[0]) >= how[1]
 func update(d: float) -> void:
 	if swing: swing.transform = swing_at * Transform3D(Basis(Vector3.BACK, .175 * cos(Time.get_ticks_msec() * .001 * TAU * .625)))
 	t -= d; if t > 0. or main.ui.visible == false or Letters.quiet: return
@@ -96,7 +100,7 @@ func fill() -> void:
 			if id[0] != k: continue
 			var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(88, 88); b.toggle_mode = true; b.button_pressed = on[k] == id; g.add_child(b); var f := "res://textures/skills/wear_%s.png" % id; var mine := own.has(id)
 			if ResourceLoader.exists(f): var tr := TextureRect.new(); tr.texture = load(f); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.set_anchors_preset(Control.PRESET_FULL_RECT); tr.offset_left = 5; tr.offset_top = 5; tr.offset_right = -5; tr.offset_bottom = -5; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; tr.modulate = Color(1, 1, 1) if mine else Color(.42, .38, .33, .75); b.add_child(tr)
-			var how: Array = ALL[id][2]; var hint := "%s.  %s" % [ALL[id][0], ALL[id][1]] if mine else "To earn it: %s%s" % [SAY[how[0]] % (DEEP[how[1]] if how[0] == "deep" else how[1]) if "%" in SAY[how[0]] else SAY[how[0]], "  (%d so far)" % count(how[0]) if how[0] not in ["deep", "coins", "keeper"] else "  (merchants)" if how[0] == "coins" else ""]
+			var how: Array = ALL[id][2]; var hint := "%s.  %s" % [ALL[id][0], ALL[id][1]] if mine else "To earn it: %s%s" % [SAY[how[0]] % (DEEP[how[1]] if how[0] == "deep" else Fray.FOOT[how[1]] if how[0] == "lord" else how[1]) if "%" in SAY[how[0]] else SAY[how[0]], "  (%d so far)" % count(how[0]) if how[0] not in ["lord", "deep", "coins", "keeper"] else "  (merchants)" if how[0] == "coins" else ""]
 			b.mouse_entered.connect(func(): said.text = hint); b.pressed.connect(func(): _press(id))
 	box.add_child(said)
 var page := 0

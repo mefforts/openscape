@@ -1,0 +1,86 @@
+{
+ "down_a": {
+  "name": "The Fourth Place",
+  "line": "Mind the goose. She thinks she laid the loaf.",
+  "find": "Flour Star",
+  "about": "A brass star for pressing into the Sunday crust."
+ },
+ "down_b": {
+  "name": "The Listening Wall",
+  "line": "They hum in their sleep. So do I, apparently.",
+  "find": "First Comb",
+  "about": "The first six cells of spring, picked out in enamel."
+ },
+ "north_a": {
+  "name": "The Long Thaw",
+  "line": "Both beds are warm. The fish got here first.",
+  "find": "Winter Moon",
+  "about": "The children take turns hiding it in the other bed."
+ },
+ "north_b": {
+  "name": "Keel Overhead",
+  "line": "She sleeps two and leaks a little in the rain.",
+  "find": "Pilot Star",
+  "about": "The first thing salvaged when the old boat came in."
+ },
+ "sand_a": {
+  "name": "The Borrowed Sky",
+  "line": "The pot is hot. The gossip is nearly cold.",
+  "find": "Tea Seal",
+  "about": "Its six corners leave a flower in soft sugar."
+ },
+ "sand_b": {
+  "name": "The Slowest Clock",
+  "line": "Give it a minute. Summer will come round again.",
+  "find": "Pocket Eclipse",
+  "about": "Two discs, one tiny brass pin and a very short night."
+ },
+ "steppe_a": {
+  "name": "A Circle of Saddles",
+  "line": "Come in. The wind can wait outside for once.",
+  "find": "Trail Star",
+  "about": "Polished smooth by a thumb on long rides home."
+ },
+ "steppe_b": {
+  "name": "House of Tails",
+  "line": "The blue one came back. We took that personally.",
+  "find": "Silk Weight",
+  "about": "Heavy enough to hold a pattern down in a crosswind."
+ },
+ "lamp_a": {
+  "name": "Lantern Loft",
+  "line": "We leave one unlit so the moon has work.",
+  "find": "Paper Moon",
+  "about": "A little crescent cut from the first lantern frame."
+ },
+ "lamp_b": {
+  "name": "The Missing Bank",
+  "line": "Wipe your feet. That canal was clean this morning.",
+  "find": "Survey Star",
+  "about": "A brass sight for lining up the towers across the cut."
+ },
+ "glow_a": {
+  "name": "Under the Gills",
+  "line": "The bed sways less if you hum along.",
+  "find": "Spore Locket",
+  "about": "A fleck of blue still stirs behind the little window."
+ },
+ "glow_b": {
+  "name": "Root and Bottle",
+  "line": "Speak softly. Something just settled.",
+  "find": "Milkglass Moon",
+  "about": "Tilt it and the last drop takes a whole evening to fall."
+ },
+ "kiln_a": {
+  "name": "The Warm Seat",
+  "line": "Best seat in winter. Worst seat in July.",
+  "find": "Hearth Star",
+  "about": "The youngest set the points with a very small hammer."
+ },
+ "kiln_b": {
+  "name": "Last Heat",
+  "line": "Mind your head. Some of those are still deciding.",
+  "find": "Sunset Shard",
+  "about": "Six edges ground smooth enough for a coat pocket."
+ }
+}

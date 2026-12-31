@@ -177,7 +177,8 @@ def job(n):
      crumble=lambda q:sum(np.roll(r.normal(size=q.size)*np.exp(-q*(38+30*k%50))*(.9-.06*k),int(SR*.085*k*(1+.4*r.random())))*(q>.08*k) for k in range(11))*.5+band(q.size,60,420,r)*np.exp(-q*4)*.8,
      wake=lambda q:sum(np.sin(2*np.pi*np.cumsum(f*(1-.18*np.exp(-q*3)))/SR+1.6*np.sin(2*np.pi*f*.503*q))*a for f,a in((55,.5),(82.6,.35),(116.5,.3),(165,.14)))*np.minimum(q/.5,1)*np.exp(-np.maximum(q-.7,0)*2.)+band(q.size,900,4000,r)*np.exp(-((q-.6)/.25)**2)*.12,
      relit=lambda q:sum((q>k*.13)*np.sin(2*np.pi*440*2**((m-69)/12)*q)*np.exp(-np.maximum(q-k*.13,0)*1.25)*np.minimum(np.maximum(q-k*.13,0)*50,1)*.2 for k,m in enumerate((50,57,62,66,69,74,78)))+band(q.size,60,500,r)*np.exp(-((q-.15)/.16)**2)*.8+band(q.size,2500,9000,r)*np.minimum(q,1)*np.exp(-q*1.6)*.12)
-    dur=dict(swing=.4,draw=.8,clang=.7,crumble=1.5,wake=2.4,relit=4.,thunder=5,fall=2.4,splash=.8,whoosh=.5,blink=.45,pick=.8,flap=.5)
+    one['door']=lambda q:r.normal(size=q.size)*(np.exp(-q*160)+.8*np.exp(-np.maximum(q-.07,0)*190)*(q>.07))*.7+np.sin(2*np.pi*np.cumsum(150+60*np.sin(q*9)+30*np.sin(q*31))/SR*1.)**9*np.exp(-((q-.36)/.15)**2)*.22+(q>.66)*(np.sin(2*np.pi*(92*(q-.66)-50*(q-.66)**2))*np.exp(-np.maximum(q-.66,0)*24)+r.normal(size=q.size)*np.exp(-np.maximum(q-.66,0)*70)*.4)
+    dur=dict(door=.95,swing=.4,draw=.8,clang=.7,crumble=1.5,wake=2.4,relit=4.,thunder=5,fall=2.4,splash=.8,whoosh=.5,blink=.45,pick=.8,flap=.5)
     if n in one: save(n,one[n](T(dur.get(n,.35))))
 if __name__=='__main__':
     with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire fork mend chop mine step splash whoosh blink thunder fall pick flap hoof cast growl swing draw clang crumble wake relit music_fight music_keeper music_deep snort flare stomp song crowd mumbleA mumbleB mumbleC'.split()))
