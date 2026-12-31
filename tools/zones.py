@@ -84,7 +84,10 @@ def stand(q):
     if len(q)==1: return ['lm_'+q[0],1.,0,0,0,0]
     n,x,y,z,ax,sp=q[:6]; return ['lm_'+n,1.,x,z,0,0,ax,round(math.radians(sp) if len(q)<7 else 2*math.pi/sp,4),y]+[round(math.radians(a),4) for a in q[6:]]
 for _k,_v in LM.items(): MARK[_k]=[stand(q) for q in _v]+MARK.get(_k,[])
-OWN=['lm_'+q[0] for v in LM.values() for q in v]+['wd_mill','wd_sails','wd_beacon','wd_beam','wd_bell','wd_orrery','wd_ring_00','wd_ring_01','wd_ring_02','wd_crown','wd_hulk','wd_hand','wd_lanterns','wd_geode','wd_pale','wd_shard_00','wd_shard_01','wd_shard_02']+['fl_%s_%s'%(q,k) for q in 'violet ochre salt frost dusk wraith ember cinder glimmer halcyon titan hollow fen mother'.split() for k in 'ab'] # models that only the wide world uses
+# the rock of a country (tools/stones.py)
+STONE={'Goldenmere Downs':'honey','Thornwick':'mire','Bellwether Coast':'chalk','Saltglass Flats':'bonestone','Highwinter':'ice','Frostmarch':'ice','Stormcrown':'basalt','Skerrow Fjords':'slate','Silverbirk':'chalk','Violet Steppe':'kite','Ochre Reach':'mesa','Copperfall Canyons':'mesa','Bonewhite':'bonestone','Suncradle':'honey','Amberwood':'fey','Blossom Vale':'fey',
+'The Crownlands':'honey',"Titan's Steps":'titan','Ironmoor':'rust','Mossgrave Fen':'mire','Jadewater':'jade','Halcyon Shore':'chalk','Duskmire':'mire','Emberfall':'slag','Cinder Barrens':'slag','Glimmerdeep':'glimmer','Wraithwood':'slate','Windmother Plateau':'kite','The Hollow Hills':'fey','Greywater':'slate','Kingsfold':'chalk','Last Light':'last'}
+OWN=['st_%s_%s'%(s,k) for s in sorted(set(STONE.values())) for k in 'abc']+['lm_'+q[0] for v in LM.values() for q in v]+['wd_mill','wd_sails','wd_beacon','wd_beam','wd_bell','wd_orrery','wd_ring_00','wd_ring_01','wd_ring_02','wd_crown','wd_hulk','wd_hand','wd_lanterns','wd_geode','wd_pale','wd_shard_00','wd_shard_01','wd_shard_02']+['fl_%s_%s'%(q,k) for q in 'violet ochre salt frost dusk wraith ember cinder glimmer halcyon titan hollow fen mother'.split() for k in 'ab'] # models that only the wide world uses
 # ---- things to come across: one place in every 4 km square, of a kind that suits the zone. [model, size, metres east, metres south, turned, sunk]
 import math
 def ring(m,n,r,s=1.,sink=0.): return [[m[i%len(m)] if isinstance(m,list) else m,s*(.85+.3*((i*7)%5)/5),round(r*math.sin(i*2*math.pi/n),1),round(r*math.cos(i*2*math.pi/n),1),round(i*360/n),sink] for i in range(n)]
@@ -154,7 +157,7 @@ def bake():
     A=np.stack([base,amp,rid,rough],-1).astype('<f2');A2=np.stack([step,dune,sm(18,0,sd)*0+np.clip(sd/40,-1,1),sm(150,40,base)*sm(1.,5.,sd)],-1).astype('<f2') # how near the coast; whether rivers run
     C8=[(np.clip(x,0,1)*255+.5).astype('u1') for x in C];O=own.astype('u1')
     raw=A.tobytes()+A2.tobytes()+b''.join(x.tobytes() for x in C8)+O.tobytes();open(GAME+'/world/land.bin','wb').write(zlib.compress(raw,9))
-    out=[dict(name=z['name'],sub=z['sub'],at=heart[i],trees=z['trees'],low=z['low'],leaf=z['look'][3],fog=z['air'][0],dens=z['air'][1],sat=z['air'][2],sky=z['air'][3],mark=[list(m) for m in MARK.get(z['name'],z['mark'])],hue=list(SKY.get(z['name'],())),finds=FIND[z['name']].split(),dune=z['land'][5]) for i,z in enumerate(ZONES)]
+    out=[dict(name=z['name'],sub=z['sub'],at=heart[i],trees=z['trees'],low=z['low'],leaf=z['look'][3],fog=z['air'][0],dens=z['air'][1],sat=z['air'][2],sky=z['air'][3],mark=[list(m) for m in MARK.get(z['name'],z['mark'])],hue=list(SKY.get(z['name'],())),finds=FIND[z['name']].split(),stone=STONE[z['name']],dune=z['land'][5]) for i,z in enumerate(ZONES)]
     area=land.sum()*PX*PX;json.dump(dict(size=KM*1000,n=N,land=round(float(area)),own=OWN,sites=SITES,zones=out),open(GAME+'/world/land.json','w'),indent=0)
     # a chart: shaded by height, for the map in the game
     b=np.where(sd>0,base+amp*.35*np.clip(fbm(X,Y,9,131,4),-1,1),-9);gy,gx=np.gradient(b/1000*6);sh=np.clip(.78+(-gx-gy)*.55,.35,1.35);cov=np.sqrt(np.clip(col(0),0,1))*sc(4)[None]+np.sqrt(np.clip(col(1),0,1))*(1-sc(4))[None];wood=sc(5)[None]*.55;cov=cov*(1-wood)+np.sqrt(np.clip(col(3),0,1))*.8*wood

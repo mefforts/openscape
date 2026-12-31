@@ -15,7 +15,7 @@ vec2 llit(vec2 p){return textureLod(land_l,luv(p,lk(p)),0.).rg;}
 global uniform sampler2DArray atlas_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform sampler2DArray atlas_nra : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable; // r fbm, g cells, ba wave normal
-global uniform float wetness; global uniform float raining; global uniform float snowfall; global uniform float night; global uniform vec3 wind; global uniform vec3 player_pos;
+global uniform float wetness; global uniform float raining; global uniform float snowfall; global uniform float night; global uniform vec3 wind; global uniform vec3 player_pos; global uniform vec4 pet_pos;
 vec2 lcu(vec2 p){vec2 w=vec2(textureLod(noise_tex,p*4./8192.,0.).r,textureLod(noise_tex,p*4./8192.+.37,0.).r)-.5;return (p+land_f.xy+w*2600.+262144.)/524288.;}
 // level of detail per instance. c = (begins to appear, fully here, begins to leave, gone), metres from the eye; all zero = always drawn
 bool lod_out(vec4 c,vec3 o,vec3 eye){if(c.y+c.w<=0.)return false;float d=distance(o,eye);return d<c.x||(c.w>0.&&d>c.w);}

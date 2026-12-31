@@ -25,7 +25,27 @@ const ALL := { # name, build, the skill it comes from ("" for the rest), what is
 const FROM := {foremanling = "Beat the Foreman, with a little luck", diggerpup = "Beat Old Digger, with a little luck", firstling = "Beat the First One Fired, with a little luck", wick = "Tell the Last Lamplighter it is over", tyrantling = "Light the lamp at the Unmade Throne", emberling = "Light the lamp before the Hall of the Everkiln"}
 const DEEP := {lampworks = "foremanling", rootcellar = "diggerpup", kiln = "firstling"}
 ## where each part turns, in metres from the ground between the feet; for those that fly, from their middle (Astra's NOTES.md)
-const AT := {}
+const AT := {
+	twig = {leg_r = [-0.0658, 0.1488, 0], leg_l = [0.0658, 0.1488, 0], body = [0, 0.1397, 0], head = [0, 0.1974, 0], arm_r = [-0.1144, 0.1589, 0], arm_l = [0.1144, 0.1589, 0]},
+	geode = {body = [0, 0, 0], head = [0, 0.1579, -0.1338], tail = [0, 0.0864, -0.13]},
+	bucketfish = {leg_r = [-0.0758, 0.1453, 0], leg_l = [0.0758, 0.1453, 0], body = [0, 0.1325, 0], head = [0, 0.3301, 0], arm_r = [-0.1357, 0.392, 0], arm_l = [0.1357, 0.392, 0]},
+	saddlemouse = {leg_fr = [-0.0831, 0.1488, 0.1355], leg_fl = [0.0831, 0.1488, 0.1355], leg_br = [-0.0831, 0.1488, -0.1396], leg_bl = [0.0831, 0.1488, -0.1396], body = [0, 0.1848, -0.0349], head = [0, 0.2125, 0.1139], tail = [0, 0.1653, -0.2443]},
+	boot = {body = [0, 0, 0], head = [0, 0.2976, 0.0085], tail = [0, 0.3259, -0.0989]},
+	goatlet = {leg_fr = [-0.0834, 0.1689, 0.1232], leg_fl = [0.0834, 0.1689, 0.1232], leg_br = [-0.0834, 0.1689, -0.1341], leg_bl = [0.0834, 0.1689, -0.1341], body = [0, 0.2255, 0], head = [0, 0.2692, 0.1252], tail = [0, 0.2533, -0.1907]},
+	puffin = {leg_r = [-0.0731, 0.1222, 0], leg_l = [0.0731, 0.1222, 0], body = [0, 0.1322, 0], head = [0, 0.3176, 0], arm_r = [-0.1292, 0.3066, 0], arm_l = [0.1292, 0.3066, 0]},
+	kite = {body = [0, 0, 0], wing_r = [-0.086, -0.0235, 0.0348], wing_l = [0.086, -0.0235, 0.0348], tail = [0, 0.0739, -0.1202]},
+	parcel = {leg_r = [-0.0698, 0.1144, 0], leg_l = [0.0698, 0.1144, 0], body = [0, 0.1134, 0], head = [0, 0.1943, 0], arm_r = [-0.165, 0.2136, 0], arm_l = [0.165, 0.2136, 0]},
+	foxlamp = {leg_fr = [-0.0828, 0.2016, 0.1227], leg_fl = [0.0828, 0.2016, 0.1227], leg_br = [-0.0828, 0.2016, -0.1387], leg_bl = [0.0828, 0.2016, -0.1387], body = [0, 0.2475, -0.015], head = [0, 0.2914, 0.1377], tail = [0, 0.2385, -0.2036]},
+	spyowl = {body = [0, 0, 0], wing_r = [-0.1843, 0.0373, 0], wing_l = [0.1843, 0.0373, 0], tail = [0, -0.1229, -0.1048]},
+	door = {leg_r = [-0.0769, 0.1328, 0], leg_l = [0.0769, 0.1328, 0], body = [0, 0.1148, 0], head = [-0.1438, 0.3394, 0.0679], arm_r = [-0.1567, 0.2576, 0], arm_l = [0.1567, 0.2576, 0]},
+	candle = {leg_r = [-0.0568, 0.1146, 0], leg_l = [0.0568, 0.1146, 0], body = [0, 0.1006, 0], head = [0, 0.2371, 0], arm_r = [-0.1106, 0.2172, 0], arm_l = [0.1096, 0.2162, 0]},
+	forkling = {body = [0, 0, 0], wing_r = [-0.065, -0.049, -0.019], wing_l = [0.065, -0.049, -0.019], tail = [0, -0.125, 0]},
+	foremanling = {leg_r = [-0.091, 0.178, 0], leg_l = [0.091, 0.178, 0], body = [0, 0.167, 0], head = [0, 0.365, 0], arm_r = [-0.149, 0.31, 0], arm_l = [0.149, 0.31, 0], tail = [0, 0.263, -0.109]},
+	diggerpup = {leg_fr = [-0.0794, 0.1549, 0.1181], leg_fl = [0.0794, 0.1549, 0.1181], leg_br = [-0.0794, 0.1549, -0.1384], leg_bl = [0.0794, 0.1549, -0.1384], body = [0, 0.2023, -0.0077], head = [0, 0.2391, 0.1191], tail = [0, 0.2217, -0.1994]},
+	firstling = {leg_r = [-0.0934, 0.1738, 0], leg_l = [0.0934, 0.1738, 0], body = [0, 0.1537, 0], head = [0, 0.3597, 0], arm_r = [-0.1497, 0.2873, 0], arm_l = [0.1497, 0.2873, 0]},
+	wick = {leg_r = [-0.0681, 0.1686, 0], leg_l = [0.0681, 0.1686, 0], body = [0, 0.1665, 0], head = [0, 0.3718, 0], arm_r = [-0.1382, 0.3361, 0], arm_l = [0.1414, 0.3445, 0]},
+	tyrantling = {leg_r = [-0.0864, 0.1266, 0], leg_l = [0.0864, 0.1266, 0], body = [0, 0.1266, 0], head = [0, 0.2807, 0], arm_r = [-0.1148, 0.2395, -0.0687], arm_l = [0.1148, 0.2395, -0.0687]},
+	emberling = {body = [0, 0, 0], head = [0, 0.26, 0], tail = [0, 0.2978, 0]}}
 const LUCK := 7000. # so much learned, on average, before one turns up
 static var own := {}
 static var with := ""
@@ -69,7 +89,7 @@ func dress() -> void:
 	for n: String in J:
 		var m := Foe.model(main.world, "pt_%s_%s" % [with, n], Vector3(.15, .15, .15)); var mi := MeshInstance3D.new(); mi.mesh = m[0]; mi.visibility_range_end = 90.; add_child(mi); part[n] = mi
 		if m[1]: var de := MeshInstance3D.new(); de.mesh = m[1]; de.visibility_range_end = 22.; de.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.add_child(de)
-	_beside(true)
+	scale = Vector3.ONE * 1.35; _beside(true)
 func _floor(p: Vector3) -> float: # what it can stand on: the ground, or whatever is built there
 	var h: float = main.fray.floor_(p) if main.fray else main.world.height(p.x, p.z); var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.6, p + Vector3.DOWN * 5., 1, [main.pl.get_rid()]); var r := get_world_3d().direct_space_state.intersect_ray(q)
 	return maxf(r.position.y, h if h < p.y + 1.6 else -1e9) if r.size() else h
@@ -81,6 +101,7 @@ func update(d: float) -> void:
 	if part.is_empty(): return
 	var pl: Player = main.pl; var show_: bool = pl.mount == "" and not pl.swim and not main.tour.on and (not pl.cam_free or has_meta("pose")) and pl.perch.is_empty()
 	if show_ != visible: visible = show_; if show_: _beside(true)
+	RenderingServer.global_shader_parameter_set("pet_pos", Vector4(at.x, at.y, at.z, 1. if visible and ALL[with][1] != "air" else 0.))
 	if not visible: return
 	var p := pl.global_position; var to := p - at; to.y = 0.; var l := to.length(); var air: bool = ALL[with][1] == "air"
 	if l > 26. or absf(p.y - at.y) > 14.: side = -side; _beside(true); return
@@ -104,7 +125,7 @@ func _pose(d: float) -> void:
 			if O.has("head"): B.head = B.body * Basis(Vector3.UP, look * (1. - minf(go, 1.))) * Basis(Vector3.RIGHT, .05 * breathe - .08 * go) * Basis(Vector3.BACK, .16 * sin(w * .51))
 			for n in ["arm_l", "arm_r"]: if O.has(n): var s := 1. if n == "arm_l" else -1.; B[n] = B.body * Basis(Vector3.BACK, s * (.12 + .06 * breathe + 1.9 * hop)) * Basis(Vector3.RIGHT, -a * .7 * go * s)
 			for n in ["leg_l", "leg_r"]: if O.has(n): var s := 1. if n == "leg_l" else -1.; B[n] = Basis(Vector3.RIGHT, a * .85 * minf(go * 1.5, 1.) * s); O[n].y += maxf(c * s, 0.) * .09 * H * go
-			if O.has("tail"): B.tail = B.body * Basis(Vector3.BACK, w * 1.6 + ph * .3)
+			if O.has("tail"): B.tail = B.body * Basis(Vector3.BACK, w * 1.05 + ph * .3)
 		"air":
 			var f := sin(ph * .8 + w * 2.); y = .05 * f + hop * .4; B.body = Basis(Vector3.BACK, .10 * sin(w * 1.1)) * Basis(Vector3.RIGHT, .28 * go)
 			for n in ["wing_l", "wing_r"]: if O.has(n): var s := 1. if n == "wing_l" else -1.; O[n] = B.body * O[n]; B[n] = B.body * Basis(Vector3.BACK, s * (.10 + .55 * f))
@@ -112,5 +133,8 @@ func _pose(d: float) -> void:
 			if O.has("head"): O.head = B.body * O.head; B.head = B.body * Basis(Vector3.UP, look)
 		"hop":
 			var u := fposmod(ph / TAU * 1.2, 1.); var up1 := sin(clampf((u - .25) / .75, 0., 1.) * PI) * minf(go * 1.6, 1.); y = (up1 * .55 + hop * .8) * .5; var sq := 1. + .16 * up1 - .20 * (1. - smoothstep(0., .25, u)) * minf(go * 1.6, 1.) + .025 * sin(w * 2.3); B.body = Basis.from_scale(Vector3(1. / sqrt(sq), sq, 1. / sqrt(sq))); O.head.y *= sq
-			B.head = Basis(Vector3.UP, look) * Basis(Vector3.RIGHT, -.5 * hop - .22 * up1 - .10 * maxf(sin(w * .8), 0.)); if O.has("tail"): O.tail.y *= sq; B.tail = Basis(Vector3.UP, w * .9) * Basis.from_scale(Vector3.ONE * (.8 + .25 * sin(w * 1.7) + .5 * hop))
+			B.head = Basis(Vector3.UP, look) * Basis(Vector3.RIGHT, -.5 * hop - .22 * up1 - .10 * maxf(sin(w * .8), 0.)); if O.has("tail"): O.tail.y *= sq
+			if with == "emberling": B.tail = Basis(Vector3.UP, w * .9) * Basis.from_scale(Vector3.ONE * (.8 + .25 * sin(w * 1.7) + .5 * hop)); O.tail.y += .04 * maxf(sin(w * 1.7), 0.)
+			elif with == "geode": B.head = Basis(Vector3.RIGHT, -.10 - .30 * maxf(sin(w * .8), 0.) - .6 * hop - .15 * up1); B.tail = Basis()
+			else: B.tail = Basis(Vector3.RIGHT, .12 * sin(w * 1.3))
 	for n in part: part[n].transform = Transform3D(B[n], O[n] + Vector3(0, y, 0))

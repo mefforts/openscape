@@ -4,7 +4,7 @@ class_name Wilds extends Node3D
 const T := 128
 const R := 5 # squares each way
 const TS := 260 # things in a square, at most
-const GS := 14 # kinds of thing in a square, at most
+const GS := 18 # kinds of thing in a square, at most
 const FT := 512
 const FR := 6
 var w: World; var land: Land
@@ -31,6 +31,9 @@ func setup(world: World, l: Land) -> void:
 	w = world; land = l
 	for q in land.own_models:
 		w.load_asset(q)
+		if q.begins_with("st_"): # the rock of a country: a great formation, something to hide behind, and what lies about
+			var k: String = (q as String)[-1]; if k == "a" and w.lib[q].imp == null: w.lib[q].imp = w.lib[q].far
+			w.assets.append({name = q, cell = 96 if k != "c" else 48, view = {a = 2600, b = 460, c = 80}[k], far = {a = 190, b = 60, c = 26}[k], imp = 420 if k == "a" else 0, r = 0, col = "mesh" if k != "c" else "", g = "", shadow = 1 if k != "c" else 0}); continue
 		if q.begins_with("fl_"):
 			var tree: bool = q.ends_with("_a"); w.assets.append({name = q, cell = 96 if tree else 48, view = 2600 if tree else 95, far = 70 if tree else 34, imp = 240 if tree else 0, r = GIRTH.get(q.get_slice("_", 1), .35) if tree else 0, col = "r" if tree else "", g = "wood" if tree else "", shadow = 1}); continue
 		w.assets.append({name = q, cell = 4096 if not q.begins_with("wd_shard") else 96, view = 5200 if not q.begins_with("wd_shard") else 900, far = 0, imp = 0, r = 0, col = "mesh" if w.lib[q].shapes.size() else "", g = "", shadow = 1})
@@ -66,16 +69,28 @@ func wooded(tx: float, tz: float) -> Vector2: # (how thick the wood stands here,
 func zone_of(tx: float, tz: float) -> int:
 	var wx := (noise(tx * 4. * K, tz * 4. * K) - .5) * 2600.; var wz := (noise(tx * 4. * K + .37, tz * 4. * K + .37) - .5) * 2600.; return land.own[clampi(int((tz + wz + Land.HALF) / 1024.), 0, 511) * 512 + clampi(int((tx + wx + Land.HALF) / 1024.), 0, 511)]
 
+## the great formation of a square, if it has one: asset, x, y, z from the corner, turn, size. One square in eleven, on ground that is nearly level and well off the roads
+func crag(c: Vector2i, g: Dictionary, zi: int, near: Array) -> PackedFloat32Array:
+	var h := hs(c.x, c.y, 57); if h % 11: return PackedFloat32Array()
+	var s: String = land.zones[zi].get("stone", ""); var k: int = idx.get("st_%s_a" % s, -1); if k < 0: return PackedFloat32Array()
+	var x := 30. + (h >> 5 & 63) * 1.08; var z := 30. + (h >> 11 & 63) * 1.08; var tx := c.x * T + x; var tz := c.y * T + z; if w.away_not(tx, tz) or near.size() and Ways.clear(near, tx, tz) < 17.: return PackedFloat32Array()
+	var lo := 1e9; var hi := -1e9
+	for i in 8:
+		var e := Vector2.from_angle(i * TAU / 8.) * 8.; var y := Land.hat(g, tx + e.x, tz + e.y); if is_nan(y): return PackedFloat32Array()
+		lo = minf(lo, y); hi = maxf(hi, y)
+	if lo < 2.6 or hi - lo > 4.2: return PackedFloat32Array()
+	return PackedFloat32Array([k, x, lo + .55, z, 0. if s == "rust" else (h >> 17 & 1023) / 1024. * TAU, .85 + .5 * pow((h >> 24 & 255) / 255., 1.5)])
 ## every tree of a square: asset, x, y, z from the square's corner, turn, size
 func trees(c: Vector2i, g: Dictionary) -> PackedFloat32Array:
-	var r := PackedFloat32Array(); var zi := zone_of(c.x * T + 64., c.y * T + 64.); var kinds: Array = land.zones[zi].trees; if kinds.is_empty(): return r
-	var near := land.ways.within(c.x * T + 64., c.y * T + 64., 100.); var free := near.is_empty()
+	var r := PackedFloat32Array(); var zi := zone_of(c.x * T + 64., c.y * T + 64.); var kinds: Array = land.zones[zi].trees
+	var near := land.ways.within(c.x * T + 64., c.y * T + 64., 100.); var free := near.is_empty(); var big := crag(c, g, zi, near); r.append_array(big); if kinds.is_empty(): return r
 	for j in 8: for i in 8:
 		var q := wooded(c.x * T + i * 16. + 8., c.y * T + j * 16. + 8.); var lone := .014 * q.y
 		for s in 4:
 			var cx := c.x * 16 + i * 2 + (s & 1); var cz := c.y * 16 + j * 2 + (s >> 1); var h := hs(cx, cz, 7); var p := (h & 0xFFFF) / 65536.
 			if p > maxf(q.x * .62, lone): continue
-			var x := (i * 2 + (s & 1)) * 8. + 4. + ((h >> 16 & 0xFF) / 255. - .5) * 6.4; var z := (j * 2 + (s >> 1)) * 8. + 4. + ((h >> 24 & 0xFF) / 255. - .5) * 6.4; var tx := c.x * T + x; var tz := c.y * T + z; var y := Land.hat(g, tx, tz)
+			var x := (i * 2 + (s & 1)) * 8. + 4. + ((h >> 16 & 0xFF) / 255. - .5) * 6.4; var z := (j * 2 + (s >> 1)) * 8. + 4. + ((h >> 24 & 0xFF) / 255. - .5) * 6.4; if big.size() and Vector2(x - big[1], z - big[3]).length() < 13.: continue
+			var tx := c.x * T + x; var tz := c.y * T + z; var y := Land.hat(g, tx, tz)
 			if is_nan(y) or y < 3.2 or w.away_not(tx, tz): continue
 			if not free and Ways.clear(near, tx, tz) < 3.5: continue
 			var sl := absf(Land.hat(g, tx + 3., tz) - y) + absf(Land.hat(g, tx, tz + 3.) - y); if not sl < 3.4: continue
@@ -111,6 +126,18 @@ func sow(c: Vector2i, g: Dictionary) -> void:
 			var sl := absf(Land.hat(g, tx + 2., tz) - y) + absf(Land.hat(g, tx, tz + 2.) - y); if not sl < 4.: continue
 			if not by.has(k): by[k] = PackedFloat32Array()
 			by[k].append_array([x, y - .05 - sl * .3, z, an * 1.7, .9 + .5 * (hv >> 24 & 255) / 255.])
+	var st: String = land.zones[zi].get("stone", ""); var kb: int = idx.get("st_%s_b" % st, -1); var kc: int = idx.get("st_%s_c" % st, -1)
+	if kb >= 0: # boulders in families, round the great formation if there is one; the small stuff lies about them and in the open
+		var hb := hs(c.x, c.y, 61); var big := crag(c, g, zi, near); var nb := 2 + hb % 3 if big.size() else (1 + (hb >> 3) % 3 if hb % 5 < 2 else 0); var mx_ := big[1] if big.size() else 22. + (hb >> 6 & 63) * 1.3; var mz_ := big[3] if big.size() else 22. + (hb >> 12 & 63) * 1.3
+		for m in nb + 5:
+			var hm := hs(c.x * 31 + m, c.y * 31 - m, 67); var boulder := m < nb; var an := (hm & 1023) / 1024. * TAU; var far_ := (14. if big.size() else 3.) + (hm >> 10 & 127) * .10 if m < nb + 3 and nb else 0.; var x := mx_ + cos(an) * far_; var z := mz_ + sin(an) * far_
+			if far_ == 0.: x = 5. + (hm >> 10 & 127) * .92; z = 5. + (hm >> 17 & 127) * .92
+			if x < 0. or z < 0. or x >= T or z >= T: continue
+			var tx := c.x * T + x; var tz := c.y * T + z; var y := Land.hat(g, tx, tz); if is_nan(y) or y < 2.4 or w.away_not(tx, tz) or not free and Ways.clear(near, tx, tz) < (6. if boulder else 2.): continue
+			var sl := absf(Land.hat(g, tx + 2., tz) - y) + absf(Land.hat(g, tx, tz + 2.) - y); if not sl < (3.6 if boulder else 1.5): continue
+			var k := kb if boulder else kc; if k < 0: continue
+			if not by.has(k): by[k] = PackedFloat32Array()
+			by[k].append_array([x, y - .06 - sl * (.45 if boulder else .2), z, 0. if st == "rust" else (hm >> 20 & 1023) / 1024. * TAU, (.62 + .62 * (hm >> 8 & 255) / 255.) if boulder else .7 + .7 * (hm >> 8 & 255) / 255.])
 	mx.lock(); done.append([0, c, by]); mx.unlock()
 func wood(c: Vector2i, g: Dictionary) -> void:
 	var by := {}

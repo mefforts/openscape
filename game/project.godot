@@ -43,6 +43,7 @@ snowfall={"type":"float","value":0.0}
 night={"type":"float","value":0.0}
 wind={"type":"vec3","value":Vector3(0.6,0,0.35)}
 player_pos={"type":"vec3","value":Vector3(0,0,0)}
+pet_pos={"type":"vec4","value":Vector4(0,-9999,0,0)}
 far_tex={"type":"sampler2DArray","value":""}
 far_wa={"type":"vec4","value":Vector4(1,0,0,0)}
 far_wb={"type":"vec4","value":Vector4(0,0,0,0)}

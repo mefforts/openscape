@@ -168,7 +168,8 @@ func _beside(secs: float) -> Array:
 var rode := false
 func _griffin(on_: bool) -> void:
 	if on_ == rode: return
-	rode = on_; m.pl.body.visible = true; m.pl.grif.visible = on_ or m.pl.mount == "griffin"; m.pl.horse.visible = not on_ and m.pl.mount == "horse"
+	rode = on_; m.pl.body.visible = true; if m.pl.stable: m.pl.stable.visible = not on_ and m.pl.mount != "" and m.pl.stable.id != ""
+	var own: bool = m.pl.stable != null and m.pl.stable.visible; m.pl.grif.visible = on_ or m.pl.mount == "griffin" and not own; m.pl.horse.visible = not on_ and m.pl.mount == "horse" and not own
 func _rush(c: Dictionary, t: float) -> void: # over the wide world: a straight line, at a height that follows whatever is coming
 	var R: Array = c.rush; var u: float = t / c.secs; var ya := deg_to_rad(c.yaw); var f := Vector3(-sin(ya), 0, -cos(ya)); var gone: float = R[0] * t + (R[2] - R[0]) * t * t / (2. * c.secs); var v: float = lerpf(R[0], R[2], u); var land: Land = m.world.land
 	var tx: float = c.wide[0] * 1000. + f.x * gone; var tz: float = c.wide[1] * 1000. + f.z * gone; var by := land.settle(Vector3(tx - land.org.x, 0, tz - land.org.y)); if by != Vector3.ZERO: m.pl.cam.global_position -= by

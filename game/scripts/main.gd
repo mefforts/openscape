@@ -217,7 +217,8 @@ func _process(d: float) -> void:
 	if wear == null: wear = Wear.new(); add_child(wear); wear.setup(self)
 	if book == null: book = Book.new(); add_child(book); book.setup(self)
 	if pets == null: pets = Pets.new(); add_child(pets); pets.setup(self)
-	behind.update(d); deep.update(d); skills.update(d); trade.update(d); fray.update(d); wear.update(d); book.update(d); pets.update(d)
+	if pl.stable == null: pl.stable = Stable.new(); pl.body.add_child(pl.stable); pl.stable.setup(self); pl.stable.visible = false
+	behind.update(d); deep.update(d); skills.update(d); trade.update(d); fray.update(d); wear.update(d); book.update(d); pets.update(d); pl.stable.update(d)
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -351,6 +352,17 @@ func place(o: Dictionary) -> void:
 		var tx: float = o.wide[0] * 1000.; var tz: float = o.wide[1] * 1000.; var g: Vector2 = world.land.want(tx, tz); world.land.shift(g); o = o.duplicate(); o.pos = [tx - g.x, o.wide[2], tz - g.y]
 	else: world.land.shift(Vector2.ZERO)
 	world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
+	if o.has("crag"): # [zone, which of its great stones, metres off, metres up]
+		var zf: Dictionary = world.land.zones[int(o.crag[0])]; var W_ := world.land.wilds; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(zf.at[0], zf.at[1])); var lf := world.land.org; world.land.update(0., Vector3(zf.at[0] - lf.x, 0, zf.at[1] - lf.y), true)
+		var c0 := Vector2i(floori(zf.at[0] / 128.), floori(zf.at[1] / 128.)); var seen_ := 0
+		for r in 14:
+			for j in range(-r, r + 1): for i in range(-r, r + 1):
+				if maxi(absi(i), absi(j)) != r or seen_ < 0: continue
+				var c := c0 + Vector2i(i, j); if Wilds.hs(c.x, c.y, 57) % 11: continue
+				world.land.update(0., Vector3(c.x * 128. + 64. - lf.x, 0, c.y * 128. + 64. - lf.y), true); var q := W_.crag(c, world.land.got, W_.zone_of(c.x * 128. + 64., c.y * 128. + 64.), world.land.ways.within(c.x * 128. + 64., c.y * 128. + 64., 100.))
+				if q.is_empty(): continue
+				if seen_ < int(o.crag[1]): seen_ += 1; continue
+				seen_ = -1; var yf := deg_to_rad(o.get("yaw", 0.)); var px: float = c.x * 128. + q[1] - lf.x + sin(yf) * o.crag[2]; var pz: float = c.y * 128. + q[3] - lf.y + cos(yf) * o.crag[2]; world.land.update(0., Vector3(px, 0, pz), true); o.pos = [px, o.crag[3], pz]
 	if o.has("find"): # [zone, which of the places near its middle, how far off, how high]
 		var zf: Dictionary = world.land.zones[int(o.find[0])]; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(zf.at[0], zf.at[1])); var lf := world.land.org; world.land.update(0., Vector3(zf.at[0] - lf.x, 0, zf.at[1] - lf.y), true); var S: Array = world.land.wilds.sites.values().filter(func(q): return q.size() > 0); print("prof places: ", S.map(func(q): return q[5]))
 		if S.size(): var q: Vector2 = S[int(o.find[1]) % S.size()][4]; var yf := deg_to_rad(o.get("yaw", 0.)); o.pos = [q.x - lf.x + sin(yf) * o.find[2], o.find[3], q.y - lf.y + cos(yf) * o.find[2]]; world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
@@ -389,10 +401,13 @@ func place(o: Dictionary) -> void:
 		if book == null: book = Book.new(); add_child(book); book.setup(self)
 		var g0: Vector2 = world.land.org; var c0 := pl.cam.global_position; book.show_ = []
 		for i in int(o.glows): var e := Vector2.from_angle(i * 2.4) * (400. + 15000. * pow(float(i) / float(o.glows), 1.4)); var gy: float = world.height(c0.x + e.x, c0.z + e.y); book.show_.append([c0.x + e.x + g0.x, c0.z + e.y + g0.y, maxf(gy, 0.)])
+	if pets.has_meta("pose"): pets.remove_meta("pose"); Pets.with = ""
+	if o.has("pet"): pets.set_meta("pose", true); Pets.with = o.pet; pets.made = "-"; pets.side = o.get("side", 1.)
 	if o.has("wear"): # [head, back, shoulders]
 		if wear == null: wear = Wear.new(); add_child(wear); wear.setup(self)
 		for q: String in o.wear: Wear.on[q[0]] = q
 		wear.dress()
+	Stable.on = {horse = o.get("mt", ""), griffin = o.get("mt", "")}
 	if o.has("hero"): var h: Array = o.hero; pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)
 	else: pl.global_position = v + Vector3(0, -400, 0)
 	if o.has("all"): for q in UI.LAND: if not ui.found.has(q[0]): ui.found[q[0]] = true; ui._ink(q[0])
@@ -412,8 +427,8 @@ func place(o: Dictionary) -> void:
 		var S := {speed = o.get("spd", 0.), vel = Vector3(0, 0, -o.get("spd", 0.)), vy = 0., ground = not o.get("fly", false), mount = pl.mount, glide = o.get("glide", false), swim = false, turn = 0., tool = o.get("tool", ""), tp = o.get("tp", 0.), bob = 0., lean = .3}
 		if o.has("eq"): ga.kind = o.eq; ga.variant[o.eq] = o.get("var", 0); ga._show_tool()
 		for i in 50:
-			if pl.mount == "horse": pl.horse.horse(.03, S); pl._ride(pl.horse)
-			elif pl.mount == "griffin": pl.grif.griffin(.03, S); pl._ride(pl.grif)
+			if pl.mount == "horse": pl.horse.horse(.03, S); pl._seat(pl.horse, .03, S)
+			elif pl.mount == "griffin": pl.grif.griffin(.03, S); pl._seat(pl.grif, .03, S)
 			else: pl.hero.position = Vector3.ZERO
 		for i in 50: pl.hero.hero(.03, S)
 

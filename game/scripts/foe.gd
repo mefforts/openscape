@@ -94,7 +94,8 @@ static func model(w: World, n: String, size: Vector3) -> Array: # [near, details
 func setup(f, k: String, p: Vector3, seed_: int, tier: float) -> void:
 	fray = f; kind = k; D = KIND[k]; fam = D.get("fam", k); J = AT.get(k, AT[fam]); var own := ResourceLoader.exists("res://models/fo_%s_body.glb" % k) or fam == k; var mk := k if own else fam
 	if not own: J = AT[fam]; scale = Vector3.ONE * float(D.big)
-	at = p; home = p; rng.seed = seed_; hard = .85 + .30 * tier; full = D.hp * (1.45 + .45 * tier); hp = full; poise = D.poise; yaw = rng.randf() * TAU; t = rng.randf() * 4.; side = 1. if rng.randf() < .5 else -1.; ph = rng.randf() * 6.
+	at = p; home = p; rng.seed = seed_; hard = .85 + .30 * tier; full = D.hp * (1.45 + .45 * tier); if D.get("boss", false): hard = .80 + .17 * tier; full = D.hp * (1.35 + .22 * tier)
+	hp = full; poise = D.poise; yaw = rng.randf() * TAU; t = rng.randf() * 4.; side = 1. if rng.randf() < .5 else -1.; ph = rng.randf() * 6.
 	for n in D.parts:
 		var mi := MeshInstance3D.new(); var m := model(f.w, "fo_%s_%s" % [mk, n], Vector3(.4, D.h * .3, .3)); mi.mesh = m[0]; add_child(mi); part[n] = mi
 		if m[1]: var de := MeshInstance3D.new(); de.mesh = m[1]; de.visibility_range_end = 18. if fam == k else 45.; de.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.add_child(de)

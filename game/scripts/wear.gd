@@ -85,8 +85,9 @@ func dress() -> void:
 func fill() -> void:
 	for c in box.get_children(): c.queue_free()
 	var tabs := HBoxContainer.new(); tabs.alignment = BoxContainer.ALIGNMENT_CENTER; box.add_child(tabs)
-	for i in 2: var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.toggle_mode = true; b.button_pressed = page == i; b.text = ["To wear", "Companions"][i]; b.custom_minimum_size.x = 180; tabs.add_child(b); b.pressed.connect(func(): page = i; fill.call_deferred())
+	for i in 3: var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.toggle_mode = true; b.button_pressed = page == i; b.text = ["To wear", "Companions", "Mounts"][i]; b.custom_minimum_size.x = 180; tabs.add_child(b); b.pressed.connect(func(): page = i; fill.call_deferred())
 	if page == 1: _pets(); return
+	if page == 2: _mounts(); return
 	var said: Label = main.ui.lab(Label.new(), 16, Color(.84, .79, .69)); said.text = "%d of %d found" % [own.size(), ALL.size()]
 	for k in ["h", "b", "s"]:
 		var hd: Label = main.ui.lab(Label.new(), 17, Color(1., .88, .62), HORIZONTAL_ALIGNMENT_LEFT); hd.text = {h = "Head", b = "Back", s = "Shoulders"}[k]; box.add_child(hd); var g := GridContainer.new(); g.columns = 8; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); box.add_child(g)
@@ -106,6 +107,24 @@ func _pets() -> void:
 		if ResourceLoader.exists(f): var tr := TextureRect.new(); tr.texture = load(f); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.set_anchors_preset(Control.PRESET_FULL_RECT); tr.offset_left = 5; tr.offset_top = 5; tr.offset_right = -5; tr.offset_bottom = -5; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; tr.modulate = Color(1, 1, 1) if mine else Color(.42, .38, .33, .75); b.add_child(tr)
 		var how: String = Pets.FROM[id] if P[2] == "" else "It turns up, sooner or later, while you practise %s" % Skills.OF[P[2]][0]; var hint := "%s.  %s" % [P[0], P[3]] if mine else how
 		b.mouse_entered.connect(func(): said.text = hint); b.pressed.connect(func(): _call(id))
+	box.add_child(said)
+func _card(g: GridContainer, art: String, name_: String, hint: String, mine: bool, now: bool, said: Label, go: Callable) -> void:
+	var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(142, 118); b.toggle_mode = true; b.button_pressed = now; g.add_child(b)
+	if ResourceLoader.exists(art): var tr := TextureRect.new(); tr.texture = load(art); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.set_anchors_preset(Control.PRESET_FULL_RECT); tr.offset_left = 4; tr.offset_top = 4; tr.offset_right = -4; tr.offset_bottom = -24; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; tr.modulate = Color(1, 1, 1) if mine else Color(.34, .36, .46, .95); b.add_child(tr)
+	var l: Label = main.ui.lab(Label.new(), 13, Color(1., .90, .68) if mine else Color(.62, .58, .52)); l.text = name_; l.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); l.offset_top = -24; l.offset_bottom = -4; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(l)
+	b.mouse_entered.connect(func(): said.text = hint); b.pressed.connect(func(): _go(mine, go))
+func _go(mine: bool, go: Callable) -> void:
+	if mine: go.call(); Fx.sound(main, "pick", -10., .9)
+	fill.call_deferred()
+func _mounts() -> void:
+	var S: Stable = main.pl.stable; var said: Label = main.ui.lab(Label.new(), 16, Color(.84, .79, .69)); said.text = "%d of %d earned.   H calls what runs, G what flies" % [Stable.own.size(), Stable.ALL.size()]; said.custom_minimum_size.y = 26
+	for call_ in ["horse", "griffin"]:
+		var hd: Label = main.ui.lab(Label.new(), 17, Color(1., .88, .62), HORIZONTAL_ALIGNMENT_LEFT); hd.text = "Runs  (H)" if call_ == "horse" else "Flies  (G)"; box.add_child(hd); var g := GridContainer.new(); g.columns = 6; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); box.add_child(g)
+		var now: String = Stable.on[call_]; _card(g, "res://textures/skills/mount_%s.png" % call_, call_.capitalize(), "The one you set out with", true, now == "" and (call_ != "horse" or Letters.steed == ""), said, func(): Letters.steed = Letters.steed if call_ != "horse" else ""; Letters.save_(); S.choose("", call_))
+		if call_ == "horse": for q in Letters.friends: _card(g, "res://textures/skills/mount_%s.png" % q, Beasts.STEEDS[q][5], "Your friend; it %s" % Beasts.STEEDS[q][4], true, now == "" and Letters.steed == q, said, func(): Letters.steed = q; Letters.save_(); S.choose("", "horse"))
+		for id: String in Stable.ALL:
+			var M: Array = Stable.ALL[id]; if M[2] != call_: continue
+			var mine := Stable.own.has(id); _card(g, "res://textures/skills/mount_%s.png" % id, M[0], "%s.  %s" % [M[0], M[3]] if mine else Stable.how_(id), mine, now == id, said, func(): S.choose(id, call_))
 	box.add_child(said)
 func _press(id: String) -> void:
 	if own.has(id): put(id); Fx.sound(main, "pick", -10., 1.1)

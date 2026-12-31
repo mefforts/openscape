@@ -309,10 +309,14 @@ func _relight(c: Dictionary) -> void:
 	main.ui.announce("A Lamp Is Lit", "%d now burn, and each can be seen from the next" % lit.size() if lit.size() > 1 else "the first in a very long time. J opens the book of what there is to do", 62); main.ui.look_t = 6.; if main.ui.chart_o: main.ui.chart_o.queue_redraw()
 
 var stuck := 0.
+var eye = null # whom it is after
 var bot := 0. # fights for itself: how good it is, 0 to 1 (tests and films)
 func _fight(d: float) -> void:
 	var best = null; var bs := 1e9; var p := pl.global_position; pl.auto_in = Vector2.ZERO
-	for q in all(): var l: float = q[1].global_position.distance_to(p); if l < bs: bs = l; best = q[1]
+	for q in all():
+		var o = q[1]; var l: float = o.global_position.distance_to(p); if o is Foe: l += 7. * float(o.hp) / float(o.full) - (2.5 if o == eye else 0.) - (3. if float(o.D.keep) > 0. and l < 14. else 0.) # finish what is begun, and those who throw things first
+		if l < bs: bs = l; best = o
+	eye = best
 	if best == null or down > 0.: return
 	var v: Vector3 = best.global_position - p; pl.yaw = lerp_angle(pl.yaw, atan2(-v.x, -v.z), 1. - exp(-d * 9.)); pl.cyaw = lerp_angle(pl.cyaw, pl.yaw + .5, 1. - exp(-d * 2.)); var l: float = Vector2(v.x, v.z).length() - best.D.r
 	for k in camps: for f: Foe in camps[k].foes:

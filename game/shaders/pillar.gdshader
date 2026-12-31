@@ -10,7 +10,7 @@ void vertex(){
 	POSITION=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(p,1.));
 }
 void fragment(){
-	float a=1.-abs(UV.x*2.-1.);a=a*a*(.35+.65*a);float y=1.-UV.y;
+	float a=clamp(1.-abs(UV.x*2.-1.),0.,1.);a=a*a*(.35+.65*a);float y=clamp(1.-UV.y,0.,1.); // the edge can fall a hair outside, and a power of less than nothing is a hole in the picture
 	float up=pow(1.-y,1.7)*smoothstep(0.,.02,y);
 	float beat=.88+.12*sin(TIME*.7+seed*40.)+.10*sin(y*26.-TIME*1.9+seed*9.)*(1.-y);
 	float near_=smoothstep(14.,90.,far_);

@@ -18,6 +18,7 @@ var grif: Rig
 var mount := ""
 var steed := "" # what comes when you call: nobody = the horse, else one of Beasts.STEEDS
 var sride := [0., 0.] # its stride, and how fast its legs go
+var stable: Stable
 var perch := [] # on a hillwalker's back: [square, which, x, z, how it was turned]
 var yaw := 0.0
 var cyaw := 0.0
@@ -105,8 +106,9 @@ func set_mount(m: String) -> void:
 	if busy or m == mount: return
 	if m != "" and get_parent().env.beyond.size(): msg.emit("It will not follow you in here"); return
 	if m == "horse" and swim: msg.emit("The horse will not swim here"); return
-	if m == "horse": steed = Letters.steed
-	perch = []; mount = m; horse.visible = m == "horse" and steed == ""; grif.visible = m == "griffin"; var cs: CapsuleShape3D = shape.shape; cs.radius = .34 if m == "" else .62; cs.height = 1.8 if m == "" else 2.5; shape.position.y = .92 if m == "" else 1.27
+	var own: bool = m != "" and stable != null and stable.call_out(m); if stable and not own: stable.visible = false
+	if m == "horse": steed = Letters.steed if not own else ""
+	perch = []; mount = m; horse.visible = m == "horse" and steed == "" and not own; grif.visible = m == "griffin" and not own; var cs: CapsuleShape3D = shape.shape; cs.radius = .34 if m == "" else .62; cs.height = 1.8 if m == "" else 2.5; shape.position.y = .92 if m == "" else 1.27
 	Fx.burst(get_parent(), global_position + Vector3.UP, {n = 30, col = Color(2.4, 1.7, .8, .8), col2 = Color(1.2, .8, .4, .3), size = .13, glow = true, speed = 3.5, spread = 180., grav = Vector3(0, .6, 0), life = .8, box = Vector3(.6, .6, 1), grow = 1.4}); Fx.sound(self, "whoosh", -8)
 	if m != "": zoom_t = maxf(zoom_t, 8.5 if m == "horse" else 11.)
 	else: zoom_t = minf(zoom_t, 6.)
@@ -223,8 +225,8 @@ func _process(d: float) -> void:
 		horse.phase = sride[0]; horse.spd = hv; var bob: float = K.legs * (sin(sride[0] * 2. + .6) * .012 * minf(sride[1], 1.) * (1. - run) + .07 * maxf(sin(sride[0] + .3), -.2) * run); hero.position = Vector3(0, S[0] * S[2] + bob - .94, S[1]); hero.rotation = Vector3(cos(sride[0] + .3) * .06 * run, 0, 0)
 		s.bob = sin(sride[0] + .6) * run; s.lean = run * .5; bs_.mine = [steed, body.global_transform.scaled_local(Vector3.ONE * S[2]), sride[0], sride[1], Letters.friends.get(steed, 0.), S[2]]
 		if steed == "cinderhog" and hv > 8. and on_g and randf() < d * 22.: Fx.burst(get_parent(), global_position + Vector3.UP * .15 + f * -.8, {n = 3, col = Color(4., 1.6, .4), size = .05, speed = 2.4, spread = 60., life = .7, glow = true})
-	elif mount == "horse": horse.horse(d, s); _ride(horse); s.bob = sin(horse.phase + .6) * minf(horse.spd / 8., 1.); s.lean = minf(horse.spd / 10., 1.) * .5
-	elif mount == "griffin": grif.griffin(d, s); _ride(grif); s.bob = -sin(grif.flap) * grif.act.get("eff", 0.) * grif.air; s.lean = grif.air * .8
+	elif mount == "horse": horse.horse(d, s); _seat(horse, d, s); s.bob = sin(horse.phase + .6) * minf(horse.spd / 8., 1.); s.lean = minf(horse.spd / 10., 1.) * .5
+	elif mount == "griffin": grif.griffin(d, s); _seat(grif, d, s); s.bob = -sin(grif.flap) * grif.act.get("eff", 0.) * grif.air; s.lean = grif.air * .8
 	else: hero.position = Vector3(0, .0, 0); hero.rotation = Vector3.ZERO
 	if bs_ and (mount != "horse" or steed == ""): bs_.mine = []
 	hero.hero(d, s); lantern.light_energy = lerpf(lantern.light_energy, 1.5 * maxf(world.night, .0 if shape.disabled else 0.), 1. - exp(-d * 2.)); lantern.visible = lantern.light_energy > .02
@@ -284,6 +286,9 @@ func _step(d: float) -> void: # climb kerbs and stairs: probe up, forward, then 
 		var y := tf.origin.y + c.get_travel().y - global_position.y
 		if y > .02: global_position.y += y + .005; step_off -= y
 
+func _seat(r: Rig, d: float, s: Dictionary) -> void:
+	if stable and stable.visible and stable.id != "": stable.pose(d, r, s)
+	else: _ride(r)
 func _ride(r: Rig) -> void:
 	var i: int = r.b["chest"]; var t := r.sk.get_bone_global_pose(i) * r.sk.get_bone_global_rest(i).affine_inverse(); hero.position = t * r.seat - Vector3(0, 1.0, 0) * 1.0 + Vector3(0, .06, 0); hero.rotation = t.basis.get_euler() * .5
 

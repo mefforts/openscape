@@ -3,6 +3,54 @@
 "n": 512,
 "land": 181037,
 "own": [
+"st_basalt_a",
+"st_basalt_b",
+"st_basalt_c",
+"st_bonestone_a",
+"st_bonestone_b",
+"st_bonestone_c",
+"st_chalk_a",
+"st_chalk_b",
+"st_chalk_c",
+"st_fey_a",
+"st_fey_b",
+"st_fey_c",
+"st_glimmer_a",
+"st_glimmer_b",
+"st_glimmer_c",
+"st_honey_a",
+"st_honey_b",
+"st_honey_c",
+"st_ice_a",
+"st_ice_b",
+"st_ice_c",
+"st_jade_a",
+"st_jade_b",
+"st_jade_c",
+"st_kite_a",
+"st_kite_b",
+"st_kite_c",
+"st_last_a",
+"st_last_b",
+"st_last_c",
+"st_mesa_a",
+"st_mesa_b",
+"st_mesa_c",
+"st_mire_a",
+"st_mire_b",
+"st_mire_c",
+"st_rust_a",
+"st_rust_b",
+"st_rust_c",
+"st_slag_a",
+"st_slag_b",
+"st_slag_c",
+"st_slate_a",
+"st_slate_b",
+"st_slate_c",
+"st_titan_a",
+"st_titan_b",
+"st_titan_c",
 "lm_thornwick",
 "lm_thornwick_chimes",
 "lm_highwinter",
@@ -772,6 +820,7 @@
 "ring",
 "gate"
 ],
+"stone": "honey",
 "dune": 0
 },
 {
@@ -841,6 +890,7 @@
 "keeper",
 "graves"
 ],
+"stone": "mire",
 "dune": 0
 },
 {
@@ -885,6 +935,7 @@
 "tower",
 "wreck"
 ],
+"stone": "chalk",
 "dune": 0
 },
 {
@@ -946,6 +997,7 @@
 "wreck",
 "fall"
 ],
+"stone": "bonestone",
 "dune": 0
 },
 {
@@ -1012,6 +1064,7 @@
 "watchers",
 "mourners"
 ],
+"stone": "ice",
 "dune": 0
 },
 {
@@ -1079,6 +1132,7 @@
 "ribs",
 "watchers"
 ],
+"stone": "ice",
 "dune": 0
 },
 {
@@ -1157,6 +1211,7 @@
 "watchers",
 "keeper"
 ],
+"stone": "basalt",
 "dune": 0
 },
 {
@@ -1226,6 +1281,7 @@
 "gate",
 "wreck"
 ],
+"stone": "slate",
 "dune": 0
 },
 {
@@ -1310,6 +1366,7 @@
 "elder",
 "chapel"
 ],
+"stone": "chalk",
 "dune": 0
 },
 {
@@ -1388,6 +1445,7 @@
 "mourners",
 "giant"
 ],
+"stone": "kite",
 "dune": 0
 },
 {
@@ -1453,6 +1511,7 @@
 "arcade",
 "bones"
 ],
+"stone": "mesa",
 "dune": 0
 },
 {
@@ -1514,6 +1573,7 @@
 "gate",
 "camp"
 ],
+"stone": "mesa",
 "dune": 0
 },
 {
@@ -1576,6 +1636,7 @@
 "battle",
 "fall"
 ],
+"stone": "bonestone",
 "dune": 1.0
 },
 {
@@ -1636,6 +1697,7 @@
 "stones",
 "gate"
 ],
+"stone": "honey",
 "dune": 0
 },
 {
@@ -1712,6 +1774,7 @@
 "graves",
 "ring"
 ],
+"stone": "fey",
 "dune": 0
 },
 {
@@ -1784,6 +1847,7 @@
 "gate",
 "elder"
 ],
+"stone": "fey",
 "dune": 0
 },
 {
@@ -1838,6 +1902,7 @@
 "gate",
 "arcade"
 ],
+"stone": "honey",
 "dune": 0
 },
 {
@@ -1893,6 +1958,7 @@
 "watchers",
 "piers"
 ],
+"stone": "titan",
 "dune": 0
 },
 {
@@ -1967,6 +2033,7 @@
 "tower",
 "graves"
 ],
+"stone": "rust",
 "dune": 0
 },
 {
@@ -2045,6 +2112,7 @@
 "camp",
 "piers"
 ],
+"stone": "mire",
 "dune": 0
 },
 {
@@ -2109,6 +2177,7 @@
 "ring",
 "giant"
 ],
+"stone": "jade",
 "dune": 0
 },
 {
@@ -2182,6 +2251,7 @@
 "camp",
 "piers"
 ],
+"stone": "chalk",
 "dune": 0.25
 },
 {
@@ -2233,6 +2303,7 @@
 "elder",
 "keeper"
 ],
+"stone": "mire",
 "dune": 0
 },
 {
@@ -2296,6 +2367,7 @@
 "columns",
 "battle"
 ],
+"stone": "slag",
 "dune": 0
 },
 {
@@ -2370,6 +2442,7 @@
 "bones",
 "camp"
 ],
+"stone": "slag",
 "dune": 0
 },
 {
@@ -2439,6 +2512,7 @@
 "crystals",
 "ring"
 ],
+"stone": "glimmer",
 "dune": 0
 },
 {
@@ -2503,6 +2577,7 @@
 "mourners",
 "tower"
 ],
+"stone": "slate",
 "dune": 0
 },
 {
@@ -2604,6 +2679,7 @@
 "camp",
 "fall"
 ],
+"stone": "kite",
 "dune": 0
 },
 {
@@ -2682,6 +2758,7 @@
 "keeper",
 "graves"
 ],
+"stone": "fey",
 "dune": 0
 },
 {
@@ -2760,6 +2837,7 @@
 "camp",
 "keeper"
 ],
+"stone": "slate",
 "dune": 0
 },
 {
@@ -2820,6 +2898,7 @@
 "arcade",
 "camp"
 ],
+"stone": "chalk",
 "dune": 0
 },
 {
@@ -2886,6 +2965,7 @@
 "gate",
 "camp"
 ],
+"stone": "last",
 "dune": 0
 }
 ]
