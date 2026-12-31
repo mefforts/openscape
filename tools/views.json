@@ -959,7 +959,7 @@
 "ca4":{"pos": [1130, 1.7, 223], "yaw": 90, "pitch": -3, "h": 9, "w": "rain"},
 "ca5":{"pos": [1235, 1.6, 328], "yaw": 80, "pitch": -4, "h": 14},
 "ca6":{"pos": [1280, 5, 420], "yaw": 30, "pitch": -12, "h": 11},
-"gi1":{"town": ["Octobermarket", 8, -38, 2.3], "yaw": -40, "h": 20},
+"gi1":{"town": ["Quiet Petal", 0, 3, 2.2], "yaw": -60, "h": 17, "ui": true, "panel": "bag", "gifts": ["library", "tide", "clockwork", "snow", "choir"]},
 "gi2":{"town": ["Hrimgard", 3, 24, 2.5], "yaw": -105, "h": 15},
 "gi4":{"town": ["Quiet Petal", 3, 24, 2.5], "yaw": -105, "h": 15},
 "gi5":{"town": ["Stillfalling", 3, 24, 2.5], "yaw": -105, "h": 15},

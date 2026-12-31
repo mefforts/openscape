@@ -1,7 +1,8 @@
-"""Pictures of the thirteen skills for the screen, taken of the models sk_*.glb (tools/gifts.py). Output: game/textures/skills/NAME.png, 192 x 192, clear behind.
-Run:  blender -b --factory-startup --python-exit-code 1 --python icons.py"""
-import bpy,os,math,mathutils
+"""Pictures of the thirteen skills (sk_*.glb) and the eight gifts (kp_*.glb) for the screen; the models are tools/gifts.py's. Output: game/textures/skills/NAME.png and gift_NAME.png, 192 x 192, clear behind.
+Run:  blender -b --factory-startup --python-exit-code 1 --python icons.py [-- sk|kp]"""
+import bpy,os,sys,math,mathutils
 H=os.path.dirname(os.path.abspath(__file__));G=os.path.join(H,'..','game');OUT=os.path.join(G,'textures','skills');os.makedirs(OUT,exist_ok=True)
+[bpy.data.objects.remove(o) for o in list(bpy.data.objects)]
 S=bpy.context.scene;S.render.engine='CYCLES';S.cycles.device='CPU';S.cycles.samples=48;S.cycles.use_denoising=True;S.render.threads_mode='FIXED';S.render.threads=6;S.cycles.max_bounces=3;S.render.film_transparent=True;S.render.resolution_x=S.render.resolution_y=192;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.45
 def material(k):
     m=bpy.data.materials.new(k);m.use_nodes=True;n=m.node_tree;b=n.nodes['Principled BSDF'];c=n.nodes.new('ShaderNodeVertexColor');c.layer_name=k;u=n.nodes.new('ShaderNodeUVMap');u.uv_map='UVMap.001';sx=n.nodes.new('ShaderNodeSeparateXYZ');mt=lambda op,v:(lambda q:(setattr(q,'operation',op),setattr(q.inputs[1],'default_value',v),q)[2])(n.nodes.new('ShaderNodeMath'))
@@ -13,7 +14,7 @@ def lamp(kind,e,col,rot=(0,0,0),at=(0,0,0),size=1.):
 w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.30,.34,.52,1);w.node_tree.nodes['Background'].inputs[1].default_value=.8
 lamp('SUN',4.2,(1,.86,.66),(46,0,-36));lamp('SUN',2.4,(.45,.70,1.),(-62,0,20));cam=bpy.data.cameras.new('c');cam.lens=70;co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co
 for f in sorted(os.listdir(G+'/models')):
-    if not(f.startswith('sk_') and f.endswith('.glb')): continue
+    if f[:3] not in('sk_','kp_') or not f.endswith('.glb') or len(sys.argv)>1 and '--' in sys.argv and f[:2] not in sys.argv: continue
     old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=G+'/models/'+f);new=[o for o in bpy.data.objects if o not in old];keep=[]
     for o in new:
         if o.type=='MESH' and o.name.split('.')[0] in('mesh','det'):
@@ -21,5 +22,5 @@ for f in sorted(os.listdir(G+'/models')):
             for s in o.material_slots: s.material=m
         else: o.hide_render=True
     P=[o.matrix_world@v.co for o in keep for v in o.data.vertices];lo,hi=[mathutils.Vector([fn(p[i] for p in P) for i in range(3)]) for fn in(min,max)];c=(lo+hi)/2;d=mathutils.Vector((.42,-.86,.36)).normalized();co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();R=max((p-c).length for p in P);co.location=c+d*R*4.4
-    S.render.filepath=os.path.join(OUT,f[3:-4]+'.png');bpy.ops.render.render(write_still=True);[bpy.data.objects.remove(o) for o in new]
+    S.render.filepath=os.path.join(OUT,('gift_' if f[0]=='k' else '')+f[3:-4]+'.png');bpy.ops.render.render(write_still=True);[bpy.data.objects.remove(o) for o in new]
 print('icons in',OUT)

@@ -175,7 +175,7 @@ func _help() -> void:
 		for r in c: var hd: bool = r[1] == ""; for i in 2: var l := big(Label.new(), 19, Color(.84, .72, .48)) if hd else lab(Label.new(), 18, Color(.95, .84, .60) if i == 0 else Color(.86, .82, .74)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.text = r[i]; l.custom_minimum_size.x = [96, 270][i]; gr.add_child(l)
 	var e := lab(Label.new(), 17, Color(.74, .69, .58)); e.text = "Press F1 or Esc to close"; v.add_child(e)
 var bagl := VBoxContainer.new()
-func _bag() -> void: var v := panel("bag", "Satchel", 460); v.add_child(bagl)
+func _bag() -> void: var v := panel("bag", "Satchel", 640); v.add_child(bagl)
 var post: Label
 var post_t := 0.
 func posted(line: String) -> void: # a letter handed over, or taken
@@ -191,6 +191,11 @@ func _fill() -> void:
 	for c in bagl.get_children(): c.queue_free()
 	head(bagl, "Charms: click to enable or disable")
 	for n in pl.charms: var b := CheckButton.new(); b.text = "%s   -   %s" % [n, {"Skyhop Boots": "a second jump in mid-air", "Featherfall Mantle": "fall slowly", "Blink Stone": "step fifteen metres through the world"}[n]]; b.button_pressed = pl.charms[n]; b.focus_mode = Control.FOCUS_NONE; bagl.add_child(b); b.pressed.connect(func(): pl.toggle(n))
+	head(bagl, "From behind the doors: %d of 8" % Letters.gifts.size()); var gr := HBoxContainer.new(); gr.alignment = BoxContainer.ALIGNMENT_CENTER; bagl.add_child(gr); var said := lab(Label.new(), 16, Color(.84, .79, .69)); bagl.add_child(said)
+	for g in Elsewhere.PLACES:
+		var t := TextureRect.new(); t.texture = Skills.picture("gift_" + g[0]); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(74, 74); t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; var own: bool = Letters.gifts.has(g[0]); if not own: t.modulate = Color(.05, .05, .06, .9)
+		gr.add_child(t); t.mouse_entered.connect(func(): said.text = "%s.  %s." % [g[3], g[5]] if own else "Somewhere there is a door with no house, and a light on behind it.")
+	said.text = "Point at one to see what it does." if Letters.gifts.size() else "Some doors stand in fields, with no house, and a light on behind them."
 	if Letters.friends.size():
 		head(bagl, "Friends: who comes when you press H"); var row := HFlowContainer.new(); bagl.add_child(row)
 		for k in [""] + Letters.friends.keys(): var b := Button.new(); b.toggle_mode = true; b.button_pressed = Letters.steed == k; b.text = "Horse" if k == "" else Beasts.STEEDS[k][5]; b.focus_mode = Control.FOCUS_NONE; b.pressed.connect(func(): Letters.steed = k; Letters.save_(); (pl.set_mount("") if pl.mount == "horse" else null); _fill()); row.add_child(b)
