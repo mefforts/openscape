@@ -3,6 +3,7 @@ render_mode cull_back,diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 #include "res://shaders/far.gdshaderinc"
+#include "res://shaders/street_surface.gdshaderinc"
 varying vec3 wp; varying float mor; varying float fsh;
 uniform float debug_flat=0.;
 void vertex(){ // geometry clipmap: UV2.x = ring cell size, CUSTOM morph near the ring's edge hides the seam
@@ -67,12 +68,11 @@ void fragment(){
  lay(FAR,0,wp.xz/2.7,ca.r*(1.-bare*.75)*base*(1.-cov),A,N,W);lay(FAR,5,wp.xz/3.4,bare*.8*base*(1.-cov),A,N,W);lay(FAR,1,wp.xz/3.1,ca.g*base*(1.-cov),A,N,W);lay(FAR,2,wp.xz/3.3,ca.b*base*(1.-cov),A,N,W);lay(FAR,3,wp.xz/6.,ca.a*base*(1.-cov),A,N,W);
  lay(FAR,4,wp.xz/4.,cb.r*(1.-cb.b)*(1.-cl*.7),A,N,W);lay(FAR,5,wp.xz/3.,cb.g*base*(1.-sb),A,N,W);lay(FAR,19,wp.xz/4.,smoothstep(.40,.46,cb.g)*base*sb*3.,A,N,W);lay(FAR,0,wp.xz/2.7,cb.g*(1.-smoothstep(.40,.46,cb.g))*base*sb*2.,A,N,W);lay(FAR,7,wp.xz/5.,cb.a*(1.-cl*.85),A,N,W);
  if(cl>.01){vec3 bw=pow(abs(g),vec3(4.));bw.y*=.3;bw/=bw.x+bw.y+bw.z;int rl=ca.a>.5?3:(ca.b>.4?9:8);float sc=rl==3?13.:11.;float c2=cl*(1.-cb.b);lay(FAR,rl,wp.zy/sc*vec2(1.,-1.),bw.x*c2,A,N,W);lay(FAR,rl,wp.xy/sc*vec2(1.,-1.),bw.z*c2,A,N,W);}
- vec3 tint=vec3(1.);float em=0.;float led=0.;
+ vec3 tint=vec3(1.);float em=0.;float led=0.;vec4 st4=vec4(0.);
  if(cb.b>.01){ if(length(cc)<760.&&wp.z>-420.){ // streets are drawn analytically so markings stay razor sharp at any distance
    vec2 q=mod(cc+50.,100.)-50.;vec2 aq=abs(q);float rx=1.-step(8.,aq.x),rz=1.-step(8.,aq.y);road=max(rx,rz);float inter=rx*rz;float x=rx>rz?q.x:q.y;float y=rx>rz?q.y:q.x;float fw=fwidth(x)+.01;
    lay(FAR,road>.5?19:6,wp.xz/(road>.5?5.:3.),cb.b,A,N,W);
-   float ln=smoothstep(.10+fw,.10,abs(abs(x)-.22))+smoothstep(.09+fw,.09,abs(abs(x)-4.))*step(.45,fract(y/6.));float near=step(9.5,abs(y))*step(abs(y),12.8);float zeb=step(.5,fract(x/1.3))*near*step(abs(x),7.4);ln*=step(13.6,abs(y));ln+=smoothstep(.2+fw,.2,abs(abs(y)-13.8))*step(x*sign(y),0.);
-   float wear=.35+.65*smoothstep(.35,.6,n2);float mk=clamp(ln+zeb,0.,1.)*road*(1.-inter)*wear;tint=mix(vec3(.80,.82,.9),vec3(6.2,5.9,5.0),mk);city=1.;
+   st4=vec4(x,y,inter,fw);tint=vec3(.80,.82,.9);city=1.;
  }else lay(FAR,11,wp.xz/3.4,cb.b,A,N,W);}
  A/=W;N/=W;vec3 alb=A.rgb*tint;vec2 nx=N.xy*2.-1.;float rough=N.b;float metal=0.;
  // straw and olive drifts, matching the grass blades, at landscape scale
@@ -97,7 +97,9 @@ void fragment(){
   float mo=smoothstep(.55,.75,n2+g.y*.35-.10)*cl*(1.-ca.a)*(1.-cb.a)*(1.-cb.b);alb=mix(alb,vec3(.052,.060,.028)*(.7+.6*n2),mo*.62);}
  // high rock is dark and bare; from afar snow lies by the lie of the whole face, not by every gully in it
  float alp=snowline(wp);vec3 gs=g;if(alp>.01){alb*=mix(1.,.40,alp*cl);float fa=alp*smoothstep(80.,500.,dist);float wide=clamp(dist*.016,11.,70.);if(away(wp.xz)){float c2=float(2<<lk(wp.xz));wide=c2*max(1.,round(wide/c2));}vec3 broad=gn(wp.xz,11.);if(wide>12.)broad=normalize(broad*.45+gn(wp.xz,wide)*.9);gs=mix(g,broad,fa*mix(.78,.94,smoothstep(700.,2500.,dist)));gs=normalize(gs*vec3(1.+.50*fa,1.,1.+.50*fa));}
- float ex=1.;weather(wp,gs,ex,A.a,alb,rough,metal,nx,TIME);
+ float ex=1.;vec3 rdn=g,rdl=vec3(0.);
+ if(road>.5){street_surface(wp.xz,st4.x,st4.y,st4.z,dist,st4.w,alb,rough,rdn,rdl);float s=smoothstep(.15,.6,snowfall*smoothstep(.42,.72,1.+(n3-.5)*.35));alb=mix(alb,mix(vec3(.32,.39,.50),vec3(.54,.60,.68),n3),s);rough=mix(rough,.72,s);rdn=mix(rdn,g,s*.75);rdl*=1.-s;}
+ else weather(wp,gs,ex,A.a,alb,rough,metal,nx,TIME);
  // wind-carved ridges and glitter on settled snow
  float sw=max(snowfall,snowline(wp))*smoothstep(.55,.85,gs.y);if(sw>.02){vec2 q=wp.xz*mat2(vec2(.83,.55),vec2(-.55,.83));q.y+=2.2*sin(q.x*.09);vec2 e=vec2(.004,0.);vec2 u=q*vec2(.012,.055);float f1=1.-smoothstep(60.,420.,dist);
   float r0=texture(noise_tex,u).r,rx=texture(noise_tex,u+e).r,ry=texture(noise_tex,u+e.yx).r;vec2 rd=vec2(rx-r0,(ry-r0)*3.2)*15.;rd=rd*mat2(vec2(.83,-.55),vec2(.55,.83));nx+=vec2(-rd.x,rd.y)*sw*f1;alb*=mix(1.,.80+.40*r0,sw*f1);
@@ -108,6 +110,7 @@ void fragment(){
  float tide=smoothstep(1.3,.2,wp.y)*(1.-cb.b);alb*=mix(1.,.55,tide);rough=mix(rough,.22,tide*.8);
  // caustics under shallow water
  if(wp.y<0.){float t=TIME*.045;vec2 c=wp.xz*.11;float k=min(texture(noise_tex,c+t).g,texture(noise_tex,c*1.27-t*.8).g);em=pow(clamp(1.-k*1.9,0.,1.),5.)*smoothstep(-9.,-.3,wp.y)*(1.-night)*.5;}
- vec3 wn=normalize(vec3(g.x*1.+nx.x*g.y*.85,g.y+led*.55,g.z-nx.y*g.y*.85));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
- ALBEDO=alb*(1.+em);EMISSION=alb*em*.4+alb*cityglow(wp,wn)*1.2;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8)*mix(1.,fl.b,smoothstep(20.,90.,dist));AO_LIGHT_AFFECT=.2;SPECULAR=.4;fsh=mix(1.,far_shadow(wp.xz,0.),far_mix(dist));}}
+ vec3 wn=normalize(vec3(g.x*1.+nx.x*g.y*.85,g.y+led*.55,g.z-nx.y*g.y*.85));if(road>.5)wn=rdn;NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
+ ALBEDO=alb*(1.+em);EMISSION=alb*em*.4+alb*cityglow(wp,wn)*mix(1.2,.8,road)+rdl;ROUGHNESS=max(rough,road*.42);METALLIC=0.;
+ AO=mix(1.,N.a,.8)*mix(1.,fl.b,smoothstep(20.,90.,dist));AO_LIGHT_AFFECT=.2;SPECULAR=.4;fsh=mix(1.,far_shadow(wp.xz,0.),far_mix(dist));}}
 void light(){float a=ATTENUATION*(LIGHT_IS_DIRECTIONAL?fsh:1.);float nl=clamp(dot(NORMAL,LIGHT),0.,1.);DIFFUSE_LIGHT+=LIGHT_COLOR*(nl*a/PI);{vec3 h=normalize(LIGHT+VIEW);float r=ROUGHNESS*ROUGHNESS;float nh=clamp(dot(NORMAL,h),0.,1.);float q=nh*nh*(r*r-1.)+1.;float g=r*r/(PI*q*q);float lh=clamp(dot(LIGHT,h),0.,1.);SPECULAR_LIGHT+=LIGHT_COLOR*(a*nl*.04*g*.25/max(lh*lh*(r+.5),.05)*SPECULAR_AMOUNT);}}

@@ -36,6 +36,7 @@ for n in('mourner_b','mourner_c','mourner_d','mourner_e'): asset(n,96,420,col='m
 for n in('wayshrine_b','wayshrine_c'): asset(n,96,260,col='mesh')
 for n in('rampart','rampart_b','rampart_c','rampart_d','rampart_e','rampart_f'): asset(n,256,1500,col='mesh')
 for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,col='mesh' if n!='lanedash' else '',shadow=0)
+for n,v in dict(rk_drain=60,rk_manhole_a=80,rk_manhole_b=80,rk_stud=130,rk_expansion=110,rk_bollard=170,rk_island=260).items(): asset(n,100,v,col='mesh' if n in('rk_bollard','rk_island') else '',shadow=int(n in('rk_bollard','rk_island')))
 for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
 for n,v in dict(bandstand=600,duckpond=420,ringfall=1400,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110,lanecorner=190,waking=260,oldpave_a=230,oldpave_b=210,oldpave_c=170,crown_a=95,crown_b=95).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping','oldpave_a','oldpave_b','oldpave_c','crown_a','crown_b') else '',shadow=int(n!='stepping' and n[:3] not in('old','cro')))
 for n in('bluff_red','bluff_red_b'): asset(n,256,2000,480,col='mesh')
@@ -319,6 +320,25 @@ for i in range(-7,7):
             for n_,p_ in(('vending',.5),('bin',.8),('hydrant',.6),('bench',.6)): rng.random()<p_ and put(n_,cx+s*40.8,cz+rng.integers(-36,36),s*hp,1.,y=y0)
             if rng.random()<.35 and r<420: put(f'holo_{holo%4}',cx+s*38.7,cz+rng.integers(-30,30),s*hp,1.,y=y0+.2);holo+=1
         for s,t in((1,1),(-1,-1)): put('signal',cx+s*41,cz+t*41,0 if s>0 else np.pi,1.,y=y0)
+# what is let into the road: every stretch between two crossings once
+_r5=np.random.default_rng(977);_seen=set()
+for i in range(-7,7):
+    for j in range(-7,7):
+        cx,cz=CITY[0]+i*100+50,CITY[1]+j*100+50
+        if np.hypot(cx-CITY[0],cz-CITY[1])>585 or cz>1000: continue
+        for mx,mz,ax in((cx+50,cz,0),(cx-50,cz,0),(cx,cz+50,1),(cx,cz-50,1)): # middle of the stretch; ax 1: it runs along x
+            if (mx,mz) in _seen: continue
+            _seen.add((mx,mz));B_=lambda u,v:(mx+(v if ax else u),mz+(u if ax else v));yw=hp*ax;canal=ax and i==0 and cz>180
+            for v in(-1,1):
+                for k in range(6):
+                    if not canal: [put('rk_stud',*B_(u,v*(30.5-6*k)),yw,1.,y=GY+.004) for u in(0.,)]
+                if canal: continue
+                _r5.random()<.55 and put('rk_island',*B_(0.,v*38.85),yw,1.,y=GY)
+                for u in(-1,1):
+                    put('rk_drain',*B_(u*7.73,v*_r5.uniform(8,30)),yw+hp,1.,y=GY+.004)
+                    for q in(-2.55,2.55): put('rk_bollard',*B_(u*8.62,v*38.85+q),yw,1.,y=y0)
+            if canal: continue
+            put('rk_manhole_a',*B_(_r5.choice([-2.,2.]),_r5.uniform(-28,28)),_r5.random()*6.28,1.,y=GY+.004);put('rk_manhole_b',*B_(_r5.choice([-6.,6.]),_r5.uniform(-28,28)),yw,1.,y=GY+.004)
 # two things cannot stand in one place: whatever matters less gives way
 _ps=[(n_,k_,r_) for n_,r_ in(('shelter',1.9),('grocery',0),('stall',2.1),('bench',1.0),('vending',.6),('terminal',.6),('scooters',1.2),('streettree',1.15),('bin',.35),('hydrant',.3)) if r_ for k_ in range(len(I[n_]))];_pt=[];_gone=0
 for n_,k_,r_ in _ps:

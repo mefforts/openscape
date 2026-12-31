@@ -345,10 +345,29 @@ def tw_o(): tower(*T[14])
 def tw_p(): tower(*T[15])
 def tw_q(): tower(*T[16])
 def tw_r(): tower(*T[17])
+def kerbed(b,mid=True,T='c8ccd8'):
+    """84 m of pavement: a flat middle, a kerb all round with a recessed line of light (Astra's profile), and eight lowered crossings where the zebras meet it"""
+    D=1.15;H=42.;a,c=36.85,40.85;ST,TP='d3cfc3','e3ded0'
+    with b.collide():
+        mid and b.box((0,.0,0),(84-2*D,.36,84-2*D),'pavers',T)
+        for s in range(4):
+            with b.at((0,0,0),(0,90*s,0)):
+                b.box((0,0,H-D/2-.16),(2*a,.36,D-.32),'pavers',T)
+                b.box(((c+H)/2,0,(c+H)/2),(H-c-.02,.36,H-c-.02),'concrete',TP,.03)
+                for q in(-1,1): # the lowered piece: a ramp with flared sides, and a field of studs to be felt underfoot
+                    x0,x1=(a,c) if q>0 else(-c,-a);f=.42;V=[(x0,.18,H-D),(x1,.18,H-D),(x1-f,.02,H),(x0+f,.02,H),(x0,.18,H),(x1,.18,H),(x0,-.18,H-D),(x1,-.18,H-D),(x0,-.18,H),(x1,-.18,H)]
+                    b.poly(V,[(0,3,2,1),(0,4,3),(1,2,5),(4,8,9,5,2,3)],'concrete',ST,orient=False)
+                    sl=np.degrees(np.arctan(.16/D))
+                    with b.at(((x0+x1)/2,.10,H-D/2),(sl,0,0)): b.box((0,.012,.18),(3.0,.012,.52),'paint','e09a30')
+    for s in range(4):
+        with b.at((0,0,0),(0,90*s,0)):
+            with b.at((0,0,H)):
+                    L=2*a
+                    with b.collide(): b.box((0,-.055,-.17),(L,.27,.30),'concrete',ST);b.box((0,.148,-.165),(L,.066,.33),'concrete',TP,.012)
+                    b.box((0,.099,-.18),(L,.034,.30),'brushed','202939');b.box((0,.099,-.022),(L-.3,.014,.008),'paint','87efff',emit=1.35)
+                    for i in range(int(L//2)): b.box((-L/2+1+2*i,.075,.0005),(.014,.24,.006),'concrete','8a867c')
 def block():
-    b=B(1)
-    with b.collide(): b.box((0,.0,0),(84,.36,84),'pavers','c8ccd8',.10)
-    [b.box((s*41.8,.02,0),(.5,.38,84.1),CC,'e0e0e4') or b.box((0,.02,s*41.8),(84.1,.38,.5),CC,'e0e0e4') for s in(-1,1)];b.save('block',0,split=14.)
+    kerbed(b:=B(1));b.save('block',0,split=14.)
 def quay():
     """canal-side promenade: two banks, quay walls, rails, planters"""
     b=B(2)

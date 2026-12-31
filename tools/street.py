@@ -412,14 +412,13 @@ def lot_pods():
 def paving():
     """the ground under a block. Setts in the alleys and a gutter down the middle, or patched asphalt"""
     for nm,mi,ti,mo,to in(('block_b','cobble','b8b4ae','pavers','b8b4b0'),('block_c','asphalt','b8b6b4','pavers','d8d0c8')):
-        b=B(len(nm)+ord(nm[-1]));b.colbox((0,0.,0),(84,.36,84));Q=42-2.6
+        b=B(len(nm)+ord(nm[-1]));b.colbox((0,0.,0),(81.7,.36,81.7));Q=42-1.15-2.6;kerbed(b,False,to)
         for sx in(-1,1):
             for sz in(-1,1): b.box((sx*(2.6+Q/2),0,sz*(2.6+Q/2)),(Q,.36,Q),mo,to)
         for s in range(2):
-            with b.at((0,0,0),(0,90*s,0)): [b.box((e*22.3 if s else e*22.3,0,0),(39.4,.33,5.2),mi,ti) for e in(-1,1)];[b.box((e*22.3,.168,0),(39.4,.012,.34),'glassdark','4a5058') for e in(-1,1)];[b.box((e*22.3,.17,q*2.56),(39.4,.05,.14),ST,'b0aca4') for e in(-1,1) for q in(-1,1)];[b.lathe([(.40,.165),(.38,.19)],'brushed','4a4c50',12,(x,0,1.2)) for x in(-31,-14,17,33)]
+            with b.at((0,0,0),(0,90*s,0)): [b.box((e*21.7,0,0),(38.2,.33,5.2),mi,ti) for e in(-1,1)];[b.box((e*21.7,.168,0),(38.2,.012,.34),'glassdark','4a5058') for e in(-1,1)];[b.box((e*21.7,.17,q*2.56),(38.2,.05,.14),ST,'b0aca4') for e in(-1,1) for q in(-1,1)];[b.lathe([(.40,.165),(.38,.19)],'brushed','4a4c50',12,(x,0,1.2)) for x in(-31,-14,17,33)]
         b.box((0,0,0),(5.2,.33,5.2),mi,ti);b.lathe([(1.5,.165),(1.5,.19)],'brushed','5a5c60',16)
         if nm=='block_c': [b.box((x,.168,z),(w,.012,d),'asphalt',c) for x,z,w,d,c in((-20,.6,6,2.2,'6a6a6e'),(12,-.9,4,1.6,'8a8a8c'),(.8,25,1.8,7,'6a6a6e'),(-.7,-17,2.,4.4,'8a8a8c'))]
-        [b.box((s*41.8,.02,0),(.5,.38,84.1),CC,'e0e0e4') or b.box((0,.02,s*41.8),(84.1,.38,.5),CC,'e0e0e4') for s in(-1,1)]
         for s in(-1,1): # a course of darker stone where the lots end
             b.box((s*38.6,.182,0),(.5,.01,77.7),'flagstone','8a8c92');b.box((0,.182,s*38.6),(77.7,.01,.5),'flagstone','8a8c92')
         b.save(nm,0,split=14.)

@@ -90,6 +90,11 @@ func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
 	world.mat("surface").set_shader_parameter("gi_fill", .30 if q == 3 else 0.); env.sdfgi_read_sky_light = true; env.sdfgi_bounce_feedback = .5
 	rates([.12, .09, .065, 0.][q]); world.set_grass([1, 2, 2, 2][q]); world.mat("water").set_shader_parameter("ssr", 0. if q == 0 else 1.)
 
+var wetroad: MeshInstance3D ## the mirror in the city's streets, see wetroad.gdshader
+func _streets() -> void:
+	wetroad = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(1520, 1520); wetroad.mesh = pm; wetroad.material_override = world.mat("wetroad"); wetroad.material_override.render_priority = -20; wetroad.position = Vector3(1180, 6.5, 330)
+	wetroad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; wetroad.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; wetroad.sorting_offset = -400; wetroad.add_to_group("wetroad"); add_child(wetroad)
+
 var fine: Rates
 func rates(lim: float, deep := .30) -> void: ## 0 shades every pixel; otherwise see rates.gd
 	var vp := get_viewport()
@@ -167,7 +172,9 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	env.adjustment_saturation = mood.sat * lerpf(1., .82, cur[1]); env.adjustment_contrast = mood.con; env.adjustment_brightness = mood.bri
 	wet = move_toward(wet, 1. if cur[2] > .2 else 0., delta * (.05 if cur[2] > .2 else .015)); snow = move_toward(snow, cur[3], delta * .035)
 	if not lock: # mirror-like surfaces only exist on wet ground, in the city and under a roof; dry countryside does not pay for a full-screen reflection pass
-		warm = maxi(warm - 1, 0); env.ssr_enabled = quality >= 2 and under < .5 and (warm > 0 or wet > .12 or region == "Vantage City" or indoor > .3 or region == "The Frostspine")
+		warm = maxi(warm - 1, 0); env.ssr_enabled = quality >= 2 and under < .5 and (warm > 0 or wet > .12 or indoor > .3 or region == "The Frostspine") and (region != "Vantage City" or indoor > .3 or warm > 0) # the city has a mirror of its own
+		if not wetroad: _streets()
+		wetroad.visible = quality >= 1 and world.land.org == Vector2.ZERO and maxf(night, wet) > .03 and snow < .5 and Vector2(cam.global_position.x - 1180., cam.global_position.z - 330.).length() < 940. and cam.global_position.y > 6.6
 	var wd: Vector3 = Vector3(.86, 0, .5) * cur[6] * (1. + .25 * sin(ct * .11)); var sp := RenderingServer
 	sp.global_shader_parameter_set("wetness", wet); sp.global_shader_parameter_set("raining", cur[2]); sp.global_shader_parameter_set("snowfall", snow); sp.global_shader_parameter_set("night", night); sp.global_shader_parameter_set("wind", wd); sp.global_shader_parameter_set("player_pos", p)
 	for q in [["sun", sd], ["moon", md], ["cover", maxf(cur[0], .60 * vl)], ["storm", cur[1]], ["nightf", night], ["flash", flash], ["ct", ct], ["dust", cur[5]]]: sky_mat.set_shader_parameter(q[0], q[1])
