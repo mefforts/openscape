@@ -74,7 +74,7 @@ func enter(i: int, quick := false) -> void:
 	var k := at_door(i); var D: Array = Finds.all[i]; from = pl.global_position + Vector3(w.land.org.x, 0, w.land.org.y); from_yaw = pl.yaw; door = i; build(k, Vector3(D[2] - w.land.org.x, UP, D[3] - w.land.org.y))
 	pl.busy = false; pl.warp(room.position + Vector3(0, .5, 26), 0.); pl.cpitch = -.10; pl.zoom_t = minf(pl.zoom_t, 5.); main.env.snap(pl.cam, pl.global_position); main.ui.seen = PLACES[k][1]; main.ui.announce(PLACES[k][1], PLACES[k][2], 60); main.ui.look_t = 7.; Fx.sound(self, "discover", -5., .75)
 	if not quick: await get_tree().process_frame; await get_tree().process_frame; await _dim(0., .9)
-	shut.color.a = 0.; busy = false
+	shut.color.a = 0.; busy = false; if not Skills.known.has("d " + PLACES[k][0]): Skills.known["d " + PLACES[k][0]] = true; Skills.gain("dream", 200.)
 
 func build(k: int, pos: Vector3) -> void:
 	_clear(); at = k; var P: Array = PLACES[k]; room = Node3D.new(); add_child(room); room.position = pos
@@ -108,7 +108,7 @@ func _pedestal(c: Color) -> void: # until you take it
 	var up := Fx.burst(gift, gift.global_position - Vector3.UP * .3, {n = 26, col = Color(c.r * 3., c.g * 3., c.b * 3., .8), size = .05, speed = .5, spread = 40., grav = Vector3(0, .35, 0), life = 2.2, loop = true, glow = true, box = Vector3(.5, .1, .5)}); up.visibility_aabb = AABB(Vector3(-3, -2, -3), Vector3(6, 8, 6))
 
 func _take() -> void:
-	var P: Array = PLACES[at]; Letters.gifts[P[0]] = true; Letters.save_(); var g := room.position + gift_at; gift.queue_free(); gift = null; var c := Color(P[13])
+	var P: Array = PLACES[at]; Letters.gifts[P[0]] = true; Letters.save_(); Skills.gain("dream", 300.); var g := room.position + gift_at; gift.queue_free(); gift = null; var c := Color(P[13])
 	Fx.burst(room, g, {n = 70, col = Color(c.r * 4., c.g * 4., c.b * 4., .9), size = .10, speed = 4.5, spread = 180., grav = Vector3(0, -.6, 0), life = 1.8, glow = true}); Fx.ring(room, g, Color(c.r, c.g, c.b, .9), 5., .9); Fx.sound(self, "discover", -3., 1.25); main.ui.announce(P[3], "%s. %s." % [P[4], P[5]], 58); main.ui.look_t = 7.
 
 func leave(quick := false) -> void:

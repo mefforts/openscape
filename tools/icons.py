@@ -1,0 +1,25 @@
+"""Pictures of the thirteen skills for the screen, taken of the models sk_*.glb (tools/gifts.py). Output: game/textures/skills/NAME.png, 192 x 192, clear behind.
+Run:  blender -b --factory-startup --python-exit-code 1 --python icons.py"""
+import bpy,os,math,mathutils
+H=os.path.dirname(os.path.abspath(__file__));G=os.path.join(H,'..','game');OUT=os.path.join(G,'textures','skills');os.makedirs(OUT,exist_ok=True)
+S=bpy.context.scene;S.render.engine='CYCLES';S.cycles.device='CPU';S.cycles.samples=48;S.cycles.use_denoising=True;S.render.threads_mode='FIXED';S.render.threads=6;S.cycles.max_bounces=3;S.render.film_transparent=True;S.render.resolution_x=S.render.resolution_y=192;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=.45
+def material(k):
+    m=bpy.data.materials.new(k);m.use_nodes=True;n=m.node_tree;b=n.nodes['Principled BSDF'];c=n.nodes.new('ShaderNodeVertexColor');c.layer_name=k;u=n.nodes.new('ShaderNodeUVMap');u.uv_map='UVMap.001';sx=n.nodes.new('ShaderNodeSeparateXYZ');mt=lambda op,v:(lambda q:(setattr(q,'operation',op),setattr(q.inputs[1],'default_value',v),q)[2])(n.nodes.new('ShaderNodeMath'))
+    n.links.new(c.outputs['Color'],b.inputs['Base Color']);b.inputs['Roughness'].default_value=.42;b.inputs['Metallic'].default_value=.12;n.links.new(u.outputs[0],sx.inputs[0]);a=mt('ADD',-1.);d=mt('MULTIPLY',-1.6);n.links.new(sx.outputs[1],a.inputs[0]);n.links.new(a.outputs[0],d.inputs[0]);cl=n.nodes.new('ShaderNodeClamp');cl.inputs[2].default_value=4;n.links.new(d.outputs[0],cl.inputs[0]);n.links.new(c.outputs['Color'],b.inputs['Emission Color']);n.links.new(cl.outputs[0],b.inputs['Emission Strength']);return m
+def lamp(kind,e,col,rot=(0,0,0),at=(0,0,0),size=1.):
+    l=bpy.data.lights.new('l',kind);l.energy=e;l.color=col
+    if kind=='AREA': l.size=size
+    o=bpy.data.objects.new('l',l);S.collection.objects.link(o);o.rotation_euler=[math.radians(q) for q in rot];o.location=at
+w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.30,.34,.52,1);w.node_tree.nodes['Background'].inputs[1].default_value=.8
+lamp('SUN',4.2,(1,.86,.66),(46,0,-36));lamp('SUN',2.4,(.45,.70,1.),(-62,0,20));cam=bpy.data.cameras.new('c');cam.lens=70;co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co
+for f in sorted(os.listdir(G+'/models')):
+    if not(f.startswith('sk_') and f.endswith('.glb')): continue
+    old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=G+'/models/'+f);new=[o for o in bpy.data.objects if o not in old];keep=[]
+    for o in new:
+        if o.type=='MESH' and o.name.split('.')[0] in('mesh','det'):
+            keep.append(o);cs=o.data.color_attributes;m=material(cs[0].name)
+            for s in o.material_slots: s.material=m
+        else: o.hide_render=True
+    P=[o.matrix_world@v.co for o in keep for v in o.data.vertices];lo,hi=[mathutils.Vector([fn(p[i] for p in P) for i in range(3)]) for fn in(min,max)];c=(lo+hi)/2;d=mathutils.Vector((.42,-.86,.36)).normalized();co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();R=max((p-c).length for p in P);co.location=c+d*R*4.4
+    S.render.filepath=os.path.join(OUT,f[3:-4]+'.png');bpy.ops.render.render(write_still=True);[bpy.data.objects.remove(o) for o in new]
+print('icons in',OUT)

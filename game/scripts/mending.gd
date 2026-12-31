@@ -88,7 +88,7 @@ func act() -> void:
 	if near == 9: mend()
 	elif near >= 0: wake(near)
 func wake(i: int) -> void:
-	woken[i] = true; near = -1; _ring_out(i, 4.); var f := forks[i]; var at := f.global_position + Vector3.UP * 4.; _state(); _save(); var n := count(); rays[i].visible = false
+	woken[i] = true; near = -1; Skills.gain("mend", 250.); _ring_out(i, 4.); var f := forks[i]; var at := f.global_position + Vector3.UP * 4.; _state(); _save(); var n := count(); rays[i].visible = false
 	for k in 3: get_tree().create_timer(k * .35).timeout.connect(func(): Fx.ring(m, f.global_position + Vector3.UP * 4., Color(.7, 2., 2.8, .8), 16. + k * 9., 1.5))
 	Fx.flash(m, at, Color(.5, .85, 1.), 9., 40., 1.6); Fx.burst(m, at, {n = 90, col = Color(.7, 2., 3.), size = .12, speed = 9., spread = 180., grav = Vector3(0, 1.5, 0), life = 2.2, glow = true, grow = .2}); m.pl.shake = maxf(m.pl.shake, .35)
 	m.ui.announce(NOTES[i][0], NOTES[i][1], 60); m.ui.look_t = 8.; await get_tree().create_timer(.9).timeout; rays[i].visible = not whole

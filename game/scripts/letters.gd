@@ -51,7 +51,7 @@ static func to_town(i: int): # the letter for this town, if you have one
 	for l in held: if int(l.to) == i: return l
 	return null
 static func give(land: Land, t: Dictionary) -> String: # somebody hands you one, or "" if there is nobody to write to
-	if held.size() >= MOST or held.any(func(l): return int(l.from) == int(t.i)): return ""
+	if held.size() >= MOST + Skills.lv("post") / 10 or held.any(func(l): return int(l.from) == int(t.i)): return ""
 	var near := land.ways.towns.filter(func(q): return q.i != t.i and to_town(q.i) == null and Vector2(q.x - t.x, q.q - t.q).length() < 60000.); if near.is_empty(): return ""
 	near.sort_custom(func(a, b): return Vector2(a.x - t.x, a.q - t.q).length() + (30000. if stamps.has(int(a.i)) else 0.) < Vector2(b.x - t.x, b.q - t.q).length() + (30000. if stamps.has(int(b.i)) else 0.))
 	var q: Dictionary = near[mini(randi() % 4, near.size() - 1)]; var free := range(TALES.size()).filter(func(i): return not told.has(i)); if free.is_empty(): told.clear(); free = range(TALES.size())

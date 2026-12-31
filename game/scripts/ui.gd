@@ -76,13 +76,13 @@ func _ready() -> void:
 		if s[1] in ["horse", "griffin"]: var pc := lab(Label.new(), 12, Color(.95, .86, .62)); pc.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); pc.offset_top = -17; pc.offset_bottom = -1; b.add_child(pc); paces[s[1]] = pc
 		b.pressed.connect(_slot.bind(s[1]))
 	post = lab(Label.new(), 17, Color(.96, .90, .76, .92), HORIZONTAL_ALIGNMENT_RIGHT); post.set_anchors_preset(Control.PRESET_TOP_RIGHT); post.grow_horizontal = Control.GROW_DIRECTION_BEGIN; post.offset_top = 40; post.offset_right = -18; root.add_child(post); Letters.quiet = "--selftest" in OS.get_cmdline_user_args() or "--shots" in OS.get_cmdline_user_args(); Letters.load_()
-	hint = lab(Label.new(), 15, Color(.95, .90, .79, .8), HORIZONTAL_ALIGNMENT_RIGHT); hint.text = "T tour   M map   Tab weather, time & graphics   I satchel   F1 controls"; hint.set_anchors_preset(Control.PRESET_TOP_RIGHT); hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN; hint.offset_right = -16; hint.offset_top = 12; root.add_child(hint)
+	hint = lab(Label.new(), 15, Color(.95, .90, .79, .8), HORIZONTAL_ALIGNMENT_RIGHT); hint.text = "T tour   M map   Tab weather, time & graphics   I satchel   K skills   F1 controls"; hint.set_anchors_preset(Control.PRESET_TOP_RIGHT); hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN; hint.offset_right = -16; hint.offset_top = 12; root.add_child(hint)
 	ga.prompt.connect(func(t): prompt.text = t); ga.loot.connect(say); ga.equipped.connect(func(k, n): slots[k].tooltip_text = n; say(n)); pl.msg.connect(say); var cf := ConfigFile.new()
 	if not "--selftest" in OS.get_cmdline_user_args() and cf.load("user://settings.cfg") == OK: for n in cf.get_value("g", "found", []): found[n] = true
 	for n in cf.get_value("g", "wonders", []): Finds.seen[int(n)] = true
 	if cf.has_section_key("g", "stage"): var st: Dictionary = cf.get_value("g", "stage"); for k in pl.stage: pl.stage[k] = clampi(int(st.get(k, 0)), 0, 3)
 	pl.staged.connect(func(): _paces(); _save()); _paces()
-	_map(); _world(); _help(); _bag()
+	_map(); _world(); _help(); _bag(); var sk := VBoxContainer.new(); sk.add_theme_constant_override("separation", 14); var sv := panel("skills", "Skills", 1040); sv.add_child(sk); panels.skills.set_meta("v", sk)
 
 func _paces() -> void: for k in paces: paces[k].text = "+%d%%" % roundi(pl.STAGES[k][pl.stage[k]] * 100.)
 func _slot(k: String) -> void:
@@ -96,6 +96,7 @@ func open(n: String) -> void:
 	var on: bool = not panels[n].visible if panels.has(n) else false
 	for k in panels: panels[k].visible = false
 	if on: panels[n].visible = true; if n == "bag": _fill()
+	if on and n == "skills": get_parent().skills.fill(panels.skills.get_meta("v"))
 	pl.ui_open = on; pl.lmb = false; pl.rmb = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 func _map() -> void:
 	var v := panel("map", "The Known World", 1220); var t := TextureRect.new(); t.texture = load("res://world/map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(1200, 480); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); t.material = cm; v.add_child(t); t.set_meta("map", true); panels.map.set_meta("t", t); var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = "Click anywhere to travel there"; v.add_child(fo); t.set_meta("foot", fo); t.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -168,7 +169,7 @@ func _save() -> void:
 func _help() -> void:
 	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
 	var cols := [[["Mouse", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Wheel", "zoom"], ["On foot", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],
-		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "put tool away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["I", "satchel"], ["F3   F10", "performance, hide interface"]]]
+		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "put tool away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["I  K", "satchel, skills"], ["F3   F10", "performance, hide interface"]]]
 	for c in cols:
 		var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 18); gr.add_theme_constant_override("v_separation", 3); g.add_child(gr)
 		for r in c: var hd: bool = r[1] == ""; for i in 2: var l := big(Label.new(), 19, Color(.84, .72, .48)) if hd else lab(Label.new(), 18, Color(.95, .84, .60) if i == 0 else Color(.86, .82, .74)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.text = r[i]; l.custom_minimum_size.x = [96, 270][i]; gr.add_child(l)
@@ -206,6 +207,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_M: open("wide" if panels.wide.visible or not panels.map.visible and world.land.away(pl.global_position.x, pl.global_position.z) else "map")
 			KEY_TAB: open("world")
 			KEY_I, KEY_B: open("bag")
+			KEY_K: open("skills")
 			KEY_F1: open("help")
 			KEY_F10: root.visible = not root.visible
 			KEY_ESCAPE: open("")
@@ -221,11 +223,11 @@ func update(d: float) -> void:
 	look_t -= d
 	if look_t <= 0. and not pl.cam_free:
 		look_t = .5; var p := pl.global_position
-		if world.land.away(p.x, p.z): for i: int in Finds.near(p.x + world.land.org.x, p.z + world.land.org.y, 62.):
+		if world.land.away(p.x, p.z): for i: int in Finds.near(p.x + world.land.org.x, p.z + world.land.org.y, 62. + 4. * Skills.up("find")):
 			if Finds.seen.has(i) or p.y > world.height(p.x, p.z) + 60.: continue
-			Finds.seen[i] = true; _save(); announce(Finds.title(i), Finds.lore(i), 60); look_t = 8.; Fx.sound(self, "discover", -4.); if chart_o: chart_o.queue_redraw()
+			Finds.seen[i] = true; _save(); announce(Finds.title(i), Finds.lore(i), 60); Skills.gain("find", 120. if Finds.all[i][0] != "harbour" else 40.); look_t = 8.; Fx.sound(self, "discover", -4.); if chart_o: chart_o.queue_redraw()
 		for q in LAND:
-			if not found.has(q[0]) and Vector2(p.x - q[2], p.z - q[3]).length() < q[4] and (p.y < world.height(p.x, p.z) + 45. or env.region == "The Forsworn Span"): found[q[0]] = true; _ink(q[0]); _save(); announce(q[0], q[1], 60); look_t = 7.; break
+			if not found.has(q[0]) and Vector2(p.x - q[2], p.z - q[3]).length() < q[4] and (p.y < world.height(p.x, p.z) + 45. or env.region == "The Forsworn Span"): found[q[0]] = true; _ink(q[0]); _save(); announce(q[0], q[1], 60); Skills.gain("find", 60.); look_t = 7.; break
 	hint.modulate.a = lerpf(hint.modulate.a, 1. if Time.get_ticks_msec() < 90000 or pl.ui_open else 0., 1. - exp(-d * .8)) # gone once you have settled in
 	for k in slots: var on: bool = pl.charms.get(k, false) or pl.mount == k or ga.kind == k; slots[k].modulate = Color(1.2, 1.12, .95) if on else Color(.66, .66, .66, .72)
 	if panels.world.visible: (panels.world.get_meta("s") as HSlider).set_value_no_signal(env.hour)

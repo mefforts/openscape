@@ -171,6 +171,7 @@ func _cliff(y: float, z0: float) -> float:
 	return z + .8
 
 var behind: Elsewhere
+var skills: Skills
 var abroad := false
 var stowed := [] # [thing, its layers] while the islands are out of the picture
 ## far out, places are measured from a middle that has moved, so what stands on the islands would be drawn in the wrong country: it is taken out of the picture until we are home
@@ -199,8 +200,8 @@ func _process(d: float) -> void:
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
 	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
 	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
-	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
-	behind.update(d)
+	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self); skills = Skills.new(); add_child(skills); skills.setup(self)
+	behind.update(d); skills.update(d)
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -248,19 +249,19 @@ func _input(e: InputEvent) -> void:
 func _abroad_talk(fg: String) -> Array: # in a town of the wide world: a letter delivered, or one to carry, or only talk
 	var t: Dictionary = world.land.town; var l = Letters.to_town(int(t.i))
 	if l != null and Vector2(t.x - pl.global_position.x - world.land.org.x, t.q - pl.global_position.z - world.land.org.y).length() < t.r + 60.:
-		var r := Letters.take(l, t); ga.bag[r[2]] = ga.bag.get(r[2], 0) + (2 if Letters.gifts.has("library") else 1); Fx.sound(self, "discover", -7., 1.12); ui.posted("%d letter%s carried. They call you %s." % [Letters.done, "" if Letters.done == 1 else "s", Letters.rank()]); return [r[0], r[1]]
+		var r := Letters.take(l, t); Skills.gain("post", 80.); ga.bag[r[2]] = ga.bag.get(r[2], 0) + (2 if Letters.gifts.has("library") else 1); Fx.sound(self, "discover", -7., 1.12); ui.posted("%d letter%s carried. They call you %s." % [Letters.done, "" if Letters.done == 1 else "s", Letters.rank()]); return [r[0], r[1]]
 	if randf() < (.75 if Letters.done == 0 and Letters.held.is_empty() else .30): var s := Letters.give(world.land, t); if s != "": Fx.sound(self, "page", -4.); ui.posted(""); return [Talk.WHO.get(fg, "Stranger"), s]
 	return Talk.country(fg, world.land, world.night, env.cur[2])
 
 func befriend() -> void:
 	var q := beasts.friend(pl.global_position); if q.is_empty(): return
 	var k: String = q[0].kind; var a: Dictionary = q[1]; beasts._say(k, a, 4.); Fx.burst(self, Vector3(a.x - world.land.org.x, a.y + 1.4, a.z - world.land.org.y), {n = 16, col = Color(3., 1.7, .8, .9), size = .12, glow = true, speed = 1.6, spread = 180., grav = Vector3(0, .9, 0), life = 1.2, grow = 1.3})
-	if not Beasts.STEEDS.has(k): a.st = 0; a.t = 3.; q[0].trust = 6.; ui.say({puff = "It is as soft as it looks", fleet = "It breathes on your hand, and is gone"}.get(k, "It thinks about you for a while")); return
-	var first: bool = not Letters.friends.has(k); Letters.friends[k] = a.coat; Letters.steed = k; Letters.save_(); beasts.leave(q[0], a); pl.yaw = a.yaw; pl.set_mount("horse")
+	if not Beasts.STEEDS.has(k): a.st = 0; a.t = 3.; q[0].trust = 6.; Skills.gain("friend", 25.); ui.say({puff = "It is as soft as it looks", fleet = "It breathes on your hand, and is gone"}.get(k, "It thinks about you for a while")); return
+	var first: bool = not Letters.friends.has(k); Skills.gain("friend", 200. if first else 25.); Letters.friends[k] = a.coat; Letters.steed = k; Letters.save_(); beasts.leave(q[0], a); pl.yaw = a.yaw; pl.set_mount("horse")
 	if first: ui.announce(Beasts.STEEDS[k][5], "It %s. Press H and it will come." % Beasts.STEEDS[k][4], 58); ui.look_t = 7.; Fx.sound(self, "discover", -8., .9)
 func climb() -> void:
 	var q := beasts.underfoot(pl.global_position); if q.is_empty(): return
-	pl.set_mount(""); pl.perch = [q[0], q[1], 0., -5.2, beasts.walker(q[0], q[1]).basis.get_euler().y]; Fx.sound(self, "whoosh", -8., .7); Fx.sound(self, "giant", -4.); ui.announce("The Hillwalker", "it has noticed, and does not mind", 58); ui.look_t = 7.
+	pl.set_mount(""); pl.perch = [q[0], q[1], 0., -5.2, beasts.walker(q[0], q[1]).basis.get_euler().y]; Fx.sound(self, "whoosh", -8., .7); Fx.sound(self, "giant", -4.); Skills.gain("climb", 40.); ui.announce("The Hillwalker", "it has noticed, and does not mind", 58); ui.look_t = 7.
 
 func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; rain turns the fire to steam
 	var g := world.height(q.x, q.z)
@@ -332,6 +333,7 @@ func place(o: Dictionary) -> void:
 	else: pl.global_position = v + Vector3(0, -400, 0)
 	if o.has("all"): for q in UI.LAND: if not ui.found.has(q[0]): ui.found[q[0]] = true; ui._ink(q[0])
 	ui.visible = o.get("ui", false); if o.get("ui", false): ui.open(""); ui.region.text = o.get("title", ""); ui.sub.text = UI.SUBT.get(ui.region.text, ""); ui.region.modulate.a = 1; ui.sub.modulate.a = 1; ui.seen = env.region_at(v)
+	if o.has("xp"): Skills.xp = o.xp # for pictures
 	if o.has("panel"): ui.open(o.panel)
 	if o.has("bolt"): _struck(Vector3(o.bolt[0], world.height(o.bolt[0], o.bolt[1]), o.bolt[1]))
 	world.focus = v; world.stream(true); world.last_cell = Vector2i(99999, 9); env.snap(pl.cam, v)

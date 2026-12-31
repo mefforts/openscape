@@ -121,7 +121,7 @@ func update(d: float) -> void:
 			t += d * def().rate; pl.tool_state = "cast"; pl.tool_phase = t; var sp: Vector3 = spots[spot].pos; var v := sp - pl.global_position; pl.yaw = lerp_angle(pl.yaw, atan2(-v.x, -v.z), 1. - exp(-d * 9.)); prompt.emit("")
 			if t > .52 and not struck: struck = true; Fx.sound(self, "cast", -4); bob.visible = true; bob.material_override.emission = Color(1, .2, .7) if variant.rod == 1 else Color.BLACK; bob.material_override.emission_energy_multiplier = 5.
 			if struck: var u := clampf((t - .52) / .48, 0, 1); bobp = _tip().lerp(sp, u) + Vector3.UP * sin(u * PI) * 2.6; bob.position = bobp; _line()
-			if t >= 1.: state = "wait"; wait = randf_range(1.8, 4.5) / def().rate; t = 0.; bobp = sp; _splash(sp, .6)
+			if t >= 1.: state = "wait"; wait = randf_range(1.8, 4.5) / def().rate / (1. + .01 * Skills.up("fish")); t = 0.; bobp = sp; _splash(sp, .6)
 		"wait":
 			wait -= d; t += d; pl.tool_state = "fish"; var bite := wait < 0.; var y := sin(t * 2.2) * .03 - (.13 + .07 * sin(t * 30.) if bite else 0.); bob.position = bobp + Vector3(sin(t * .8) * .1, y, 0); _line(); prompt.emit("E   Hook it!" if bite else "Waiting for a bite...")
 			if bite and fmod(t, .3) < d: _splash(bobp, .35)
@@ -155,7 +155,7 @@ func _drill(d: float) -> void:
 	if t > 2.1: hits = 1; _finish(false)
 
 func _finish(wood: bool) -> void:
-	var id := target; var a: Dictionary = world.assets[world.inst_asset[id]]; var o := tpos(); var s := world.inst[id * 8 + 7]; world.hidden["felled%d" % id] = true; world.set_hidden(id, true); world.refresh_cell(id); var nm := _nice(a.name); bag[nm] = bag.get(nm, 0) + 1; loot.emit(("+1  %s log" if wood else "+1  %s") % nm)
+	var id := target; var a: Dictionary = world.assets[world.inst_asset[id]]; var o := tpos(); var s := world.inst[id * 8 + 7]; world.hidden["felled%d" % id] = true; world.set_hidden(id, true); world.refresh_cell(id); var nm := _nice(a.name); var got := 1 + int(Letters.gifts.has("orchard")) + int(randf() * 100. < Skills.up("wood" if wood else "ore")); bag[nm] = bag.get(nm, 0) + got; loot.emit(("+%d  %s log" if wood else "+%d  %s") % [got, nm]); Skills.gain("wood" if wood else "ore", 25. if wood else 32.)
 	if wood:
 		var n := _mk(id); var stump := MeshInstance3D.new(); stump.mesh = world.lib["stump"].mesh; add_child(stump); stump.global_position = o; stump.scale = Vector3.ONE * clampf(a.r * s * 2.2, .5, 1.5); n.global_position.y += .45
 		var away := (o - pl.global_position) * Vector3(1, 0, 1); away = away.normalized().rotated(Vector3.UP, randf_range(-.5, .5)); var ax := Vector3.UP.cross(away).normalized(); var bas := n.basis; var len := 8. * s; var e := o + away * len; var lim := PI / 2 - atan2(world.height(e.x, e.z) + .5 - o.y, len); Fx.sound(self, "fall", 0, randf_range(.9, 1.1), o)
@@ -171,7 +171,7 @@ func _finish(wood: bool) -> void:
 	cancel()
 
 func _regrow(id: int, stump: Node3D) -> void:
-	get_tree().create_timer(120.).timeout.connect(func(): world.hidden.erase("felled%d" % id); world.set_hidden(id, false); world.refresh_cell(id); if stump: stump.queue_free())
+	get_tree().create_timer(120. * (1. - .01 * Skills.up("mend"))).timeout.connect(func(): world.hidden.erase("felled%d" % id); world.set_hidden(id, false); world.refresh_cell(id); if stump: stump.queue_free())
 
 func _tip() -> Vector3: return held.to_global(Vector3(0, 1.9 if variant.rod == 0 else 2.2, -.1)) if held else pl.global_position
 func _line() -> void:
@@ -183,7 +183,7 @@ func _reel(ok: bool) -> void:
 	state = "reel"; t = 0.; _splash(bobp, 1. if ok else .4)
 	if ok:
 		var s: Dictionary = spots[spot]; var f := MeshInstance3D.new(); f.mesh = world.lib[s.name].mesh; f.scale = Vector3.ONE * 1.9; add_child(f); var a := bobp; var tw := create_tween(); var nm := _nice(s.name); if variant.rod == 1: Fx.burst(self, bobp, {n = 30, col = Color(2.6, .5, 1.8), size = .14, speed = 5., spread = 60., life = .9, glow = true})
-		tw.tween_method(func(u: float): var e := pl.global_position + Vector3.UP * 1.3; f.position = a.lerp(e, u) + Vector3.UP * sin(u * PI) * 3.2; f.rotation = Vector3(u * 7., u * 4., sin(u * 30.) * .5), 0., 1., 1.15); tw.tween_callback(func(): f.queue_free(); bag[nm] = bag.get(nm, 0) + 1; loot.emit("+1  " + nm); Fx.sound(self, "pick", -6)); s.cool = 5.
+		tw.tween_method(func(u: float): var e := pl.global_position + Vector3.UP * 1.3; f.position = a.lerp(e, u) + Vector3.UP * sin(u * PI) * 3.2; f.rotation = Vector3(u * 7., u * 4., sin(u * 30.) * .5), 0., 1., 1.15); tw.tween_callback(func(): f.queue_free(); var got := 1 + int(Letters.gifts.has("orchard")); bag[nm] = bag.get(nm, 0) + got; loot.emit("+%d  %s" % [got, nm]); Skills.gain("fish", 30.); Fx.sound(self, "pick", -6)); s.cool = 5.
 	else: loot.emit("It got away...")
 
 func _fish(d: float) -> void:

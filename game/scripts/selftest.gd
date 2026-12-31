@@ -251,9 +251,13 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	await rides(P, W)
-	await behind(P, W)
+	await behind(P, W); await learn(P, W)
 func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
 	if OS.has_environment("PICS"): await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png(OS.get_environment("PICS") + "/" + n + ".png")
+func learn(P: Player, _W: World) -> void: # doing things makes you better at them, and it shows
+	var had := Skills.xp; Skills.xp = {}; Skills.still = false; Letters.quiet = true; var a := Skills.lv("ride"); Skills.gain("ride", 700.); var b := Skills.lv("ride"); var up_ := true; for l in range(2, Skills.TOP + 1): up_ = up_ and Skills.need(l) > Skills.need(l - 1)
+	check("skills grow by use", a == 1 and b == 10 and up_ and Skills.line("ride") == "horse and friends 4.5% faster", "riding %d to %d; the top takes %d" % [a, b, int(Skills.need(Skills.TOP))])
+	Skills.xp = {}; P.set_mount(""); P.auto_in = Vector2(0, 1); await secs(12.); P.auto_in = Vector2.ZERO; check("and walking teaches walking", Skills.xp.get("wander", 0.) >= 5., "%.0f in 12 s" % Skills.xp.get("wander", 0.)); Skills.still = true; Skills.xp = had
 func behind(P: Player, W: World) -> void: # through a door that stands alone in a field, and what is on the other side
 	var E: Elsewhere = m.behind; var had: Dictionary = Letters.gifts.duplicate(); Letters.gifts.clear(); m.ui.open(""); var i := -1
 	for q in Finds.all.size(): if Finds.all[q][0] == "door" and i < 0: i = q

@@ -987,5 +987,9 @@
 "el4":{"beyond": [4, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
 "el5":{"beyond": [5, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
 "el6":{"beyond": [6, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
-"el7":{"beyond": [7, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62}
+"el7":{"beyond": [7, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
+"sk1":{"town": ["Quiet Petal", 0, 3, 2.2], "yaw": -60, "h": 17, "ui": true, "panel": "skills", "xp": {"wood": 320, "ore": 90, "fish": 700, "ride": 2600, "wander": 5200, "climb": 410, "sky": 1500, "post": 880, "friend": 425, "find": 3900, "dream": 1500, "mend": 250, "swim": 60}},
+"sk2":{"town": ["Octobermarket", 0, 3, 2.2], "yaw": -60, "h": 17, "ui": true, "panel": "wide"},
+"tr1":{"pos": [1180, 9, 240], "rel": false, "yaw": 180, "h": 21, "fov": 60},
+"tr2":{"pos": [1395, 24, 330], "rel": false, "yaw": 80, "pitch": -12, "h": 18.5}
 }
