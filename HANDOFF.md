@@ -3,7 +3,7 @@
 Where the work stands, for whoever (person or agent) picks it up. `README.md` explains the game and the pipeline; this file covers what is in flight.
 
 ## State
-- All 75 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
+- All 91 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
 - Work happens on `claude/optimistic-goodall-juxxge`. No pull request has been opened.
 - Developed on Windows with the graphics card since 2026-12-30; the Linux scripts are kept but have not been run since.
 
@@ -125,6 +125,17 @@ Asked for by the owner: a first target of Oklahoma's size (about 181,000 km2), a
 - Landmarks stand on the flattest ground within 540 m of the zone's middle (`Wilds.seat`). Views: `wide: [km, km, m up]`, `zone: [index, metres off, metres up]`.
 - `--selftest --wide` needs a graphics card, so it runs without `--headless`.
 - Not there yet: towns, roads, people, creatures, sound of its own, models of its own; rivers run at sea level only; nothing marks one zone's edge but colour.
+
+### Settlements: half built, start here
+`tools/hamlet.py` makes seven ways of building (down, north, sand, lamp, kiln, glow, steppe), five pieces each: `hm_<way>_00` small house, `01` shop, `02` the big one, `03` what stands in the square, `04` stall. Fronts face +z. They are built and imported but **nothing in the game places them yet**; look at them with the views `hm_down` ... `hm_steppe` (the first of a run comes out empty: things shown before the islands are put away are put away too). The plan:
+
+1. `land.glsl`: a list of level pads, so that a settlement stands on flat ground. Inside a pad the height eases towards the height of its own middle, so nothing has to be known beforehand.
+2. Three places to a zone, chosen by the game itself (flat, dry, near level 2 heights) and written to `world/towns.json`, with names, and marked on the wide chart.
+3. `wilds.gd`: streets through the middle, houses along both sides, stalls in the square; `sow` keeps trees out; trodden earth in `terrain.gdshader` and `grass.gdshader`.
+4. `people.gd`: townsfolk added for the nearest settlement, walking on extra rows of the paths texture; `main._abroad` must then leave `people` alone.
+5. After that: herds, sounds of the zones, roads.
+
+Landmarks of single zones are in `tools/wide.py`; parts that turn have an axis and a speed in `MARK` in `zones.py`. Things to come across are `SITES` and `FIND` there. When `land.org` is not nought, `main._abroad` and `World.abroad` take the islands' things out of the picture.
 
 ## The second island
 - World x runs from -6144 to 2048. The second tile is centred on x = -4096 and joined to the first at load into one 2:1 map (`NW`, `X0` in `world.gd`; `muv()` in the shaders).
