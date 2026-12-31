@@ -979,5 +979,13 @@
 "tp3":{"town": ["Quiet Petal", 13, 1.5, 1.7], "yaw": -86, "fov": 36, "h": 11},
 "tp4":{"town": ["Stillfalling", 13, 1.5, 1.7], "yaw": -86, "fov": 36, "h": 11},
 "tp5":{"town": ["Listening", 13, 1.5, 1.7], "yaw": -86, "fov": 36, "h": 11},
-"tp6":{"town": ["Combed Grass", 13, 1.5, 1.7], "yaw": -86, "fov": 36, "h": 11}
+"tp6":{"town": ["Combed Grass", 13, 1.5, 1.7], "yaw": -86, "fov": 36, "h": 11},
+"el0":{"beyond": [0, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
+"el1":{"beyond": [1, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
+"el2":{"beyond": [2, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
+"el3":{"beyond": [3, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
+"el4":{"beyond": [4, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
+"el5":{"beyond": [5, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
+"el6":{"beyond": [6, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62},
+"el7":{"beyond": [7, 1.2, 28.5, 2.6], "yaw": 0, "pitch": 3, "h": 12, "fov": 62}
 }

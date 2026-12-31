@@ -16,6 +16,7 @@ func run(main) -> void:
 	if "--span" in OS.get_cmdline_user_args(): await bridge(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--places" in OS.get_cmdline_user_args(): await places(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--doors" in OS.get_cmdline_user_args(): await behind(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--rides" in OS.get_cmdline_user_args(): await rides(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	P.warp(Vector3(700, 30, 330)); P.global_position.y = W.height(700, 330) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
@@ -250,8 +251,21 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	await rides(P, W)
+	await behind(P, W)
 func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
 	if OS.has_environment("PICS"): await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png(OS.get_environment("PICS") + "/" + n + ".png")
+func behind(P: Player, W: World) -> void: # through a door that stands alone in a field, and what is on the other side
+	var E: Elsewhere = m.behind; var had: Dictionary = Letters.gifts.duplicate(); Letters.gifts.clear(); m.ui.open(""); var i := -1
+	for q in Finds.all.size(): if Finds.all[q][0] == "door" and i < 0: i = q
+	var D: Array = Finds.all[i]; var f := Vector2(0, 11.).rotated(-D[4]); m.journey(D[2] + f.x, D[3] + f.y, 0.); await secs(2.5); var o: Vector2 = W.land.org; P.yaw = atan2(-(D[2] - o.x - P.global_position.x), -(D[3] - o.y - P.global_position.z)); P.cyaw = P.yaw
+	P.auto_in = Vector2(0, 1); var t := 0.
+	while E.seek(P.global_position) != "Go through" and t < 6.: await secs(.1); t += .1
+	P.auto_in = Vector2.ZERO; var s0: Vector3 = P.global_position + Vector3(o.x, 0, o.y); check("a door in a field says go through", t < 6., "%.1f s from the grass" % t); await pic("door0"); if t >= 6.: Letters.gifts = had; return
+	E.act(); await secs(2.6); check("and leads somewhere", E.at >= 0 and absf(P.global_position.y - Elsewhere.UP) < 3. and P.is_on_floor(), Elsewhere.PLACES[maxi(E.at, 0)][1]); await pic("door1")
+	var to: Vector3 = E.room.position + E.gift_at; t = 0.
+	while E.gift and P.global_position.distance_to(to) > 3. and t < 14.: P.yaw = atan2(-(to.x - P.global_position.x), -(to.z - P.global_position.z)); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1); t += .1
+	P.auto_in = Vector2.ZERO; await pic("door2"); E.act(); await secs(.4); check("there is something to take home", Letters.gifts.size() == 1, "%s, after a walk of %.0f s" % [str(Letters.gifts.keys()), t])
+	P.warp(E.room.position + Vector3(0, .5, 27.5), PI); await secs(.4); E.act(); await secs(2.4); var s1: Vector3 = P.global_position + Vector3(W.land.org.x, 0, W.land.org.y); check("and the same door leads home", E.at < 0 and s1.distance_to(s0) < 3. and P.cam.far > 50000. and m.env.beyond.is_empty(), "%.1f m from where we went in" % s1.distance_to(s0)); await pic("door3"); Letters.gifts = had
 func rides(P: Player, W: World) -> void: # animals that come to look at you, and one that does not notice
 	var L: Land = W.land; var B: Beasts = m.beasts; var got_ := ""; m.env.hour = 16.; m.env.speed = 0.; Letters.friends.clear(); Letters.steed = ""; m.ui.open("")
 	for i in range(L.zones.size()): # until something rideable grazes near

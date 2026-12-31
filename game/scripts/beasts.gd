@@ -108,7 +108,7 @@ func update(d: float, eye: Vector3, who: Vector3, fast: float, afoot := true) ->
 	for c in herds:
 		var H = herds[c]; if H == null: continue
 		var k: String = H.kind; var dist := Vector2(H.x - px, H.z - pz).length(); H.fear = maxf(H.fear - d, 0.); H.next -= d; H.trust = maxf(H.get("trust", 0.) - d, 0.)
-		if calm > 3. and dist < 75. and H.fear <= 0. and H.all.size(): # you have stood quite still; the boldest comes to look
+		if calm > (3. if not Letters.gifts.has("choir") else 1.5) and dist < 75. and H.fear <= 0. and H.all.size(): # you have stood quite still; the boldest comes to look
 			H.trust = 14.; if not H.all.any(func(a): return a.st == 3):
 				var b = null; for a in H.all: if a.size > .8 and not a.get("shy", false) and (b == null or Vector2(a.x - px, a.z - pz).length() < Vector2(b.x - px, b.z - pz).length()): b = a
 				if b != null: b.st = 3; b.t = 26.; _say(k, b, 0.)

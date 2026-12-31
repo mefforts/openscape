@@ -170,6 +170,7 @@ func _cliff(y: float, z0: float) -> float:
 	var z := z0; while z < z0 + 40 and world.height(-1180, z) > y - .5: z += .5
 	return z + .8
 
+var behind: Elsewhere
 var abroad := false
 var stowed := [] # [thing, its layers] while the islands are out of the picture
 ## far out, places are measured from a middle that has moved, so what stands on the islands would be drawn in the wrong country: it is taken out of the picture until we are home
@@ -179,7 +180,7 @@ func _abroad() -> void:
 		for q in stowed: if is_instance_valid(q[0]): q[0].layers = q[1]
 		stowed.clear(); return
 	for c in get_children():
-		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts: continue
+		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind: continue
 		var all := c.find_children("*", "VisualInstance3D", true, false); if c is VisualInstance3D: all.append(c)
 		for v in all: if not v is Light3D and v.layers != 0: stowed.append([v, v.layers]); v.layers = 0
 func _process(d: float) -> void:
@@ -198,6 +199,8 @@ func _process(d: float) -> void:
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
 	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
 	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
+	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
+	behind.update(d)
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -205,7 +208,8 @@ func _process(d: float) -> void:
 	if ga.state == "" and pl.mount == "":
 		for r in reads: if p.distance_squared_to(r - Vector3.UP * 1.2) < 1.9: near_book = true; ui.prompt.text = "E   Take a book from the shelf"; tale = ""; break
 		for r in tales: if Vector2(p.x - r[1], p.z - r[2]).length_squared() < 12.: near_book = true; tale = r[0]; ui.prompt.text = "E   Read the stone"; break
-		var todo := mending.seek(p); if todo != "": near_book = true; tale = "~"; ui.prompt.text = todo
+		var thr: String = behind.seek(p); if thr != "": near_book = true; tale = "|"; ui.prompt.text = "E   " + thr
+		var todo := mending.seek(p) if thr == "" else ""; if todo != "": near_book = true; tale = "~"; ui.prompt.text = todo
 		elif not arcade.playing and arcade.seek(p, pl.yaw): near_book = true; tale = "#"; ui.prompt.text = "E   Play  " + Arcade.NAMES[arcade.spots[arcade.near][1]]
 		if not near_book and ga.target < 0 and not pl.ui_open:
 			var pal := beasts.friend(p); var up_ := beasts.underfoot(p) if pal.is_empty() and pl.perch.is_empty() else []
@@ -228,6 +232,7 @@ func _input(e: InputEvent) -> void:
 	if ready_ and not benching and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_T: tour.play(); get_viewport().set_input_as_handled(); return
 	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open:
 		if tale == "~": mending.act()
+		elif tale == "|": behind.act()
 		elif tale == "#": arcade.play()
 		elif tale == "%": befriend()
 		elif tale == "^": climb()
@@ -243,7 +248,7 @@ func _input(e: InputEvent) -> void:
 func _abroad_talk(fg: String) -> Array: # in a town of the wide world: a letter delivered, or one to carry, or only talk
 	var t: Dictionary = world.land.town; var l = Letters.to_town(int(t.i))
 	if l != null and Vector2(t.x - pl.global_position.x - world.land.org.x, t.q - pl.global_position.z - world.land.org.y).length() < t.r + 60.:
-		var r := Letters.take(l, t); ga.bag[r[2]] = ga.bag.get(r[2], 0) + 1; Fx.sound(self, "discover", -7., 1.12); ui.posted("%d letter%s carried. They call you %s." % [Letters.done, "" if Letters.done == 1 else "s", Letters.rank()]); return [r[0], r[1]]
+		var r := Letters.take(l, t); ga.bag[r[2]] = ga.bag.get(r[2], 0) + (2 if Letters.gifts.has("library") else 1); Fx.sound(self, "discover", -7., 1.12); ui.posted("%d letter%s carried. They call you %s." % [Letters.done, "" if Letters.done == 1 else "s", Letters.rank()]); return [r[0], r[1]]
 	if randf() < (.75 if Letters.done == 0 and Letters.held.is_empty() else .30): var s := Letters.give(world.land, t); if s != "": Fx.sound(self, "page", -4.); ui.posted(""); return [Talk.WHO.get(fg, "Stranger"), s]
 	return Talk.country(fg, world.land, world.night, env.cur[2])
 
@@ -277,6 +282,10 @@ func journey(tx: float, tz: float, face := INF) -> void: # straight to a place g
 	if face < INF: pl.yaw = face
 
 func place(o: Dictionary) -> void:
+	if behind and behind.at >= 0: behind._clear()
+	if o.has("beyond"): # [which place, x, z, up]: behind a door
+		if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
+		var b0: Array = o.beyond; behind.build(int(b0[0]), Vector3(0, Elsewhere.UP, 0)); o = o.duplicate(); o.pos = [b0[1], Elsewhere.UP + float(b0[3]), b0[2]]; o.rel = false
 	if o.has("town"): # [its name, metres along its street, across it, up]: yaw nought looks back along the street to the middle
 		for t in world.land.ways.towns: if t.n == o.town[0]: o = o.duplicate(); var al := Vector2(sin(t.a), cos(t.a)); var at: Vector2 = Vector2(t.x, t.q) + al * o.town[1] + Vector2(al.y, -al.x) * o.town[2]; o.wide = [at.x / 1000., at.y / 1000., o.town[3]]; o.yaw = rad_to_deg(t.a) + o.get("yaw", 0.)
 	if o.has("wonder"): # [kind, which of them, how far off, how high]: yaw nought is face to face

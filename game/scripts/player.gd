@@ -98,6 +98,7 @@ func shift_stage(n: int) -> void:
 
 func set_mount(m: String) -> void:
 	if busy or m == mount: return
+	if m != "" and get_parent().env.beyond.size(): msg.emit("It will not follow you in here"); return
 	if m == "horse" and swim: msg.emit("The horse will not swim here"); return
 	if m == "horse": steed = Letters.steed
 	perch = []; mount = m; horse.visible = m == "horse" and steed == ""; grif.visible = m == "griffin"; var cs: CapsuleShape3D = shape.shape; cs.radius = .34 if m == "" else .62; cs.height = 1.8 if m == "" else 2.5; shape.position.y = .92 if m == "" else 1.27
@@ -109,13 +110,13 @@ func jump() -> void:
 	if perch.size(): perch = []; velocity = Vector3(-sin(yaw) * 5., 9., -cos(yaw) * 5.); on_g = false; Fx.sound(self, "whoosh", -10); return
 	if busy or mount == "griffin": return
 	if swim: velocity.y = 5. if not diving else velocity.y; return
-	if on_g or coyote > 0.: velocity.y = 8.2 if mount == "" else (9.2 if steed != "frostelk" else 13.5); jumps = 1; coyote = 0.; on_g = false; Fx.sound(self, "whoosh", -18, 1.3)
+	if on_g or coyote > 0.: velocity.y = (8.2 if not Letters.gifts.has("forge") else 10.) if mount == "" else (9.2 if steed != "frostelk" else 13.5); jumps = 1; coyote = 0.; on_g = false; Fx.sound(self, "whoosh", -18, 1.3)
 	elif jumps < 2 and charms["Skyhop Boots"] and mount == "":
 		jumps = 2; velocity.y = 9.4; Fx.ring(get_parent(), global_position + Vector3.UP * .1, Color(.6, .95, 1, .9), 1.7, .45); Fx.burst(get_parent(), global_position, {n = 18, col = Color(1.4, 2.4, 3, .9), size = .16, speed = 3., spread = 90., dir = Vector3.DOWN, grav = Vector3.ZERO, life = .5, glow = true}); Fx.sound(self, "whoosh", -8, 1.5)
 
 func blink() -> void:
 	if not charms["Blink Stone"] or blink_cd > 0 or busy: return
-	blink_cd = .9; var f := Vector3(-sin(yaw), 0, -cos(yaw)); var from := global_position + Vector3.UP * 1.0; var d := 15.
+	blink_cd = .9 if not Letters.gifts.has("clockwork") else .45; var f := Vector3(-sin(yaw), 0, -cos(yaw)); var from := global_position + Vector3.UP * 1.0; var d := 15.
 	var q := PhysicsRayQueryParameters3D.create(from, from + f * d, 1, [get_rid()]); var h := get_world_3d().direct_space_state.intersect_ray(q)
 	if h: d = maxf(from.distance_to(h.position) - .7, 0.)
 	var to := global_position + f * d; var gy := world.height(to.x, to.z); if to.y < gy: to.y = gy + .05
@@ -140,7 +141,7 @@ func _process(d: float) -> void:
 	if swim and mount == "horse" and steed == "lanternback": swim = false; gy = -.75; wy = 0. # it swims, and does not see what the fuss is about
 	if swim and mount == "horse": set_mount("")
 	if perch.size(): _aloft(d, mv, dir); return
-	var sp := WALK * (1.35 if k.call(KEY_SHIFT) and mount == "" else 1.) * (.7 if mv.y < 0 else 1.); gliding = false
+	var sp := WALK * (1.35 if k.call(KEY_SHIFT) and mount == "" else 1.) * (.7 if mv.y < 0 else 1.); var gliding_ := gliding; gliding = false
 	if mount != "griffin": road = 0.
 	if mount == "griffin":
 		sp = pace("griffin"); air_sp = sp; var up := float(k.call(KEY_SPACE)) - float(k.call(KEY_CTRL) or k.call(KEY_V)); if ui_open or busy: up = 0.
@@ -160,8 +161,9 @@ func _process(d: float) -> void:
 		if on_g: fly = dir * WALK + Vector3.DOWN * 2.
 		velocity = velocity.lerp(fly, 1. - exp(-d * (3.2 if not on_g else 10.))); if global_position.y < .9 and gy < 0: velocity.y = maxf(velocity.y, 1.2)
 	else:
-		if mount == "horse": sp = (pace("horse") if mv.y >= 0 else HORSE * .5) * (Beasts.STEEDS[steed][3] if steed != "" else 1.)
-		var acc := 14. if on_g else 4.5; if swim: sp = WALK * .62
+		if mount == "horse": sp = (pace("horse") if mv.y >= 0 else HORSE * .5) * (Beasts.STEEDS[steed][3] if steed != "" else 1.) * (1.25 if Letters.gifts.has("snow") else 1.)
+		var acc := 14. if on_g else 4.5; if swim: sp = WALK * (.62 if not Letters.gifts.has("tide") else 1.24)
+		if gliding_ and Letters.gifts.has("garden"): sp *= 2.; acc = 2.5
 		var h := Vector3(velocity.x, 0, velocity.z).lerp(dir * sp, 1. - exp(-d * acc)); var vy := velocity.y
 		if swim: # look down and swim, or hold Ctrl, to dive; weightless until you surface
 			jumps = 0; var ud := 0. if ui_open or busy else float(k.call(KEY_SPACE)) - float(k.call(KEY_CTRL) or k.call(KEY_V)); var pt := cpitch if rmb and mv.y > .1 else 0.; var want := (ud + sin(pt) * mv.y) * WALK * .62

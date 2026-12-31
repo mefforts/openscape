@@ -24,7 +24,7 @@ def tune(r,scale,bars,density,lo,hi,rhythm): # a phrase, answered, with one chan
     return res
 E8=((.375,.35),(.75,.18),(1.125,.09))
 def theme(n):
-    r=np.random.default_rng({'music_north':5,'music_sand':12,'music_lamp':21,'music_glow':33,'music_steppe':44,'music_town':58}[n]);b=np.zeros(int(SR*BAR*N_))
+    r=np.random.default_rng({'music_north':5,'music_sand':12,'music_lamp':21,'music_glow':33,'music_steppe':44,'music_town':58,'music_else':71}[n]);b=np.zeros(int(SR*BAR*N_))
     if n=='music_north': # low strings, a horn a long way off, one great drum
         for i,c in enumerate(((38,45,50,53,57),(34,46,50,53,58),(36,43,52,55,60),(38,45,50,53,57),(31,43,50,55,58),(33,45,49,52,57))):
             for m in c: mix(b,pad(hz(m),11,r,1.6,7),i*8,.10)
@@ -52,6 +52,14 @@ def theme(n):
         for i in range(12):
             for a,g in((0,.26),(.5,.10),(.75,.13),(1,.20),(1.5,.10),(1.75,.12),(2,.26),(2.5,.10),(2.75,.13),(3,.20),(3.5,.14)): i>1 and mix(b,drum(92 if a%1 else 66,.4,.22,r),i*4+a,g)
         for a,m in tune(r,[62,64,67,69,71],12,.78,-1,7,(0,.75,1,2,3,4,4.75,5,6)): mix(b,flute(hz(m),1.3,r,.16,.012),a,.12,((.5,.3),(1.,.15)))
+    if n=='music_else': # a music box winding down somewhere, and somebody humming under it
+        S=[0,2,4,7,9]
+        for k in range(N_):
+            root=[196.,174.6,220.,164.8,196.,146.8,174.6,196.][k%8]
+            mix(b,pad(root/2,BAR*1.5,r,2.3),k*BAR,.10);mix(b,pad(root*.75,BAR*1.5,r,2.6),k*BAR,.05)
+            for i in range(6):
+                if r.random()<.62: mix(b,bell(root*4*2**(S[r.integers(5)]/12),3.2,3.01),(k+i/6)*BAR+r.normal()*.012,.050*(1.25 if i==0 else .8),((.42,.38),(.87,.20)))
+            if k%4==2: mix(b,flute(root*2*2**(S[r.integers(3)]/12),BAR*.9,r,.10),(k+.1)*BAR,.045,((.5,.3),))
     if n=='music_town': # a fiddle and a lute, for a square with people in it
         for i,c in enumerate(((50,57,62,66),(50,57,62,66),(43,55,59,62),(45,57,61,64),(47,54,59,62),(43,55,59,62),(45,52,57,61),(50,57,62,66),(43,50,59,62),(50,57,62,66),(45,57,61,64),(50,57,62,66))):
             for k in range(8): mix(b,pluck(hz(c[[0,2,3,2,1,3,2,3][k]]),1.4,.45),i*4+k*.5,.13 if k%4 else .19)
