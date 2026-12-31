@@ -58,7 +58,7 @@ func run(main) -> void:
 		while m.ga.wait > 0 and tm < 12.: await m.get_tree().process_frame; tm += minf(m.get_process_delta_time(), .05)
 		var n0: int = m.ga.bag.values().reduce(func(a, b): return a + b, 0); m.ga.use(); await secs(2.6); check("rod variant %d lands a fish" % v, m.ga.bag.values().reduce(func(a, b): return a + b, 0) == n0 + 1)
 	# the film hands the player back exactly where it found them
-	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.size() == 28); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
+	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.filter(func(q): return not q.get("rise", false)).size() == 28, "%d chapters" % m.tour.data.size()); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
 	# interiors: floors hold, stairs climb
 	var C := Vector3(-480, 104, -800)
 	for q in [["tomb of the last king", Vector3(1074.68, 105.9, -900.02), 105.25], ["great hall", C + Vector3(0, 15., -20), 118.4], ["library", C + Vector3(30.1, 15., -20), 118.4], ["library side bay", C + Vector3(23.1, 15., -16.), 118.4], ["kitchen", C + Vector3(-27, 15., -9), 118.4], ["library gallery", C + Vector3(39, 20.2, -20), 123.6], ["bedchamber", C + Vector3(-33, 21., -12), 124.4], ["grocery", Vector3(828, 7, 350), 6.36]]: P.warp(q[1]); await secs(.7); check("stand in " + q[0], absf(P.global_position.y - q[2]) < .5, "y %.2f want %.2f" % [P.global_position.y, q[2]])
@@ -258,7 +258,9 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	await rides(P, W)
-	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); await brawl(P, W); await duel(P, W); await delve(P, W); await dawn(P)
+	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W)
+	if "--places" in OS.get_cmdline_user_args(): return # the long fights have commands of their own
+	await brawl(P, W); await duel(P, W); await delve(P, W); await dawn(P)
 func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
 	if OS.has_environment("PICS"): await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png(OS.get_environment("PICS") + "/" + n + ".png")
 func reap(P: Player, W: World) -> void: # wood, stone and fish out in the wide world, far from anything laid out by hand
@@ -404,13 +406,14 @@ func rides(P: Player, W: World) -> void: # animals that come to look at you, and
 func clear(P: Player, W: World, q: String) -> void:
 	var sh := SphereShape3D.new(); sh.radius = 1.6; var pq := PhysicsShapeQueryParameters3D.new(); pq.shape = sh; pq.exclude = [P.get_rid()]; P.set_process(false); P.set_physics_process(false)
 	for s in q.split(";"):
-		var c := Vector2(float(s.split(",")[0]), float(s.split(",")[1])); P.warp(Vector3(c.x, W.height(c.x, c.y) + 1., c.y)); await secs(3.); var best := []
+		var c := Vector2(float(s.split(",")[0]), float(s.split(",")[1])); if c.length() > 21000.: m.journey(c.x, c.y); await secs(9.); c -= W.land.org
+		P.warp(Vector3(c.x, W.height(c.x, c.y) + 1., c.y)); await secs(3.); var best := []
 		for i in range(-12, 13): for j in range(-12, 13):
 			var p := c + Vector2(i, j) * 10.; var y := W.height(p.x, p.y); if y < 2.5: continue
 			var rough := 0.; var full := 0
 			for k in 21:
 				var e := p + (Vector2.from_angle(k * TAU / 7.) * (5. + 5. * (k / 7)) if true else p); var h := W.height(e.x, e.y); rough = maxf(rough, absf(h - y)); pq.transform = Transform3D(Basis(), Vector3(e.x, maxf(h, y) + 2.6, e.y)); full += int(m.get_world_3d().direct_space_state.intersect_shape(pq, 1).size() > 0)
-			best.append([rough + full * 1.2 + p.distance_to(c) * .015, p, y, rough, full])
+			best.append([rough + full * 1.2 + p.distance_to(c) * .015, p + W.land.org, y, rough, full])
 		best.sort_custom(func(a, b): return a[0] < b[0]); print("clear ", c, "  ", best.slice(0, 3))
 ## the wardrobe, the book, and what the world shows for a lamp
 func shelf(P: Player, W: World) -> void:

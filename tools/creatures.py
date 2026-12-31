@@ -213,4 +213,4 @@ def fish():
         b=B(7);b.loft([((0,0,-.26),.012,.015),((0,0,-.18),.035,.055),((0,0,-.04),.045,.082),((0,0,.10),.032,.056),((0,0,.20),.012,.022)],'paint',c1,8,tints=[c1,c1,c2,c1,c1],emit=k)
         P=lambda V:[b.poly(V,[(0,1,2)],'paint',c1,orient=False,emit=k),b.poly(V,[(0,2,1)],'paint',c1,orient=False,emit=k)]
         P([(0,0,.18),(0,.11,.33),(0,.01,.27)]);P([(0,0,.18),(0,.01,.27),(0,-.11,.33)]);P([(0,.07,-.08),(0,.15,.04),(0,.06,.08)]);[P([(x*.04,-.02,-.10),(x*.12,-.07,.0),(x*.035,-.03,.0)]) for x in(-1,1)];[b.rock((x*.031,.018,-.19),(.008,.01,.01),'glassdark','000000',1,0,2,0) for x in(-1,1)];b.save(nm,0)
-if __name__=='__main__': run([hero,horse,griffin,tools,fish])
+if __name__=='__main__': run([tools,fish]) # the hero is hero.py now, horse and griffin steeds.py

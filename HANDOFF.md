@@ -3,9 +3,10 @@
 Where the work stands, for whoever (person or agent) picks it up. `README.md` explains the game and the pipeline; this file covers what is in flight.
 
 ## State
-- All 91 checks passed at 18:31 on 2026-12-30, before the settlement models and a change to the model turntable; not rerun since. No packaged Windows build has been made since before the mount speed stages.
+CHECKSTATE
+- No packaged Windows build of anything after the first evening. Making one needs Godot's export templates.
 - Work happens on `claude/optimistic-goodall-juxxge`. No pull request has been opened.
-- Developed on Windows with the graphics card since 2026-12-30; the Linux scripts are kept but have not been run since.
+- Developed on Windows with the graphics card since 2026-12-30. `tools/win/` holds the scripts in daily use; the Linux ones (`tools/check.sh`, `test.sh`, `export.sh`) have not been run since.
 
 ## Goals
 - "Feels like Elden Ring", not "feels like Roblox": muted, weathered, heavy, composed landmarks, moody haze. The neon city stays vivid.
@@ -106,8 +107,8 @@ Tried, and not worth repeating:
 
 ## Townsfolk
 
-4,100 people in the city, Larkspur and the castle ward; the wilds stay lonely on purpose. Three pieces:
-- `tools/people.py` (run inside Blender: `blender -b --factory-startup --python people.py`) models 15 figures, near and far, into `game/models/people.bin`. Cloth, hair and skin are left undyed and coloured per person.
+4,100 people in the city, Larkspur and the castle ward, and more in every town of the wide world. Three pieces:
+- `tools/people.py` (run inside Blender: `blender -b --factory-startup --python people.py`) models 27 figures, near and far, into `game/models/people.bin`. Cloth, hair and skin are left undyed and coloured per person.
 - `tools/crowd.py` (after `layout.py`) cuts every block at body height into a plan of what is in the way, seats people on benches, stools and picnic tables, puts sellers behind stalls and guards at gates, then routes closed walking loops round all of it. Output `game/world/crowd.bin`.
 - `shaders/people.gdshader` does the walking: path, gait, talking hands, heads that turn to you, stepping aside. There are no skeletons. `scripts/people.gd` only decides who is near enough to draw, about 0.7 ms every two seconds. Fewer are out at night and in rain.
 
@@ -124,7 +125,7 @@ Asked for by the owner: a first target of Oklahoma's size (about 181,000 km2), a
 - `wilds.gd` sows 128 m squares on worker threads from integer hashes and hands them to `World`'s own streaming, so trees get their levels of detail, shadows and collision for nothing. Trees further off are `imp` models by the 512 m square. `wooded()` repeats the sums in `terrain.gdshader`: change both.
 - Landmarks stand on the flattest ground within 540 m of the zone's middle (`Wilds.seat`). Views: `wide: [km, km, m up]`, `zone: [index, metres off, metres up]`.
 - `--selftest --wide` needs a graphics card, so it runs without `--headless`.
-- Not there yet: quests, trade, interiors, enemies; rivers run at sea level only; nothing marks one zone's edge but colour.
+- Not there yet: rivers run at sea level only; most houses cannot be entered.
 
 ### Towns and roads
 - **`tools/ways.py`** chooses the places, routes the roads and writes `ways.json` (towns, fields, the way of building of each zone) and `ways.bin` (points of road). It asks the game's own ground for heights through `game/tools/ground_query.gd`; `path.c` finds the cheapest road, and later roads fall in with earlier ones. A point is x, height, z, half width: width 0 ends a run, below 0 is a bridge from there to the next point.
@@ -135,15 +136,41 @@ Asked for by the owner: a first target of Oklahoma's size (about 181,000 km2), a
 - **Wonders**: `tools/finds.py` picks level ground that shows them, never two of a kind close together. `finds.gd` has their names and what is said of them. Those seen are kept in `user://settings.cfg` and marked on the chart.
 - **Ships** (`ships.gd`, `tools/lanes.py`): rings round the coast, lines between towns in the air, one moored over each zone's first town. **Animals** (`beasts.gd`, `tools/beasts.py`, `beasts.gdshader`): herds by the 512 m square, by zone (`HOMES`); they graze, wander and run from you. Hillwalkers (`GIANTS`) move by the clock.
 - **Sound** by zone: `env.gd` chooses the tune by the zone's way of building, the town tune in a square.
-- Order after a change to the land: `zones.py`, `ways.py`, `finds.py`, `lanes.py`, import.
+- Order after a change to the land: `zones.py`, `ways.py`, `finds.py`, `stairs.py`, `harbours.py`, `lanes.py`, then the seats (delete `world/seats.json`, run `tools/win/rides.sh seats`), import. After a change to the islands' layout: `tools/win/world.sh`.
 
 ### Working with Astra
 Some models are made by a second agent through the Codex command line, outside this repository: a job folder holds a copy of the kit, a guide, a brief and a Blender it may use, and it looks at its own pictures. What comes back is a generator module and `.glb` files, copied into `tools/` and `game/models/` once looked at in the game. What works: one theme a job, ten to fourteen pieces, exact sizes and triangle limits, what each piece is for, and what it must not touch. Check in the game at once for things sunk in the ground, floors hidden by grass and pieces that do not meet the wall.
 
 ### Views
-`tools/views.json` places a camera with one of: `pos`, `wide` [km, km, m up], `zone`, `find`, `town` [name, m along the street, m across, m up], `road` [point number, m along, m sideways, m up], `spot` [model, start piece, distance, height], `ship` ["sea", "air" or "moor", number, distance, height], `herd` [kind, zone, number, distance, height], `wonder` [kind, number, distance, height]. `w` is a weather by name.
+`tools/views.json` places a camera with one of: `pos`, `wide` [km, km, m up], `zone`, `find`, `town` [name, m along the street, m across, m up], `road` [point number, m along, m sideways, m up], `spot` [model, start piece, distance, height], `ship` ["sea", "air" or "moor", number, distance, height], `herd` [kind, zone, number, distance, height], `wonder` [kind, number, distance, height], `crag`, `grove`, `camp`, `deep`, `beyond` (a hidden place). `w` is a weather by name. Who is in it: `hero` with `mount`, `mt` (which of the ten), `steed` (a befriended animal), `arm`, `wear`, `pet`, `keeper`, `small` [kind, seconds since startled or -1]. What is open: `ui`, `panel`. `pos` is always needed, `[0, 0, 0]` with the others. In a `zone` view give the metres up, or the camera may stand in the ground.
 
 Landmarks of single zones are in `tools/wide.py`; parts that turn have an axis and a speed in `MARK` in `zones.py`. Things to come across are `SITES` and `FIND` there. When `land.org` is not nought, `main._abroad` and `World.abroad` take the islands' things out of the picture.
+
+## Things to do: which script owns what
+Each system is one script with its tables at the top, so that adding to it is adding a line. Each keeps its own file in the player's folder; delete the file to start again.
+
+| Script | What | Kept in |
+|---|---|---|
+| `fray.gd`, `foe.gd` | Fighting. `Foe.KIND` is one line a foe: health, pace, reach, parts and moves (how, warning, blow, recovery, reach, width, harm); `fam` says which of five bodies it moves like. `Fray.LIVES` says who stands in which country and how hard they are, `OLD` the lamps on the two islands and their lords | `lamps.cfg` |
+| `keeper.gd` | the last lamplighter, on the longest road near you by night | |
+| `deep.gd`, `tools/deeps.py`, `tools/stairs.py` | three places under the ground: five rooms in a row, hung 3 km up in the air above their stair | `wear.cfg` |
+| `elsewhere.gd`, `tools/hidden.py` | eight places behind the forty lone doors, each with a sky and a gift of its own | `letters.cfg` |
+| `letters.gd` | letters between towns; also friends among the animals and gifts | `letters.cfg` |
+| `trade.gd` | smiths, cooks and merchants; the satchel | `trade.cfg` |
+| `skills.gd` | fourteen skills to level 60 and what each is good for | `skills.cfg` |
+| `wear.gd`, `tools/wear.py` | hats, backs, shoulders, and the wardrobe itself (O) with four tabs | `wear.cfg` |
+| `pets.gd`, `stable.gd`, `armoury.gd` | twenty companions, ten mounts, fifteen weapons (`tools/pets.py`, `mounts.py`, `arms.py`) | `pets.cfg`, `stable.cfg`, `arms.cfg` |
+| `book.gd` | the lamplight book (J), pillars of light over lit lamps, and when everything is done | `book.cfg` |
+| `lamp.gd`, `tools/firstlamp.py` | the ending: the First Lamp rises between the islands. Its film is the `z_*` chapters in `tour.gd` | `book.cfg` |
+| `beasts.gd`, `tools/beasts.py` | sixteen kinds of herds in one file, `beasts.bin`; `HOMES` by country, `STEEDS` are those that carry you | |
+| `small.gd`, `tools/small.py`, `small.gdshader` | twenty-eight kinds of small life by 34 m squares; the shader does all the moving, the script only says who was startled and when | |
+
+Other things made in the same night: every country's own rock (`tools/stones.py`, `Wilds.STONE`; crags can be climbed), plants (`tools/flora.py`) and sky (`env.gd`); 32 landmarks with names (`tools/marks.py`, `marks2.py`, `wide.py`, places in `world/seats.json`); great buildings with furnished halls (`tools/great.py`, `roomkit.py`, `halls.py`); harbours; a new hero (`tools/hero.py`; the `hero()` in `creatures.py` is the old one, do not run it).
+
+**New models: three things to check at once.**
+1. `tools/paint.py PREFIX` if a module was written outside this project: texture layer 0 means *grass* here, and a model that names no layer comes out hairy and green.
+2. `tools/outward.py` (add `--fix`): triangles of a collision shape that face inwards let the hero fall through from outside. It reads every model in a minute.
+3. `tools/icons.py -- wr|sk|kp|pt|mt|we|be` for its picture in the wardrobe.
 
 ## The second island
 - World x runs from -6144 to 2048. The second tile is centred on x = -4096 and joined to the first at load into one 2:1 map (`NW`, `X0` in `world.gd`; `muv()` in the shaders).
@@ -153,16 +180,19 @@ Landmarks of single zones are in `tools/wide.py`; parts that turn have an axis a
 - Fel turns to fire where `x + 4096 + .22 z < -300`. The same test is in `env.gd`, `terrain.gdshader`, `flame.gdshader` and `life.gd`.
 - Roads are graded to about 1 in 4. `world/roads.json` is written only for the checks, which ride them.
 - Material kind `e` (`energy.gdshader`) is flowing light; UV.y runs along the flow.
-- Creatures (`fiends.py`, `fiends.gd`, poses in `rig.gd`): 22 wardens, hounds and slags patrol the roads, stop within 14 m and watch. Nothing attacks. Five drakes fly fixed rings on the griffin's skeleton. The lord of the Unmade Throne is loose plates until someone is inside with him; the lord of the lava lake (`cinder`, `LAKE` in `fiends.gd`) rises when someone comes within 105 m.
+- Creatures (`fiends.py`, `fiends.gd`, poses in `rig.gd`): 22 wardens, hounds and slags patrol the roads, stop within 14 m and watch. These do not attack; the demons and elementals that do stand round the dead lamps (`Fray.OLD`). Five drakes fly fixed rings on the griffin's skeleton. The lord of the Unmade Throne is loose plates until someone is inside with him; the lord of the lava lake (`cinder`, `LAKE` in `fiends.gd`) rises when someone comes within 105 m.
 - Story stones: placed in `west.py`, positions in `world/tales.json`, words in `TALES` in `ui.gd`. Gathering there: `ore_fel`, `ore_heart`, `fish_vile`.
 - Loose stones (`pebble.gdshader`, `stones` in `world.gd`) and the west branch of `grass.gdshader` cover the ground; 0.3 to 1.5 ms.
 - After changing only this half: `west.py`, then an import. After reshaping its land: `vile.py --reshape`, `layout.py`, both `farlight.py` runs, `flight.py`.
 
 ## Known problems, in order
 1. Speed, above. The largest lever left is geometry: fewer draws, and shadow casters.
-2. Towns of one way of building share five or so house models.
-3. Produce in the grocery and some street props are plainly low-poly close up.
-4. `tools/impostors.py` and `game/tools/bake_impostors.gd` have never been run. The far tree models do the job for now.
+2. Towns of one way of building share a few dozen pieces, and most of their houses are shut.
+3. City lots that can be entered are the same four rooms; the shops sell nothing.
+4. `hm_kiln_00` and `_01` have doors and windows hidden in their walls.
+5. Nights in the west and Emberfall's ground at dusk are rather dark.
+6. A few road pieces in steep country cut or bank harshly.
+7. `tools/impostors.py` and `game/tools/bake_impostors.gd` have never been run. The far tree models do the job for now.
 
 ## Traps
 - **Do not pass `--reshape` to `terrain.py` casually.** Another compiler grows slightly different land (up to 21.75 m), and everything is placed on it. Without the flag the committed height map is kept.
@@ -175,6 +205,8 @@ Landmarks of single zones are in `tools/wide.py`; parts that turn have an axis a
 - Never blend two sets of texture coordinates (as with a triplanar choice): blend two samples. The green channel of `noise_tex` is cellular and shows as ovals.
 - In GDScript, `if a: if b: x` on one line followed by `elif` attaches the `elif` to the inner `if`. That once stopped the world loading, and the benchmark looked wonderful.
 - `layout.py` swaps in tower variants (`CAST`) after placing them. Anything fixed to a tower's wall must be placed after that, against the wall that is really there (`foot`).
+- `World.wilds` is null on the home islands until the wide world is near. Anything that belongs to the player must not wait for it: the animal one rode was invisible there for a night.
+- A picture (`--shots`) takes its own short way to pose the hero. When something looks wrong only in pictures, compare `main.place()` with `Player._process`.
 - A new `class_name` is unknown to other scripts until the project has been imported once.
 - Comments in `env.gd` one-liners swallow the rest of the line.
 
