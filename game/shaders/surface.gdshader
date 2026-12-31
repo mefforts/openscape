@@ -3,7 +3,7 @@ render_mode cull_back,diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 #include "res://shaders/drift.gdshaderinc"
-uniform float drift=0.;uniform float snow_ok=1.;uniform float gi_fill=0.;
+uniform float drift=0.;uniform float snow_ok=1.;uniform float alive=0.;uniform float gi_fill=0.;
 varying flat float layer; varying vec3 wp; varying vec3 wn; varying flat float var;
 const float METAL[48]={0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,.0,.92,.12,0.,.95,0.,0.,0.,0.,.15,.6,0.,0.,0.,0.,0.,0.,0.,.35,0.,0.,0.,0.,0.,0.,.70,0.,0.};
 void vertex(){if(drift>0.)drift_(VERTEX,NORMAL,MODEL_MATRIX,MAIN_CAM_INV_VIEW_MATRIX[3].xyz);layer=floor(UV2.x+.5);wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=normalize(mat3(MODEL_MATRIX)*NORMAL);var=h12(floor(MODEL_MATRIX[3].xz*3.7))*.22+.89;
@@ -18,7 +18,7 @@ void fragment(){
   float st=mix(texture(noise_tex,q1*vec2(.047,.0075)).r,texture(noise_tex,q0*vec2(.047,.0075)).r,bx);float st2=mix(texture(noise_tex,q1*vec2(.137,.013)).r,texture(noise_tex,q0*vec2(.137,.013)).r,bx);alb*=1.-vert*(.34*smoothstep(.48,.74,st)+.20*smoothstep(.52,.75,st2));
   float gd=wp.y-gh(wp.xz);float mn=texture(noise_tex,mix(q1,q0,step(.5,bx))*.19).r;float lo=smoothstep(3.2,.0,gd+(mn-.5)*5.)*step(-2.,gd);float led=smoothstep(.55,.85,wn.y)*smoothstep(.44,.62,mn);float mo=clamp(lo*smoothstep(.36,.60,mn)+led*.8,0.,1.)*inc*(1.-snowline(wp))*(1.-smoothstep(560.,460.,length(wp.xz-vec2(1050.,-960.))));
   alb=mix(alb,mix(vec3(.060,.068,.026),vec3(.135,.130,.055),a.a),mo*.78*step(-3072.,wp.x));alb*=1.-.35*smoothstep(1.2,.0,gd)*step(-1.,gd)*vert;}
- vec2 nx=n.xy*2.-1.;float rough=n.b;float metal=METAL[int(layer)];weather(wp,wn,ex,a.a,alb,rough,metal,nx,TIME);
+ vec2 nx=n.xy*2.-1.;float rough=n.b;float metal=METAL[int(layer)];weather(alive>.5?vec3(wp.x,-900.,wp.z):wp,wn,ex,a.a,alb,rough,metal,nx,TIME);
  vec3 dp1=dFdx(VERTEX),dp2=dFdy(VERTEX);vec2 d1=dFdx(UV),d2=dFdy(UV);vec3 p2=cross(dp2,NORMAL),p1=cross(NORMAL,dp1);vec3 T=p2*d1.x+p1*d2.x,Bt=p2*d1.y+p1*d2.y;float im=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-12));
  bool ice=layer==30.&&COLOR.b>.985; // tinted full blue: glacier ice
  float rim=0.;if(ice){vec3 V=normalize(CAMERA_POSITION_WORLD-wp);rim=pow(clamp(1.-abs(dot(wn,V)),0.,1.),2.);float cr=texture(noise_tex,wp.xz*.21+wp.y*vec2(.13,.17)).r;alb=mix(vec3(.05,.20,.34),vec3(.42,.70,.86),clamp(rim*.8+smoothstep(.45,.62,cr)*.35+COLOR.r*.25,0.,1.));rough=.12+.25*cr;metal=0.;nx+=(cr-.5)*.5;}

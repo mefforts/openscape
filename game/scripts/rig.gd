@@ -13,9 +13,16 @@ var lag := Vector3.ZERO
 var act := {}
 var meshes: Array = []
 
+static var warm := {} # the lying snow of high country is for rock and roofs, not for what breathes; falling snow still settles on it
+static func _warm(m: MeshInstance3D) -> void:
+	for i in m.mesh.get_surface_count():
+		var a := m.mesh.surface_get_material(i) as ShaderMaterial
+		if not a or not a.shader.resource_path.ends_with("surface.gdshader"): continue
+		if not warm.has(a): var c := a.duplicate() as ShaderMaterial; c.set_shader_parameter("alive", 1.); warm[a] = c
+		m.set_surface_override_material(i, warm[a])
 static func make(n: String, w: World) -> Rig:
 	var r := Rig.new(); var s: Node = (load("res://models/%s.glb" % n) as PackedScene).instantiate(); r.add_child(s); r.sk = s.find_children("*", "Skeleton3D", true, false)[0]
-	for m in s.find_children("*", "MeshInstance3D", true, false): m.extra_cull_margin = 4.; r.meshes.append(m)
+	for m in s.find_children("*", "MeshInstance3D", true, false): m.extra_cull_margin = 4.; r.meshes.append(m); _warm(m)
 	for i in r.sk.get_bone_count(): r.b[r.sk.get_bone_name(i)] = i; r.q[i] = Quaternion.IDENTITY
 	var a := s.find_child("at_seat", true, false); if a: r.seat = a.position
 	return r

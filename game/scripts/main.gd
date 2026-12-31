@@ -150,10 +150,23 @@ func _cliff(y: float, z0: float) -> float:
 	var z := z0; while z < z0 + 40 and world.height(-1180, z) > y - .5: z += .5
 	return z + .8
 
+var abroad := false
+var stowed := [] # [thing, its layers] while the islands are out of the picture
+## far out, places are measured from a middle that has moved, so what stands on the islands would be drawn in the wrong country: it is taken out of the picture until we are home
+func _abroad() -> void:
+	abroad = world.land.org != Vector2.ZERO; world.abroad(abroad)
+	if not abroad:
+		for q in stowed: if is_instance_valid(q[0]): q[0].layers = q[1]
+		stowed.clear(); return
+	for c in get_children():
+		if not c is Node3D or c == world or c == env or c == pl: continue
+		var all := c.find_children("*", "VisualInstance3D", true, false); if c is VisualInstance3D: all.append(c)
+		for v in all: if not v is Light3D and v.layers != 0: stowed.append([v, v.layers]); v.layers = 0
 func _process(d: float) -> void:
 	if not ready_: return
 	var w0 := Time.get_ticks_usec()
 	if not pl.cam_free: _settle()
+	if abroad != (world.land != null and world.land.org != Vector2.ZERO): _abroad()
 	var p := pl.global_position; world.focus = p + (pl.velocity * .9 if pl.velocity.length() > 12. else Vector3.ZERO) if not pl.cam_free else pl.cam.global_position; # at speed, load what is ahead
 	ind_t -= d
 	if ind_t < 0:

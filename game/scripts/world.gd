@@ -356,6 +356,17 @@ var reach_ := PackedFloat32Array() # per group: how far off it must exist, and w
 var leaves_ := PackedByteArray()
 var scan_w := {}
 var hide_q: Array = []
+var far_kept := {} # the few things seen from 9 km off, and how far off, while we are too far away for them to be in the picture at all
+func abroad(on_: bool) -> void:
+	if reach_.is_empty(): return
+	var n: int = land.wilds.base_g if land and land.wilds else groups.size()
+	if on_:
+		for gi in n: if int(groups[gi][2]) > 0 and assets[int(groups[gi][0])].view > 4000: far_kept[gi] = reach_[gi]; reach_[gi] = -1.
+	for gi in far_kept:
+		if live.has(gi): for r in live[gi]: RenderingServer.instance_set_visible(r, not on_)
+		if not on_: reach_[gi] = far_kept[gi]
+	if not on_: far_kept.clear()
+	scan_c = Vector2i(1 << 20, 0)
 func stream(force := false) -> void:
 	if force: eye = focus
 	if reach_.is_empty():

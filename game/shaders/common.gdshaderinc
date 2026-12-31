@@ -37,7 +37,7 @@ void weather(vec3 w,vec3 n,float exposed,float hgt,inout vec3 alb,inout float ro
  float pud=wet*smoothstep(.93,.99,up)*smoothstep(.62-.2*wetness,.72-.2*wetness,pn+(.5-hgt)*.18);
  alb*=mix(1.,.62,wet*(1.-metal)*.9);rough=mix(rough,rough*.38+.03,wet*(.55+.45*up));
  alb=mix(alb,alb*.55,pud);rough=mix(rough,.03,pud);nxy=mix(nxy,ripples(w.xz,t)*raining*.35,pud);
- float sl=snowline(w);float s=max(snowfall*exposed,sl*exposed);float br=(pn-.5)*.35;
- if(sl>.01&&up<.90){float bx=smoothstep(.35,.65,abs(n.x)/(abs(n.x)+abs(n.z)+1e-4));float l=mix(ledge(vec2(w.x+w.y*.22,w.y)),ledge(vec2(w.z+w.y*.22,w.y)),bx);br=mix(br,(l-.5)*mix(.55,1.35,smoothstep(.86,.60,up)),sl*smoothstep(.92,.74,up));} // on a face, snow lies along ledges, not in columns
+ float sl=snowline(w);float s=max(snowfall*exposed,sl*exposed);float br=(pn-.5)*.35;float fr=smoothstep(250.,1100.,distance(w.xz,land_f.zw));if(fr>0.&&sl>.01)br=mix(br,(texture(noise_tex,w.xz*vec2(.0041,.0037)+w.y*.0009).r-.5)*.30+(texture(noise_tex,w.xz*.00117+.3).r-.5)*.34,fr); // the near pattern comes round every 32 m, which from afar is a row of dots
+ if(sl>.01&&up<.90&&distance(w,vec3(land_f.z,w.y,land_f.w))<2600.){float bx=smoothstep(.35,.65,abs(n.x)/(abs(n.x)+abs(n.z)+1e-4));float l=mix(ledge(vec2(w.x+w.y*.22,w.y)),ledge(vec2(w.z+w.y*.22,w.y)),bx);br=mix(br,(l-.5)*mix(.55,1.35,smoothstep(.86,.60,up)),sl*smoothstep(.92,.74,up));} // on a face, snow lies along ledges, not in columns
  s*=smoothstep(.42,.72,n.y+br+hgt*.12+s*.12);s=smoothstep(.15,.6,s);
  alb=mix(alb,mix(vec3(.32,.39,.50),vec3(.54,.60,.68),smoothstep(.25,.75,pn)),s);rough=mix(rough,.72,s);metal*=1.-s;nxy*=1.-.75*s;}

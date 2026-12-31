@@ -56,5 +56,5 @@ void fragment(){
  vec3 sr=normalize(wp-CAMERA_POSITION_WORLD);sr.y=-sr.y;float road=smoothstep(.90,.985,dot(sr,far_sun_.xyz))*smoothstep(30.,250.,vd);
  if(road>.0){float g1=texture(noise_tex,p*vec2(.23,.11)+wind.xz*t*.03).b,g2=texture(noise_tex,p*vec2(.021,.047)-vec2(t*.006,t*.003)).a;float gli=smoothstep(.47,.64,mix(g1,g2,.3+.7*smoothstep(60.,380.,vd)));SPECULAR*=mix(1.,.24+.7*gli,road);}
  // the last kilometres of sea dissolve into the air above them
- float gone=mix(smoothstep(1800.,6500.,vd),1.-exp(-vd*far_amb.a*1.6),aw?1.:0.);EMISSION=mix(EMISSION,far_fog.rgb*1.5,gone);SPECULAR*=1.-gone;
+ float gone=1.-exp(-vd*far_amb.a*1.6);EMISSION=mix(EMISSION,far_fog.rgb*1.5,gone);SPECULAR*=1.-gone;EMISSION=min(max(EMISSION,vec3(0.)),vec3(12.));
  ROUGHNESS=ROUGHNESS>.04?max(ROUGHNESS,mix(.045,.13,smoothstep(25.,700.,vd))):.5;} // shaded coarsely, a pixel at the foot of a far cliff can come out as not a number, and bloom makes a sun of it
