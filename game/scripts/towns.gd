@@ -2,7 +2,7 @@ class_name Towns extends Node3D
 ## Puts up the towns of the wide world (places: ways.gd) when somebody comes near, always the same way for the same town, and what stands beside the roads and over the rivers.
 ## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_* (tools/hamlet.py), tk_* (tools/townkit.py), fa_* (tools/farm.py); by the road br_* (tools/bridges.py) and wy_* (tools/wayside.py).
 const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay"]
-const POOL := [[3, 700, 80], [30, 48, 14], [5, 34, 16]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
+const POOL := [[3, 760, 112], [30, 48, 14], [5, 34, 16]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
 const TOWN_R := 3600.
 const ROAD_R := 2300.
 var w: World; var land: Land; var wl: Wilds
@@ -14,16 +14,19 @@ var idx := {}
 var size := {} # model -> its box
 var names: Array = []
 
+var halls := {} # what stands inside the great buildings (tools/halls.py)
 func setup(world: World, l: Land, wilds: Wilds) -> void:
 	world.load_asset("sh_crane_wheel")
 	w = world; land = l; wl = wilds
 	for f in DirAccess.get_files_at("res://models"):
-		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
+		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n.begins_with("rm_") or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
 		names.append(n)
 	names.sort()
 	for n: String in names:
 		var e := w.load_asset(n); var b: AABB = e.mesh.get_aabb(); size[n] = b; var big := maxf(b.size.x, maxf(b.size.y, b.size.z)); var field: bool = n.substr(3) in ["wheat", "cabbage", "corn", "pumpkin", "lavender", "vines"]
 		idx[n] = w.assets.size(); w.assets.append({name = n, cell = 128, view = 900. if field else clampf(big * 260., 420., 3600.), far = clampf(big * 7., 34., 110.) if not field else 40., imp = 0, r = 0, col = "mesh" if e.shapes.size() else "", g = "", shadow = 0 if field else 1})
+	for n in names: if n.begins_with("rm_"): var a: Dictionary = w.assets[idx[n]]; a.view = 75. if n != "rm_chandelier" else 130.; a.far = 22.; a.shadow = 0 # indoors
+	if FileAccess.file_exists("res://world/halls.json"): halls = JSON.parse_string(FileAccess.get_file_as_string("res://world/halls.json"))
 	for i in w.assets.size(): if not idx.has(w.assets[i].name): idx[w.assets[i].name] = i
 	for p in 3:
 		var ni := w.inst_asset.size(); var ng := w.groups.size(); base.append([ni, ng]); var q: Array = POOL[p]; ni += q[0] * q[1]; w.inst.resize(ni * 8); w.inst_asset.resize(ni); w.inst_group.resize(ni)
@@ -45,6 +48,8 @@ func plan(t: Dictionary) -> Array:
 	var side := 1. if r.randf() < .5 else -1.; var front := func(n: String) -> float: return size[n].end.z if size.has(n) else 4.
 	var hall: String = "gt_" + t.way if big and idx.has("gt_" + t.way) else hm + "2" # the first town of a zone has something to ride towards
 	put.call(hall, 0., side * (17.5 + front.call(hall)), -side * PI / 2.)
+	for q in halls.get(hall, []): # x and z of the building are across and out of its front
+		P.append([q[0], q[1] * side, side * (17.5 + front.call(hall)) - side * q[3], -side * PI / 2. + q[4], 1., 0., t.y - .06 + q[2]])
 	var other := hm + ("2" if big else "1"); put.call(other, r.randf_range(-3., 3.), -side * (17.5 + front.call(other)), side * PI / 2.)
 	var n_st := 6 if big else 3
 	for i in n_st:
@@ -103,16 +108,20 @@ func souls(t: Dictionary, P: Array) -> Array: # [paths, people]; a harbour is a 
 	var dress := func(k: int) -> Array: var Q: Array = LOOKS[t.way]; return [People.pack(Q[0][r.randi() % 4] if k != 12 else "9a2c34"), People.pack(Q[1][r.randi() % 3] if k != 12 else "3a3a42"), People.pack(HAIR[r.randi() % 8] if k != 7 else "c8c4bc"), People.pack(SKIN[r.randi() % 8])]
 	var walk := func(row: int, n: int, lane: float) -> void:
 		for i in n: var k: int = WHO[r.randi() % WHO.size()]; var d := 1. if r.randf() < .5 else -1.; out.append([k, mid[row][0], mid[row][1], mid[row][2], row, d * r.randf_range(1.0, 1.4), 0., 0., len_[row], lane * r.randf_range(.3, 1.), 0., 0., len_[row] * (i + r.randf() * .8) / n, r.randf_range(.9, 1.05), r.randf(), 0.] + dress.call(k) + [1., t.y, 0., 0., 0.])
-	var stand := func(s: float, c: float, look: Vector2, pose: float, k := -1) -> void: # look: the way they face, in s and c
+	var stand := func(s: float, c: float, look: Vector2, pose: float, k := -1, up_ := 0.) -> void: # look: the way they face, in s and c
 		if k < 0: k = WHO[r.randi() % WHO.size()]
-		var v: Vector3 = place.call(s, c); var f := where_(t, s + look.x, c + look.y) - where_(t, s, c); out.append([k, v.x, v.z, .6, -1., 0., pose, v.x, 1., 0., atan2(-f.x, -f.y), v.y, 0., r.randf_range(.9, 1.05), r.randf() * (0. if pose == 6. else .8), v.z] + dress.call(k) + [0., v.y, 0., 0., 0.])
+		var v: Vector3 = place.call(s, c) + Vector3.UP * up_; var f := where_(t, s + look.x, c + look.y) - where_(t, s, c); out.append([k, v.x, v.z, .6, -1., 0., pose, v.x, 1., 0., atan2(-f.x, -f.y), v.y, 0., r.randf_range(.9, 1.05), r.randf() * (0. if pose == 6. else .8), v.z] + dress.call(k) + [0., v.y, 0., 0., 0.])
 	walk.call(0, 22 if big else 9 if not pier else 6, .55 if not pier else .25); walk.call(1, 6 if big else 3, .5)
 	if pier: stand.call(20. + pier * 8., 1.2, Vector2(.3, 1.), 2.); stand.call(28., -1.3, Vector2(0., -1.), 1.); stand.call(15., 5.4 * t.m, Vector2(1., .3), 5.)
 	if big: walk.call(2, 5, .4); walk.call(3, 5, .4)
 	for q in P:
 		var f := Vector2(cos(q[3]), sin(q[3])) # its front looks this way, in s and c
-		if q[0].begins_with("hm_") and q[0].ends_with("4"): stand.call(q[1] - f.x * .9, q[2] - f.y * .9, f, 2., 11); if r.randf() < .7: stand.call(q[1] + f.x * 2.3, q[2] + f.y * 2.3, -f, 1.)
+		if q[0].begins_with("hm_") and q[0].ends_with("4"):
+			stand.call(q[1] - f.x * .9, q[2] - f.y * .9, f, 2., 11)
+			if r.randf() < .7: stand.call(q[1] + f.x * 2.3, q[2] + f.y * 2.3, -f, 1.)
 		elif q[0].begins_with("hs_") and q[0].ends_with("_b") and r.randf() < .7: stand.call(q[1] + f.x * (size[q[0]].end.z + .9) - f.y * 1.2, q[2] + f.y * (size[q[0]].end.z + .9) + f.x * 1.2, -f, 1.)
+		elif q[0] in ["rm_bar", "rm_postbox", "rm_desk", "rm_anvil", "rm_shelf_books", "rm_harp", "rm_workbench"]:
+			if q[0] != "rm_shelf_books" or r.randf() < .3: stand.call(q[1] + f.x * 1.5, q[2] + f.y * 1.5, -f, 5. if q[0] in ["rm_anvil", "rm_workbench"] else 2., 9 if q[0] == "rm_anvil" else -1, .54)
 		elif q[0] == "tk_quest": stand.call(q[1] + f.x * 1.9, q[2] + f.y * 1.9, -f, 1.)
 		elif q[0] == "tk_forge": stand.call(q[1] + f.x * 2.6, q[2] + f.y * 2.6, -f, 5., 9)
 		elif q[0].begins_with("tk_gate"): for sg in [1., -1.]: stand.call(q[1] + f.x * 2.6, q[2] + sg * 3.3, f, 6., 12)
@@ -227,7 +236,7 @@ func update(tx: float, tz: float, all := false) -> void:
 			var key := "t%d" % t.i; if up.has(key) or Vector2(t.x - tx, t.q - tz).length() > TOWN_R or not land.reads(t.x, t.q, t.r + 40.): continue
 			var L := []
 			var P := plan(t)
-			for q in P: var p := where_(t, q[1], q[2]); L.append([q[0], p.x, p.y, t.a + q[3], q[4], q[5], NAN, 0.])
+			for q in P: var p := where_(t, q[1], q[2]); L.append([q[0], p.x, p.y, t.a + q[3], q[4], q[5], q[6] if q.size() > 6 else NAN, 0.])
 			L.append_array(fields(t))
 			_start(key, 0, L, {x = t.x, z = t.q, far = TOWN_R + 500., town = t, plan = P, people = -1})
 		z = w.slow(z, "towns planned")
@@ -249,13 +258,23 @@ func update(tx: float, tz: float, all := false) -> void:
 			var d := Vector2(u.x - tx, u.z - tz).length()
 			if d < 520. and u.people < 0 and (not u.has("desk") or not up.values().any(func(v): return v.has("desk") and v.people >= 0)): var S := souls(u.town, u.plan); u.people = u.get("desk", u.slot); w.folk.guests(u.people, S[0], S[1], Vector3(u.x - land.org.x, 0, u.z - land.org.y))
 			elif d > 700. and u.people >= 0: w.folk.guests(u.people, [], [], Vector3.ZERO); u.people = -1
+		_roof(tx, tz)
 	var t0 := w.slow(z, "town people")
 	while todo.size() and (all or Time.get_ticks_usec() - t0 < 600): if _step(todo[0]): todo.pop_front()
 	w.slow(t0, "town steps")
 func _process(d: float) -> void:
 	for k in up: for h: Node3D in up[k].turn: var m: Node3D = h.get_child(0); m.rotate_object_local({x = Vector3.RIGHT, y = Vector3.UP, z = Vector3.BACK}[m.get_meta("axis")], d * float(m.get_meta("rate")))
 
+var roofed := false
+func _roof(tx: float, tz: float) -> void: # it neither rains nor snows in the great halls
+	var v := Vector4.ZERO
+	for k in up:
+		var u: Dictionary = up[k]; if not u.has("town") or not bool(u.town.main) or Vector2(u.x - tx, u.z - tz).length() > 600.: continue
+		for q in u.plan: if q[0].begins_with("gt_"): var p := where_(u.town, q[1], q[2] + signf(q[2]) * 12.); v = Vector4(p.x - land.org.x, p.y - land.org.y, u.town.a, u.town.y + 9.)
+	if roofed or v != Vector4.ZERO: RenderingServer.global_shader_parameter_set("roof_v", v)
+	roofed = v != Vector4.ZERO
 func moved(by: Vector3) -> void: # after land.org has changed; w.col_live has been emptied by then
+	_roof(0. + w.focus.x + land.org.x, w.focus.z + land.org.y)
 	for k in up:
 		var u: Dictionary = up[k]; if u.get("people", -1) >= 0: w.folk.guests(u.people, [], [], Vector3.ZERO); u.people = -1 # they come back where they were, a moment later
 		if u.done: wl._lamps(u.lamps, false)

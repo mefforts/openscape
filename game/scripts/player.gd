@@ -226,7 +226,9 @@ func _aloft(d: float, mv: Vector2, dir: Vector3) -> void: # walking about on som
 	var go := tf.basis.inverse() * dir * WALK * .6 * d; if b.back(perch[2] + go.x, perch[3] + go.z) > 0.: perch[2] += go.x; perch[3] += go.z
 	else: go = Vector3.ZERO
 	velocity = Vector3.ZERO; global_position = tf * Vector3(perch[2], b.back(perch[2], perch[3]), perch[3]); on_g = true; swim = false; jumps = 0; var hv := go.length() / maxf(d, .001)
-	if hv > .5: step_acc += hv * d; body.rotation.y = lerp_angle(body.rotation.y, atan2(-dir.x, -dir.z), 1. - exp(-d * 10.)); if step_acc > 2.2: step_acc = 0.; Fx.sound(self, "step", -19)
+	if hv > .5:
+		step_acc += hv * d; body.rotation.y = lerp_angle(body.rotation.y, atan2(-dir.x, -dir.z), 1. - exp(-d * 10.))
+		if step_acc > 2.2: step_acc = 0.; Fx.sound(self, "step", -19)
 	else: body.rotation.y += a
 	body.rotation.x = 0.; body.rotation.z = 0.; hero.position = Vector3.ZERO; hero.hero(d, {speed = hv, vel = Vector3(0, 0, -hv), vy = 0., ground = true, mount = "", glide = false, swim = false, dive = 0., turn = 0., tool = "", tp = 0.})
 	eye.y = global_position.y + 1.62; if not cam_free: _camera(d)

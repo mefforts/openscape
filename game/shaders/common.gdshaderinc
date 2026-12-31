@@ -7,6 +7,7 @@ bool away(vec2 p){return land_f.x!=0.||land_f.y!=0.||p.x<-8191.||p.x>2047.||abs(
 int lk(vec2 p){vec2 a=abs(p-land_f.zw);return clamp(int(ceil(log2(max(max(a.x,a.y),1.)/880.))),0,6);}
 vec3 luv(vec2 p,int k){vec2 q=k>2?p+land_f.xy:p;return vec3((q/float(2<<k)+.5)/1024.,float(k));}
 float lh(vec2 p){return textureLod(land_h,luv(p,lk(p)),0.).r;}
+global uniform vec4 roof_v; // the great hall near by: middle, turned, how high its ceiling is (0 = none). No weather in there
 global uniform vec4 land_v; // the town round about: middle, the way its street runs, radius (0 = none)
 // roads of the wide world: x = metres to the middle of the nearest (nought all over a town), y = the same with a side to it, z = how coarse the answer is
 vec3 lway(vec2 p){int k=lk(p);vec2 q=textureLod(land_l,luv(p,k),0.).ba;float c=float(2<<k),R=max(16.,c*1.5);return vec3((1.-q.y)*R,(q.x-.5)*2.*R,c);}
@@ -36,6 +37,7 @@ vec2 ripples(vec2 p,float t){vec2 o=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*(1.6+
 float ledge(vec2 q){return texture(noise_tex,q*vec2(.0021,.0058)).r*.40+texture(noise_tex,q*vec2(.0077,.027)+.3).r*.30+texture(noise_tex,q*vec2(.029,.083)+.6).r*.18+texture(noise_tex,q*vec2(.11,.27)+.1).r*.12;} // only the cloudy channel: the cellular one lies as ovals
 // rain darkening, puddles and settled snow for every surface in the game
 void weather(vec3 w,vec3 n,float exposed,float hgt,inout vec3 alb,inout float rough,inout float metal,inout vec2 nxy,float t){
+ if(roof_v.w!=0.&&w.y<roof_v.w){vec2 e=w.xz-roof_v.xy;float c=cos(roof_v.z),s=sin(roof_v.z);if(max(abs(e.x*c-e.y*s),abs(e.x*s+e.y*c))<10.3)exposed=0.;}
  float up=clamp(n.y,0.,1.);float wet=wetness*exposed;float pn=texture(noise_tex,w.xz*.031).r;
  float pud=wet*smoothstep(.93,.99,up)*smoothstep(.62-.2*wetness,.72-.2*wetness,pn+(.5-hgt)*.18);
  alb*=mix(1.,.62,wet*(1.-metal)*.9);rough=mix(rough,rough*.38+.03,wet*(.55+.45*up));
