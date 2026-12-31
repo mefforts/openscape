@@ -49,6 +49,7 @@ static func gain(k: String, n: float, quietly := false) -> void:
 	n *= Trade.fed("learn")
 	var was := lv(k); xp[k] = xp.get(k, 0.) + n; var now := lv(k)
 	if me: me.shown(k, n, now > was, quietly)
+	Pets.luck(k, n)
 
 func setup(m) -> void:
 	main = m; me = self; still = Letters.quiet; var c := ConfigFile.new()

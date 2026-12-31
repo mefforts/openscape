@@ -13,14 +13,16 @@ func speed_of(t: float) -> float:
 	var q: Vector3 = m.pl.global_position; return p.distance_to(q) / a
 func run(main) -> void:
 	m = main; main.add_child(self); m.ui.open(""); m.env.auto_weather = false; var P: Player = m.pl; var W: World = m.world; await frames(5)
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--clear="): await clear(P, W, a.substr(8)); m.get_tree().quit(); return
 	if "--span" in OS.get_cmdline_user_args(): await bridge(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--places" in OS.get_cmdline_user_args(): await places(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--doors" in OS.get_cmdline_user_args(): await behind(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--deep" in OS.get_cmdline_user_args(): await delve(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--duel" in OS.get_cmdline_user_args(): await duel(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--seats" in OS.get_cmdline_user_args(): await perch_all(P, W); m.get_tree().quit(); return
 	if "--fight" in OS.get_cmdline_user_args(): await brawl(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
-	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await deal(P, W); await learn(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--rides" in OS.get_cmdline_user_args(): await rides(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	P.warp(Vector3(700, 30, 330)); P.global_position.y = W.height(700, 330) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
@@ -255,7 +257,7 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	await rides(P, W)
-	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await brawl(P, W); await duel(P, W)
+	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); await brawl(P, W); await duel(P, W); await delve(P, W)
 func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
 	if OS.has_environment("PICS"): await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png(OS.get_environment("PICS") + "/" + n + ".png")
 func reap(P: Player, W: World) -> void: # wood, stone and fish out in the wide world, far from anything laid out by hand
@@ -302,6 +304,36 @@ func duel(P: Player, W: World) -> void: # the last lamplighter, met on the road 
 	else: await secs(maxf(R.down, 0.) + 2.)
 	if R.keeper: R.keeper.queue_free(); R.keeper = null
 	Keeper.freed = was; R.draw_arm(-1)
+func delve(P: Player, W: World) -> void: # down the stairs, through five chambers, and out with something on your head
+	var R: Fray = m.fray; var X: Deep = m.deep; var had: Dictionary = Wear.deeps.duplicate(); var own_: Dictionary = Wear.own.duplicate(); var was: Dictionary = Wear.on.duplicate(); m.ui.open("")
+	for k in 3:
+		var i := -1; for q in Finds.all.size(): if Finds.all[q][0] == "deep" and int(Finds.all[q][1]) == k and i < 0: i = q
+		var D: Array = Finds.all[i]; var P_: Dictionary = Deep.PLACES[k]; var f := Vector2(0, 14.).rotated(-D[4]); m.journey(D[2] + f.x, D[3] + f.y, D[4]); await secs(3.); P.auto_in = Vector2(0, 1); P.yaw = D[4]; P.cyaw = P.yaw; var t := 0.
+		while X.seek(P.global_position) != "Go down" and t < 6.: await secs(.1); t += .1
+		P.auto_in = Vector2.ZERO; check("there is a way down to %s" % P_.name, t < 6., "%.1f s from the grass" % t); await pic("deep%d" % k)
+		if t >= 6.: X.stair = i
+		X.enter(X.stair); await secs(3.5); check("and it leads there", X.at == k and absf(P.global_position.y - Deep.UP) < 1.5 and P.is_on_floor()); if X.at != k: continue
+		R.hp = 100.; R.sips = 3; R.glow = 0.; R.draw_arm(k); R.taken = 0.; R.by = {}; var falls := 0; var log_ := []
+		for c in 5:
+			t = 0.; var limit := 90. if c < 4 else 170.; var to := X.room.position + X.mid(c)
+			while c and t < 14. and Vector2(X.room.position.x + X.marks["gate%d" % c][0].x - P.global_position.x, X.room.position.z + X.marks["gate%d" % c][0].z - 2. - P.global_position.z).length() > 1.5: var g: Vector3 = X.room.position + X.marks["gate%d" % c][0] + Vector3(0, 0, -2.); P.yaw = atan2(-(g.x - P.global_position.x), -(g.z - P.global_position.z)); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1); t += .1
+			t = 0.
+			while t < 25. and Vector2(to.x - P.global_position.x, to.z - P.global_position.z).length() > 9.: P.yaw = atan2(-(to.x - P.global_position.x), -(to.z - P.global_position.z)); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1); t += .1
+			var walked := t < 25.
+			if not walked: P.warp(to + Vector3(0, .5, 11), 0.)
+			P.auto_in = Vector2.ZERO; t = 0.; var n: int = R.camps[X.key_(c)].foes.size() if R.camps.has(X.key_(c)) else 0; R.bot = .85; var down_ := false
+			while t < limit and (X.open == c and not X.won): 
+				await secs(.2); t += .2
+				if R.down > 0. and not down_: down_ = true; falls += 1
+				if R.down <= 0.: down_ = false
+				if falls > 3: break
+			R.bot = 0.; P.auto_in = Vector2.ZERO; log_.append("%d in %.0f s%s" % [n, t, ("" if walked else " (not reached on foot)") + ("" if X.open > c or X.won else " left " + str(R.camps[X.key_(c)].foes.map(func(z): return [z.kind, z.state, int(z.hp), z.global_position.distance_to(P.global_position)]) if R.camps.has(X.key_(c)) else []))]); if X.open == c and not X.won: break
+			await secs(3.4)
+		check("its five chambers can be fought through", X.won, "%s; %d falls, %d harm %s" % [", ".join(log_), falls, int(R.taken), str(R.by)]); await pic("deepend%d" % k)
+		if X.won: P.warp(X.room.position + X.marks.prize[0] + Vector3(0, .4, 3.), 0.); await secs(1.); X.act(); await secs(.5); check("and there is a prize", Wear.deeps.has(P_.id) and X.prize == null)
+		R.draw_arm(-1); R.hp = 100.; if X.at >= 0: P.warp(X.room.position + Vector3(0, .4, 1.5), 0.); await secs(.5); X.act(); await secs(2.6)
+		check("and a way up again", X.at < 0 and P.global_position.y < 1500. and m.env.beyond.is_empty() and R.pit == null)
+	Wear.deeps = had; Wear.own = own_; Wear.on = was; m.wear.dress()
 func perch_all(P: Player, W: World) -> void: # not a test: finds where the landmark of every country stands, for world/seats.json. Delete that file first
 	var out := []
 	for i in W.land.zones.size():
@@ -324,7 +356,7 @@ func brawl(P: Player, W: World) -> void: # the Unlit stand round a dead lamp; pu
 			m.journey(z.at[0] + [5000., -5000., 0., 0., 7000.][ring_], z.at[1] + [0., 0., 5000., -5000., 7000.][ring_]); await secs(1.5)
 		if key.x == 1 << 20: print("    %s: no camp" % z.name); continue
 		n += 1; var s: Array = W.land.wilds.sites[key]; m.journey(s[4].x + 30., s[4].y + 30.); P.set_mount(""); R.look = 0.; await secs(1.); if not R.camps.has(key): print("    %s: not pitched" % z.name); continue
-		var c: Dictionary = R.camps[key]; var out: Vector2 = (c.mid - s[4]).normalized() * 16.; m.journey(c.mid.x + out.x, c.mid.y + out.y); P.set_mount(""); R.hp = 100.; R.glow = 0.; R.draw_arm(n % 3); R.bot = .6; R.taken = 0.; var t := 0.; var many: int = c.foes.size(); var who: Array = c.foes.map(func(f): return f.kind)
+		var c: Dictionary = R.camps[key]; var out: Vector2 = (c.mid - s[4]).normalized() * 16.; m.journey(c.mid.x + out.x, c.mid.y + out.y); P.set_mount(""); R.hp = 100.; R.sips = 3; R.glow = 0.; R.draw_arm(n % 3); R.bot = .6; R.taken = 0.; var t := 0.; var many: int = c.foes.size(); var who: Array = c.foes.map(func(f): return f.kind)
 		while t < 60. and R.down <= 0. and not c.lit:
 			await secs(.25); t += .25
 		if c.lit: won += 1
@@ -366,3 +398,25 @@ func rides(P: Player, W: World) -> void: # animals that come to look at you, and
 	var s := B.stride(at[0], 0); m.journey(s[0], s[1] + 6.); await secs(1.5); m.climb(); await secs(1.); var a := P.global_position + Vector3(L.org.x, 0, L.org.y); P.cyaw = P.yaw + .7; P.cpitch = -.16; P.zoom_t = 9.; await secs(2.); await pic("climb0"); var b := P.global_position + Vector3(L.org.x, 0, L.org.y)
 	check("a hillwalker can be climbed", P.perch.size() == 5 and P.global_position.y - W.height(P.global_position.x, P.global_position.z) > 11., "%.1f m up" % (P.global_position.y - W.height(P.global_position.x, P.global_position.z))); check("and takes you with it", a.distance_to(b) > 2.5, "%.1f m in 2 s" % a.distance_to(b))
 	P.zoom_t = 26.; P.cpitch = -.3; await secs(2.); await pic("climb1"); P.jump(); await secs(1.); check("and lets you jump down", P.perch.is_empty() and not P.on_g); P.zoom_t = 6.
+## a tool, not a check: --clear=x,z;x,z finds level, dry, empty ground near each place, for a fight
+func clear(P: Player, W: World, q: String) -> void:
+	var sh := SphereShape3D.new(); sh.radius = 1.6; var pq := PhysicsShapeQueryParameters3D.new(); pq.shape = sh; pq.exclude = [P.get_rid()]; P.set_process(false); P.set_physics_process(false)
+	for s in q.split(";"):
+		var c := Vector2(float(s.split(",")[0]), float(s.split(",")[1])); P.warp(Vector3(c.x, W.height(c.x, c.y) + 1., c.y)); await secs(3.); var best := []
+		for i in range(-12, 13): for j in range(-12, 13):
+			var p := c + Vector2(i, j) * 10.; var y := W.height(p.x, p.y); if y < 2.5: continue
+			var rough := 0.; var full := 0
+			for k in 21:
+				var e := p + (Vector2.from_angle(k * TAU / 7.) * (5. + 5. * (k / 7)) if true else p); var h := W.height(e.x, e.y); rough = maxf(rough, absf(h - y)); pq.transform = Transform3D(Basis(), Vector3(e.x, maxf(h, y) + 2.6, e.y)); full += int(m.get_world_3d().direct_space_state.intersect_shape(pq, 1).size() > 0)
+			best.append([rough + full * 1.2 + p.distance_to(c) * .015, p, y, rough, full])
+		best.sort_custom(func(a, b): return a[0] < b[0]); print("clear ", c, "  ", best.slice(0, 3))
+## the wardrobe, the book, and what the world shows for a lamp
+func shelf(P: Player, W: World) -> void:
+	var bad_ := []; var was := Wear.on.duplicate()
+	for id: String in Wear.ALL:
+		Wear.on = {h = "", b = "", s = ""}; Wear.on[id[0]] = id; m.wear.dress(); if not Wear.has(id) or m.wear.nodes.size() < (2 if id[0] == "s" else 1) or m.wear.nodes[0].get_child_count() == 0: bad_.append(id)
+	Wear.on = was; m.wear.dress(); check("every hat, back and shoulder can be worn", bad_.is_empty(), "%d of them%s" % [Wear.ALL.size(), "" if bad_.is_empty() else ": not " + str(bad_)])
+	m.ui.open("wear"); await frames(3); var a: int = m.wear.box.get_child_count(); m.ui.open("book_"); await frames(3); var b: int = m.book.box.get_child_count(); check("the wardrobe and the book open", a > 5 and b > 15 and m.ui.panels.book_.visible, "%d and %d lines" % [a, b]); m.ui.open("")
+	var l := Fray.lit; Fray.lit = {Vector2i(1, 1): [500., 300., 20.], Vector2i(1, 2): [9000., 300., 20.]}; await frames(3); var n: int = m.book.pil.multimesh.instance_count; var x: float = m.book.pil.multimesh.get_instance_transform(0).origin.x + W.land.org.x; Fray.lit = l; await frames(2)
+	check("a lit lamp shows as a pillar of light", n == 2 and absf(x - 500.) < 1.)
+	var R: Fray = m.fray; R.hp = 30.; R.sips = 2; P.set_mount(""); R.draw_arm(0); await secs(.3); R.sip(); await secs(1.2); check("a drink from the flask heals", R.hp > 70. and R.sips == 1, "%d health, %d left" % [R.hp, R.sips]); R.draw_arm(-1); R.hp = 100.; R.sips = 3

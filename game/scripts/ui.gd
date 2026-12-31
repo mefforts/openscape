@@ -97,6 +97,8 @@ func open(n: String) -> void:
 	var on: bool = not panels[n].visible if panels.has(n) else false
 	for k in panels: panels[k].visible = false
 	if on: panels[n].visible = true; if n == "bag": _fill()
+	if on and n == "wear": get_parent().wear.fill()
+	if on and n == "book_": get_parent().book.fill()
 	if on and n == "skills": get_parent().skills.fill(panels.skills.get_meta("v"))
 	pl.ui_open = on; pl.lmb = false; pl.rmb = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 func _map() -> void:
@@ -171,7 +173,7 @@ func _save() -> void:
 func _help() -> void:
 	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
 	var cols := [[["Mouse", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Wheel", "zoom"], ["On foot", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],
-		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "draw a blade; again for the next"], ["Click  Ctrl  Q", "with a blade: strike, roll, Daybreak"], ["5", "put it away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["I  K", "satchel, skills"], ["F3   F10", "performance, hide interface"]]]
+		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "draw a blade; again for the next"], ["Click  Ctrl  Q", "with a blade: strike, roll, Daybreak"], ["R", "with a blade: drink from the flask"], ["5", "put it away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["J", "what there is to do"], ["I  K  O", "satchel, skills, wardrobe"], ["F3   F10", "performance, hide interface"]]]
 	for c in cols:
 		var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 18); gr.add_theme_constant_override("v_separation", 3); g.add_child(gr)
 		for r in c: var hd: bool = r[1] == ""; for i in 2: var l := big(Label.new(), 19, Color(.84, .72, .48)) if hd else lab(Label.new(), 18, Color(.95, .84, .60) if i == 0 else Color(.86, .82, .74)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.text = r[i]; l.custom_minimum_size.x = [96, 270][i]; gr.add_child(l)
@@ -216,6 +218,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_TAB: open("world")
 			KEY_I, KEY_B: open("bag")
 			KEY_K: open("skills")
+			KEY_O: open("wear")
+			KEY_J: open("book_")
 			KEY_F1: open("help")
 			KEY_F10: root.visible = not root.visible
 			KEY_ESCAPE: open("")

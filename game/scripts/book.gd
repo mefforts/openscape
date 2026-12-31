@@ -1,0 +1,63 @@
+class_name Book extends Node3D
+## The lamplight book: what there is to do, in one place (key J), and what the world shows for it: a pillar of light over every lamp that has been lit, seen from the next country and the one after.
+const HINTS := 3
+const LORDS := [[6, "The Tyrant of the Vilemarch", "keeps the lamp at the foot of the Unmade Throne"], [11, "The Lord of the Everkiln", "keeps the lamp before his own hall"]] # which of Fray.OLD
+var main
+var pil: MultiMeshInstance3D
+var mat := ShaderMaterial.new()
+var box: VBoxContainer
+var made := Vector3(-1, 0, 0) # for how many lamps and which middle of the world the pillars stand
+var show_ := [] # only these, for pictures
+static var over := false # the long evening has ended
+var t := 0.
+
+func setup(m) -> void:
+	main = m; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(2, 1); q.center_offset = Vector3(0, .5, 0); mm.mesh = q
+	mat.shader = load("res://shaders/pillar.gdshader"); pil = MultiMeshInstance3D.new(); pil.multimesh = mm; pil.material_override = mat; pil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; pil.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 1e4, 2e5)); add_child(pil)
+	box = VBoxContainer.new(); box.add_theme_constant_override("separation", 5); main.ui.panel("book_", "The Lamplight Book", 860).add_child(box); var c := ConfigFile.new(); if not Letters.quiet and c.load("user://book.cfg") == OK: over = c.get_value("b", "over", false)
+func update(d: float) -> void:
+	var o: Vector2 = main.world.land.org if main.world.land else Vector2.ZERO; var n: int = Fray.lit.size() + show_.size(); var want := Vector3(n, o.x, o.y); pil.visible = main.env.beyond.is_empty()
+	if want != made or over != (pil.get_meta("over", false) as bool): made = want; pil.set_meta("over", over); _stand(o)
+	mat.set_shader_parameter("night", main.world.night)
+	t -= d
+	if t < 0.: t = 3.; if not over and not Letters.quiet and main.ui.root.visible and _all(): _end()
+func _stand(o: Vector2) -> void:
+	var L: Array = show_ if show_.size() else Fray.lit.values().filter(func(q): return q is Array); var mm := pil.multimesh; mm.instance_count = L.size()
+	for i in L.size(): mm.set_instance_transform(i, Transform3D(Basis(), Vector3(L[i][0] - o.x, L[i][2] + 6., L[i][1] - o.y))); mm.set_instance_custom_data(i, Color(fposmod(float(L[i][0]) * .0137, 1.), 1.9 if over else 1., 0, 0))
+
+func _all() -> bool: return main.mending.whole and Wear.deeps.size() >= Deep.PLACES.size() and LORDS.all(func(q): return Fray.lit.has(Fray.old(q[0]))) and Keeper.freed and Fray.lit.size() >= 25
+func _end() -> void: # everything that was asked has been done: the last thing is only to look at it
+	over = true; if not Letters.quiet: var c := ConfigFile.new(); c.set_value("b", "over", true); c.save("user://book.cfg")
+	Fx.sound(main, "relit", 2., .7); main.env.auto_weather = false; main.env.weather = "Clear"; main.ui.announce("The Long Evening Is Over", "every lamp you lit can see at least one other", 72); main.ui.look_t = 12.; Skills.gain("blade", 3000.); Trade.coin += 2000
+	var p: Vector3 = main.pl.global_position; for i in 6: get_tree().create_timer(i * .5).timeout.connect(func(): Fx.ring(main, p + Vector3.UP * (.4 + i * 2.), Color(3., 2., .9, .9), 14. + i * 12., 2.))
+
+# ---- the book itself
+func _deep_at(k: int) -> String: # the nearest way down to it
+	var o: Vector2 = main.world.land.org; var me := Vector2(main.pl.global_position.x + o.x, main.pl.global_position.z + o.y); var bd := INF; var out := "somewhere"
+	for q in Finds.all:
+		if q[0] != "deep" or int(q[1]) != k: continue
+		var l := Vector2(q[2], q[3]).distance_to(me); if l < bd: bd = l; var z: int = main.world.land.zone_at(q[2] - o.x, q[3] - o.y); var v := Vector2(q[2], q[3]) - me; out = "a stair in %s, %d km to the %s" % [main.world.land.zones[z].name if z >= 0 else "the wild", roundi(l / 1000.), ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][posmod(roundi(v.angle() / (TAU / 8.)), 8)]]
+	return out
+func _line(name_: String, say: String, done: bool, now := false) -> void:
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); box.add_child(h)
+	var d := Label.new(); main.ui.lab(d, 18, Color(1., .80, .40) if done else Color(.52, .47, .40)); d.text = "◆" if done else "◇"; d.custom_minimum_size.x = 22; h.add_child(d)
+	var a := Label.new(); main.ui.lab(a, 18, Color(1., .90, .68) if done or now else Color(.84, .79, .69), HORIZONTAL_ALIGNMENT_LEFT); a.text = name_; a.custom_minimum_size.x = 290; h.add_child(a)
+	var b := Label.new(); main.ui.lab(b, 16, Color(.70, .66, .58), HORIZONTAL_ALIGNMENT_LEFT); b.text = say; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size.x = 480; h.add_child(b)
+func fill() -> void:
+	for c in box.get_children(): c.queue_free()
+	var M: Mending = main.mending; var n: int = Fray.lit.size()
+	main.ui.head(box, "The ring")
+	if M.whole: _line("The ring is whole", "five notes, and one blow", true)
+	else:
+		for i in 5: _line(Mending.NOTES[i][0], Mending.NOTES[i][1] if M.woken[i] else "it hums " + String(Mending.NOTES[i][2]).split(".")[0], M.woken[i])
+		_line("The Last Blow", "in the anvil beyond the bridge, when all five are awake", false, M.count() == 5)
+	main.ui.head(box, "The lamps")
+	_line("%d lit" % n, "strike down whatever stands round a dead lamp and it will burn again; what you light can be seen from the next country" if n < 5 else "%d more and nobody could call it dark" % (25 - n) if n < 25 else "nobody could call it dark", n >= 25, n > 0)
+	for q in LORDS: _line(q[1], "his lamp burns" if Fray.lit.has(Fray.old(q[0])) else q[2], Fray.lit.has(Fray.old(q[0])))
+	main.ui.head(box, "Under the ground")
+	for i in Deep.PLACES.size(): var P: Dictionary = Deep.PLACES[i]; var done := Wear.deeps.has(P.id); _line(P.name, P.line if done else _deep_at(i), done)
+	main.ui.head(box, "On the road, after dark")
+	_line("The Last Lamplighter", "he knows now" if Keeper.freed else "fifteen metres tall, still on his rounds. Somebody ought to tell him it is over; he will not take it well", Keeper.freed)
+	main.ui.head(box, "And besides"); var tot := Finds.all.size()
+	_line("Places found", "%d of %d" % [Finds.seen.size(), tot], Finds.seen.size() >= tot); _line("Letters carried", str(Letters.done), Letters.done > 0); _line("Things to wear", "%d of %d   (O)" % [Wear.own.size(), Wear.ALL.size()], Wear.own.size() == Wear.ALL.size()); _line("Companions", "%d of %d   (O)" % [Pets.own.size(), Pets.ALL.size()], Pets.own.size() == Pets.ALL.size()); _line("All your skills together", "%d   (K)" % Skills.total(), false)
+	if over: _line("The long evening", "is over", true)

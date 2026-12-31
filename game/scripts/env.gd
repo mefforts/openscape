@@ -65,7 +65,7 @@ func _ready() -> void:
 	var lp := AudioEffectLowPassFilter.new(); lp.cutoff_hz = 520.; AudioServer.add_bus_effect(0, lp); AudioServer.set_bus_effect_enabled(0, 0, false)
 	var cl := CanvasLayer.new(); cl.layer = -1; add_child(cl); lens = ColorRect.new(); lens.set_anchors_preset(Control.PRESET_FULL_RECT); lens.mouse_filter = Control.MOUSE_FILTER_IGNORE; lens.visible = false; cl.add_child(lens); var ls := Shader.new(); ls.code = "shader_type canvas_item;uniform sampler2D s:hint_screen_texture,filter_linear;void fragment(){vec2 u=SCREEN_UV;vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(1.),vec2(.92),u);u+=vec2(sin(u.y*17.+TIME*1.3),cos(u.x*13.+TIME*1.1))*.0028*e.x*e.y;vec3 c=texture(s,u).rgb;float v=length(SCREEN_UV-.5);COLOR=vec4(c*vec3(.86,1.02,1.04)*(1.-v*v*.75),1.);}"; var lm := ShaderMaterial.new(); lm.shader = ls; lens.material = lm
 	rain = _precip("rain", 5200, Vector2(.012, .85)); snowp = _precip("snow", 9000, Vector2(.06, .06)); dustp = _precip("dust", 1500, Vector2(.5, .16)); emberp = _precip("ember", 1400, Vector2(.055, .055))
-	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle", "music_fight", "music_keeper", "fel", "fire", "holy", "music_fel", "music_fire", "crowd", "music_north", "music_sand", "music_lamp", "music_glow", "music_steppe", "music_town", "music_else"]:
+	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle", "music_fight", "music_keeper", "music_deep", "fel", "fire", "holy", "music_fel", "music_fire", "crowd", "music_north", "music_sand", "music_lamp", "music_glow", "music_steppe", "music_town", "music_else"]:
 		if not ResourceLoader.exists("res://audio/%s.wav" % n): continue
 		var p := AudioStreamPlayer.new(); var st: AudioStreamWAV = load("res://audio/%s.wav" % n); st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = st.data.size() / 2; p.stream = st; p.volume_db = -80; add_child(p); p.play(); players[n] = p
 
@@ -208,7 +208,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	_audio(delta, p)
 
 func _beyond() -> void: # neither hour nor weather gets in there
-	sun.visible = true; moonl.visible = false; sun.look_at_from_position(Vector3(4.6, 7.4, 5.2), Vector3.ZERO); sun.light_color = beyond.key; sun.light_energy = beyond.e
+	sun.visible = true; moonl.visible = false; sun.look_at_from_position(Vector3(4.6, 7.4, 5.2), Vector3.ZERO); sun.light_color = beyond.key; sun.light_energy = beyond.e; if beyond.has("deep"): sun.shadow_enabled = false # under the ground there is a roof on everything
 	env.ambient_light_sky_contribution = 0.; env.ambient_light_color = beyond.fill; env.ambient_light_energy = 2.3; env.glow_intensity = .34; env.glow_bloom = 0.; env.fog_density = 0.; env.fog_height_density = 0.; env.volumetric_fog_density = 0.; env.fog_sky_affect = 0.; env.adjustment_saturation = 1.10; env.adjustment_contrast = 1.10; env.adjustment_brightness = 1.; env.tonemap_exposure = 1.25; env.ssr_enabled = false; world.night = 1.; flash = 0.; bolt_t = 6.
 	for q in [rain, snowp, dustp, emberp]: q.visible = false
 	for q in [["wetness", 0.], ["raining", 0.], ["snowfall", 0.], ["night", 1.], ["wind", Vector3(.2, 0, .1)], ["far_amb", Vector4(.05, .05, .07, 0.)]]: RenderingServer.global_shader_parameter_set(q[0], q[1])
@@ -238,9 +238,10 @@ func _vol(n: String, v: float, d: float) -> void:
 var strife := [0., 0.] # how much of a fight there is, and whether it is with him (fray.gd)
 func _audio(d: float, p: Vector3) -> void:
 	_vol("music_fight", .30 * strife[0] * (1. - strife[1]), d * 1.4); _vol("music_keeper", .34 * strife[1], d * .8)
-	_vol("music_else", .26 if beyond.size() else 0., d)
+	_vol("music_else", .26 if beyond.size() and not beyond.has("deep") else 0., d)
+	_vol("music_deep", .30 if beyond.has("deep") else 0., d)
 	if beyond.size():
-		for q in players: if q != "music_else": _vol(q, 0., d)
+		for q in players: if q not in ["music_else", "music_deep", "music_fight", "music_keeper"]: _vol(q, 0., d)
 		return
 	if OWN_TUNE.is_empty() and world.land and world.land.ways: for i in world.land.zones.size(): if world.land.ways.styles[i] != "down": OWN_TUNE.append(world.land.zones[i].name)
 	var on_span := region == "The Forsworn Span"; var turn := sm(.44, .56, (-604. - p.x) / 3984.); var west := region in ["The Vilemarch", "The Everkiln"] or on_span # the bridge changes key as you cross it

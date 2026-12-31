@@ -101,6 +101,7 @@ func fill() -> void:
 			var worth := 0; for n in bag: if sort(n) != "keep": worth += price(n) * bag[n]
 			_say("You have %d coin%s." % [coin, "" if coin == 1 else "s"], true); _row("Sell what you have gathered", "%d logs, %d stones, %d fish" % [have("wood"), have("ore"), have("fish")], "%d coins" % worth, worth > 0, func(): sell())
 			_row("A map with a ring drawn on it", "Marks the nearest wonder you have not seen on the wide chart", "40 coins", coin >= 40, func(): chart())
+			for id in Wear.ALL: if Wear.ALL[id][2][0] == "coins" and Wear.has(id) and not Wear.own.has(id): _row(Wear.ALL[id][0], Wear.ALL[id][1], "%d coins" % Wear.ALL[id][2][1], coin >= int(Wear.ALL[id][2][1]), func(): hat(id))
 			var some := DYES.keys(); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 8); _say("Cloth dyed while you wait: 60 coins, and yours to change back to for nothing.", true); box.add_child(g)
 			for n in some:
 				var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(146, 34); b.text = "    " + n; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 14); b.toggle_mode = true; b.button_pressed = dye == n; b.disabled = not own.has(n) and coin < 60; b.modulate.a = 1. if own.has(n) else .8; g.add_child(b)
@@ -126,6 +127,9 @@ func chart() -> void:
 	if best < 0 or coin < 40: return
 	coin -= 40; maps[best] = true; line = "There. %s. %s of here, %d kilometres. I've never been. I only sell the paper." % [Finds.title(best), Talk.bearing(Vector3(p.x + o.x, 0, p.z + o.y), Vector2(Finds.all[best][2], Finds.all[best][3])), roundi(bd * .001)]; if main.ui.chart_o: main.ui.chart_o.queue_redraw()
 	_done("page")
+func hat(id: String) -> void:
+	var c := int(Wear.ALL[id][2][1]); if coin < c or Wear.own.has(id): return
+	coin -= c; line = "It suits you. No, I'm not laughing. This is how I look."; main.wear.give(id); _done("pick", 1.2)
 func dip(n: String) -> void:
 	if not own.has(n):
 		if coin < 60: return

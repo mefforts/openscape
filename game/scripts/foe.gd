@@ -11,15 +11,54 @@ const KIND := {
 	hound = {name = "Hound", hp = 38., walk = 2.4, run = 7.6, r = .6, h = 1.4, poise = 16., xp = 30., coins = 3, keep = 0., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
 		moves = [["leap", .50, .42, .90, 5.6, 1.1, 13.]]},
 	glare = {name = "Glare", hp = 34., walk = 2.2, run = 4.6, r = .8, h = 1.6, poise = 12., xp = 45., coins = 7, keep = 11., parts = ["eye", "ring", "veil"],
-		moves = [["beam", 1.25, .16, 1.30, 26., .3, 18.]]}}
+		moves = [["beam", 1.25, .16, 1.30, 26., .3, 18.]]},
+	foreman = {name = "The Foreman", fam = "mason", big = 1.95, boss = true, hp = 440., walk = 1.6, run = 3.6, r = 1.9, h = 7., poise = 330., xp = 700., coins = 90, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["slam", 1.35, .18, 1.25, 8.4, TAU, 34.], ["sweep", 1.05, .28, 1.05, 7.4, 2.5, 27.], ["sweep", .70, .24, .55, 7.0, 2.3, 20.]]},
+	digger = {name = "Old Digger", fam = "hound", big = 3.4, boss = true, hp = 540., walk = 2.6, run = 9.5, r = 2.1, h = 5.2, poise = 280., xp = 800., coins = 100, keep = 0., jump = 11., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
+		moves = [["leap", .85, .60, 1.15, 13., 1.0, 30.], ["leap", .62, .55, .65, 12., 1.0, 24.], ["slam", 1.05, .16, 1.10, 7.6, TAU, 28.]]},
+	first = {name = "The First One Fired", fam = "husk", big = 3.5, boss = true, hp = 620., walk = 1.9, run = 4.4, r = 1.6, h = 8., poise = 340., xp = 1000., coins = 130, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["over", 1.05, .20, 1.05, 8.6, 1.0, 38.], ["sweep", .95, .26, .85, 8.2, 2.6, 28.], ["slam", 1.45, .18, 1.35, 9.8, TAU, 36.]]},
+	# the western island (tools/fiends.py): the Vilemarch, then the Everkiln
+	imp = {name = "Lamp Thief", fam = "husk", big = .64, hp = 34., walk = 2.6, run = 6.2, r = .4, h = 1.4, poise = 12., xp = 30., coins = 9, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["over", .48, .14, .55, 2.4, 1., 9.], ["sweep", .42, .16, .50, 2.6, 2.2, 8.]]},
+	gnasher = {name = "Gnasher", fam = "hound", big = 1.35, hp = 70., walk = 2.4, run = 8.2, r = .9, h = 2., poise = 34., xp = 55., coins = 6, keep = 0., jump = 6., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
+		moves = [["leap", .60, .44, .95, 7., 1.1, 19.]]},
+	brute = {name = "Gaoler", fam = "mason", big = 1.12, hp = 190., walk = 1.4, run = 3.2, r = 1.05, h = 4., poise = 110., xp = 110., coins = 16, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["slam", 1.10, .16, 1.25, 5.6, TAU, 32.], ["sweep", .85, .24, .95, 5.0, 2.5, 26.]]},
+	gazer = {name = "Gazer", fam = "glare", big = 1., hp = 46., walk = 2.4, run = 5., r = .8, h = 1.6, poise = 14., xp = 55., coins = 8, keep = 12., parts = ["eye", "ring", "veil"],
+		moves = [["beam", 1.15, .16, 1.25, 28., .3, 20.]]},
+	tyrant = {name = "The Tyrant of the Vilemarch", fam = "husk", big = 4., boss = true, hp = 980., walk = 2., run = 4.8, r = 1.9, h = 9., poise = 420., xp = 1600., coins = 260, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["over", 1.05, .20, 1.05, 10.5, 1.0, 40.], ["sweep", .95, .28, .75, 10., 2.7, 30.], ["sweep", .60, .26, .80, 10., 2.7, 26.], ["slam", 1.50, .18, 1.40, 11., TAU, 38.]]},
+	cinder = {name = "Cinder", fam = "husk", big = 1.1, hp = 66., walk = 2., run = 5.2, r = .5, h = 2.4, poise = 26., xp = 50., coins = 6, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["sweep", .55, .20, .60, 3.4, 2.4, 14.], ["over", .66, .16, .75, 3.2, .9, 18.]]},
+	magma = {name = "Magma Mason", fam = "mason", big = 1.22, hp = 210., walk = 1.2, run = 2.8, r = 1.15, h = 4.4, poise = 130., xp = 120., coins = 15, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["slam", 1.20, .16, 1.35, 6.2, TAU, 35.], ["sweep", 1.0, .24, 1.05, 4.8, 2.4, 27.]]},
+	whirl = {name = "Whirl", fam = "glare", big = 1.1, hp = 48., walk = 2.8, run = 6., r = .9, h = 1.8, poise = 16., xp = 60., coins = 8, keep = 10., parts = ["eye", "ring", "veil"],
+		moves = [["beam", 1.05, .16, 1.10, 26., .3, 20.]]},
+	kilnlord = {name = "The Lord of the Everkiln", fam = "mason", big = 3.05, boss = true, hp = 1150., walk = 1.6, run = 3.8, r = 2.6, h = 11., poise = 520., xp = 2000., coins = 320, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+		moves = [["slam", 1.50, .18, 1.35, 12.5, TAU, 40.], ["sweep", 1.10, .30, 1.00, 11., 2.6, 32.], ["slam", .95, .18, 1.10, 10., TAU, 30.]]}}
 ## where each part turns, in metres from the ground between the feet (Astra's NOTES.md)
 const AT := {
 	husk = {body = [0., 1., 0.], head = [0., 1.719, .222], arm_l = [.42, 1.53, 0.], arm_r = [-.42, 1.53, 0.], leg_l = [.137, .94, 0.], leg_r = [-.137, .94, 0.]},
 	mason = {body = [0., 1.39, 0.], head = [0., 3.017, .29], arm_l = [1.174, 2.93, 0.], arm_r = [-1.174, 2.93, 0.], leg_l = [.336, 1.308, 0.], leg_r = [-.336, 1.308, 0.]},
 	reed = {body = [0., 1.27, 0.], head = [0., 2.071, 0.], arm_l = [.361, 2., 0.], arm_r = [-.361, 2., 0.], leg_l = [.107, 1.235, 0.], leg_r = [-.107, 1.235, 0.]},
 	hound = {body = [0., .961, 0.], head = [0., 1.035, .696], leg_fl = [.436, 1.07, .48], leg_fr = [-.436, 1.07, .48], leg_bl = [.382, .969, -.51], leg_br = [-.382, .969, -.51], tail = [0., 1.008, -.769]},
-	glare = {eye = [0., 0., 0.], ring = [0., 0., 0.], veil = [0., -.361, -.176]}}
+	glare = {eye = [0., 0., 0.], ring = [0., 0., 0.], veil = [0., -.361, -.176]},
+	foreman = {body = [0., 2.05, 0.], head = [0., 5.71, 1.134], arm_l = [2.285, 5.08, 0.], arm_r = [-2.285, 5.08, 0.], leg_l = [.66, 1.96, 0.], leg_r = [-.66, 1.96, 0.]},
+	digger = {body = [0., 3.506, 0.], head = [0., 3.778, 2.369], leg_fl = [1.593, 3.906, 1.26], leg_fr = [-1.593, 3.906, 1.26], leg_bl = [1.47, 3.724, -1.32], leg_br = [-1.47, 3.724, -1.32], tail = [0., 3.738, -2.286]},
+	first = {body = [0., 2.606, 0.], head = [0., 6.293, .227], arm_l = [2.926, 5.645, 0.], arm_r = [-2.926, 5.645, 0.], leg_l = [.804, 2.525, 0.], leg_r = [-.804, 2.525, 0.]},
+	imp = {body = [0., .47, 0.], head = [0., .813, .049], arm_l = [.296, .704, 0.], arm_r = [-.296, .704, 0.], leg_l = [.086, .422, 0.], leg_r = [-.086, .422, 0.]},
+	gnasher = {body = [0., 1.16, 0.], head = [0., 1.19, .804], leg_fl = [.58, 1.249, .468], leg_fr = [-.58, 1.249, .468], leg_bl = [.507, 1.089, -.657], leg_br = [-.507, 1.089, -.657], tail = [0., 1.072, -1.071]},
+	brute = {body = [0., 1.467, 0.], head = [0., 3.04, .411], arm_l = [1.522, 2.82, 0.], arm_r = [-1.522, 2.82, 0.], leg_l = [.393, 1.239, 0.], leg_r = [-.393, 1.239, 0.]},
+	gazer = {eye = [0., 0., 0.], ring = [0., 0., 0.], veil = [0., -.319, -.255]},
+	tyrant = {body = [0., 3.30075, 0.], head = [0., 6.84, .92475], arm_l = [3.49875, 6.345, 0.], arm_r = [-3.49875, 6.345, 0.], leg_l = [.88425, 2.78775, 0.], leg_r = [-.88425, 2.78775, 0.]},
+	cinder = {body = [0., 1.062, 0.], head = [0., 1.711, 0.], arm_l = [.431, 1.567, 0.], arm_r = [-.431, 1.567, 0.], leg_l = [.129, .954, 0.], leg_r = [-.129, .954, 0.]},
+	magma = {body = [0., 1.533, 0.], head = [0., 3.281, .706], arm_l = [1.994, 3., 0.], arm_r = [-1.994, 3., 0.], leg_l = [.493, 1.235, 0.], leg_r = [-.493, 1.235, 0.]},
+	whirl = {eye = [0., 0., 0.], ring = [0., 0., 0.], veil = [0., -.264, -.562]},
+	kilnlord = {body = [0., 3.8325, 0.], head = [0., 8.2025, 1.9225], arm_l = [5.07, 7.5, 0.], arm_r = [-5.07, 7.5, 0.], leg_l = [1.2325, 3.0875, 0.], leg_r = [-1.2325, 3.0875, 0.]}}
 var kind := ""
+var fam := "" # which of the five it is put together and moves like
+var J: Dictionary
 var D: Dictionary
 var fray
 var at := Vector3.ZERO # metres from the middle of the camp; y is a height above the sea
@@ -53,35 +92,40 @@ static func model(w: World, n: String, size: Vector3) -> Array: # [near, details
 	if ResourceLoader.exists("res://models/%s.glb" % n): var e: Dictionary = w.lib[n]; return [e.mesh, e.det, e.far]
 	var b := BoxMesh.new(); b.size = size; var m := StandardMaterial3D.new(); m.albedo_color = Color(.25, .27, .32); b.material = m; return [b, null, b]
 func setup(f, k: String, p: Vector3, seed_: int, tier: float) -> void:
-	fray = f; kind = k; D = KIND[k]; at = p; home = p; rng.seed = seed_; hard = .85 + .30 * tier; full = D.hp * (1.45 + .45 * tier); hp = full; poise = D.poise; yaw = rng.randf() * TAU; t = rng.randf() * 4.; side = 1. if rng.randf() < .5 else -1.; ph = rng.randf() * 6.
+	fray = f; kind = k; D = KIND[k]; fam = D.get("fam", k); J = AT.get(k, AT[fam]); var own := ResourceLoader.exists("res://models/fo_%s_body.glb" % k) or fam == k; var mk := k if own else fam
+	if not own: J = AT[fam]; scale = Vector3.ONE * float(D.big)
+	at = p; home = p; rng.seed = seed_; hard = .85 + .30 * tier; full = D.hp * (1.45 + .45 * tier); hp = full; poise = D.poise; yaw = rng.randf() * TAU; t = rng.randf() * 4.; side = 1. if rng.randf() < .5 else -1.; ph = rng.randf() * 6.
 	for n in D.parts:
-		var mi := MeshInstance3D.new(); var m := model(f.w, "fo_%s_%s" % [k, n], Vector3(.4, D.h * .3, .3)); mi.mesh = m[0]; add_child(mi); part[n] = mi
-		if m[1]: var de := MeshInstance3D.new(); de.mesh = m[1]; de.visibility_range_end = 18.; de.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.add_child(de)
-	far = MeshInstance3D.new(); far.mesh = model(f.w, "fo_%s_all" % k, Vector3(.8, D.h, .6))[2]; add_child(far); far.visible = false
-	if far.mesh == null: far.mesh = model(f.w, "fo_%s_all" % k, Vector3.ONE)[0]
-func middle() -> Vector3: return global_position + Vector3.UP * (D.h * .55 if kind != "glare" else 0.)
+		var mi := MeshInstance3D.new(); var m := model(f.w, "fo_%s_%s" % [mk, n], Vector3(.4, D.h * .3, .3)); mi.mesh = m[0]; add_child(mi); part[n] = mi
+		if m[1]: var de := MeshInstance3D.new(); de.mesh = m[1]; de.visibility_range_end = 18. if fam == k else 45.; de.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.add_child(de)
+	far = MeshInstance3D.new(); far.mesh = model(f.w, "fo_%s_all" % mk, Vector3(.8, D.h, .6))[2]; add_child(far); far.visible = false; if fam == "glare": far.position.y = -1.6
+	if D.has("boss"): # the light it is held together by falls on the rest of it
+		var col: Color = {foreman = Color(.75, 1., .5), digger = Color(1., .85, .5), first = Color(1., .7, .45), tyrant = Color(.62, 1., .45), kilnlord = Color(1., .58, .28)}.get(k, Color(1, 1, 1))
+		for q in [[Vector3(0, D.h * .62, D.h * .75), 1.], [Vector3(-D.h * .7, D.h * 1.05, -D.h * .45), .8]]: var l := OmniLight3D.new(); l.position = q[0]; l.light_color = col if q[1] == 1. else Color(.72, .80, 1.); l.omni_range = D.h * 2.1; l.light_energy = q[1] * 2.6; l.omni_attenuation = .9; add_child(l)
+	if far.mesh == null: far.mesh = model(f.w, "fo_%s_all" % mk, Vector3.ONE)[0]
+func middle() -> Vector3: return global_position + Vector3.UP * (D.h * .55 if fam != "glare" else 0.)
 func alive() -> bool: return state != "dead"
 
 static func swing(u: float) -> float: return lerpf(0., 1., ease(u, -1.8)) # winding up
 func pose(d: float, look: Vector3) -> void:
-	var J: Dictionary = AT[kind]; var w := Time.get_ticks_msec() * .001 + ph; var wu := 0.; var bl := 0.; var name_: String = mv[0] if mv.size() else ""
+	var w := Time.get_ticks_msec() * .001 + ph; var wu := 0.; var bl := 0.; var name_: String = mv[0] if mv.size() else ""
 	if state == "wind": wu = swing(clampf(t / mv[1], 0., 1.))
 	elif state == "blow": wu = 1. - clampf(t / (mv[2] * .7), 0., 1.); bl = 1. - wu
 	elif state == "rest": bl = 1. - smoothstep(.35, 1., t / mv[3])
-	ph += d * (3. + 5.5 * go) * (1. if go > .03 else 0.) * (1.7 if kind == "hound" else .75 if kind == "mason" else 1.); var a := sin(ph); var c := cos(ph); var reel := sin(clampf(t / .5, 0., 1.) * PI) if state == "reel" else 0.
+	ph += d * (3. + 5.5 * go) * (1. if go > .03 else 0.) * (1.7 if fam == "hound" else .75 if fam == "mason" else 1.) * (.5 if D.has("boss") else 1.); var a := sin(ph); var c := cos(ph); var reel := sin(clampf(t / .5, 0., 1.) * PI) if state == "reel" else 0.
 	var lk := clampf(wrapf(atan2(look.x - global_position.x, look.z - global_position.z) - yaw, -PI, PI), -1.1, 1.1) * (1. if state != "idle" else .2)
 	var B := {}; var O := {}; for n in J: B[n] = Basis(); O[n] = Vector3(J[n][0], J[n][1], J[n][2])
-	if kind == "glare":
+	if fam == "glare":
 		var fast := 1. + wu * 9.; ring_ += d * fast * 1.1; var bob := Vector3(0, sin(w * 1.4) * .16, 0); var tilt := Basis(Vector3.RIGHT, clampf(atan2(global_position.y - look.y, Vector2(look.x - global_position.x, look.z - global_position.z).length()), -1.2, 1.2) if state != "idle" else .2)
 		B.eye = tilt * Basis.from_scale(Vector3.ONE * (1. + .22 * wu - .5 * bl)); B.ring = tilt * Basis(Vector3.BACK, ring_) * Basis.from_scale(Vector3.ONE * (1. - .22 * wu + .35 * bl)); B.veil = Basis(Vector3.RIGHT, .25 * go + .12 * sin(w * 1.9)) * Basis(Vector3.BACK, .1 * sin(w * 1.3)); for n in O: O[n] += bob + Vector3(0, 0, -.5 * reel)
-	elif kind == "hound":
+	elif fam == "hound":
 		var cr := wu * .34; var gal := smoothstep(.45, .8, go); var sw := .62 * minf(go * 2.4, 1.); var lift := sin(clampf(t / mv[2], 0., 1.) * PI) if state == "blow" else 0.
-		var y: float = -cr + absf(c) * .07 * go - .25 * reel; var bp := .26 * wu - .42 * lift * (1. - 2. * bl) + a * .10 * gal; B.body = Basis(Vector3.RIGHT, bp) * Basis(Vector3.BACK, .5 * reel)
+		var big: float = float(D.get("big", 1.)) if scale.x < 1.01 else 1.; var y: float = (-cr + absf(c) * .07 * go - .25 * reel) * big; var bp := .26 * wu - .42 * lift * (1. - 2. * bl) + a * .10 * gal; B.body = Basis(Vector3.RIGHT, bp) * Basis(Vector3.BACK, .5 * reel)
 		for n in ["leg_fl", "leg_fr", "leg_bl", "leg_br"]:
-			var fr: bool = n[4] == "f"; var lf: bool = n[5] == "l"; var q := ph + (0. if fr == lf else PI) * (1. - gal) + (0. if fr else PI * .9) * gal + (.35 if lf else 0.) * gal; B[n] = Basis(Vector3.RIGHT, sin(q) * sw * (1. - lift) + (-1. if fr else 1.) * (.9 * lift + .35 * wu)); O[n].y += maxf(cos(q), 0.) * .10 * go
+			var fr: bool = n[4] == "f"; var lf: bool = n[5] == "l"; var q := ph + (0. if fr == lf else PI) * (1. - gal) + (0. if fr else PI * .9) * gal + (.35 if lf else 0.) * gal; B[n] = Basis(Vector3.RIGHT, sin(q) * sw * (1. - lift) + (-1. if fr else 1.) * (.9 * lift + .35 * wu)); O[n].y += maxf(cos(q), 0.) * .10 * go * big
 		B.head = Basis(Vector3.UP, lk * .8) * Basis(Vector3.RIGHT, .30 * wu - .35 * lift + .08 * sin(w * 1.7)); B.tail = Basis(Vector3.UP, sin(w * 5.) * (.15 + .35 * go)) * Basis(Vector3.RIGHT, .25 * wu); for n in O: O[n].y += y
 	else:
-		var lum: float = {husk = 1., mason = .55, reed = .8}[kind]; var y: float = (absf(c) - .5) * .09 * go * D.h * .4 - .07 * D.h * reel - .05 * D.h * wu; var by := 0.; var bp := .10 * lum + .16 * go; var ar := Vector2(a * .55 * go, 0.); var al := Vector2(-a * .55 * go, 0.); var out := .10 + .03 * sin(w * 1.3)
+		var lum: float = {husk = 1., mason = .55, reed = .8}[fam]; var y: float = (absf(c) - .5) * .09 * go * D.h * .4 - .07 * D.h * reel - .05 * D.h * wu; var by := 0.; var bp := .10 * lum + .16 * go; var ar := Vector2(a * .55 * go, 0.); var al := Vector2(-a * .55 * go, 0.); var out := .10 + .03 * sin(w * 1.3)
 		match name_:
 			"over": ar = ar.lerp(Vector2(-2.85, 0), wu).lerp(Vector2(-.55, .1), bl); bp += -.28 * wu + .42 * bl; by = -.35 * wu + .25 * bl; al = al.lerp(Vector2(-.9, 0), maxf(wu, bl) * .7)
 			"sweep": ar = ar.lerp(Vector2(-1.45, -1.45), wu).lerp(Vector2(-1.35, 1.15), bl); by = -.75 * wu + .65 * bl; bp += .12 * bl; al = al.lerp(Vector2(.5, 0), wu)
@@ -100,7 +144,7 @@ var ring_ := 0.
 func strike(harm: float, push: Vector3, force: float) -> void: # struck by the hero
 	if state == "dead": return
 	hp -= harm; white = 1.; poise -= force; seen = 9.; if state in ["idle", "walk"]: state = "hunt"; t = 0.
-	at += push * (.25 if kind == "mason" else .8); if hp <= 0.: fall(push); return
+	at += push * (0. if D.has("boss") else .25 if fam == "mason" else .8); if hp <= 0.: fall(push); return
 	if poise <= 0. and state != "reel": poise = D.poise * 2.2; state = "reel"; t = 0.; mv = []; _dark()
 func _dark() -> void: if beam: beam.queue_free(); beam = null
 func fall(push: Vector3) -> void:
@@ -109,7 +153,7 @@ func fall(push: Vector3) -> void:
 func _tumble(d: float) -> bool: # true when there is nothing left
 	t += d
 	for q in bits:
-		var p: MeshInstance3D = q[0]; q[1].y -= 16. * d; var o: Vector3 = p.global_position + q[1] * d; var g: float = fray.w.height(o.x, o.z) + .16
+		var p: MeshInstance3D = q[0]; q[1].y -= 16. * d; var o: Vector3 = p.global_position + q[1] * d; var g: float = fray.floor_(o) + .16
 		if o.y < g: o.y = g; q[1] = Vector3(q[1].x * .55, -q[1].y * .28 if q[1].y < -1.5 else 0., q[1].z * .55); q[3] *= .5
 		p.global_transform = Transform3D(Basis(q[2], q[3] * d) * p.global_transform.basis, o); if t > 2.6: p.scale *= maxf(1. - d * 2.6, .01)
 	return t > 4.2

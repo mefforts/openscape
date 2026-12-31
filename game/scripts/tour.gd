@@ -18,6 +18,62 @@ const NEAR := [
 	{id = "f_orrery", title = "", sub = "", hour = 16.4, weather = "Clear", drift = .01, secs = 11, path = [], site = ["orrery", 7], keys = ROUND},
 	{id = "f_dragon", title = "", sub = "", hour = 19.7, weather = "Clear", drift = .01, secs = 11, path = [], site = ["dragon", 1], keys = ROUND},
 	{id = "f_door", title = "", sub = "", hour = 20.9, weather = "Clear", drift = .01, secs = 11, path = [], site = ["door", 6], keys = ROUND}]
+## and what is alive: the great landmarks, somebody on his rounds, and the hero at work. Not part of the benchmark. arm: which blade; wear: what the hero has on
+const FILM := [
+	{id = "x_first", title = "The Unlit", sub = "the lamps went out, and what they lit went on walking", hour = 18.1, weather = "Clear", drift = .01, secs = 19, path = [], live = "old", arm = 0, wear = []},
+	{id = "m_storm", title = "", sub = "", hour = 18.6, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 6], keys = []},
+	{id = "m_heron", title = "", sub = "", hour = 19.3, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 29], keys = []},
+	{id = "m_kites", title = "", sub = "", hour = 10.2, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 9], keys = []},
+	{id = "m_coil", title = "", sub = "", hour = 9., weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 20], keys = []},
+	{id = "m_ember", title = "", sub = "", hour = 20.4, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 24], keys = []},
+	{id = "x_keeper", title = "The Last Lamplighter", sub = "still on his rounds; nobody told him it was over", hour = 21.3, weather = "Clear", drift = .01, secs = 22, path = [], live = "keeper", road = 312600},
+	{id = "x_vile", title = "The Vilemarch", sub = "it is rude to stare, and they would know", hour = 13., weather = "Clear", drift = .01, secs = 18, path = [], live = "old", lamp = 3, arm = 1, wear = ["h_antler", "", ""], off = 200.},
+	{id = "x_tyrant", title = "The Tyrant of the Vilemarch", sub = "nobody ever finished his chair", hour = 14.2, weather = "Clear", drift = .01, secs = 26, path = [], live = "old", lamp = 6, arm = 0, wear = ["h_lantern", "b_wings", "s_drake"], off = 0.},
+	{id = "x_ever", title = "The Everkiln", sub = "where the weather is made, and the stone, and the fire", hour = 18., weather = "Clear", drift = .01, secs = 18, path = [], live = "old", lamp = 9, arm = 2, wear = ["", "b_kiln", ""], off = 200.},
+	{id = "x_lord", title = "The Lord of the Everkiln", sub = "he banked the first fire, and he has never sat down since", hour = 18.4, weather = "Clear", drift = .01, secs = 26, path = [], live = "old", lamp = 11, arm = 1, wear = ["h_heron", "", "s_lamp"], off = 180.},
+	{id = "x_works", title = "The Drowned Lampworks", sub = "every lamp there ever was began here", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 0, arm = 1, wear = ["h_lantern", "b_kiln", "s_lamp"]},
+	{id = "x_cellar", title = "The Cellar of the World", sub = "under the oldest tree, everything is put by for later", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 1, arm = 0, wear = ["h_moth", "b_wings", "s_leaf"]},
+	{id = "x_kiln", title = "The Kiln Beneath", sub = "the masons were not born; they were fired", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 2, arm = 2, wear = ["h_heron", "b_quiver", "s_drake"]}]
+var kept := {} # what was so before the hero went to work for the camera
+var lamp := Vector2i.ZERO
+var turn := 0.
+var mid := Vector3.INF
+func _stage(c: Dictionary) -> void:
+	var R: Fray = m.fray; if R == null: return
+	kept = {lit = Fray.lit.duplicate(), felled = Fray.felled, coin = Trade.coin, on = Wear.on.duplicate(), still = Skills.still, freed = Keeper.freed, hard = R.hard, arm = R.arm}; Skills.still = true; Keeper.freed = false; mid = Vector3.INF; var P: Player = m.pl; var o: Vector2 = m.world.land.org
+	if c.live == "keeper":
+		var k := int(c.road) * 4; var q: PackedFloat32Array = m.world.land.ways.pts; if R.keeper: R.keeper.queue_free(); R.keeper = null
+		R.walk(Vector3(q[k] - o.x, 0, q[k + 2] - o.y), 0.); if R.keeper: R.keeper.told = true; R.keeper._along(.1); R.keeper._along(.1); return
+		return
+	Wear.on = {h = "", b = "", s = ""}; for w: String in c.wear: if w != "": Wear.on[w[0]] = w
+	m.wear.dress(); P.set_mount("")
+	if c.live == "old":
+		var k: int = c.get("lamp", 0); var key := Fray.old(k); lamp = key; Fray.lit.erase(key); if R.camps.has(key): R.strike_camp(key)
+		var L: Array = Fray.OLD[k] if k else [Fray.OLD[0][0], "Hearthwood", "husk reed husk hound husk mason", 1.1]; var y0 := deg_to_rad(c.get("off", 0.)); var q: Vector2 = L[0] + Vector2(sin(y0), cos(y0)) * 19. if k else Vector2(-162, 146)
+		P.warp(Vector3(q.x, m.world.height(q.x, q.y) + .2, q.y), y0 if k else -1.1); R.pitch(key, L[0], L[1], L); for f: Foe in R.camps[key].foes: if f.D.has("boss"): f.hp = f.full * .52; f.state = "hunt"; f.t = 0.; f.seen = 9.
+	else:
+		P.global_position = Vector3(0, Deep.UP, 0); m.deep.build(c.which, Vector3(0, Deep.UP, 0)); for i in 4: m.deep.gates[i].visible = false
+		m.deep.open = 4; m.deep.told = 4; m.deep.chamber(4); m.deep.helped = 2; m.deep.boss.hp = m.deep.boss.full * .66; P.warp(m.deep.room.position + m.deep.mid(4) + Vector3(0, .3, 14), 0.)
+	R.draw_arm(c.arm); R.hp = 100.; R.sips = 3; R.glow = 40.; R.bot = .8; P.set_process(true)
+func _strike() -> void: # everything back in its box
+	if kept.is_empty(): return
+	var R: Fray = m.fray; R.bot = 0.; m.pl.auto_in = Vector2.ZERO; R.draw_arm(kept.arm); m.pl.set_process(false); if m.deep.at >= 0: m.deep._clear()
+	if R.keeper: R.keeper.queue_free(); R.keeper = null
+	Fray.lit = kept.lit; Fray.felled = kept.felled; Trade.coin = kept.coin; Wear.on = kept.on; Skills.still = kept.still; Keeper.freed = kept.freed; R.hp = 100.; R.glow = 0.; R.down = 0.; m.wear.dress(); kept = {}; if R.camps.has(lamp): R.strike_camp(lamp)
+func _act(c: Dictionary, t: float) -> void: # the camera finds its own way round whatever is happening
+	var R: Fray = m.fray; var cam: Camera3D = m.pl.cam; if R == null: return
+	if c.live == "keeper":
+		var K: Keeper = R.keeper; if K == null: return
+		var u := smoothstep(0., 1., t / c.secs); var b := Basis(Vector3.UP, K.yaw); var p := K.global_position + b * Vector3(lerpf(-11., 15., u), 0., lerpf(44., 15., u)); p.y = maxf(m.world.height(p.x, p.z) + lerpf(1.7, 7., u), K.global_position.y + lerpf(1.7, 7., u)); cam.global_position = p; var to := K.global_position + Vector3.UP * lerpf(9., 11., u) - p; cam.rotation = Vector3(atan2(to.y, Vector2(to.x, to.z).length()), atan2(-to.x, -to.z), 0.); m.pl.global_position = p + Vector3.DOWN * 400.; return
+	var h: Vector3 = m.pl.global_position; var best := h; var bs := 1e9; var tall := 2.; for q in R.all(): var l: float = q[1].global_position.distance_to(h); if l < bs: bs = l; best = q[1].global_position; tall = q[1].D.h
+	if c.live == "old" and bs > 1e8 and R.camps.has(lamp): best = R.camps[lamp].node.global_position; tall = 6.5
+	if big and R.great == null and t > 3.: R.bot = 0.; m.pl.auto_in = Vector2.ZERO; best = h; tall = 5.
+	var want := h.lerp(best, .4 if best.distance_to(h) < 24. else 0.); want.y = h.y + tall * .34; mid = want if mid == Vector3.INF else mid.lerp(want, .045); var big: bool = c.live == "deep" or c.id in ["x_tyrant", "x_lord"]
+	var back := atan2(h.x - best.x, h.z - best.z); turn = back if t < .1 else lerp_angle(turn, back, .025)
+	var a: float = turn + .75 * sin(t * .22 + .6) if big else (.5 if big else 2.4) + t * (.13 if big else .10); var r: float = 13.5 if c.live == "deep" else 17. if big else 8.5; var p := mid + Vector3(sin(a) * r, (1.7 if big else 1.2) + .6 * sin(t * .3), cos(a) * r)
+	if c.live == "deep": var hit: Dictionary = m.deep._cast(mid, p); if hit.size(): p = mid.lerp(hit.position, .92)
+	else: p.y = maxf(p.y, m.world.height(p.x, p.z) + 1.1)
+	cam.global_position = p; var to := mid - p; cam.rotation = Vector3(atan2(to.y, Vector2(to.x, to.z).length()), atan2(-to.x, -to.z), 0.)
 var ground: Callable # where the thing of this chapter is, so many seconds in: true x, height, true z, which way it faces
 func _site(c: Dictionary) -> void:
 	var land: Land = m.world.land; var q: Array = c.site
@@ -30,7 +86,9 @@ func _site(c: Dictionary) -> void:
 			b.clock = 300.; var s: Array = b.stride(k, 0); if land.zones[maxi(land.zone_at(s[0] - land.org.x, s[1] - land.org.y), 0)].name == q[1]: bd = Vector2(i, j).length(); best = k
 		ground = func(s: float) -> Array: b.clock = 300. + s; var g: Array = b.stride(best, 0); return [g[0], NAN, g[1], g[2]]
 	else:
-		var i: int = range(Finds.all.size()).filter(func(o): return Finds.all[o][0] == String(q[0]).rstrip("_"))[q[1]]; var w: Array = Finds.all[i]; c.title = Finds.title(i); c.sub = Finds.lore(i).to_lower().trim_suffix("."); ground = func(_s: float) -> Array: return [w[2], w[5], w[3], w[4]]
+		var i: int = range(Finds.all.size()).filter(func(o): return Finds.all[o][0] == String(q[0]).rstrip("_"))[q[1]]; var w: Array = Finds.all[i]; c.title = Finds.title(i); c.sub = Finds.lore(i).to_lower().trim_suffix("."); if q[0] == "mark": # its keys from how big it is
+			var Z: Array = land.zones[int(w[1])].mark[0]; var bb: AABB = m.world.lib[Z[0]].mesh.get_aabb(); var H: float = bb.size.y * Z[1]; var W_: float = maxf(bb.size.x, bb.size.z) * Z[1] * .5 + 7.; c.keys = [[W_ * 2.7, -W_ * 1.1, 2.6, 0, 0, H * .5], [W_ * 2.1, -W_ * .3, 4., 0, 0, H * .52], [W_ * 1.75, W_ * .8, H * .22 + 3., 0, 0, H * .5], [W_ * 1.1, W_ * 1.7, H * .5, 0, 0, H * .5], [W_ * .1, W_ * 2.3, H * .8, 0, 0, H * .45]]
+		ground = func(_s: float) -> Array: return [w[2], w[5], w[3], w[4]]
 	var a: Array = ground.call(0.); c.wide = [a[0] / 1000., a[2] / 1000.]
 func _keyed(c: Dictionary) -> Array:
 	var out := []; var K: Array = c.keys; var n := int(c.secs * 20.); var o: Vector2 = m.world.land.org; var last := 0.; var low := -1e9; var gy := NAN
@@ -63,7 +121,7 @@ func _ready() -> void:
 		q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; add_child(q[0])
 	sub.add_theme_color_override("font_color", Color(.86, .82, .72)); note.add_theme_color_override("font_color", Color(1, 1, 1, .35)); note.text = "Space: next     Esc: leave the tour"
 	data.insert(data.find_custom(func(c): return c.id == "frost") + 1, {id = "pod", title = "The Pod", sub = "they were here before it broke", hour = 16.2, weather = "Clear", drift = .012, secs = 27, path = []})
-	for c in WIDE + NEAR: data.insert(data.size() - 1, c.duplicate())
+	for c in WIDE + NEAR + FILM: data.insert(data.size() - 1, c.duplicate())
 	black.color = Color(0, 0, 0, 0); black.set_anchors_preset(Control.PRESET_FULL_RECT); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(black); visible = false
 
 func _input(e: InputEvent) -> void:
@@ -79,17 +137,21 @@ func begin(cinema: bool) -> void:
 	m.env.auto_weather = false; m.env.speed = 0.; m.pl.cam.fov = 56.; note.visible = cinema
 	for b in bars: b.visible = cinema
 func finish() -> void:
+	_strike()
 	m.env.auto_weather = saved.auto; m.env.weather = saved.weather; m.env.hour = saved.hour; m.env.speed = saved.speed; m.pl.cam.fov = saved.fov; m.pl.cam_free = false; _griffin(false); m.world.land.shift(saved.org); m.world.land.update(0., saved.pos, true); m.pl.warp(saved.pos); m.env.snap(m.pl.cam, saved.pos); m.pl.set_process(true); m.ui.visible = true; m.benching = false; m.motion.walker.quiet = false; visible = false; on = false
 
 const CUE := {wake = 160., king = 40., pod = 150., sea = 24.2, elder = 526.} # where the great moving things should be when a chapter opens: the pod in the arch, the sea-whale about to leap
 func enter(c: Dictionary) -> void: # cut to a chapter: load its surroundings behind black
 	m.motion.walker.quiet = true; m.motion.walker.ahead = 0.
-	if c.has("site"): _site(c)
+	_strike(); if c.has("site"): _site(c)
+	if c.get("lamp", 0): m.world.focus = Vector3(Fray.OLD[c.lamp][0].x, 0, Fray.OLD[c.lamp][0].y); m.pl.cam.global_position = m.world.focus + Vector3.UP * (m.world.height(m.world.focus.x, m.world.focus.z) + 6.)
+	if c.has("road"): var q: PackedFloat32Array = m.world.land.ways.pts; c.wide = [q[int(c.road) * 4] / 1000., q[int(c.road) * 4 + 2] / 1000.]
 	fly_t = -1.; _griffin(c.has("ride")); var to: Vector2 = m.world.land.want(c.wide[0] * 1000., c.wide[1] * 1000.) if c.has("wide") else Vector2.ZERO
 	if m.world.land.org != to or c.has("wide"): m.world.land.shift(to); m.world.land.update(0., Vector3(c.wide[0] * 1000. - to.x, 0, c.wide[1] * 1000. - to.y) if c.has("wide") else Vector3.ZERO, true)
 	if CUE.has(c.id): m.motion.clock = CUE[c.id]; m.motion.leapt = -1.
 	if c.id == "pod": c.path = _beside(c.secs)
 	if c.has("keys"): c.path = _keyed(c)
+	if c.has("live"): _stage(c)
 	m.env.weather = c.weather; m.env.hour = c.hour; pose(c, 0.); m.world.focus = m.pl.cam.global_position; m.world.stream(true); m.world.last_cell = Vector2i(99999, 9); m.env.snap(m.pl.cam, m.pl.cam.global_position)
 	for i in 12: m.world.update(m.pl.cam.global_position, .3)
 ## up from behind the big one, over the stones on its back, and out ahead as it comes through the arch: right, up and ahead of it in metres, then what to look at
@@ -118,20 +180,28 @@ func _rush(c: Dictionary, t: float) -> void: # over the wide world: a straight l
 		var S := {speed = 40., vel = Vector3(0, 0, -40.), vy = 0., ground = false, mount = "griffin", glide = false, swim = false, turn = 0., tool = "", tp = 0., bob = 0., lean = .6}; m.pl.grif.griffin(dt, S); m.pl._ride(m.pl.grif); m.pl.hero.hero(dt, S)
 func pose(c: Dictionary, t: float) -> void:
 	if c.has("rush"): _rush(c, t); return
+	if c.has("live"): _act(c, t); return
 	var P: Array = c.path; var f := clampf(t / c.secs, 0., 1.) * (P.size() - 1); var i := mini(int(f), P.size() - 2); var u := f - i; var a: Array = P[i]; var b: Array = P[i + 1]
 	m.pl.cam.global_position = Vector3(lerpf(a[0], b[0], u), lerpf(a[1], b[1], u), lerpf(a[2], b[2], u)); m.pl.cam.rotation = Vector3(lerpf(a[4], b[4], u), lerpf(a[3], b[3], u), lerpf(a[5], b[5], u)); m.pl.global_position = m.pl.cam.global_position + Vector3.DOWN * 400.
 
-func play() -> void:
-	begin(true)
+## only: just these chapters. With SNAP=folder in the environment a picture is kept every two seconds
+func play(only := PackedStringArray()) -> void:
+	begin(true); var snap := OS.get_environment("SNAP"); var vid := get_viewport().get_viewport_rid(); if snap != "": RenderingServer.viewport_set_measure_render_time(vid, true)
 	for c in data:
+		if only.size() and not c.id in only: continue
+		var gpu := 0.; var many := 0
 		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 0.; enter(c); title.text = c.title; sub.text = c.sub; skip = false
 		for i in 3: await get_tree().process_frame
 		var t := 0.; var T: float = c.secs
 		while t < T and not skip and not stop:
-			await get_tree().process_frame; t += minf(get_process_delta_time(), .05); pose(c, t); m.env.hour = c.hour + c.drift * t; var last: bool = c == data[-1]
+			await get_tree().process_frame; t += minf(get_process_delta_time(), .05); pose(c, t); gpu += RenderingServer.viewport_get_measured_render_time_gpu(vid); many += 1
+			if snap != "" and int(t * .5) > int((t - get_process_delta_time()) * .5): get_viewport().get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [snap, c.id, int(t)], .9)
+			m.env.hour = c.hour + c.drift * t; var last: bool = c == data[-1]
 			black.color.a = maxf(1. - t / .9, smoothstep(T - .8, T, t)); title.modulate.a = smoothstep(.9, 2.4, t) * (1. if last else 1. - smoothstep(5.2, 6.6, t)); sub.modulate.a = smoothstep(1.8, 3.2, t) * (1. if last else 1. - smoothstep(5.2, 6.6, t))
+		if snap != "": print("film %s  gpu %.2f ms  %.0f frames a second" % [c.id, gpu / many, many / t])
 		if stop: break
 	finish()
+	if only.size(): get_tree().quit()
 
 const COST := [["Grass", "grass"], ["Sun shadows", "sun"], ["Screen reflections", "ssr"], ["Ambient occlusion", "ssao"], ["Volumetric fog", "volumetric_fog"], ["Bloom", "glow"], ["MSAA 2x", "msaa"]]
 func _fx(k: String, v: bool) -> void:
@@ -176,7 +246,7 @@ func bench(rate := 2., probe := true, only := PackedStringArray()) -> void: ## s
 	if only.size(): RenderingServer.frame_pre_draw.connect(func(): draw0 = Time.get_ticks_usec()); RenderingServer.frame_post_draw.connect(func(): draw_ms = (Time.get_ticks_usec() - draw0) / 1000.)
 	var out := "Openscape benchmark 2\nGPU: %s\nResolution: %s   Quality: %d\nCaptured %s\n\n" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size(), m.env.quality, Time.get_datetime_string_from_system(false, true)]
 	for c in data:
-		if only.size() and not c.id in only: continue
+		if only.size() and not c.id in only or only.is_empty() and c.id[1] == "_" and c.id[0] in ["x", "m"]: continue # what was added after the first benchmarks is left out, so that they can be compared
 		var log_ := []; m.world.slow_log = [] if only.size() else null
 		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 1.; sub.text = c.title; enter(c)
 		for i in 20: await get_tree().process_frame

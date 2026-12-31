@@ -79,6 +79,8 @@ func hero(d: float, s: Dictionary) -> void:
 			var w := _swing(tp); rate = 26.; var big := 1. if s.tool == "quake" else .8; p("root", -.14 + .16 * w * big); p("spine", -.24 + .34 * w * big); p("chest", -.24 + .38 * w * big); p("arm_r", 1.50 + 1.30 * w, 0, -.10); p("fore_r", .40 + .60 * maxf(w, 0.)); p("arm_l", 1.45 + 1.2 * w, 0, .12); p("fore_l", .55 + .4 * maxf(w, 0.)); p("hand_r", -.45 + .5 * w); p("leg_l", .42, .1, -.14); p("shin_l", -.55); p("leg_r", -.30, 0, .14); p("shin_r", -.25); p("head", -.14 * w); by = .16 * maxf(w, 0.) * float(s.tool == "quake")
 		"spin":
 			var u := smoothstep(.12, .80, tp); rate = 40.; p("root", -.16, TAU * u); p("spine", -.10, -.15); p("chest", -.08, .30); p("arm_r", 1.42, 0, 1.05); p("fore_r", .20); p("hand_r", -1.35); p("arm_l", .9, 0, -.9); p("fore_l", .4); p("leg_l", .45, 0, -.22); p("shin_l", -.6); p("leg_r", -.35, 0, .22); p("shin_r", -.4)
+		"drink": # the flask in the left hand, up and back
+			var u := sin(clampf(tp * 1.15, 0., 1.) * PI) ** .5; rate = 18.; p("arm_l", 1.35 * u, .35 * u, .32 * u); p("fore_l", 1.75 * u); p("hand_l", .4 * u); p("head", -.42 * u); p("chest", -.12 * u); p("arm_r", .25, 0, .25); p("fore_r", .5); p("hand_r", -.25)
 		"down": # on the knees, then no further
 			rate = 7.; p("root", -.25 * tp); p("spine", -.45 * tp); p("chest", -.35 * tp); p("head", -.55 * tp); p("arm_r", .25, 0, .15); p("arm_l", .25, 0, -.15); p("fore_r", .3); p("fore_l", .3); p("leg_l", .15 * tp); p("shin_l", -1.65 * tp); p("leg_r", .1 * tp); p("shin_r", -1.65 * tp); by = -.46 * tp
 		"hold": if s.mount == "" and not s.swim and g > .6: p("fore_r", .62 + .25 * r); p("arm_r", .12 - a * .25 * r, 0, .14)

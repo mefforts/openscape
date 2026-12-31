@@ -152,7 +152,8 @@ func _peace() -> void:
 func _ending() -> void:
 	if line < 3 and t > 1.2 + line * 3.6: fray.main.ui.announce(SAID[line][0], SAID[line][1], 58); fray.main.ui.look_t = 8.; Fx.sound(fray, "chime", -6., .6 + .15 * line); line += 1
 	if t > 11.5 and not gone:
-		gone = true; freed = true; fray.save_(); Fx.sound(fray, "relit", 2., .8); Trade.coin += int(D.coins); Skills.gain("blade", D.xp); fray.hp = 100.; var q := global_position; Fx.flash(fray, q + Vector3.UP * 8., Color(1., .75, .4), 26., 90., 3.)
+		gone = true; freed = true; fray.save_(); if Pets.me and not Letters.quiet: fray.get_tree().create_timer(14.).timeout.connect(func(): Pets.me.give("wick"))
+		Fx.sound(fray, "relit", 2., .8); Trade.coin += int(D.coins); Skills.gain("blade", D.xp); fray.hp = 100.; var q := global_position; Fx.flash(fray, q + Vector3.UP * 8., Color(1., .75, .4), 26., 90., 3.)
 		var up_ := Fx.burst(fray, q + Vector3.UP * 6., {n = 214, col = Color(4., 2.3, .9), col2 = Color(3., 1.6, .6), size = .42, speed = 1.6, spread = 70., grav = Vector3(0, .55, 0), life = 13., glow = true, box = Vector3(3.4, 5.5, 3.4), grow = .5, expl = .5}); up_.visibility_aabb = AABB(Vector3(-60, -20, -60), Vector3(120, 140, 120))
 		for n in part: var m: MeshInstance3D = part[n]; var tw := m.create_tween(); tw.tween_interval(randf() * 1.2); tw.tween_property(m, "transparency", 1., 1.6)
 		fray.main.ui.announce("The Lamplighter's Light", "he left it to you: Daybreak gathers twice as fast", 60); fray.main.ui.look_t = 9.

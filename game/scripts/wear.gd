@@ -1,0 +1,115 @@
+class_name Wear extends Node
+## What the hero has on. Hats, backs and shoulders (models wr_*, tools/wear.py) are earned, not bought, save a few that merchants keep under the counter. O opens the wardrobe. Kept in user://wear.cfg.
+## what it is, what is said of it, how one comes by it: [of what, how many]
+const ALL := {
+	h_lantern = ["Waylamp Helm", "It thinks you are a road.", ["lamps", 3]],
+	h_antler = ["Rootcrown", "It was growing there anyway.", ["deep", "rootcellar"]],
+	h_diver = ["Diver's Bell", "Everybody sounds further away. It is restful.", ["deep", "lampworks"]],
+	h_crown = ["Crown of Candles", "Do not nod.", ["lamps", 15]],
+	h_moth = ["Moth Mask", "You have been looking at lights differently.", ["gifts", 4]],
+	h_witch = ["The Crooked Hat", "The bird was asleep when you bought it.", ["coins", 300]],
+	h_mason = ["Mason's Helm", "Nobody has ever hit you on the head twice.", ["deep", "kiln"]],
+	h_heron = ["Heron Helm", "Good for looking down on people, kindly.", ["wonders", 12]],
+	h_kettle = ["Kettle, Worn Proudly", "It will be ready in a minute.", ["coins", 200]],
+	h_halo = ["His Lanterns", "He asked you to keep them moving.", ["keeper", 1]],
+	b_wings = ["Glass Wings", "They do not work. They have never needed to.", ["lamps", 25]],
+	b_clock = ["Grandfather", "He keeps you on time. He keeps everybody on time.", ["skills", 60]],
+	b_post = ["The Whole Round", "Letters for everybody, and one for you at the bottom.", ["letters", 10]],
+	b_quiver = ["Six Kites", "For emergencies.", ["marks", 6]],
+	b_kiln = ["Little Kiln", "Warm in the small of the back.", ["felled", 100]],
+	b_shell = ["Shell With a Door", "Somebody is in. They would rather not say who.", ["gifts", 8]],
+	s_leaf = ["Bronze Oak", "It turns in autumn, a little.", ["lamps", 1]],
+	s_lamp = ["Streetlamps", "People feel safer walking behind you.", ["lamps", 8]],
+	s_stone = ["Capstones", "The moss was included.", ["felled", 30]],
+	s_bell = ["Nested Bells", "You will never surprise anybody again.", ["coins", 350]],
+	s_drake = ["Sleeping Drakes", "They wake up for soup.", ["friends", 2]],
+	s_cloud = ["Small Weather", "It only ever rains gold, and only a bit.", ["marks", 12]]}
+const SAY := {lamps = "light %d of the dead waylamps", deep = "reach the end of %s", gifts = "take %d gifts from behind the doors", coins = "%d coins, from me to you", wonders = "see %d wonders", keeper = "tell the last lamplighter that it is over", skills = "reach %d levels in all your skills together", letters = "carry %d letters", marks = "stand before %d of the great landmarks", felled = "put out %d of the Unlit", friends = "make friends with %d wild things"}
+const DEEP := {lampworks = "the Drowned Lampworks", rootcellar = "the Cellar of the World", kiln = "the Kiln Beneath"}
+const SLOT := {h = ["head", Vector3(0, 1.58, 0)], b = ["chest", Vector3(0, 1.40, .17)], s = ["arm_l", Vector3(-.195, 1.435, 0)]}
+static var own := {}
+static var on := {h = "", b = "", s = ""}
+static var deeps := {} # which have been seen to the end
+var main
+var box: VBoxContainer
+var nodes := []
+var swing: MeshInstance3D
+var swing_at := Transform3D()
+var t := 3.
+
+func setup(m) -> void:
+	main = m; box = VBoxContainer.new(); box.add_theme_constant_override("separation", 8); main.ui.panel("wear", "Wardrobe", 800).add_child(box); var c := ConfigFile.new()
+	if not Letters.quiet and c.load("user://wear.cfg") == OK: own = c.get_value("w", "own", {}); on = c.get_value("w", "on", on); deeps = c.get_value("w", "deeps", {})
+	dress()
+func save_() -> void:
+	if Letters.quiet: return
+	var c := ConfigFile.new(); c.set_value("w", "own", own); c.set_value("w", "on", on); c.set_value("w", "deeps", deeps); c.save("user://wear.cfg")
+static func count(k: String) -> int:
+	match k:
+		"lamps": return Fray.lit.size()
+		"felled": return Fray.felled
+		"gifts": return Letters.gifts.size()
+		"wonders": return Finds.seen.size()
+		"marks": var n := 0; for i in Finds.seen: n += int(i < Finds.all.size() and Finds.all[i][0] == "mark"); return n
+		"letters": return Letters.done
+		"friends": return Letters.friends.size()
+		"keeper": return int(Keeper.freed)
+		"skills": return Skills.total()
+	return 0
+static func due(id: String) -> bool:
+	var how: Array = ALL[id][2]; return deeps.has(how[1]) if how[0] == "deep" else false if how[0] == "coins" else count(how[0]) >= how[1]
+func update(d: float) -> void:
+	if swing: swing.transform = swing_at * Transform3D(Basis(Vector3.BACK, .175 * cos(Time.get_ticks_msec() * .001 * TAU * .625)))
+	t -= d; if t > 0. or main.ui.visible == false or Letters.quiet: return
+	t = 2.; for id in ALL: if not own.has(id) and due(id) and has(id): give(id); return
+static func has(id: String) -> bool: return ResourceLoader.exists("res://models/wr_%s.glb" % id)
+func give(id: String) -> void:
+	own[id] = true; var first := own.size() == 1; put(id); t = 9.; main.ui.announce(ALL[id][0], String(ALL[id][1]) + ("   O opens your wardrobe" if first else ""), 56); main.ui.look_t = 7.; Fx.sound(main, "discover", -6., 1.15)
+	Fx.burst(main, main.pl.global_position + Vector3.UP * 1.4, {n = 50, col = Color(3.2, 2.3, 1.), size = .07, speed = 3., spread = 180., life = 1.1, glow = true}); save_()
+func put(id: String) -> void: var k := id[0]; on[k] = "" if on[k] == id else id; dress(); save_()
+func dress() -> void:
+	for n in nodes: n.queue_free()
+	swing = null; nodes.clear(); var sk: Skeleton3D = main.pl.hero.sk
+	for k in on:
+		if on[k] == "" or not has(on[k]): continue
+		var e: Dictionary = main.world.load_asset("wr_" + on[k]); if not Foe.skinned.has(on[k]): Foe.skinned[on[k]] = true; for q in [e.mesh, e.det]: if q: main.world.skin_mesh(q)
+		for side in [1., -1.] if k == "s" else [1.]:
+			var bone: String = SLOT[k][0]; var at: Vector3 = SLOT[k][1]; if side < 0.: bone = "arm_r"; at.x = -at.x
+			var ba := BoneAttachment3D.new(); ba.bone_name = bone; sk.add_child(ba); nodes.append(ba); var tf := sk.get_bone_global_rest(sk.find_bone(bone)).affine_inverse() * Transform3D(Basis(Vector3.UP, PI) * Basis.from_scale(Vector3(side, 1, 1)), at)
+			for q in [e.mesh, e.det]: if q: var mi := MeshInstance3D.new(); mi.mesh = q; mi.transform = tf; ba.add_child(mi)
+			if on[k] == "b_clock": # its pendulum
+				var m := (load("res://models/wr_b_clock.glb") as PackedScene).instantiate(); var pe := m.find_child("pendulum*", true, false)
+				if pe is MeshInstance3D: swing = MeshInstance3D.new(); swing.mesh = pe.mesh; main.world.skin_mesh(swing.mesh); swing.transform = tf * Transform3D(Basis(), Vector3(.065, -.157, -.273)); swing_at = swing.transform; ba.add_child(swing)
+				m.free()
+
+func fill() -> void:
+	for c in box.get_children(): c.queue_free()
+	var tabs := HBoxContainer.new(); tabs.alignment = BoxContainer.ALIGNMENT_CENTER; box.add_child(tabs)
+	for i in 2: var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.toggle_mode = true; b.button_pressed = page == i; b.text = ["To wear", "Companions"][i]; b.custom_minimum_size.x = 180; tabs.add_child(b); b.pressed.connect(func(): page = i; fill.call_deferred())
+	if page == 1: _pets(); return
+	var said: Label = main.ui.lab(Label.new(), 16, Color(.84, .79, .69)); said.text = "%d of %d found" % [own.size(), ALL.size()]
+	for k in ["h", "b", "s"]:
+		var hd: Label = main.ui.lab(Label.new(), 17, Color(1., .88, .62), HORIZONTAL_ALIGNMENT_LEFT); hd.text = {h = "Head", b = "Back", s = "Shoulders"}[k]; box.add_child(hd); var g := GridContainer.new(); g.columns = 8; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); box.add_child(g)
+		for id: String in ALL:
+			if id[0] != k: continue
+			var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(88, 88); b.toggle_mode = true; b.button_pressed = on[k] == id; g.add_child(b); var f := "res://textures/skills/wear_%s.png" % id; var mine := own.has(id)
+			if ResourceLoader.exists(f): var tr := TextureRect.new(); tr.texture = load(f); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.set_anchors_preset(Control.PRESET_FULL_RECT); tr.offset_left = 5; tr.offset_top = 5; tr.offset_right = -5; tr.offset_bottom = -5; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; tr.modulate = Color(1, 1, 1) if mine else Color(.42, .38, .33, .75); b.add_child(tr)
+			var how: Array = ALL[id][2]; var hint := "%s.  %s" % [ALL[id][0], ALL[id][1]] if mine else "To earn it: %s%s" % [SAY[how[0]] % (DEEP[how[1]] if how[0] == "deep" else how[1]) if "%" in SAY[how[0]] else SAY[how[0]], "  (%d so far)" % count(how[0]) if how[0] not in ["deep", "coins", "keeper"] else "  (merchants)" if how[0] == "coins" else ""]
+			b.mouse_entered.connect(func(): said.text = hint); b.pressed.connect(func(): _press(id))
+	box.add_child(said)
+var page := 0
+func _pets() -> void:
+	var said: Label = main.ui.lab(Label.new(), 16, Color(.84, .79, .69)); said.text = "%d of %d have found you" % [Pets.own.size(), Pets.ALL.size()]; said.custom_minimum_size.y = 26
+	var g := GridContainer.new(); g.columns = 7; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); box.add_child(g)
+	for id: String in Pets.ALL:
+		var P: Array = Pets.ALL[id]; var mine := Pets.own.has(id); var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(100, 100); b.toggle_mode = true; b.button_pressed = Pets.with == id; g.add_child(b); var f := "res://textures/skills/pet_%s.png" % id
+		if ResourceLoader.exists(f): var tr := TextureRect.new(); tr.texture = load(f); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.set_anchors_preset(Control.PRESET_FULL_RECT); tr.offset_left = 5; tr.offset_top = 5; tr.offset_right = -5; tr.offset_bottom = -5; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; tr.modulate = Color(1, 1, 1) if mine else Color(.42, .38, .33, .75); b.add_child(tr)
+		var how: String = Pets.FROM[id] if P[2] == "" else "It turns up, sooner or later, while you practise %s" % Skills.OF[P[2]][0]; var hint := "%s.  %s" % [P[0], P[3]] if mine else how
+		b.mouse_entered.connect(func(): said.text = hint); b.pressed.connect(func(): _call(id))
+	box.add_child(said)
+func _press(id: String) -> void:
+	if own.has(id): put(id); Fx.sound(main, "pick", -10., 1.1)
+	fill.call_deferred()
+func _call(id: String) -> void:
+	if Pets.own.has(id): Pets.with = "" if Pets.with == id else id; main.pets.save_(); Fx.sound(main, "pick", -10., 1.2)
+	fill.call_deferred()

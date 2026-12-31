@@ -14,13 +14,13 @@ def lamp(kind,e,col,rot=(0,0,0),at=(0,0,0),size=1.):
 w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.30,.34,.52,1);w.node_tree.nodes['Background'].inputs[1].default_value=.8
 lamp('SUN',4.2,(1,.86,.66),(46,0,-36));lamp('SUN',2.4,(.45,.70,1.),(-62,0,20));cam=bpy.data.cameras.new('c');cam.lens=70;co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co
 for f in sorted(os.listdir(G+'/models')):
-    if f[:3] not in('sk_','kp_') or not f.endswith('.glb') or len(sys.argv)>1 and '--' in sys.argv and f[:2] not in sys.argv: continue
+    if f[:3] not in('sk_','kp_','wr_') or not f.endswith('.glb') or len(sys.argv)>1 and '--' in sys.argv and f[:2] not in sys.argv: continue
     old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=G+'/models/'+f);new=[o for o in bpy.data.objects if o not in old];keep=[]
     for o in new:
         if o.type=='MESH' and o.name.split('.')[0] in('mesh','det'):
             keep.append(o);cs=o.data.color_attributes;m=material(cs[0].name)
             for s in o.material_slots: s.material=m
         else: o.hide_render=True
-    P=[o.matrix_world@v.co for o in keep for v in o.data.vertices];lo,hi=[mathutils.Vector([fn(p[i] for p in P) for i in range(3)]) for fn in(min,max)];c=(lo+hi)/2;d=mathutils.Vector((.42,-.86,.36)).normalized();co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();R=max((p-c).length for p in P);co.location=c+d*R*4.4
-    S.render.filepath=os.path.join(OUT,('gift_' if f[0]=='k' else '')+f[3:-4]+'.png');bpy.ops.render.render(write_still=True);[bpy.data.objects.remove(o) for o in new]
+    P=[o.matrix_world@v.co for o in keep for v in o.data.vertices];lo,hi=[mathutils.Vector([fn(p[i] for p in P) for i in range(3)]) for fn in(min,max)];c=(lo+hi)/2;d=mathutils.Vector((.42,-.86,.36) if f[:5]!='wr_b_' else(.42,.86,.30)).normalized();co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();R=max((p-c).length for p in P);co.location=c+d*R*4.4
+    S.render.filepath=os.path.join(OUT,('gift_' if f[0]=='k' else 'wear_' if f[0]=='w' else '')+f[3:-4]+'.png');bpy.ops.render.render(write_still=True);[bpy.data.objects.remove(o) for o in new]
 print('icons in',OUT)

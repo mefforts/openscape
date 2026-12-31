@@ -104,6 +104,18 @@ def job(n):
             for d in(-.0035,.0,.003): b+=sum(np.sin(2*np.pi*hz(f*(1+d)*h)*t+r.random()*6+.9*np.sin(2*np.pi*(4+h%2)*t/12*5))/h**2.3 for h in range(1,5))*a*.33*(.75+.25*np.sin(2*np.pi*t*r.integers(1,4)/12+r.random()*6))
         for k in range(7): q=T(4.);f=440*2**((r.choice([81,85,88,93])-69)/12);put(b,(np.sin(2*np.pi*f*q)+.5*np.sin(2*np.pi*f*2.76*q)*np.exp(-q*3))*np.exp(-q*1.4)*np.minimum(q*60,1)*.09,r.random()*12)
         save(n,b,.5)
+    if n=='music_deep': # under the ground: a very low organ breathing, water falling a long way off, and now and then three notes nobody plays
+        hz_=lambda m:440*2**((m-69)/12);LL=SR*32;b=np.zeros(LL)
+        for k,c in enumerate(((26,38,45,53),(26,38,46,53),(24,36,43,52),(26,38,45,50))):
+            for m in c: q=T(10.5);e=np.minimum(q/3.2,1)*np.minimum((10.5-q)/3.2,1);put(b,sum(np.sin(2*np.pi*hz_(m)*(1+d)*h*q+r.random()*6)/h**1.9 for h in range(1,7) for d in(-.003,.003))*e*(.055 if m<40 else .030)*(1+.25*np.sin(2*np.pi*.23*q+m)),k*8)
+        for i in range(26): # drops, and their echoes under the vault
+            t0=r.random()*32;f=r.uniform(700,1900);q=T(.5);x=np.sin(2*np.pi*(f*q+f*.10*(1-np.exp(-q*30))))*np.exp(-q*16)*np.minimum(q*500,1)*r.uniform(.02,.06)
+            for j in range(5): put(b,x*.52**j,t0+j*.31)
+        for t0,ms in((5,(74,77,81)),(17.5,(76,72,69)),(27,(74,69,62))):
+            for i,m in enumerate(ms):
+                f=hz_(m);q=T(3.4);x=(np.sin(2*np.pi*f*q)+.35*np.sin(2*np.pi*f*2.76*q)*np.exp(-q*6))*np.exp(-q*1.7)*np.minimum(q*60,1)*.045
+                for j in range(4): put(b,x*.45**j,t0+i*.9+j*.42)
+        save(n,np.tanh(b*1.2),.55);return
     if n in('music_fight','music_keeper'): # struck strings and drums; and a waltz for somebody who has been on his feet too long
         hz_=lambda m:440*2**((m-69)/12);LL=SR*32;b=np.zeros(LL)
         def low(q,f): return (np.sin(2*np.pi*f*q)+.6*np.sin(4*np.pi*f*q+.3)+.45*np.sin(6*np.pi*f*q)+.25*np.sin(8*np.pi*f*q+1)+.14*np.sin(10*np.pi*f*q))
@@ -168,4 +180,4 @@ def job(n):
     dur=dict(swing=.4,draw=.8,clang=.7,crumble=1.5,wake=2.4,relit=4.,thunder=5,fall=2.4,splash=.8,whoosh=.5,blink=.45,pick=.8,flap=.5)
     if n in one: save(n,one[n](T(dur.get(n,.35))))
 if __name__=='__main__':
-    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire fork mend chop mine step splash whoosh blink thunder fall pick flap hoof cast growl swing draw clang crumble wake relit music_fight music_keeper snort flare stomp song crowd mumbleA mumbleB mumbleC'.split()))
+    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire fork mend chop mine step splash whoosh blink thunder fall pick flap hoof cast growl swing draw clang crumble wake relit music_fight music_keeper music_deep snort flare stomp song crowd mumbleA mumbleB mumbleC'.split()))
