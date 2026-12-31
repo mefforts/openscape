@@ -272,7 +272,11 @@ func _shots(path: String) -> void:
 		if o.has("vrs"): env.rates(float(o.vrs), float(o.get("deep", .3)))
 		for k in off_: tour._fx(k, false)
 		if o.has("sd"): env.sun.directional_shadow_max_distance = o.sd; env.moonl.directional_shadow_max_distance = o.sd
-		for w in o.get("show", []): var mi := MeshInstance3D.new(); mi.mesh = world.load_asset(w[0]).mesh; add_child(mi); mi.position = Vector3(w[1], w[2] if w[2] > -99. else world.height(w[1], w[3]) + w[2] + 1000., w[3]); mi.rotation.y = w[4]; mi.scale = Vector3.ONE * (w[5] if w.size() > 5 else 1.) # asset turntable
+		for q in get_tree().get_nodes_in_group("shown"): q.queue_free()
+		for w_ in o.get("show", []):
+			var w: Array = w_.duplicate()
+			if o.has("wide"): w[1] += pl.cam.global_position.x; w[3] += pl.cam.global_position.z - 33.
+			var mi := MeshInstance3D.new(); mi.mesh = world.load_asset(w[0]).mesh; world.add_child(mi); mi.add_to_group("shown"); mi.position = Vector3(w[1], w[2] if w[2] > -99. else world.height(w[1], w[3]) + w[2] + 1000., w[3]); mi.rotation.y = w[4]; mi.scale = Vector3.ONE * (w[5] if w.size() > 5 else 1.) # asset turntable
 		if o.has("lod"): get_viewport().mesh_lod_threshold = o.lod
 		if o.has("tour"): # a still from the film
 			var c: Dictionary = tour.data.filter(func(x): return x.id == o.tour)[0]; tour.begin(false); tour.visible = false; tour.enter(c); tour.pose(c, c.secs * o.at); env.hour = c.hour + c.drift * c.secs * o.at; env.snap(pl.cam, pl.cam.global_position)
