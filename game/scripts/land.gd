@@ -26,14 +26,16 @@ var sun := Vector3(.4, .6, .3)
 var sites := {}
 var own_models := []
 var zone := {}; var zone_i := -1
+var town := {} # the nearest within 6 km
 var ok := false
 var was := Vector3.ZERO
 var clock := 0.; var turn := 0
 var wilds: Wilds
+var ways := Ways.new(); var w_buf: RID
 var spent := 0. # for the tests: what the last frame cost here, ms
 
 func setup(w: World) -> void:
-	world = w; w.land = self; var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/land.json")); zones = js.zones; sites = js.sites; own_models = js.own; var n := int(js.n); var q := n * n
+	world = w; w.land = self; ways.setup(); var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/land.json")); zones = js.zones; sites = js.sites; own_models = js.own; var n := int(js.n); var q := n * n
 	var raw := FileAccess.get_file_as_bytes("res://world/land.bin").decompress(q * 33, FileAccess.COMPRESSION_DEFLATE); var im: Array[Image] = []
 	for i in 2: im.append(Image.create_from_data(n, n, false, Image.FORMAT_RGBAH, raw.slice(q * 8 * i, q * 8 * (i + 1))))
 	for i in 4: cols.append(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, raw.slice(q * 16 + q * 4 * i, q * 16 + q * 4 * (i + 1))))
@@ -47,18 +49,18 @@ func setup(w: World) -> void:
 		if not rd: return
 		var f := RDTextureFormat.new(); f.width = N; f.height = N; f.array_layers = LEVELS; f.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY; f.format = RenderingDevice.DATA_FORMAT_R32_SFLOAT
 		f.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
-		h_tex = rd.texture_create(f, RDTextureView.new()); f.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM; l_tex = rd.texture_create(f, RDTextureView.new()); rd.texture_clear(l_tex, Color.WHITE, 0, 1, 0, LEVELS); rd.texture_clear(h_tex, Color(-40, 0, 0), 0, 1, 0, LEVELS)
+		h_tex = rd.texture_create(f, RDTextureView.new()); f.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM; l_tex = rd.texture_create(f, RDTextureView.new()); rd.texture_clear(l_tex, Color(1, 1, .5, 0), 0, 1, 0, LEVELS); rd.texture_clear(h_tex, Color(-40, 0, 0), 0, 1, 0, LEVELS)
 		var g := RDTextureFormat.new(); g.width = n; g.height = n; g.array_layers = 2; g.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY; g.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT; g.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT; f_tex = rd.texture_create(g, RDTextureView.new(), fa)
-		var ss := RDSamplerState.new(); ss.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; ss.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; samp = rd.sampler_create(ss)
+		var ss := RDSamplerState.new(); ss.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; ss.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; samp = rd.sampler_create(ss); w_buf = rd.storage_buffer_create(16 + Ways.MOST * 16)
 		sh = rd.shader_create_from_spirv((load("res://shaders/land.glsl") as RDShaderFile).get_spirv()); pipe = rd.compute_pipeline_create(sh); var U := []
-		for q_ in [[RenderingDevice.UNIFORM_TYPE_IMAGE, 0, [h_tex]], [RenderingDevice.UNIFORM_TYPE_IMAGE, 1, [l_tex]], [RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 2, [samp, f_tex]]]:
+		for q_ in [[RenderingDevice.UNIFORM_TYPE_IMAGE, 0, [h_tex]], [RenderingDevice.UNIFORM_TYPE_IMAGE, 1, [l_tex]], [RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 2, [samp, f_tex]], [RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER, 3, [w_buf]]]:
 			var u := RDUniform.new(); u.uniform_type = q_[0]; u.binding = q_[1]; for id in q_[2]: u.add_id(id)
 			U.append(u)
 		uset = rd.uniform_set_create(U, sh, 0); tex_h.texture_rd_rid = h_tex; tex_l.texture_rd_rid = l_tex; ok = true)
 	RenderingServer.force_sync(); RenderingServer.global_shader_parameter_set("land_h", tex_h); RenderingServer.global_shader_parameter_set("land_l", tex_l); _tell(Vector3.ZERO)
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_PREDELETE and rd: RenderingServer.global_shader_parameter_set("land_h", null); RenderingServer.global_shader_parameter_set("land_l", null)
-	if w == NOTIFICATION_PREDELETE and rd: for r in [uset, pipe, sh, samp, h_tex, l_tex, f_tex]: if r.is_valid(): rd.free_rid(r)
+	if w == NOTIFICATION_PREDELETE and rd: for r in [uset, pipe, sh, samp, h_tex, l_tex, f_tex, w_buf]: if r.is_valid(): rd.free_rid(r)
 
 func _tell(p: Vector3) -> void: RenderingServer.global_shader_parameter_set("land_f", Vector4(org.x, org.y, p.x, p.z))
 ## Is this place outside the hand-made map?
@@ -66,7 +68,9 @@ func away(x: float, z: float) -> bool: return org != Vector2.ZERO or x < World.X
 
 func _fill(k: int, c: Vector2i, job: int, read: bool) -> void:
 	var pc := PackedByteArray(); pc.resize(32); pc.encode_s32(0, c.x); pc.encode_s32(4, c.y); pc.encode_s32(8, k); pc.encode_s32(12, job); pc.encode_float(16, sun.x); pc.encode_float(20, sun.y); pc.encode_float(24, sun.z)
+	var near := ways.within(c.x * float(2 << k), c.y * float(2 << k), float(N / 2 * (2 << k)) + 140.) if k < 6 else PackedFloat32Array(); var hd := PackedByteArray(); hd.resize(16); hd.encode_s32(0, near.size() / 4); hd.append_array(near.to_byte_array())
 	RenderingServer.call_on_render_thread(func():
+		rd.buffer_update(w_buf, 0, hd.size(), hd)
 		var l := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(l, pipe); rd.compute_list_bind_uniform_set(l, uset, 0); rd.compute_list_set_push_constant(l, pc, 32); rd.compute_list_dispatch(l, N / 8, N / 8, 1); rd.compute_list_end()
 		if read: rd.texture_get_data_async(h_tex, k, func(d: PackedByteArray): _got.call_deferred(k, c, d)))
 func _got(k: int, c: Vector2i, d: PackedByteArray) -> void: got[k] = [c, d.to_float32_array()]; asked.erase(k)
@@ -96,6 +100,7 @@ func update(d: float, at: Vector3, all := false) -> void:
 		RenderingServer.force_sync(); for k in READ: got[k] = [mid[k], (r[k] as PackedByteArray).to_float32_array()]
 	if not wilds: wilds = Wilds.new(); add_child(wilds); wilds.setup(world, self); world.stream(true)
 	wilds.update(at, 0. if all else at.distance_to(was) / maxf(d, .001), all); was = at
+	var t = ways.town_at(at.x + org.x, at.z + org.y, 6000.); RenderingServer.global_shader_parameter_set("land_v", Vector4(t.x - org.x, t.q - org.y, t.a, t.r) if t != null else Vector4.ZERO); town = t if t != null else {}
 	var z := zone_at(at.x, at.z); zone_i = z; zone = zones[z] if z >= 0 else {}
 	spent = (Time.get_ticks_usec() - t0) / 1000.
 

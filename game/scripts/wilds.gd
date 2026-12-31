@@ -16,6 +16,7 @@ var asked := {}; var asked_w := {}
 var done: Array = []; var mx := Mutex.new()
 var idx := {}
 var nz: PackedByteArray; var nn := 0; var nc := 4
+var towns: Towns
 var marks := [] # [zone, state, groups]
 var mark_i := 0; var mark_g := 0
 const MS := 96
@@ -42,6 +43,7 @@ func setup(world: World, l: Land) -> void:
 	for q in SL * PM: w.groups.append([0, base_i, 0])
 	for q in SL: free_s.append(q)
 	fires.transform_format = MultiMesh.TRANSFORM_3D; fires.use_custom_data = true; var qm := QuadMesh.new(); qm.center_offset = Vector3(0, .5, 0); fires.mesh = qm; fires.instance_count = 32; fires.visible_instance_count = 0; fire_n.multimesh = fires; fire_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; fire_n.custom_aabb = AABB(Vector3(-30000, -500, -30000), Vector3(60000, 5000, 60000)); add_child(fire_n)
+	towns = Towns.new(); add_child(towns); towns.setup(world, l, self)
 	if not w.reach_.is_empty(): w.reach_.resize(w.groups.size()); w.leaves_.resize(w.groups.size())
 
 static func hs(x: int, y: int, s: int) -> int:
@@ -59,6 +61,7 @@ func zone_of(tx: float, tz: float) -> int:
 ## every tree of a square: asset, x, y, z from the square's corner, turn, size
 func trees(c: Vector2i, g: Dictionary) -> PackedFloat32Array:
 	var r := PackedFloat32Array(); var zi := zone_of(c.x * T + 64., c.y * T + 64.); var kinds: Array = land.zones[zi].trees; if kinds.is_empty(): return r
+	var near := land.ways.within(c.x * T + 64., c.y * T + 64., 100.); var free := near.is_empty()
 	for j in 8: for i in 8:
 		var q := wooded(c.x * T + i * 16. + 8., c.y * T + j * 16. + 8.); var lone := .014 * q.y
 		for s in 4:
@@ -66,6 +69,7 @@ func trees(c: Vector2i, g: Dictionary) -> PackedFloat32Array:
 			if p > maxf(q.x * .62, lone): continue
 			var x := (i * 2 + (s & 1)) * 8. + 4. + ((h >> 16 & 0xFF) / 255. - .5) * 6.4; var z := (j * 2 + (s >> 1)) * 8. + 4. + ((h >> 24 & 0xFF) / 255. - .5) * 6.4; var tx := c.x * T + x; var tz := c.y * T + z; var y := Land.hat(g, tx, tz)
 			if is_nan(y) or y < 3.2 or w.away_not(tx, tz): continue
+			if not free and Ways.clear(near, tx, tz) < 3.5: continue
 			var sl := absf(Land.hat(g, tx + 3., tz) - y) + absf(Land.hat(g, tx, tz + 3.) - y); if not sl < 3.4: continue
 			var h2 := hs(cx, cz, 11); var line := land.look(2, tx, tz).a * 3000.; if line < 2900. and y > line + 180. + (h2 & 255) * .5: continue
 			var k: int = idx.get(kinds[(h2 >> 8 & 0xFFFF) % kinds.size()], -1); if k < 0: continue
@@ -76,12 +80,14 @@ func sow(c: Vector2i, g: Dictionary) -> void:
 	for i in range(0, t.size(), 6): var k := int(t[i]); if not by.has(k): by[k] = PackedFloat32Array()
 	for i in range(0, t.size(), 6): by[int(t[i])].append_array(t.slice(i + 1, i + 6))
 	var zi := zone_of(c.x * T + 64., c.y * T + 64.); var low: Array = land.zones[zi].low
+	var near := land.ways.within(c.x * T + 64., c.y * T + 64., 100.); var free := near.is_empty()
 	if low.size(): for j in 9: for i in 9:
 		var h := hs(c.x * 9 + i, c.y * 9 + j, 23); var x := (i + .5) * 14.2 + ((h & 255) / 255. - .5) * 12.; var z := (j + .5) * 14.2 + ((h >> 8 & 255) / 255. - .5) * 12.; var tx := c.x * T + x; var tz := c.y * T + z
 		var gr := noise(tx * 75. * K + .5, tz * 75. * K); if (h >> 16 & 255) / 255. > smoothstep(.40, .66, gr) * .95 + .05: continue
 		var k: int = idx.get(low[mini(int(noise(tx * 23. * K, tz * 23. * K + .3) * 1.6 * low.size() - .3 * low.size() + (h >> 24 & 63) / 64. * .8), low.size() - 1) if low.size() > 1 else 0], -1); if k < 0: continue
 		var a: Dictionary = w.assets[k]; var big: bool = a.col == "mesh"; if big and (h >> 26 & 3) and not a.name.begins_with("rock"): continue
 		var y := Land.hat(g, tx, tz); var wet: bool = a.name in ["reeds", "lily"]; if is_nan(y) or w.away_not(tx, tz) or y < (-.4 if wet else 2.6) or wet and y > 2.4: continue
+		if not free and Ways.clear(near, tx, tz) < (4. if big else 1.5): continue
 		var sl := absf(Land.hat(g, tx + 2., tz) - y) + absf(Land.hat(g, tx, tz + 2.) - y); if not sl < (5. if big else 1.9): continue
 		var n := 1 if big or a.name in ["bones", "stump", "log", "cactus", "yucca", "ocotillo"] else 3
 		if not by.has(k): by[k] = PackedFloat32Array()
@@ -126,7 +132,7 @@ func _drop(c: Vector2i) -> void:
 		w.groups[gi] = [0, base_i, 0]
 		if w.stream_cells.has(lc): w.stream_cells[lc].erase(gi)
 	if w.stream_cells.has(lc) and w.stream_cells[lc].is_empty(): w.stream_cells.erase(lc)
-	for id in range(t[2], t[2] + t[3]): w.hidden.erase(id); if w.assets[w.inst_asset[id]].col != "": _solid(id, false)
+	for id in range(t[2], t[2] + t[3]): w.hidden.erase(id); if w.assets[w.inst_asset[id]].col != "": towns._unsolid(id)
 	free_.append(t[0])
 func _plant(c: Vector2i, by: Dictionary) -> void:
 	asked_w.erase(c); if woods.has(c): return
@@ -175,6 +181,7 @@ func update(eye: Vector3, speed: float, all := false) -> void:
 		if not all and Time.get_ticks_usec() - t0 > 700: break
 	var t1 := Time.get_ticks_usec(); if tick % 31 == 0 or all: _marks(tx, tz)
 	var t2 := Time.get_ticks_usec(); if tick % 17 == 0 or all: _sites(tx, tz)
+	towns.update(tx, tz, all)
 	why = "squares %.1f  taken in %.1f  landmarks %.1f  sites %.1f" % [(t0 - tb) * .001, (t1 - t0) * .001, (t2 - t1) * .001, (Time.get_ticks_usec() - t2) * .001]
 	if all and OS.has_environment("WILDS"):
 		var n := 0; var m := 0
@@ -230,7 +237,7 @@ func _sites(tx: float, tz: float) -> void:
 		var h := hs(k.x, k.y, 71); var mx := (k.x + .2 + .6 * (h & 255) / 255.) * CS; var mz := (k.y + .2 + .6 * (h >> 8 & 255) / 255.) * CS
 		if Vector2(mx - tx, mz - tz).length() > 3300. or not land.reads(mx, mz, 420.): continue
 		if absf(mx + 3072.) < 5700. and absf(mz) < 2600. or land.broad(mx, mz)[0] < -8.: sites[k] = []; continue
-		var at := _flat(mx, mz, h); if at == Vector2.INF: sites[k] = []; continue
+		var at := _flat(mx, mz, h); if at == Vector2.INF or Ways.clear(land.ways.within(at.x, at.y, 200.), at.x, at.y) < 34.: sites[k] = []; continue
 		var zi := zone_of(at.x, at.y); var Q: Array = land.zones[zi].finds; var kind: Array = land.sites[Q[(h >> 16 & 255) % Q.size()]]; var s: int = free_s.pop_back(); var P := []; var L := []; var F := []; var ya := (h >> 24 & 255) / 255. * TAU; var ca := cos(ya); var sa := sin(ya)
 		for n in mini(kind.size(), PM):
 			var q: Array = kind[n].duplicate(); var x: float = at.x + q[2] * ca + q[3] * sa - land.org.x; var z: float = at.y - q[2] * sa + q[3] * ca - land.org.y; q[4] += rad_to_deg(ya); var y := 1e9; var bb: AABB = w.lib[q[0]].mesh.get_aabb(); var f := clampf(maxf(bb.size.x, bb.size.z) * .3 * q[1], .3, 16.)
@@ -321,4 +328,4 @@ func moved(by: Vector3) -> void: # called after land.org has changed
 		var cc := Vector2i(floori(w.inst[id * 8] / World.CC), floori(w.inst[id * 8 + 2] / World.CC)); if not w.col_cells.has(cc): w.col_cells[cc] = PackedInt32Array()
 		w.col_cells[cc].append(id)
 	for c in woods: woods[c][1] -= by; for q in woods[c][0]: RenderingServer.instance_set_transform(q[1], Transform3D(Basis(), woods[c][1]))
-	w.last_cell = Vector2i(99999, 9); w.scan_c = Vector2i(99999, 9)
+	towns.moved(by); w.last_cell = Vector2i(99999, 9); w.scan_c = Vector2i(99999, 9)

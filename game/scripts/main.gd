@@ -227,6 +227,8 @@ func journey(tx: float, tz: float) -> void: # straight to a place given by its t
 	pl.warp(Vector3(x, maxf(y, -1.) + .4, z)); world.last_cell = Vector2i(99999, 9); world.update(pl.global_position, .1); env.snap(pl.cam, pl.global_position)
 
 func place(o: Dictionary) -> void:
+	if o.has("town"): # [its name, metres along its street, across it, up]: yaw nought looks back along the street to the middle
+		for t in world.land.ways.towns: if t.n == o.town[0]: o = o.duplicate(); var al := Vector2(sin(t.a), cos(t.a)); var at: Vector2 = Vector2(t.x, t.q) + al * o.town[1] + Vector2(al.y, -al.x) * o.town[2]; o.wide = [at.x / 1000., at.y / 1000., o.town[3]]; o.yaw = rad_to_deg(t.a) + o.get("yaw", 0.)
 	if o.has("wide"): # [km east, km south, metres up]: somewhere in the wide world
 		var tx: float = o.wide[0] * 1000.; var tz: float = o.wide[1] * 1000.; var g: Vector2 = world.land.want(tx, tz); world.land.shift(g); o = o.duplicate(); o.pos = [tx - g.x, o.wide[2], tz - g.y]
 	else: world.land.shift(Vector2.ZERO)

@@ -7,6 +7,9 @@ bool away(vec2 p){return land_f.x!=0.||land_f.y!=0.||p.x<-8191.||p.x>2047.||abs(
 int lk(vec2 p){vec2 a=abs(p-land_f.zw);return clamp(int(ceil(log2(max(max(a.x,a.y),1.)/880.))),0,6);}
 vec3 luv(vec2 p,int k){vec2 q=k>2?p+land_f.xy:p;return vec3((q/float(2<<k)+.5)/1024.,float(k));}
 float lh(vec2 p){return textureLod(land_h,luv(p,lk(p)),0.).r;}
+global uniform vec4 land_v; // the town round about: middle, the way its street runs, radius (0 = none)
+// roads of the wide world: x = metres to the middle of the nearest (nought all over a town), y = the same with a side to it, z = how coarse the answer is
+vec3 lway(vec2 p){int k=lk(p);vec2 q=textureLod(land_l,luv(p,k),0.).ba;float c=float(2<<k),R=max(16.,c*1.5);return vec3((1.-q.y)*R,(q.x-.5)*2.*R,c);}
 vec2 llit(vec2 p){return textureLod(land_l,luv(p,lk(p)),0.).rg;}
 global uniform sampler2DArray atlas_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform sampler2DArray atlas_nra : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
