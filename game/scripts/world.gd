@@ -448,6 +448,13 @@ func nearest_gather(p: Vector3, fwd: Vector3, reach := 4.6) -> int:
 			if l > reach or absf(inst[id * 8 + 1] - p.y) > 4: continue
 			var sc := l - 1.6 * d.normalized().dot(fwd)
 			if sc < bd: bd = sc; best = id
+	if best < 0 and land and land.away(p.x, p.z): # the wide world: whatever is solid in the squares we touch
+		for cy in range(floori((p.z - 6.) / CC), floori((p.z + 6.) / CC) + 1): for cx in range(floori((p.x - 6.) / CC), floori((p.x + 6.) / CC) + 1):
+			for id in col_cells.get(Vector2i(cx, cy), PackedInt32Array()):
+				var dx := inst[id * 8] - p.x; var dz := inst[id * 8 + 2] - p.z; if absf(dx) > 7. or absf(dz) > 7. or hidden.has(id): continue
+				var a: Dictionary = assets[inst_asset[id]]; if a.g == "" or absf(inst[id * 8 + 1] - p.y) > 4.: continue
+				var d := Vector3(dx, 0, dz); var l: float = d.length() - (a.r if a.r > 0 else .9) * inst[id * 8 + 7]; if l > reach: continue
+				var sc := l - 1.6 * d.normalized().dot(fwd); if sc < bd: bd = sc; best = id
 	return best
 
 # ---------------------------------------------------------------- ground meshes

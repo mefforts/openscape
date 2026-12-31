@@ -4,7 +4,7 @@ class_name Wilds extends Node3D
 const T := 128
 const R := 5 # squares each way
 const TS := 260 # things in a square, at most
-const GS := 10 # kinds of thing in a square, at most
+const GS := 14 # kinds of thing in a square, at most
 const FT := 512
 const FR := 6
 var w: World; var land: Land
@@ -29,7 +29,8 @@ var fires := MultiMesh.new(); var fire_n := MultiMeshInstance3D.new()
 func setup(world: World, l: Land) -> void:
 	w = world; land = l
 	for q in land.own_models: w.load_asset(q); w.assets.append({name = q, cell = 4096 if not q.begins_with("wd_shard") else 96, view = 5200 if not q.begins_with("wd_shard") else 900, far = 0, imp = 0, r = 0, col = "mesh" if w.lib[q].shapes.size() else "", g = "", shadow = 1})
-	for i in w.assets.size(): idx[w.assets[i].name] = i
+	for i in w.assets.size():
+		idx[w.assets[i].name] = i; if (w.assets[i].name as String).begins_with("kapok"): w.assets[i].g = "wood"
 	var im: Image = (load("res://textures/noise.png") as Texture2D).get_image()
 	if im.is_compressed(): im.decompress()
 	im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8); nz = im.get_data(); nn = im.get_width()
@@ -52,6 +53,7 @@ func noise(u: float, v: float) -> float: # the red of noise_tex, as the shaders 
 	u = (u - floorf(u)) * nn - .5; v = (v - floorf(v)) * nn - .5; var i := floori(u); var j := floori(v); var f := u - i; var g := v - j; var m := nn - 1; var a := (j & m) * nn; var b := (j + 1 & m) * nn; var c := i & m; var d := i + 1 & m
 	return lerpf(lerpf(nz[(a + c) * 4], nz[(a + d) * 4], f), lerpf(nz[(b + c) * 4], nz[(b + d) * 4], f), g) / 255.
 const K := 1. / 8192.
+const VEIN := {"Emberfall": "ore_ember", "Cinder Barrens": "ore_ember", "Ochre Reach": "ore_ember", "Suncradle": "ore_ember", "Ironmoor": "ore_heart", "Titan's Steps": "ore_heart", "Wraithwood": "ore_fel", "Mossgrave Fen": "ore_fel", "Duskmire": "ore_fel", "Glimmerdeep": "ore_azure", "Frostmarch": "ore_azure", "Highwinter": "ore_azure", "Skerrow Fjords": "ore_azure", "Violet Steppe": "ore_azure"}
 func wooded(tx: float, tz: float) -> Vector2: # (how thick the wood stands here, how far the ground is grown over): the same sums as terrain.gdshader
 	var wx := (noise(tx * 4. * K, tz * 4. * K) - .5) * 2600.; var wz := (noise(tx * 4. * K + .37, tz * 4. * K + .37) - .5) * 2600.; var a := land.look(1, tx + wx, tz + wz).a; var c := land.look(0, tx + wx, tz + wz).a; var n1 := noise(tx * 75. * K, tz * 75. * K); var n4 := noise(tx * 19. * K + .2, tz * 19. * K + .2); var n5 := noise(tx * 7. * K, tz * 7. * K)
 	return Vector2(a * smoothstep(.62 - a * .55, .80 - a * .55, n1 * .55 + n4 * .45 + .10 * (n5 - .5)), c)
@@ -94,6 +96,15 @@ func sow(c: Vector2i, g: Dictionary) -> void:
 		for m in n:
 			var h3 := hs(tx as int, tz as int, 31 + m); var ox := x + (((h3 & 255) / 255. - .5) * 7. if m else 0.); var oz := z + (((h3 >> 8 & 255) / 255. - .5) * 7. if m else 0.); var oy := Land.hat(g, c.x * T + ox, c.y * T + oz) if m else y
 			if not is_nan(oy): by[k].append_array([ox, (oy if a.name != "lily" else .02) - (.35 + sl * .4 if big else .03), oz, (h3 >> 16 & 255) / 255. * TAU, .8 + .8 * (h3 >> 24 & 255) / 255.])
+	var hv := hs(c.x, c.y, 41) # one square in four has a vein: a few stones of it together, on open ground
+	if hv & 3 == 0:
+		var k: int = idx.get(VEIN.get(land.zones[zi].name, "ore_gold" if hv & 4 else "ore_azure"), -1); var vx := 20. + (hv >> 4 & 63) * 1.4; var vz := 20. + (hv >> 10 & 63) * 1.4
+		if k >= 0: for m in 2 + (hv >> 16 & 1) + (hv >> 17 & 1):
+			var an := m * 2.4 + (hv >> 20 & 7); var x := vx + cos(an) * (1.5 + m * 1.7); var z := vz + sin(an) * (1.5 + m * 1.7); var tx := c.x * T + x; var tz := c.y * T + z; var y := Land.hat(g, tx, tz)
+			if is_nan(y) or y < 2.6 or w.away_not(tx, tz) or not free and Ways.clear(near, tx, tz) < 5.: continue
+			var sl := absf(Land.hat(g, tx + 2., tz) - y) + absf(Land.hat(g, tx, tz + 2.) - y); if not sl < 4.: continue
+			if not by.has(k): by[k] = PackedFloat32Array()
+			by[k].append_array([x, y - .05 - sl * .3, z, an * 1.7, .9 + .5 * (hv >> 24 & 255) / 255.])
 	mx.lock(); done.append([0, c, by]); mx.unlock()
 func wood(c: Vector2i, g: Dictionary) -> void:
 	var by := {}
@@ -134,7 +145,7 @@ func _drop(c: Vector2i) -> void:
 		w.groups[gi] = [0, base_i, 0]
 		if w.stream_cells.has(lc): w.stream_cells[lc].erase(gi)
 	if w.stream_cells.has(lc) and w.stream_cells[lc].is_empty(): w.stream_cells.erase(lc)
-	for id in range(t[2], t[2] + t[3]): w.hidden.erase(id); if w.assets[w.inst_asset[id]].col != "": towns._unsolid(id)
+	for id in range(t[2], t[2] + t[3]): w.hidden.erase(id); w.hidden.erase("felled%d" % id); if w.assets[w.inst_asset[id]].col != "": towns._unsolid(id)
 	free_.append(t[0])
 func _plant(c: Vector2i, by: Dictionary) -> void:
 	asked_w.erase(c); if woods.has(c): return

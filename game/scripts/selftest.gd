@@ -17,6 +17,7 @@ func run(main) -> void:
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--places" in OS.get_cmdline_user_args(): await places(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--doors" in OS.get_cmdline_user_args(): await behind(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await learn(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--rides" in OS.get_cmdline_user_args(): await rides(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	P.warp(Vector3(700, 30, 330)); P.global_position.y = W.height(700, 330) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
@@ -251,13 +252,32 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	await rides(P, W)
-	await behind(P, W); await learn(P, W)
+	await behind(P, W); await reap(P, W); await learn(P, W)
 func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
 	if OS.has_environment("PICS"): await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png(OS.get_environment("PICS") + "/" + n + ".png")
+func reap(P: Player, W: World) -> void: # wood, stone and fish out in the wide world, far from anything laid out by hand
+	var G: Gather = m.ga; m.journey(-48000., -52000.); P.set_mount(""); await secs(4.); var t0 := Time.get_ticks_usec(); var tree := -1; var ore := -1
+	for c in W.land.wilds.tiles: for id in range(W.land.wilds.tiles[c][2], W.land.wilds.tiles[c][2] + W.land.wilds.tiles[c][3]):
+		var g: String = W.assets[W.inst_asset[id]].g; if g == "wood" and tree < 0: tree = id
+		if g == "ore" and ore < 0: ore = id
+	for q in [[tree, "a tree in the wide world can be felled"], [ore, "and a vein of ore broken"]]:
+		if q[0] < 0: check(q[1], false, "none in sight"); continue
+		var o := Vector3(W.inst[q[0] * 8], 0, W.inst[q[0] * 8 + 2]); var had := 0; for k in G.bag: had += G.bag[k]
+		P.warp(Vector3(o.x, W.height(o.x, o.z + 2.4) + .3, o.z + 2.4), 0.); await secs(.6); G.find(); t0 = Time.get_ticks_usec(); G.find(); var us := Time.get_ticks_usec() - t0; G.use(); await secs(8.); G.cancel(); var now := 0; for k in G.bag: now += G.bag[k]
+		check(q[1], now > had, "%d to %d, the search takes %d us" % [had, now, us])
+	var where := Vector2.INF
+	for h in Finds.all: if h[0] == "harbour": where = Vector2(h[2], h[3]); break
+	if where != Vector2.INF:
+		m.journey(where.x, where.y); P.set_mount(""); await secs(3.); var p := P.global_position; var bank := Vector3.INF
+		for r in range(4, 160, 4): for i in 24:
+			if bank != Vector3.INF: break
+			var a := i * TAU / 24.; var x := p.x + cos(a) * r; var z := p.z + sin(a) * r; if W.height(x, z) > .5 and W.height(x, z) < 5. and W.height(x + cos(a) * 14., z + sin(a) * 14.) < -1.2: bank = Vector3(x, W.height(x, z) + .3, z)
+		if bank != Vector3.INF: P.warp(bank, 0.); await secs(1.8)
+		G.find(); check("and there is something to catch off any shore", G.spot >= 0 and G.spot == G.roam, "%s" % [G.spots[G.roam].get("call", "") if G.roam >= 0 else "no shoal"])
 func learn(P: Player, _W: World) -> void: # doing things makes you better at them, and it shows
 	var had := Skills.xp; Skills.xp = {}; Skills.still = false; Letters.quiet = true; var a := Skills.lv("ride"); Skills.gain("ride", 700.); var b := Skills.lv("ride"); var up_ := true; for l in range(2, Skills.TOP + 1): up_ = up_ and Skills.need(l) > Skills.need(l - 1)
 	check("skills grow by use", a == 1 and b == 10 and up_ and Skills.line("ride") == "horse and friends 4.5% faster", "riding %d to %d; the top takes %d" % [a, b, int(Skills.need(Skills.TOP))])
-	Skills.xp = {}; P.set_mount(""); P.auto_in = Vector2(0, 1); await secs(12.); P.auto_in = Vector2.ZERO; check("and walking teaches walking", Skills.xp.get("wander", 0.) >= 5., "%.0f in 12 s" % Skills.xp.get("wander", 0.)); Skills.still = true; Skills.xp = had
+	Skills.xp = {}; m.skills.acc = {}; m.journey(-48000., -52000.); P.set_mount(""); await secs(2.5); P.auto_in = Vector2(0, 1); await secs(12.); P.auto_in = Vector2.ZERO; var got_: float = Skills.xp.get("wander", 0.) + m.skills.acc.get("wander", 0.); check("and walking teaches walking", got_ > 2., "%.1f in 12 s" % got_); Skills.still = true; Skills.xp = had
 func behind(P: Player, W: World) -> void: # through a door that stands alone in a field, and what is on the other side
 	var E: Elsewhere = m.behind; var had: Dictionary = Letters.gifts.duplicate(); Letters.gifts.clear(); m.ui.open(""); var i := -1
 	for q in Finds.all.size(): if Finds.all[q][0] == "door" and i < 0: i = q

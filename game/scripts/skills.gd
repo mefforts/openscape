@@ -60,15 +60,18 @@ func _more(k: String, n: float) -> void: # learned a little at a time: handed ov
 func update(d: float) -> void:
 	var pl: Player = main.pl; var p := pl.global_position; var t := p + Vector3(main.world.land.org.x, 0, main.world.land.org.y); save_t += d
 	if save_t > 20.: save_t = 0.; save_()
-	if card: ring_t -= d; card.modulate.a = clampf(ring_t, 0., 1.); if ring_t <= 0.: card.queue_free(); card = null
+	if card: ring_t -= d; card.modulate.a = clampf(ring_t, 0., 1.); card.visible = not pl.ui_open; if ring_t <= 0.: card.queue_free(); card = null
 	if last != Vector3.INF and not pl.cam_free and not main.tour.on:
 		var by := t.distance_to(last); var flat := Vector2(t.x - last.x, t.z - last.z).length()
 		if by < 60. and flat > .001 and by > d * .4: # and no thanks for being thrown about by a journey
 			if pl.mount == "horse": _more("ride", flat / 25.)
-			elif pl.mount == "griffin": if not pl.on_g: _more("sky", by / 150.)
+			elif pl.mount == "griffin":
+				if not pl.on_g: _more("sky", by / 150.)
 			elif pl.swim: _more("swim", by / 5.)
 			elif pl.perch.is_empty() and pl.deck < 0:
-				if pl.on_g: _more("wander", flat / 12.); if t.y > last.y: _more("climb", (t.y - last.y) / 4.)
+				if pl.on_g:
+					_more("wander", flat / 12.)
+					if t.y > last.y: _more("climb", (t.y - last.y) / 4.)
 	last = t; var r: String = main.env.region
 	if r != "" and not known.has(r) and main.env.beyond.is_empty() and not pl.cam_free: known[r] = true; gain("wander", 120.)
 	if main.ui.seen_town != "" and not known.has("t " + main.ui.seen_town): known["t " + main.ui.seen_town] = true; gain("wander", 60.)

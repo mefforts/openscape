@@ -131,7 +131,7 @@ func update(d: float) -> void:
 			else: bob.visible = false; (line.mesh as ImmediateMesh).clear_surfaces()
 			if t > 1.9: cancel()
 
-const KIND := {"oak": "Oak", "maple": "Ember Maple", "birch": "Birch", "pine": "Pine", "fig": "Strangler Fig"}
+const KIND := {"oak": "Oak", "maple": "Ember Maple", "birch": "Birch", "pine": "Pine", "fig": "Strangler Fig", "kapok": "Kapok", "gnarltree": "Gnarlwood"}
 func _nice(s: String) -> String: return {"oak_d": "Field Oak", "pine_f": "Old Pine", "pine_g": "Young Pine", "oak_a": "Oak", "oak_b": "Old Oak", "maple": "Ember Maple", "birch": "Birch", "blossom": "Blossom Tree", "pine_a": "Pine", "pine_b": "Tall Pine", "pine_c": "Young Pine", "palm_a": "Palm", "palm_b": "Tall Palm", "deadtree": "Deadwood", "ore_gold": "Sunvein Ore", "ore_azure": "Azure Geode", "ore_ember": "Ember Geode", "fish_trout": "Brook Trout", "fish_koi": "Lantern Koi", "fish_glow": "Canal Glowfin", "fish_vile": "Blind Vilefin", "ore_fel": "Riftglass", "ore_heart": "Kiln Heartstone"}.get(s, KIND.get(s.get_slice("_", 0), s))
 func _mk(id: int, only := "") -> Node3D:
 	var n := MeshInstance3D.new(); n.mesh = world.lib[world.assets[world.inst_asset[id]].name].mesh; add_child(n); n.global_transform = world.xform(id); return n
@@ -182,11 +182,33 @@ func _splash(p: Vector3, k: float) -> void: Fx.burst(self, p, {n = int(26 * k) +
 func _reel(ok: bool) -> void:
 	state = "reel"; t = 0.; _splash(bobp, 1. if ok else .4)
 	if ok:
-		var s: Dictionary = spots[spot]; var f := MeshInstance3D.new(); f.mesh = world.lib[s.name].mesh; f.scale = Vector3.ONE * 1.9; add_child(f); var a := bobp; var tw := create_tween(); var nm := _nice(s.name); if variant.rod == 1: Fx.burst(self, bobp, {n = 30, col = Color(2.6, .5, 1.8), size = .14, speed = 5., spread = 60., life = .9, glow = true})
+		var s: Dictionary = spots[spot]; var f := MeshInstance3D.new(); f.mesh = world.lib[s.name].mesh; f.scale = Vector3.ONE * 1.9; add_child(f); var a := bobp; var tw := create_tween(); var nm: String = s.get("call", _nice(s.name)); if variant.rod == 1: Fx.burst(self, bobp, {n = 30, col = Color(2.6, .5, 1.8), size = .14, speed = 5., spread = 60., life = .9, glow = true})
 		tw.tween_method(func(u: float): var e := pl.global_position + Vector3.UP * 1.3; f.position = a.lerp(e, u) + Vector3.UP * sin(u * PI) * 3.2; f.rotation = Vector3(u * 7., u * 4., sin(u * 30.) * .5), 0., 1., 1.15); tw.tween_callback(func(): f.queue_free(); var got := 1 + int(Letters.gifts.has("orchard")); bag[nm] = bag.get(nm, 0) + got; loot.emit("+%d  %s" % [got, nm]); Skills.gain("fish", 30.); Fx.sound(self, "pick", -6)); s.cool = 5.
 	else: loot.emit("It got away...")
 
+## one shoal that goes about with you in the wide world, in whatever water is close by
+var roam := -1
+var look_in := 0.
+const HERE := {"Highwinter": ["fish_trout", "Ice Char"], "Frostmarch": ["fish_trout", "Ice Char"], "Duskmire": ["fish_glow", "Lantern Eel"], "Glimmerdeep": ["fish_glow", "Hum-minnow"], "Mossgrave Fen": ["fish_vile", "Fen Gulper"], "Wraithwood": ["fish_vile", "Pale Gulper"], "Blossom Vale": ["fish_koi", "Petal Koi"], "Jadewater": ["fish_koi", "Jade Koi"], "Emberfall": ["fish_vile", "Cinderfin"], "Cinder Barrens": ["fish_vile", "Cinderfin"], "Halcyon Shore": ["fish_koi", "Sunny Wrasse"], "The Islands": ["fish_koi", "Sunny Wrasse"]}
+func _roam(p: Vector3) -> void:
+	var a := world.land.away(p.x, p.z)
+	if roam >= 0:
+		var s: Dictionary = spots[roam]; if a and p.distance_squared_to(s.pos) < 45. * 45.: return
+		if state in ["cast", "wait", "reel"]: return
+		s.pos = Vector3(0, -900, 0); s.node.visible = false
+	if not a or p.y > 9.: return
+	for r: float in [9., 12., 16., 22.]: for i in 12:
+		var an := pl.yaw + (i + 1) / 2 * (1 if i & 1 else -1) * TAU / 12.; var q := p + Vector3(-sin(an), 0, -cos(an)) * r
+		if world.height(q.x, q.z) > -1.: continue
+		var o: Array = HERE.get(main_region.call(), ["fish_trout", "Brook Trout"] if randf() < .6 else ["fish_koi", "Lantern Koi"])
+		if roam < 0:
+			var n := Node3D.new(); add_child(n); var fish: Array = []; for k in 6: var f := MeshInstance3D.new(); f.scale = Vector3.ONE * randf_range(1.2, 2.); n.add_child(f); fish.append([f, randf() * TAU, randf_range(.6, 1.7), randf_range(.7, 1.4) * (1 if randf() < .5 else -1), -randf_range(.25, .6)])
+			roam = spots.size(); spots.append({pos = q, node = n, fish = fish, name = o[0], next = 1., cool = 0.})
+		var s: Dictionary = spots[roam]; s.pos = Vector3(q.x, 0, q.z); s.node.position = s.pos; s.name = o[0]; s.call = o[1]; s.cool = 0.; for f in s.fish: f[0].mesh = world.load_asset(o[0]).mesh
+		return
+var main_region := func() -> String: return ""
 func _fish(d: float) -> void:
+	look_in -= d; if look_in < 0.: look_in = .7; _roam(pl.global_position)
 	var p := pl.global_position; var tm := Time.get_ticks_msec() * .001
 	for s in spots:
 		s.cool = maxf(0, s.cool - d); var near: bool = p.distance_squared_to(s.pos) < 90. * 90.; s.node.visible = near and s.cool <= 0

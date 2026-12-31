@@ -200,7 +200,10 @@ func _process(d: float) -> void:
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
 	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
 	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
-	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self); skills = Skills.new(); add_child(skills); skills.setup(self)
+	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
+	if skills == null:
+		skills = Skills.new(); add_child(skills); skills.setup(self)
+		ga.main_region = func() -> String: return env.region
 	behind.update(d); skills.update(d)
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
