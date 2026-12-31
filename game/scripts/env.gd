@@ -30,6 +30,14 @@ var emberp: MultiMeshInstance3D
 var region := ""
 var lock := false # benchmark is holding effects at fixed settings
 var warm := 8 # reflections run for the first frames, behind the loading screen, so that their shaders are not built at the first doorway
+var air := {low = Vector4.ZERO, high = Vector3.ZERO, sun = Color.WHITE, drift = Vector4.ZERO} # the sky of the country we are in (tools/zones.py SKY)
+func _air(k: float) -> void:
+	var lo := Vector4(air.low.x, air.low.y, air.low.z, 0.); var hi: Vector3 = air.high; var su := Color.WHITE; var dr := Vector4(air.drift.x, air.drift.y, air.drift.z, 0.)
+	if world.land and beyond.is_empty(): for z in world.land.zones: if z.name == region and z.hue.size():
+		var a := Color(z.hue[0]).srgb_to_linear(); var b := Color(z.hue[1]).srgb_to_linear(); lo = Vector4(a.r, a.g, a.b, z.hue[2]); hi = Vector3(b.r, b.g, b.b); su = Color(z.hue[3])
+		if z.hue[4] != "": var c := Color(z.hue[4]).srgb_to_linear(); dr = Vector4(c.r, c.g, c.b, z.hue[5])
+	air.low = (air.low as Vector4).lerp(lo, k); air.high = (air.high as Vector3).lerp(hi, k); air.sun = (air.sun as Color).lerp(su, k); air.drift = (air.drift as Vector4).lerp(dr, k)
+	sky_mat.set_shader_parameter("low", air.low); sky_mat.set_shader_parameter("high", air.high)
 var mood := {fog = Color(.6, .7, .8), dens = .0, sat = 1.05, con = 1.04, bri = 1.0, vol = .0, tint = Color(1, 1, 1)}
 var players := {}
 var music := {}
@@ -160,7 +168,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	sky_mat.set_shader_parameter("vile", Vector4(fe, fi, 1. - sm(16000., 30000., Vector2(rf.x, rf.z).length()), 0.)); sky_mat.set_shader_parameter("rift", rf)
 	# blue hour and moonlight: the sky keeps lighting the land, with a cool fill under it
 	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); var blue := sm(.17, .0, sd.y) * lerpf(1., .35, sm(-.10, -.30, sd.y)); env.ambient_light_energy = lerpf(1.18 + gold * .45, 2.9 + city * .3, night) + blue * 2.6 * (1. - vl) + 1.1 * vl; env.ambient_light_sky_contribution = lerpf(lerpf(1., .66, maxf(night, blue * .9)), .45, vl); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.40, .36, .52), blue * .6).lerp(Color(.42, .30, .62), city).lerp(Color(.30, .34, .40), fe).lerp(Color(.40, .32, .36), fi)
-	var m: Array = mood_of(region); var fk := k if delta > .001 else 1.
+	var m: Array = mood_of(region); var fk := k if delta > .001 else 1.; _air(fk); sun.light_color = sun.light_color * air.sun
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	# with the sun high the air is thinner and bluer, so far things keep their shape
 	var day: float = (1. - gold) * (1. - night) * (1. - cur[1]); var fc: Color = mood.fog.lerp(Color(.55, .66, .80), .42 * day * (1. - vl)) * lerpf(1., .055 + .10 * vl, night); fc = fc.lerp(Color(1., .70, .50) * .78, gold * .30 * (1. - night) * (1. - vl)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])
@@ -184,8 +192,9 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	for q in [[rain, cur[2]], [snowp, cur[3]], [dustp, cur[5]]]:
 		q[0].visible = q[1] > .02
 		if q[0].visible: var mt: ShaderMaterial = q[0].multimesh.mesh.material; mt.set_shader_parameter("amount", q[1]); mt.set_shader_parameter("inside", indoor); mt.set_shader_parameter("clock", ct * .55); var c0: Color = mt.get_shader_parameter("tint"); var br := lerpf(1., .30, night); mt.set_shader_parameter("tint", Color({rain: Color(.72, .80, .90), snowp: Color(1, 1, 1), dustp: Color(.86, .62, .38)}[q[0]] * br, c0.a))
-	emberp.visible = vl > .05
-	if emberp.visible: var em: ShaderMaterial = emberp.multimesh.mesh.material; em.set_shader_parameter("amount", vl * lerpf(.40, .85, fi)); em.set_shader_parameter("inside", indoor); em.set_shader_parameter("clock", ct * .55); em.set_shader_parameter("tint", Color(1.6, 3.4, .5).lerp(Color(5., 1.7, .35), fi / maxf(vl, .01)))
+	emberp.visible = vl > .05 or air.drift.w > .02
+	if emberp.visible and vl <= .05: var em: ShaderMaterial = emberp.multimesh.mesh.material; em.set_shader_parameter("amount", air.drift.w); em.set_shader_parameter("inside", indoor); em.set_shader_parameter("clock", ct * .30); var dc := Vector3(air.drift.x, air.drift.y, air.drift.z) * lerpf(2.2, 3.4, night); em.set_shader_parameter("tint", Color(dc.x, dc.y, dc.z))
+	elif emberp.visible: var em: ShaderMaterial = emberp.multimesh.mesh.material; em.set_shader_parameter("amount", vl * lerpf(.40, .85, fi)); em.set_shader_parameter("inside", indoor); em.set_shader_parameter("clock", ct * .55); em.set_shader_parameter("tint", Color(1.6, 3.4, .5).lerp(Color(5., 1.7, .35), fi / maxf(vl, .01)))
 	# below the surface: thick teal water, light that dies with depth, a slow lens wobble and muffled sound
 	var cp := cam.global_position; under = 1. if cp.y < -.10 and cp.y > world.height(cp.x, cp.z) else 0.; lens.visible = under > 0.; AudioServer.set_bus_effect_enabled(0, 0, under > 0.)
 	if under > 0.:
