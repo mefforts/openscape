@@ -1,4 +1,5 @@
 #!/bin/bash
+F=$("$(dirname "$0")/parse.sh"); [ -n "$F" ] && { echo "NOT STARTED, script fault: $F"; exit 1; }
 # look.sh NAME view... : render at 1080p with costs, tile at half size into results/NAME.jpg
 cd "$(dirname "$0")/../.."; K="${KIT:-../_tools}"; mkdir -p ../results; PY=$(realpath "$K")/blender-5.3.1-windows-x64/5.3/python/bin/python.exe; export GODOT="$(cygpath -m "$(realpath "$K")")/godot/Godot_v4.8-stable_win64_console.exe"
 N=$1; shift; V=(); for v in "$@"; do V+=("$v@ms=${MS:-120}"); done

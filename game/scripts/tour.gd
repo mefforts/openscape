@@ -36,6 +36,15 @@ const FILM := [
 	{id = "x_tyrant", title = "The Tyrant of the Vilemarch", sub = "nobody ever finished his chair", hour = 14.2, weather = "Clear", drift = .01, secs = 26, path = [], live = "old", lamp = 6, arm = 0, wear = ["h_lantern", "b_wings", "s_drake"], off = 0.},
 	{id = "x_ever", title = "The Everkiln", sub = "where the weather is made, and the stone, and the fire", hour = 18., weather = "Clear", drift = .01, secs = 18, path = [], live = "old", lamp = 9, arm = 2, wear = ["", "b_kiln", ""], off = 200.},
 	{id = "x_lord", title = "The Lord of the Everkiln", sub = "he banked the first fire, and he has never sat down since", hour = 18.4, weather = "Clear", drift = .01, secs = 26, path = [], live = "old", lamp = 11, arm = 1, wear = ["h_heron", "", "s_lamp"], off = 180.},
+	{id = "x_winter", title = "The Winter That Walked", sub = "it found somebody's house on the way, and has been careful with it ever since", hour = 10.2, weather = "Clear", drift = .01, secs = 22, path = [], live = "old", lamp = 12, wide = [91.77, -197.1], arm = 0, wear = ["", "b_hut", ""], off = 30.},
+	{id = "x_noon", title = "The Buried Noon", sub = "they built her to hold the sun still for one afternoon", hour = 16.2, weather = "Clear", drift = .01, secs = 22, path = [], live = "old", lamp = 13, wide = [-127.16, 85.5], arm = 1, wear = ["h_noon", "", ""], off = 120.},
+	{id = "x_root", title = "Grandmother Root", sub = "she grew round a chapel, and kept the window", hour = 17.7, weather = "Clear", drift = .01, secs = 22, path = [], live = "old", lamp = 14, wide = [193.74, 166.23], arm = 2, wear = ["", "", "s_garden"], off = 200.},
+	{id = "x_bell", title = "The Bell Nobody Rang", sub = "so it went to see why", hour = 18.1, weather = "Clear", drift = .01, secs = 22, path = [], live = "old", lamp = 15, wide = [-40.37, 184.4], arm = 2, wear = ["h_bell", "", ""], off = 60.},
+	{id = "h_bees", title = "Come In", sub = "there is somebody behind every door", hour = 10, weather = "Clear", drift = .0, secs = 6, path = [], den = "down_b"},
+	{id = "h_boat", title = "", sub = "", hour = 15, weather = "Clear", drift = .0, secs = 6, path = [], den = "north_b"},
+	{id = "h_clock", title = "", sub = "", hour = 18.6, weather = "Clear", drift = .0, secs = 6, path = [], den = "sand_b"},
+	{id = "h_tree", title = "", sub = "", hour = 21.5, weather = "Clear", drift = .0, secs = 6, path = [], den = "glow_b"},
+	{id = "h_glass", title = "", sub = "", hour = 20, weather = "Clear", drift = .0, secs = 6, path = [], den = "kiln_b"},
 	{id = "x_works", title = "The Drowned Lampworks", sub = "every lamp there ever was began here", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 0, arm = 1, wear = ["h_lantern", "b_kiln", "s_lamp"]},
 	{id = "x_cellar", title = "The Cellar of the World", sub = "under the oldest tree, everything is put by for later", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 1, arm = 0, wear = ["h_moth", "b_wings", "s_leaf"]},
 	{id = "x_kiln", title = "The Kiln Beneath", sub = "the masons were not born; they were fired", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 2, arm = 2, wear = ["h_heron", "b_quiver", "s_drake"]}]
@@ -54,13 +63,17 @@ func _stage(c: Dictionary) -> void:
 	m.wear.dress(); P.set_mount("")
 	if c.live == "old":
 		var k: int = c.get("lamp", 0); var key := Fray.old(k); lamp = key; Fray.lit.erase(key); if R.camps.has(key): R.strike_camp(key)
-		var L: Array = Fray.OLD[k] if k else [Fray.OLD[0][0], "Hearthwood", "husk reed husk hound husk mason", 1.1]; var y0 := deg_to_rad(c.get("off", 0.)); var q: Vector2 = L[0] + Vector2(sin(y0), cos(y0)) * 19. if k else Vector2(-162, 146)
+		var L: Array = Fray.OLD[k] if k else [Fray.OLD[0][0], "Hearthwood", "husk reed husk hound husk mason", 1.1]; var y0 := deg_to_rad(c.get("off", 0.)); var q: Vector2 = L[0] - o + Vector2(sin(y0), cos(y0)) * 19. if k else Vector2(-162, 146)
 		P.warp(Vector3(q.x, m.world.height(q.x, q.y) + .2, q.y), y0 if k else -1.1); R.pitch(key, L[0], L[1], L); for f: Foe in R.camps[key].foes: if f.D.has("boss"): f.hp = f.full * .52; f.state = "hunt"; f.t = 0.; f.seen = 9.
 	else:
 		P.global_position = Vector3(0, Deep.UP, 0); m.deep.build(c.which, Vector3(0, Deep.UP, 0)); for i in 4: m.deep.gates[i].visible = false
 		m.deep.open = 4; m.deep.told = 4; m.deep.chamber(4); m.deep.helped = 2; m.deep.boss.hp = m.deep.boss.full * .66; P.warp(m.deep.room.position + m.deep.mid(4) + Vector3(0, .3, 14), 0.)
 	R.draw_arm(c.arm); R.hp = 100.; R.sips = 3; R.glow = 40.; R.bot = .8; P.set_process(true)
+func _peek(c: Dictionary, t: float) -> void: # in at a door, slowly
+	var H: Home = m.home; if H.room == null: return
+	var u := smoothstep(-.3, 1.2, t / c.secs); var z: float = H.marks.door[0].z; var side := -1. if hash(c.id) % 2 else 1.; var p := H.room.position + Vector3(lerpf(1.7, .3, u) * side, lerpf(1.45, 1.75, u), lerpf(z - .7, z - 2.3, u)); var to := H.room.position + Vector3(lerpf(-1.4, -.2, u) * side, 1.7, -4.) - p; m.pl.cam.global_position = p; m.pl.cam.rotation = Vector3(atan2(to.y, Vector2(to.x, to.z).length()), atan2(-to.x, -to.z), 0.); m.pl.global_position = p + Vector3.DOWN * 40.; H.update(0.)
 func _strike() -> void: # everything back in its box
+	if m.home and m.home.at != "": m.home._clear()
 	if kept.is_empty(): return
 	var R: Fray = m.fray; R.bot = 0.; m.pl.auto_in = Vector2.ZERO; R.draw_arm(kept.arm); m.pl.set_process(false); if m.deep.at >= 0: m.deep._clear()
 	if R.keeper: R.keeper.queue_free(); R.keeper = null
@@ -72,11 +85,11 @@ func _act(c: Dictionary, t: float) -> void: # the camera finds its own way round
 		var u := smoothstep(0., 1., t / c.secs); var b := Basis(Vector3.UP, K.yaw); var p := K.global_position + b * Vector3(lerpf(-11., 15., u), 0., lerpf(44., 15., u)); p.y = maxf(m.world.height(p.x, p.z) + lerpf(1.7, 7., u), K.global_position.y + lerpf(1.7, 7., u)); cam.global_position = p; var to := K.global_position + Vector3.UP * lerpf(9., 11., u) - p; cam.rotation = Vector3(atan2(to.y, Vector2(to.x, to.z).length()), atan2(-to.x, -to.z), 0.); m.pl.global_position = p + Vector3.DOWN * 400.; return
 	var h: Vector3 = m.pl.global_position; var best := h; var bs := 1e9; var tall := 2.; for q in R.all(): var l: float = q[1].global_position.distance_to(h); if l < bs: bs = l; best = q[1].global_position; tall = q[1].D.h
 	if c.live == "old" and bs > 1e8 and R.camps.has(lamp): best = R.camps[lamp].node.global_position; tall = 6.5
-	var big: bool = c.live == "deep" or c.id in ["x_tyrant", "x_lord"]
+	var big: bool = c.live == "deep" or c.id in ["x_tyrant", "x_lord"] or c.get("lamp", 0) > 11
 	if big and R.great == null and t > 3.: R.bot = 0.; m.pl.auto_in = Vector2.ZERO; best = h; tall = 5.
 	var want := h.lerp(best, .4 if best.distance_to(h) < 24. else 0.); want.y = h.y + tall * .34; mid = want if mid == Vector3.INF else mid.lerp(want, .045)
 	var back := atan2(h.x - best.x, h.z - best.z); turn = back if t < .1 else lerp_angle(turn, back, .025)
-	var a: float = turn + .75 * sin(t * .22 + .6) if big else (.5 if big else 2.4) + t * (.13 if big else .10); var r: float = 13.5 if c.live == "deep" else 17. if big else 8.5; var p := mid + Vector3(sin(a) * r, (1.7 if big else 1.2) + .6 * sin(t * .3), cos(a) * r)
+	var a: float = turn + .75 * sin(t * .22 + .6) if big else (.5 if big else 2.4) + t * (.13 if big else .10); var r: float = 13.5 if c.live == "deep" else 17. + (3. if c.get("lamp", 0) > 11 else 0.) if big else 8.5; var p := mid + Vector3(sin(a) * r, (1.7 if big else 1.2) + .6 * sin(t * .3), cos(a) * r)
 	if c.live == "deep": var hit: Dictionary = m.deep._cast(mid, p); if hit.size(): p = mid.lerp(hit.position, .92)
 	else: p.y = maxf(p.y, m.world.height(p.x, p.z) + 1.1)
 	cam.global_position = p; var to := mid - p; cam.rotation = Vector3(atan2(to.y, Vector2(to.x, to.z).length()), atan2(-to.x, -to.z), 0.)
@@ -150,7 +163,7 @@ const CUE := {wake = 160., king = 40., pod = 150., sea = 24.2, elder = 526.} # w
 func enter(c: Dictionary) -> void: # cut to a chapter: load its surroundings behind black
 	m.motion.walker.quiet = true; m.motion.walker.ahead = 0.
 	_strike(); if c.has("site"): _site(c)
-	if c.get("lamp", 0): m.world.focus = Vector3(Fray.OLD[c.lamp][0].x, 0, Fray.OLD[c.lamp][0].y); m.pl.cam.global_position = m.world.focus + Vector3.UP * (m.world.height(m.world.focus.x, m.world.focus.z) + 6.)
+	if c.get("lamp", 0) and c.lamp < 12: m.world.focus = Vector3(Fray.OLD[c.lamp][0].x, 0, Fray.OLD[c.lamp][0].y); m.pl.cam.global_position = m.world.focus + Vector3.UP * (m.world.height(m.world.focus.x, m.world.focus.z) + 6.)
 	if c.has("road"): var q: PackedFloat32Array = m.world.land.ways.pts; c.wide = [q[int(c.road) * 4] / 1000., q[int(c.road) * 4 + 2] / 1000.]
 	fly_t = -1.; _griffin(c.has("ride")); var to: Vector2 = m.world.land.want(c.wide[0] * 1000., c.wide[1] * 1000.) if c.has("wide") else Vector2.ZERO
 	if m.world.land.org != to or c.has("wide"): m.world.land.shift(to); m.world.land.update(0., Vector3(c.wide[0] * 1000. - to.x, 0, c.wide[1] * 1000. - to.y) if c.has("wide") else Vector3.ZERO, true)
@@ -158,6 +171,7 @@ func enter(c: Dictionary) -> void: # cut to a chapter: load its surroundings beh
 	if c.id == "pod": c.path = _beside(c.secs)
 	if c.has("keys"): c.path = _keyed(c)
 	if c.has("live"): _stage(c)
+	if c.has("den"): m.env.hour = c.hour; m.home.build(c.den, Vector3(0, Home.HIGH, 0), 1)
 	m.env.weather = c.weather; m.env.hour = c.hour; pose(c, 0.); m.world.focus = m.pl.cam.global_position; m.world.stream(true); m.world.last_cell = Vector2i(99999, 9); m.env.snap(m.pl.cam, m.pl.cam.global_position)
 	for i in 12: m.world.update(m.pl.cam.global_position, .3)
 ## up from behind the big one, over the stones on its back, and out ahead as it comes through the arch: right, up and ahead of it in metres, then what to look at
@@ -187,6 +201,7 @@ func _rush(c: Dictionary, t: float) -> void: # over the wide world: a straight l
 		var S := {speed = 40., vel = Vector3(0, 0, -40.), vy = 0., ground = false, mount = "griffin", glide = false, swim = false, turn = 0., tool = "", tp = 0., bob = 0., lean = .6}; m.pl.grif.griffin(dt, S); m.pl._ride(m.pl.grif); m.pl.hero.hero(dt, S)
 func pose(c: Dictionary, t: float) -> void:
 	if c.has("rush"): _rush(c, t); return
+	if c.has("den"): _peek(c, t); return
 	if c.has("rise"): m.lamp.act(c.id, t, c.secs); return
 	if c.has("live"): _act(c, t); return
 	var P: Array = c.path; var f := clampf(t / c.secs, 0., 1.) * (P.size() - 1); var i := mini(int(f), P.size() - 2); var u := f - i; var a: Array = P[i]; var b: Array = P[i + 1]

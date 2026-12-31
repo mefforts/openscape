@@ -29,6 +29,7 @@ func within(x: float, z: float, r: float) -> PackedFloat32Array: # what shaders/
 	for t in towns: if absf(t.x - x) < r + 200. and absf(t.q - z) < r + 200.: 
 		out.append_array([t.x, t.y, t.q, 1000. + t.r]); for q in t.f: out.append_array([q[0], q[2], q[1], q[5], q[3], q[2], q[4], 0.]) # a field is a short, wide, level road
 	if r < 1000.: for p: int in pieces(x, z, r + 30.): for s in spots(p): out.append_array([s[1], 0., s[2], 1000. + s[5] * .5]) # trees keep off what stands by the road; the ground is not told
+	if r < 1000.: for i in range(12, 16): var L: Vector2 = Fray.OLD[i][0]; if absf(L.x - x) < r + 60. and absf(L.y - z) < r + 60.: out.append_array([L.x, 0., L.y, 1036.]) # room to fight in, round the lamps of the lords
 	if r < 1000.: for i: int in Finds.near(x, z, r + 90.): out.append_array([Finds.all[i][2], 0., Finds.all[i][3], 1018. + Finds.room(i)])
 	else: for i: int in Finds.near(x, z, r * 1.5 + 170.): var q: Array = Finds.all[i]; out.append_array([q[2], q[5], q[3], 3000. + Finds.room(i)]) # level ground, and nothing said about it
 	for p: int in pieces(x, z, r):

@@ -121,7 +121,7 @@ func _light() -> void: # what the hour outside sends in through the windows
 	var h: float = fposmod(main.env.hour, 24.); var day: float = clampf(minf(h - 5.2, 20.4 - h) / 1.8, 0., 1.); var low: float = clampf(1. - minf(absf(h - 6.6), absf(h - 19.)) / 1.9, 0., 1.); var way := at.get_slice("_", 0)
 	var key := Color(KEYS[way][0]).lerp(Color(1., .62, .36), low * .7).lerp(Color(.42, .54, .95), 1. - day); var sky := Color(.50, .70, .92).lerp(Color(.98, .62, .42), low * .7).lerp(Color(.02, .03, .09), 1. - day)
 	ball.set_shader_parameter("low", sky.lightened(.35 * day)); ball.set_shader_parameter("high", sky); ball.set_shader_parameter("veil", Color(.10, .10, .10) * day); ball.set_shader_parameter("veil2", Color.BLACK); ball.set_shader_parameter("st", 1. - day)
-	main.env.beyond = {name = "Indoors", key = key, e = lerpf(.35, 2.3, day), fill = Color(.42, .37, .36).lerp(Color(.24, .21, .30), 1. - day), home = true}; RenderingServer.global_shader_parameter_set("roof_v", Vector4(room.position.x, room.position.z, 0., HIGH + 60.)) # no weather in here
+	main.env.beyond = {name = "Indoors", key = key, e = lerpf(.35, 2.3, day), fill = Color(.42, .37, .36).lerp(Color(.24, .21, .30), 1. - day), home = true}; RenderingServer.global_shader_parameter_set("roof_v", Vector4(room.position.x, room.position.z, 0., HIGH + 60. + 1000. * day)) # no weather in here
 	for i in lamps.size(): var l: Array = lamps[i]; l[0].light_energy = l[1] * (lerpf(1.35, .85, day) if l[2] else 1.) * (1. + (.07 * sin(Time.get_ticks_msec() * .011 + i * 2.) + .05 * sin(Time.get_ticks_msec() * .023 + i) if l[2] else 0.))
 func _people(way: String, seed_: int) -> void: # who is in
 	if main.people == null: return
