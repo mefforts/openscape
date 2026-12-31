@@ -111,14 +111,19 @@ var org := Vector2.ZERO
 var t := 0.
 var mark: MeshInstance3D
 var glad: MultiMeshInstance3D
-var glad_of := -1
 static func done() -> int: return got.values().filter(func(q): return q[0] == END).size()
 func setup(m) -> void:
 	main = m; w = m.world; pl = m.pl; var c := ConfigFile.new(); if not Letters.quiet and c.load("user://errands.cfg") == OK: got = c.get_value("e", "got", {})
 	mark = MeshInstance3D.new(); var g := SphereMesh.new(); g.radius = .17; g.height = .62; g.radial_segments = 4; g.rings = 1; mark.mesh = g; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color(3.4, 2.1, .7); mark.material_override = mt; mark.visible = false; mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mark)
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var b := BoxMesh.new(); b.size = Vector3(1., 1.3, 1.); mm.mesh = b; mm.instance_count = 70; var r := RandomNumberGenerator.new(); r.seed = 5
-	for i in 70: mm.set_instance_transform(i, Transform3D()); mm.set_instance_custom_data(i, Color(r.randf(), r.randf(), r.randf(), r.randf()))
-	glad = MultiMeshInstance3D.new(); glad.multimesh = mm; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/wishes.gdshader"); glad.material_override = sm; glad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; glad.custom_aabb = AABB(Vector3(-90, -10, -90), Vector3(180, 260, 180)); glad.visible = false; add_child(glad)
+func _glad(on: bool, at_ := Vector3.ZERO, wide := 40.) -> void: # lanterns let go round the landmark
+	if not on: if glad: glad.queue_free(); glad = null
+	if not on: return
+	if glad: glad.position = at_; (glad.material_override as ShaderMaterial).set_shader_parameter("night", w.night); return
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var b := BoxMesh.new(); b.size = Vector3(2.6, 3.4, 2.6); mm.mesh = b; mm.instance_count = 90; var r := RandomNumberGenerator.new(); r.seed = 5
+	var bf := PackedFloat32Array(); for i in 90: bf.append_array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, r.randf(), r.randf(), r.randf(), r.randf()])
+	mm.buffer = bf
+	glad = MultiMeshInstance3D.new(); glad.multimesh = mm; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/wishes.gdshader"); glad.material_override = sm; glad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; glad.custom_aabb = AABB(Vector3(-90, -10, -90), Vector3(180, 260, 180)); glad.position = at_; add_child(glad)
+	sm.set_shader_parameter("wide", wide); sm.set_shader_parameter("night", w.night)
 func save_() -> void:
 	if Letters.quiet: return
 	var c := ConfigFile.new(); c.set_value("e", "got", got); c.save("user://errands.cfg")
@@ -168,7 +173,7 @@ func update(d: float) -> void:
 	if w.land == null or w.land.wilds == null or w.land.ways == null: return
 	if mark.visible: mark.rotation.y += d * 1.6; mark.position.y = spot.y + 2.75 + .10 * sin(Time.get_ticks_msec() * .002)
 	t -= d; if t > 0.: return
-	t = .4; if main.env.beyond.size() or main.home.at != "": mark.visible = false; glad.visible = false; stand = -1; return
+	t = .4; if main.env.beyond.size() or main.home.at != "": mark.visible = false; _glad(false); stand = -1; return
 	_people(); var p := pl.global_position; var at := me()
 	for i: int in got:
 		var s := step(i) if got[i][0] != END else []; if s.is_empty(): continue
@@ -182,16 +187,21 @@ func asked(town: Dictionary) -> Array: # somebody in a town is spoken to: [] or 
 		got[i] = [int(got[i][0]) + 1, lamps(i)]; save_(); Fx.sound(self, "discover", -7., 1.12); Skills.gain("wander", 120.); main.ui.post_t = 0.; return ["Somebody who would know", s[3]]
 	return []
 func _people() -> void: # the keeper of the nearest landmark takes up their place
-	var at := me(); var best := -1; var bd := 900.
-	for q in Finds.near(at.x, at.y, 900.): var f: Array = Finds.all[q]; if f[0] == "mark": var l := Vector2(f[2] - at.x, f[3] - at.y).length(); if l < bd: bd = l; best = int(f[1])
+	var at := me(); var best := -1; var bd := 4000.
+	for q in Finds.near(at.x, at.y, 4000.): var f: Array = Finds.all[q]; if f[0] == "mark": var l := Vector2(f[2] - at.x, f[3] - at.y).length(); if l < bd: bd = l; best = int(f[1])
 	if best != stand or org != w.land.org:
-		if stand >= 0 and best < 0 and main.home.at == "": main.home._lodge(false); if main.people: main.people.guests(3, [], [], Vector3.ZERO)
-		stand = best; org = w.land.org; spot = Vector3.ZERO; mark.visible = false; glad.visible = false
-	if best < 0 or bd > 420. and spot == Vector3.ZERO: return
-	var s := seat(best); var x: float = s[0] - org.x + 7.; var z: float = s[1] - org.y + front(best); var y := w.height(x, z)
+		if stand >= 0 and spot != Vector3.ZERO and main.home.at == "": main.home._lodge(false); if main.people: main.people.guests(3, [], [], Vector3.ZERO)
+		stand = best; org = w.land.org; spot = Vector3.ZERO; mark.visible = false; _glad(false)
+	if best < 0: return
+	var s := seat(best); _glad(got.has(best) and got[best][0] == END, Vector3(s[0] - org.x, s[2], s[1] - org.y), s[3])
+	if bd > 640. and spot != Vector3.ZERO: main.home._lodge(false); spot = Vector3.ZERO; mark.visible = false; if main.people: main.people.guests(3, [], [], Vector3.ZERO)
+	if bd > 480. and spot == Vector3.ZERO: return
+	var x: float = s[0] - org.x + 7.; var z: float = s[1] - org.y + front(best); var y := w.height(x, z)
 	if absf(y - spot.y) > .05 or spot == Vector3.ZERO: spot = Vector3(x, y, z); _stand(best)
 	mark.visible = not Letters.quiet and bd < 400. and main.ui.root.visible and not (got.has(best) and (got[best][0] == END or step(best).size() and step(best)[0] != "bring")); mark.position = spot + Vector3.UP * 2.75
-	var happy: bool = got.has(best) and got[best][0] == END; glad.visible = happy; glad.position = Vector3(s[0] - org.x, s[2], s[1] - org.y); if happy: (glad.material_override as ShaderMaterial).set_shader_parameter("night", w.night); (glad.material_override as ShaderMaterial).set_shader_parameter("wide", float(s[3]))
+func pose(i: int, over: bool) -> void: # for pictures
+	got = {i: [END, 0]} if over else {}
+	var s := seat(i); org = w.land.org; var x: float = s[0] - org.x + 7.; var z: float = s[1] - org.y + front(i); spot = Vector3(x, w.height(x, z), z); mark.visible = not over; mark.position = spot + Vector3.UP * 2.75; _glad(false); _glad(over, Vector3(s[0] - org.x, s[2], s[1] - org.y), s[3]); _stand(i)
 func _stand(i: int) -> void:
 	if main.people == null: return
 	var r := RandomNumberGenerator.new(); r.seed = i * 77 + 3; var L: Array = Towns.LOOKS[town_of(i).way]; main.home._lodge(true)

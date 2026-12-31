@@ -82,5 +82,89 @@
   "line": "Mind your head. Some of those are still deciding.",
   "find": "Sunset Shard",
   "about": "Six edges ground smooth enough for a coat pocket."
+ },
+ "down_c": {
+  "name": "One Eye Open",
+  "line": "Retired, yes. The hens still need watching.",
+  "find": "Spare Lens",
+  "about": "The scratch lines up exactly with the neighbour's gate."
+ },
+ "down_d": {
+  "name": "The Cream Inspector",
+  "line": "The top shelf is mine. She has the rest.",
+  "find": "Wax Button",
+  "about": "A paw print in the wax of a prize wheel."
+ },
+ "north_c": {
+  "name": "The Low Note",
+  "line": "You can hear the bass thaw two valleys over.",
+  "find": "Duet Pins",
+  "about": "Two tuning pegs worn smooth on opposite sides."
+ },
+ "north_d": {
+  "name": "Before the Snowline",
+  "line": "I'll finish the peak when I see it again.",
+  "find": "Shuttle Wings",
+  "about": "A pair of brass tips from the first little loom."
+ },
+ "sand_c": {
+  "name": "The Water Stair",
+  "line": "Take the shallow step. The deep one takes you.",
+  "find": "Well Pearl",
+  "about": "A bead of blue glass polished by three springs."
+ },
+ "sand_d": {
+  "name": "The Hundred Pigeons",
+  "line": "If it has wings, I've already sent it.",
+  "find": "Folded Finch",
+  "about": "Two tiny wings cut from an undelivered invitation."
+ },
+ "steppe_c": {
+  "name": "The Folding House",
+  "line": "Everything latches. Even the soup, on good roads.",
+  "find": "Hinge Leaves",
+  "about": "The two halves of the first cupboard hinge."
+ },
+ "steppe_d": {
+  "name": "First Winter",
+  "line": "Hush. He's running in his sleep again.",
+  "find": "Foal Charm",
+  "about": "A fleck of the first frost caught in a bridle ring."
+ },
+ "lamp_c": {
+  "name": "A Minute Behind",
+  "line": "You're just in time. Give me a minute.",
+  "find": "Sunday Wheel",
+  "about": "One tooth filed short to prolong the afternoon."
+ },
+ "lamp_d": {
+  "name": "High and Dry",
+  "line": "The fare's a story. A good one buys the return.",
+  "find": "Crossed Oars",
+  "about": "A ferry token minted for the day the canal froze."
+ },
+ "glow_c": {
+  "name": "Quiet Wings",
+  "line": "She sleeps through thunder. Mind the silk.",
+  "find": "Moon Scales",
+  "about": "Two pale scales shed on the longest night."
+ },
+ "glow_d": {
+  "name": "The Second Rising",
+  "line": "Give it a little room. It doubles in the dark.",
+  "find": "Starter Stone",
+  "about": "A warm pebble carried from the old bread oven."
+ },
+ "kiln_c": {
+  "name": "A Good Long Soak",
+  "line": "Tap the rim if you need more hot water.",
+  "find": "First Clapper",
+  "about": "Even wrapped in a towel it kept waking the baby."
+ },
+ "kiln_d": {
+  "name": "A Narrow Escape",
+  "line": "That was the last time I lent out that spanner.",
+  "find": "Twin Sparks",
+  "about": "Two drops of brass found in the sand afterwards."
  }
 }

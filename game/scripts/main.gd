@@ -199,7 +199,7 @@ func _abroad() -> void:
 		for q in stowed: if is_instance_valid(q[0]): q[0].layers = q[1]
 		stowed.clear(); return
 	for c in get_children():
-		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind or c is Home or c is Deep or c is Fray or c is Book or c is Pets: continue
+		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind or c is Home or c is Errand or c is Deep or c is Fray or c is Book or c is Pets: continue
 		var all := c.find_children("*", "VisualInstance3D", true, false); if c is VisualInstance3D: all.append(c)
 		for v in all: if not v is Light3D and v.layers != 0: stowed.append([v, v.layers]); v.layers = 0
 func _process(d: float) -> void:
@@ -448,6 +448,10 @@ func place(o: Dictionary) -> void:
 		for k in o.trade[1]: Trade.bag[k] = int(o.trade[1][k])
 		Trade.coin = int(o.trade[2]); if o.trade.size() > 3: Trade.dye = o.trade[3]; trade.wear()
 		if o.trade[0] != "": ui.open(""); trade.open(o.trade[0], [Talk.WHO[o.trade[0]], Talk.KIND.get(o.trade[0], Talk.OF.down)[0]])
+	if errand: errand._glad(false); errand.mark.visible = false
+	if o.has("errand"): # [which country, is it done]: its keeper, and the lanterns if so
+		if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self)
+		errand.pose(int(o.errand[0]), o.errand.size() > 1 and o.errand[1])
 	if o.has("gifts"): for g in o.gifts: Letters.gifts[g] = true
 	if o.has("panel"): ui.open(o.panel)
 	if o.has("bolt"): _struck(Vector3(o.bolt[0], world.height(o.bolt[0], o.bolt[1]), o.bolt[1]))

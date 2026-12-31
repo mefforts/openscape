@@ -10,7 +10,7 @@ void vertex() {
 	float a = INSTANCE_CUSTOM.z * 6.2832 + u * 2.4 + TIME * .02;
 	float r = wide * mix(.55, 1.25, INSTANCE_CUSTOM.w) + 14. * u;
 	float s = smoothstep(0., .04, u) * (1. - smoothstep(.86, 1., u)) * mix(.8, 1.35, INSTANCE_CUSTOM.y);
-	up = VERTEX.y / 1.3 + .5;
+	up = VERTEX.y / 3.4 + .5;
 	vec3 v = VERTEX * vec3(mix(.72, 1.05, up), 1., mix(.72, 1.05, up)) * s;
 	float w = sin(TIME * .9 + INSTANCE_CUSTOM.x * 40.) * .10;
 	v.xy = mat2(vec2(cos(w), sin(w)), vec2(-sin(w), cos(w))) * v.xy;

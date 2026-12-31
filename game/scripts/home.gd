@@ -1,5 +1,5 @@
 class_name Home extends Node3D
-## Every house in the towns of the wide world can be entered. Fourteen homes (models in_WAY_a and _b, tools/homes.py), two for each way of building; which one is behind a door, who is in and what the light is doing depends on the house and the hour.
+## Every house in the towns of the wide world can be entered. Twenty-eight homes (models in_WAY_a to _d, tools/homes.py, homes2.py), four for each way of building; which one is behind a door, who is in and what the light is doing depends on the house and the hour.
 ## Like the places behind the lone doors (elsewhere.gd) a home hangs three kilometres above its own doorstep. Kept in user://homes.cfg: what has been looked at on whose shelf.
 const HIGH := 3200.
 const KEYS := {down = ["ffe2b0", "ffb060"], north = ["d8e6ff", "ff9c50"], sand = ["ffe8c0", "ffb868"], steppe = ["ffe4bc", "ffa858"], lamp = ["f0e0ff", "ffc070"], glow = ["c8e8ff", "b0a0ff"], kiln = ["ffd8b0", "ff8a48"]} # daylight, lamplight
@@ -44,7 +44,7 @@ func _find(p: Vector3) -> Dictionary: # the house whose front we are standing at
 			var a: float = t.a + q[3]; var v := me - c; var s: float = q[4]; var lx := v.x * cos(a) - v.y * sin(a); var lz := v.x * sin(a) + v.y * cos(a); var b: AABB = T.size[q[0]]; var e := lz - b.end.z * s
 			if absf(lx - b.get_center().x * s) < b.size.x * s * .36 and e > -2.6 and e < 2.2 and v.length() < bd: bd = v.length(); best = {id = "%d_%d" % [t.i, i], way = t.way, x = c.x, z = c.y, yaw = a, seed = int(t.i) * 7919 + i * 131}
 	return best
-func which(d: Dictionary) -> String: return "%s_%s" % [d.way, "ab"[(int(d.seed) >> 1) & 1]]
+func which(d: Dictionary) -> String: return "%s_%s" % [d.way, "abcd"[(int(d.seed) >> 1) & 3]]
 func seek(p: Vector3) -> String:
 	if busy: return ""
 	if at != "":
@@ -73,7 +73,7 @@ func update(d: float) -> void:
 		return
 	var q := p - room.position
 	if q.length() > 300. and not pl.cam_free: _clear(); return # gone by the map
-	if spin: spin.get_child(0).rotate_object_local(Vector3.UP, d * .12)
+	if spin: spin.get_child(0).rotate_object_local(Vector3.BACK if at == "lamp_c" else Vector3.UP, d * .12)
 	_light()
 	if not busy and not pl.cam_free and (q.y < -5. or Vector2(q.x, q.z).length() > 30.): pl.warp(room.position + marks.door[0] + Vector3(0, .3, -1.6), 0.)
 
@@ -150,7 +150,7 @@ func _clear() -> void:
 func _look() -> void:
 	var s: Dictionary = said.get(at, {}); looked[at] = true; save_(); Fx.sound(self, "chime", -6., 1.2); Skills.gain("wander", 150.); main.ui.announce(s.get("find", "A small thing on a shelf"), s.get("about", "somebody dusts it every morning"), 54); main.ui.look_t = 6.
 	Fx.burst(room, room.position + marks.find[0], {n = 24, col = Color(4., 3., 1.6, .9), size = .05, speed = 1.2, spread = 180., grav = Vector3(0, .3, 0), life = 1.4, glow = true})
-	if looked.size() == 14: Trade.coin += 500; main.ui.say("Fourteen shelves. Somebody has slipped 500 coins into your pocket")
+	if looked.size() == said.size(): Trade.coin += 1000; main.ui.say("Twenty-eight shelves. Somebody has slipped 1000 coins into your pocket")
 func _sleep() -> void:
 	busy = true; pl.busy = true; await main.behind._dim(1., 1.1); main.env.hour = 6.9; main.fray.hp = 100.; main.fray.fill(); Skills.rested = 600.; await get_tree().create_timer(.9).timeout
 	_light(); main.env.snap(pl.cam, pl.global_position); Fx.sound(self, "chime", -10., .8); await main.behind._dim(0., 1.4); pl.busy = false; busy = false; main.ui.say("Rested. For ten minutes everything you do teaches you a third more")
