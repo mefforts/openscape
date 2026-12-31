@@ -40,21 +40,22 @@ func setup(world: World) -> void:
 # ---- people of the wide world's towns: rows of their own for the paths, and a fixed stretch of folk for each town
 const GROW := 12 # paths a town may have
 const GMAX := 70 # and people
+const GS := 5 # as many towns at once as towns.gd keeps up, and one place of quarters.gd
 const GW := 128 # points to a path
 var g_img: Image; var g_tex: ImageTexture; var g_way := PackedFloat32Array(); var g_at := -1
 func guests(slot: int, rows: Array, who: Array, at: Vector3) -> void: # rows: PackedFloat32Array of GW points (x y z room); who: rows of STRIDE numbers, path numbers counted from this town's first. Nobody = the town has gone
 	if g_at < 0:
 		if blocks.is_empty(): _sort()
-		g_at = folk.size(); folk.resize(g_at + 4 * GMAX * STRIDE); g_img = Image.create_empty(GW, 4 * GROW, false, Image.FORMAT_RGBAF); g_way.resize(GW * 4 * GROW * 4); g_tex = ImageTexture.create_from_image(g_img)
-		for i in 4: blocks.append([0., 0., -1e9, []])
+		g_at = folk.size(); folk.resize(g_at + GS * GMAX * STRIDE); g_img = Image.create_empty(GW, GS * GROW, false, Image.FORMAT_RGBAF); g_way.resize(GW * GS * GROW * 4); g_tex = ImageTexture.create_from_image(g_img)
+		for i in GS: blocks.append([0., 0., -1e9, []])
 		for m in mats: for mt in m: mt.set_shader_parameter("guests", g_tex)
 	for r in mini(rows.size(), GROW): var o := (slot * GROW + r) * GW * 4; for i in GW * 4: g_way[o + i] = rows[r][i]
-	g_img.set_data(GW, 4 * GROW, false, Image.FORMAT_RGBAF, g_way.to_byte_array()); g_tex.update(g_img); var ids := []; var n := mini(who.size(), GMAX)
+	g_img.set_data(GW, GS * GROW, false, Image.FORMAT_RGBAF, g_way.to_byte_array()); g_tex.update(g_img); var ids := []; var n := mini(who.size(), GMAX)
 	for i in n:
 		var o := g_at + (slot * GMAX + i) * STRIDE; ids.append(o)
 		for k in STRIDE: folk[o + k] = who[i][k]
 		if who[i][4] >= 0.: folk[o + 4] = 100000. + slot * GROW + who[i][4]
-	blocks[blocks.size() - 4 + slot] = [at.x, at.z, 150. if n else -1e9, ids]; last = Vector3(INF, 0, 0)
+	blocks[blocks.size() - GS + slot] = [at.x, at.z, 150. if n else -1e9, ids]; last = Vector3(INF, 0, 0)
 func _way(row: int, i: int) -> Vector3:
 	if row >= 100000: var a := ((row - 100000) * GW + i % GW) * 4; return Vector3(g_way[a], g_way[a + 1], g_way[a + 2])
 	var o := (row * wide + i % wide) * 4; return Vector3(way[o], way[o + 1], way[o + 2])

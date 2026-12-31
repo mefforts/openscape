@@ -118,6 +118,7 @@ func _afloat(m: Mesh) -> Mesh: # its own copies of the materials, told to move (
 func skin_mesh(m: Mesh) -> void:
 	for i in m.get_surface_count():
 		var o := m.surface_get_material(i); var k := o.resource_name if o else "s"
+		if o is ShaderMaterial: continue # dressed already
 		m.surface_set_material(i, mat({"s": "surface", "l": "leaf", "f": "facade", "g": "glass", "h": "holo", "e": "energy"}.get(k, "surface")))
 
 func away_not(tx: float, tz: float) -> bool: return tx > X0 and tx < 2048. and absf(tz) < 2048. # a true position on the hand-made map
@@ -538,7 +539,7 @@ const GT := [6., 12., 28.]
 func _grass() -> void:
 	if FileAccess.file_exists("res://world/grassmap.bin"): gmap = FileAccess.get_file_as_bytes("res://world/grassmap.bin").decompress(512 * 512, FileAccess.COMPRESSION_DEFLATE)
 	for lv in 3:
-		var tile := GT[lv] as float; var ct := [430, 800, 1150][lv] as int; var rad := [3, 4, 4][lv] as int
+		var tile := GT[lv] as float; var ct := [600, 880, 1150][lv] as int; var rad := [3, 4, 4][lv] as int
 		var m := (mat("grass") if lv == 0 else mat("grass").duplicate()) as ShaderMaterial
 		m.set_shader_parameter("reach", [18.5, 46., 116.][lv]); m.set_shader_parameter("inner", [0., 15., 40.][lv]); m.set_shader_parameter("tall", [1., 1.05, 1.15][lv]); mats["grass%d" % lv] = m
 		var mesh := _blade_mesh([7, 6, 5][lv], [.013, .026, .060][lv], .46, [3, 1, 1][lv]); mesh.surface_set_material(0, m)
@@ -548,18 +549,30 @@ func _grass() -> void:
 			if Vector2(x, y).length() > rad + .6: continue
 			var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("o", Vector2i(x, y)); add_child(g); g.set_meta("lv", lv); (grass_n if lv < 2 else grass_f).append(g)
 
+	# low plants, the wide world only: seven cards to a rosette, each in two lengths so that it can droop. UV.x across, UV2 = which card, how far along it
+	var cv := SurfaceTool.new(); cv.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 7:
+		for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, .5), Vector2(0, 0), Vector2(1, .5), Vector2(0, .5), Vector2(0, .5), Vector2(1, .5), Vector2(1, 1), Vector2(0, .5), Vector2(1, 1), Vector2(0, 1)]: cv.set_normal(Vector3.UP); cv.set_uv(Vector2(q.x, 0)); cv.set_uv2(Vector2(k / 7., q.y)); cv.add_vertex(Vector3(q.x, q.y, k * .1))
+	mat("cover").set_shader_parameter("low_tex", load("res://textures/cover.png")); cv.set_material(mat("cover")); var cm := MultiMesh.new(); cm.transform_format = MultiMesh.TRANSFORM_3D; cm.mesh = cv.commit(); cm.instance_count = 170; var cr := RandomNumberGenerator.new(); cr.seed = 33
+	for i in 170: cm.set_instance_transform(i, Transform3D(Basis(), Vector3(cr.randf() * CT, 0, cr.randf() * CT)))
+	for y in range(-4, 5): for x in range(-4, 5):
+		if Vector2(x, y).length() > 4.3: continue
+		var g := MultiMeshInstance3D.new(); g.multimesh = cm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("o", Vector2i(x, y)); g.visible = false; add_child(g); covers.append(g)
+
 	# loose stones, near and nearer: same idea, a rock in place of a tuft
 	for lv in 2:
-		var rk := SphereMesh.new(); rk.radius = 1.; rk.height = 2.; rk.radial_segments = [7, 5][lv]; rk.rings = [3, 2][lv]; var st := SurfaceTool.new(); st.create_from(rk, 0); st.deindex(); var am := st.commit(); var md := MeshDataTool.new(); md.create_from_surface(am, 0); var nz := func(v: Vector3) -> Vector3: return v * (1. + .30 * sin(v.x * 3.1 + 1.) * cos(v.z * 2.7) + .16 * sin(v.y * 5. + v.x * 4.))
+		var rk := SphereMesh.new(); rk.radius = 1.; rk.height = 2.; rk.radial_segments = [9, 6][lv]; rk.rings = [5, 3][lv]; var st := SurfaceTool.new(); st.create_from(rk, 0); st.deindex(); var am := st.commit(); var md := MeshDataTool.new(); md.create_from_surface(am, 0); var nz := func(v: Vector3) -> Vector3: return v * (1. + .30 * sin(v.x * 3.1 + 1.) * cos(v.z * 2.7) + .16 * sin(v.y * 5. + v.x * 4.))
 		for i in range(0, md.get_vertex_count(), 3):
 			var a: Vector3 = nz.call(md.get_vertex(i)); var b: Vector3 = nz.call(md.get_vertex(i + 1)); var c: Vector3 = nz.call(md.get_vertex(i + 2)); var n := (c - a).cross(b - a).normalized()
-			for k in 3: md.set_vertex(i + k, [a, b, c][k]); md.set_vertex_normal(i + k, n)
+			for k in 3: md.set_vertex(i + k, [a, b, c][k]); md.set_vertex_normal(i + k, (n * .75 + [a, b, c][k].normalized() * .6).normalized())
 		am.clear_surfaces(); md.commit_to_surface(am); var m := mat("pebble").duplicate() as ShaderMaterial; m.set_shader_parameter("reach", PR[lv]); mats["pebble%d" % lv] = m; am.surface_set_material(0, m)
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = am; mm.instance_count = 420; var r := RandomNumberGenerator.new(); r.seed = 21 + lv
 		for i in 420: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(r.randf() * PT[lv], 0, r.randf() * PT[lv])))
 		for y in range(-2, 3): for x in range(-2, 3):
 			var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.set_meta("o", Vector2i(x, y)); g.set_meta("lv", lv); add_child(g); stones.append(g)
 
+const CT := 13.
+var covers := []
 const PT := [10., 30.]
 const PR := [20., 58.]
 var stones := []
@@ -573,7 +586,7 @@ func _grassy(x: float, z: float, T: float) -> bool:
 	return false
 func set_grass(on: int) -> void:
 	grass_on = on
-	for q in [grass_n, grass_f]: for g in q: g.set_meta("c", Vector2i(9999, 0))
+	for q in [grass_n, grass_f, covers]: for g in q: g.set_meta("c", Vector2i(9999, 0))
 
 var eye := Vector3.ZERO
 func update(cam: Vector3, delta: float) -> void:
@@ -583,6 +596,9 @@ func update(cam: Vector3, delta: float) -> void:
 		for g in q:
 			var T: float = GT[g.get_meta("lv")]; var c: Vector2i = Vector2i(floori(cam.x / T), floori(cam.z / T)) + (g.get_meta("o") as Vector2i)
 			if g.get_meta("c", Vector2i(9999, 0)) != c: g.set_meta("c", c); var p := Vector3(c.x * T, 0, c.y * T); g.position = p; var h := height(p.x + T * .5, p.z + T * .5); g.custom_aabb = AABB(Vector3(-1, h - T * .7 - 3, -1), Vector3(T + 2, T * 1.4 + 6, T + 2)); g.visible = grass_on > (0 if g.get_meta("lv") < 2 else 1) and _grassy(p.x, p.z, T)
+	for g in covers:
+		var c: Vector2i = Vector2i(floori(cam.x / CT), floori(cam.z / CT)) + (g.get_meta("o") as Vector2i)
+		if g.get_meta("c", Vector2i(9999, 0)) != c: g.set_meta("c", c); var p := Vector3(c.x * CT, 0, c.y * CT); g.position = p; var h := height(p.x + CT * .5, p.z + CT * .5); g.custom_aabb = AABB(Vector3(-2, h - CT * .8 - 3, -2), Vector3(CT + 4, CT * 1.6 + 6, CT + 4)); g.visible = grass_on > 0 and h > 1. and land != null and land.away(p.x, p.z)
 	for g in stones:
 		var T: float = PT[g.get_meta("lv")]; var c: Vector2i = Vector2i(floori(cam.x / T), floori(cam.z / T)) + (g.get_meta("o") as Vector2i)
 		if g.get_meta("c", Vector2i(9999, 0)) != c: g.set_meta("c", c); var p := Vector3(c.x * T, 0, c.y * T); g.position = p; var h := height(p.x + T * .5, p.z + T * .5); g.custom_aabb = AABB(Vector3(-1, h - T * .8 - 3, -1), Vector3(T + 2, T * 1.6 + 6, T + 2)); g.visible = grass_on > 0 and h > -8.

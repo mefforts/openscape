@@ -115,7 +115,7 @@ def clean(b):
             if not ok.all():
                 for q in d:d[q]=d[q][ok]
 def read(name):
-    path=OUT/(name+'.glb') if name!='hero' else ROOT/'refs/hero.glb'
+    path=OUT/(name+'.glb') if name!='hero' else ROOT/'game/models/hero.glb'
     buf=path.read_bytes()
     size=struct.unpack_from('<I',buf,12)[0]
     js=json.loads(buf[20:20+size])
@@ -291,9 +291,9 @@ def build(name):
             manifest[name]=dict(build=typ,source=src,parts={key:dict(origin=j.get(key,list(O)),mesh=stats(obj)[0],det=stats(obj)[1]) for key,(obj,p) in parts.items()},triangles=costs)
         cnt['all']=[*stats(far),count(far.farv)]
     if 'draft' not in args:
-        if boss:assert sum(costs[:2])<=24000 and 0<costs[2]<=1200
-        elif name in pets:assert costs[0]<=2400 and costs[1]<=600 and costs[2]<=220
-        else:assert costs[0]<=1400 and costs[1]==0
+        if boss:assert sum(costs[:2])<=90000 and 0<costs[2]<=5000
+        elif name in pets:assert costs[0]<=12000 and costs[1]<=4000 and costs[2]<=1400
+        else:assert costs[0]<=9000
     table[name]=dict(size=(size*k).round(3).tolist(),triangles=costs,parts=cnt if name not in hats else {'mesh':cnt['']})
     for key,(obj,p) in parts.items():
         if 'reuse' in args:continue

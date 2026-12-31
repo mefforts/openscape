@@ -44,12 +44,42 @@ const ALL := {
 	b_hut = ["Leave the Lamp On", "Somebody might still come home to it.", ["lord", 12]],
 	h_noon = ["The Other Half", "She would like it back one day. Not today.", ["lord", 13]],
 	s_garden = ["Garden of Rest", "Please close the gate behind you.", ["lord", 14]],
+	h_warden = ["Nobody's Helm", "It has been very lonely on its own.", ["round", 0]],
+	s_warden = ["The Empty Shoulders", "Room was left. You will grow into it.", ["round", 1]],
+	b_warden = ["What He Stood Behind", "It has never once been carried away from anything.", ["round", 2]],
+	h_king = ["The Twentieth Crown", "The other nineteen answered wrongly as well.", ["round", 3]],
+	h_pilgrim = ["Road Iron", "It has turned rain, stones, and one arrow.", ["climb", 1]],
+	s_pilgrim = ["Beaten Flat Again", "Whoever wore it before you got a good way.", ["climb", 3]],
+	c_pilgrim = ["What the Road Left", "The strap is older than the plate, and the plate is old.", ["climb", 6]],
+	g_warden = ["The Open Hand", "He put down his sword to do something kind.", ["words", 4]],
+	l_warden = ["The Knee He Took", "Once, and to nobody living.", ["words", 10]],
+	c_warden = ["The Post He Kept", "There is a dent over the heart, from the inside.", ["words", 18]],
+	g_ash = ["Raked From the Fire", "Still warm. It will always be still warm.", ["ash", 8]],
+	l_ash = ["Walked Through It", "The ground remembers every step you took.", ["ash", 18]],
+	s_ash = ["Scale and Cinder", "Something large was wearing this first.", ["ash", 32]],
+	b_ash = ["Both Banners", "Two armies went in. These came out.", ["ash", 48]],
+	c_ash = ["The Split Plate", "The chain does not hold it shut. It holds something in.", ["ash", 66]],
+	h_ash = ["One Horn", "Ask what happened to the other, and to what broke it.", ["ash", 90]],
+	g_rime = ["Cold Hands", "You will stop noticing. That is the trouble with it.", ["rime", 8]],
+	l_rime = ["Knee Deep", "Bone does not freeze. It has done all that.", ["rime", 18]],
+	s_rime = ["Three Winters", "One blade for each that did not end.", ["rime", 32]],
+	b_rime = ["The Horn at the Pass", "Blow it, and see who is left.", ["rime", 48]],
+	c_rime = ["Counted Ribs", "Not all of them are from the same animal.", ["rime", 66]],
+	h_rime = ["The Winter King", "The antlers are still growing.", ["rime", 90]],
 	h_bell = ["Cracked, Rung", "You can hear the sea in it, and it can hear you.", ["lord", 15]]}
-const SAY := {lords = "light the lamps of all %d lords of the wide world", lord = "light the lamp %s", lamps = "light %d of the dead waylamps", deep = "reach the end of %s", gifts = "take %d gifts from behind the doors", coins = "%d coins, from me to you", wonders = "see %d wonders", keeper = "tell the last lamplighter that it is over", skills = "reach %d levels in all your skills together", letters = "carry %d letters", marks = "stand before %d of the great landmarks", felled = "put out %d of the Unlit", friends = "make friends with %d wild things"}
+const SAY := {climb = "stand at the top of %d great ruins", words = "read what is cut in %d great ruins", ash = "put down %d of the unlit where the ground burns", rime = "put down %d of the unlit where it never thaws", lords = "light the lamps of all %d lords of the wide world", lord = "light the lamp %s", lamps = "light %d of the dead waylamps", deep = "reach the end of %s", gifts = "take %d gifts from behind the doors", coins = "%d coins, from me to you", wonders = "see %d wonders", round = "read all eight stones of %s", keeper = "tell the last lamplighter that it is over", skills = "reach %d levels in all your skills together", letters = "carry %d letters", marks = "stand before %d of the great landmarks", felled = "put out %d of the Unlit", friends = "make friends with %d wild things"}
 const DEEP := {lampworks = "the Drowned Lampworks", rootcellar = "the Cellar of the World", kiln = "the Kiln Beneath", icehall = "the Hall That Froze Mid-Song", sundial = "the Court of Buried Hours", glasshouse = "the Greenhouse That Kept Going"}
-const SLOT := {h = ["head", Vector3(0, 1.58, 0)], b = ["chest", Vector3(0, 1.40, .17)], s = ["arm_l", Vector3(-.195, 1.435, 0)]}
+const HOT := ["Emberfall", "Cinder Barrens", "The Everkiln", "The Vilemarch"]
+const COLD := ["Highwinter", "Frostmarch", "Stormcrown", "The Frostspine"]
+const KINDS := ["h", "c", "s", "b", "g", "l"]
+const BARE := {h = "", b = "", s = "", c = "", g = "", l = ""}
+static var fell := {ash = 0, rime = 0} # how many put down in the burning countries, and in the frozen
+static func felled_in(place: String) -> void:
+	if place in HOT: fell.ash += 1
+	elif place in COLD: fell.rime += 1
+const SLOT := {h = ["head", Vector3(0, 1.58, 0)], b = ["chest", Vector3(0, 1.40, .17)], s = ["arm_l", Vector3(-.195, 1.435, 0)], c = ["chest", Vector3(0, 1.30, 0)], g = ["fore_l", Vector3(-.235, 1.165, 0)], l = ["shin_l", Vector3(-.105, .52, 0)]}
 static var own := {}
-static var on := {h = "", b = "", s = ""}
+static var on := BARE.duplicate()
 static var deeps := {} # which have been seen to the end
 var main
 var box: VBoxContainer
@@ -60,11 +90,11 @@ var t := 3.
 
 func setup(m) -> void:
 	main = m; box = VBoxContainer.new(); box.add_theme_constant_override("separation", 8); main.ui.panel("wear", "Wardrobe", 800).add_child(box); var c := ConfigFile.new()
-	if not Letters.quiet and c.load("user://wear.cfg") == OK: own = c.get_value("w", "own", {}); on = c.get_value("w", "on", on); deeps = c.get_value("w", "deeps", {})
+	if not Letters.quiet and c.load("user://wear.cfg") == OK: own = c.get_value("w", "own", {}); on.merge(c.get_value("w", "on", {}), true); fell = c.get_value("w", "fell", fell); deeps = c.get_value("w", "deeps", {})
 	dress()
 func save_() -> void:
 	if Letters.quiet: return
-	var c := ConfigFile.new(); c.set_value("w", "own", own); c.set_value("w", "on", on); c.set_value("w", "deeps", deeps); c.save("user://wear.cfg")
+	var c := ConfigFile.new(); c.set_value("w", "own", own); c.set_value("w", "on", on); c.set_value("w", "deeps", deeps); c.set_value("w", "fell", fell); c.save("user://wear.cfg")
 static func count(k: String) -> int:
 	match k:
 		"lamps": return Fray.lit.size()
@@ -76,10 +106,13 @@ static func count(k: String) -> int:
 		"friends": return Letters.friends.size()
 		"keeper": return int(Keeper.freed)
 		"skills": return Skills.total()
+		"climb": return Greats.climbed.size()
+		"words": return Greats.told.size()
+		"ash", "rime": return fell[k]
 		"lords": var n := 0; for i in range(12, 16): n += int(Fray.lit.has(Fray.old(i))); return n
 	return 0
 static func due(id: String) -> bool:
-	var how: Array = ALL[id][2]; return Fray.lit.has(Fray.old(how[1])) if how[0] == "lord" else deeps.has(how[1]) if how[0] == "deep" else false if how[0] in ["coins", "shop"] else count(how[0]) >= how[1]
+	var how: Array = ALL[id][2]; return Fray.lit.has(Fray.old(how[1])) if how[0] == "lord" else deeps.has(how[1]) if how[0] == "deep" else Greats.whole(how[1]) if how[0] == "round" else false if how[0] in ["coins", "shop"] else count(how[0]) >= how[1]
 func update(d: float) -> void:
 	if swing: swing.transform = swing_at * Transform3D(Basis(Vector3.BACK, .175 * cos(Time.get_ticks_msec() * .001 * TAU * .625)))
 	t -= d; if t > 0. or main.ui.visible == false or Letters.quiet: return
@@ -95,8 +128,8 @@ func dress() -> void:
 	for k in on:
 		if on[k] == "" or not has(on[k]): continue
 		var e: Dictionary = main.world.load_asset("wr_" + on[k]); if not Foe.skinned.has(on[k]): Foe.skinned[on[k]] = true; for q in [e.mesh, e.det]: if q: main.world.skin_mesh(q)
-		for side in [1., -1.] if k == "s" else [1.]:
-			var bone: String = SLOT[k][0]; var at: Vector3 = SLOT[k][1]; if side < 0.: bone = "arm_r"; at.x = -at.x
+		for side in [1., -1.] if k in ["s", "g", "l"] else [1.]:
+			var bone: String = SLOT[k][0]; var at: Vector3 = SLOT[k][1]; if side < 0.: bone = bone.replace("_l", "_r"); at.x = -at.x
 			var ba := BoneAttachment3D.new(); ba.bone_name = bone; sk.add_child(ba); nodes.append(ba); var tf := sk.get_bone_global_rest(sk.find_bone(bone)).affine_inverse() * Transform3D(Basis(Vector3.UP, PI) * Basis.from_scale(Vector3(side, 1, 1)), at)
 			for q in [e.mesh, e.det]: if q: var mi := MeshInstance3D.new(); mi.mesh = q; mi.transform = tf; ba.add_child(mi)
 			if on[k] == "b_clock": # its pendulum
@@ -112,16 +145,19 @@ func fill() -> void:
 	if page == 2: _mounts(); return
 	if page == 3: _arms(); return
 	var said: Label = main.ui.lab(Label.new(), 16, Color(.84, .79, .69)); said.text = "%d of %d found" % [own.size(), ALL.size()]
-	for k in ["h", "b", "s"]:
-		var hd: Label = main.ui.lab(Label.new(), 17, Color(1., .88, .62), HORIZONTAL_ALIGNMENT_LEFT); hd.text = {h = "Head", b = "Back", s = "Shoulders"}[k]; box.add_child(hd); var g := GridContainer.new(); g.columns = 8; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); box.add_child(g)
+	var pages := HBoxContainer.new(); pages.alignment = BoxContainer.ALIGNMENT_CENTER; box.add_child(pages)
+	for i in 3: var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.toggle_mode = true; b.button_pressed = part == i; b.text = ["Head", "Body and shoulders", "Back, hands and legs"][i]; b.custom_minimum_size.x = 200; pages.add_child(b); b.pressed.connect(func(): part = i; fill.call_deferred())
+	for k: String in [["h"], ["c", "s"], ["b", "g", "l"]][part]:
+		var hd: Label = main.ui.lab(Label.new(), 17, Color(1., .88, .62), HORIZONTAL_ALIGNMENT_LEFT); hd.text = {h = "Head", b = "Back", s = "Shoulders", c = "Body", g = "Hands", l = "Legs"}[k]; box.add_child(hd); var g := GridContainer.new(); g.columns = 8; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); box.add_child(g)
 		for id: String in ALL:
 			if id[0] != k: continue
 			var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(88, 88); b.toggle_mode = true; b.button_pressed = on[k] == id; g.add_child(b); var f := "res://textures/skills/wear_%s.png" % id; var mine := own.has(id)
 			if ResourceLoader.exists(f): var tr := TextureRect.new(); tr.texture = load(f); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.set_anchors_preset(Control.PRESET_FULL_RECT); tr.offset_left = 5; tr.offset_top = 5; tr.offset_right = -5; tr.offset_bottom = -5; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; tr.modulate = Color(1, 1, 1) if mine else Color(.42, .38, .33, .75); b.add_child(tr)
-			var how: Array = ALL[id][2]; var hint := "%s.  %s" % [ALL[id][0], ALL[id][1]] if mine else "Sold by %s, one to every town in %s and their like, for %d coins" % [Shop.KEEPER[Shop.maker(id)], Shop.WHERE[Shop.maker(id)], how[1]] if how[0] == "shop" else "To earn it: %s%s" % [SAY[how[0]] % (DEEP[how[1]] if how[0] == "deep" else Fray.FOOT[how[1]] if how[0] == "lord" else how[1]) if "%" in SAY[how[0]] else SAY[how[0]], "  (%d so far)" % count(how[0]) if how[0] not in ["lord", "deep", "coins", "keeper"] else "  (merchants)" if how[0] == "coins" else ""]
+			var how: Array = ALL[id][2]; var hint := "%s.  %s" % [ALL[id][0], ALL[id][1]] if mine else "Sold by %s, one to every town in %s and their like, for %d coins" % [Shop.KEEPER[Shop.maker(id)], Shop.WHERE[Shop.maker(id)], how[1]] if how[0] == "shop" else "To earn it: %s%s" % [SAY[how[0]] % (DEEP[how[1]] if how[0] == "deep" else Fray.FOOT[how[1]] if how[0] == "lord" else Greats.ROUND[how[1]][1] if how[0] == "round" else how[1]) if "%" in SAY[how[0]] else SAY[how[0]], "  (%d so far)" % count(how[0]) if how[0] not in ["lord", "deep", "coins", "keeper", "round"] else "  (merchants)" if how[0] == "coins" else ""]
 			b.mouse_entered.connect(func(): said.text = hint); b.pressed.connect(func(): _press(id))
 	box.add_child(said)
 var page := 0
+var part := 0
 func _pets() -> void:
 	var said: Label = main.ui.lab(Label.new(), 16, Color(.84, .79, .69)); said.text = "%d of %d have found you" % [Pets.own.size(), Pets.ALL.size()]; said.custom_minimum_size.y = 26
 	var g := GridContainer.new(); g.columns = 7; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); box.add_child(g)

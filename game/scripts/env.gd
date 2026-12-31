@@ -134,6 +134,7 @@ func sm(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)
 
 func region_at(p: Vector3) -> String:
 	if beyond.size(): return beyond.name
+	if Hold.within: return "The Stillwatch"
 	if world.land and world.land.away(p.x, p.z):
 		var z: int = world.land.zone_at(p.x, p.z); return "The Inner Sea" if z < 0 else world.land.zones[z].name
 	var c := Vector2(p.x, p.z)
@@ -148,12 +149,14 @@ func region_at(p: Vector3) -> String:
 	if c.distance_to(Vector2(-90, -390)) < 260: return "Mirrormere"
 	if absf(c.x) > 1900 or absf(c.y) > 1880 or world.height(p.x, p.z) < -8: return "The Shallow Sea"
 	return "Hearthwood"
+const EYE := {"The Frostspine": 1.02, "Saltglass Flats": .84, "Frostmarch": 1.04, "Bonewhite": 1.02}
 func mood_of(r: String) -> Array:
 	if MOOD.has(r): return MOOD[r]
 	for z in (world.land.zones if world.land else []): if z.name == r: return [Color(z.fog), z.dens, z.sat, 1.10, 1., .012]
 	return [Color(.62, .70, .76), .00018, .94, 1.08, .99, .008]
 const MOOD := { # fog colour, fog density, saturation, contrast, brightness, volumetric density
 	"Hearthwood": [Color(.70, .67, .56), .00046, .92, 1.10, .98, .016], "Hollowcrown Keep": [Color(.50, .52, .56), .00070, .82, 1.14, .95, .024], "Larkspur": [Color(.74, .68, .58), .00040, .94, 1.08, 1.0, .012], "Vantage City": [Color(.48, .47, .62), .00072, 1.08, 1.14, .97, .024],
+	"The Stillwatch": [Color(.40, .43, .45), .00100, .86, 1.07, 1.02, .030],
 	"Embermesa": [Color(.86, .62, .42), .00066, .96, 1.10, 1.0, .014], "The Frostspine": [Color(.66, .72, .80), .00056, .80, 1.10, .99, .016], "The Verdance": [Color(.44, .54, .42), .00105, .94, 1.12, .95, .036], "Mirrormere": [Color(.62, .66, .64), .00054, .88, 1.10, .97, .022], "The Shallow Sea": [Color(.62, .70, .74), .00036, .94, 1.08, .99, .010],
 	"The Forsworn Span": [Color(.66, .66, .60), .00042, .98, 1.10, 1.0, .016], "The Vilemarch": [Color(.24, .31, .19), .00044, 1.10, 1.20, 1.0, .010], "The Everkiln": [Color(.44, .22, .15), .00048, 1.12, 1.20, 1.0, .010]}
 
@@ -162,7 +165,7 @@ func update(delta: float, cam: Camera3D, p: Vector3) -> void:
 	region = region_at(p)
 	if auto_weather:
 		next_w -= delta
-		if next_w < 0: next_w = randf_range(110, 220); var opts: Array = {"The Vilemarch": ["Clear", "Clouds", "Clouds", "Mist"], "The Everkiln": ["Clear", "Clear", "Clouds"], "The Frostspine": ["Clear", "Snow", "Blizzard", "Mist"], "Embermesa": ["Clear", "Clear", "Sandstorm", "Clouds"], "The Verdance": ["Clear", "Mist", "Heavy rain", "Thunderstorm"], "Vantage City": ["Clouds", "Heavy rain", "Soft rain", "Clear", "Thunderstorm"]}.get(region, world.land.zone.get("sky", ["Clear", "Clear", "Clouds", "Soft rain", "Thunderstorm", "Mist"])); weather = opts.pick_random()
+		if next_w < 0: next_w = randf_range(110, 220); var opts: Array = {"The Stillwatch": ["Clouds", "Mist", "Clouds", "Thunderstorm"], "The Vilemarch": ["Clear", "Clouds", "Clouds", "Mist"], "The Everkiln": ["Clear", "Clear", "Clouds"], "The Frostspine": ["Clear", "Snow", "Blizzard", "Mist"], "Embermesa": ["Clear", "Clear", "Sandstorm", "Clouds"], "The Verdance": ["Clear", "Mist", "Heavy rain", "Thunderstorm"], "Vantage City": ["Clouds", "Heavy rain", "Soft rain", "Clear", "Thunderstorm"]}.get(region, world.land.zone.get("sky", ["Clear", "Clear", "Clouds", "Soft rain", "Thunderstorm", "Mist"])); weather = opts.pick_random()
 	for i in 7: cur[i] = lerpf(cur[i], W[weather][i], k)
 	apply(delta, cam, p, k)
 
@@ -187,7 +190,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	# with the sun high the air is thinner and bluer, so far things keep their shape
 	var day: float = (1. - gold) * (1. - night) * (1. - cur[1]); var fc: Color = mood.fog.lerp(Color(.55, .66, .80), .42 * day * (1. - vl)) * lerpf(1., .055 + .10 * vl, night); fc = fc.lerp(Color(1., .70, .50) * .78, gold * .30 * (1. - night) * (1. - vl)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])
-	eye = lerpf(eye, 1.02 if region == "The Frostspine" and night < .5 else 1.25, k if delta > .001 else 1.); env.tonemap_exposure = eye # eyes adapt to glare
+	eye = lerpf(eye, EYE.get(region, 1.25) if night < .5 else 1.25, k if delta > .001 else 1.); env.tonemap_exposure = eye # eyes adapt to glare
 	env.fog_sky_affect = clampf(cur[5] * .94 + smoothstep(.6, 1.5, cur[4]) * (.35 + .55 * cur[3]), 0., .95)
 	env.fog_light_color = fc; RenderingServer.set_default_clear_color(fc.linear_to_srgb()); env.fog_density = mood.dens * lerpf(1., .62, day) * lerpf(1., .42, smoothstep(110., 430., cam.global_position.y)) * lerpf(1., .5, smoothstep(430., 1100., cam.global_position.y)) + cur[4] * .0022 + cur[5] * .006 + cur[2] * .0010; env.fog_light_energy = .9 + flash * .8; env.fog_height = 14.; env.fog_height_density = .0015 + cur[4] * .012 if p.y < 60 else 0.
 	env.volumetric_fog_density = mood.vol * (.05 + gold * .11 + night * .12) + cur[4] * .012 + cur[2] * .008; env.volumetric_fog_albedo = fc.lerp(Color(1, 1, 1), .55)
@@ -201,7 +204,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 		env.adjustment_saturation *= 1.12; env.adjustment_contrast += .055 * (1. - night * .6) - .09 * vl; env.ambient_light_energy *= 1. + .9 * fi + .35 * fe
 	wet = move_toward(wet, 1. if cur[2] > .2 else 0., delta * (.05 if cur[2] > .2 else .015)); snow = move_toward(snow, cur[3], delta * .035)
 	if not lock: # mirror-like surfaces only exist on wet ground, in the city and under a roof; dry countryside does not pay for a full-screen reflection pass
-		warm = maxi(warm - 1, 0); env.ssr_enabled = quality >= 2 and under < .5 and (warm > 0 or wet > .12 or indoor > .3 or region == "The Frostspine") and (region != "Vantage City" or indoor > .3 or warm > 0) # the city has a mirror of its own
+		warm = maxi(warm - 1, 0); env.ssr_enabled = quality >= 2 and under < .5 and (warm > 0 or wet > .12 or indoor > .3 or region in ["The Frostspine", "Saltglass Flats", "Frostmarch"]) and (region != "Vantage City" or indoor > .3 or warm > 0) # the city has a mirror of its own
 		if not wetroad: _streets()
 		wetroad.visible = quality >= 1 and world.land.org == Vector2.ZERO and maxf(night, wet) > .03 and snow < .5 and Vector2(cam.global_position.x - 1180., cam.global_position.z - 330.).length() < 940. and cam.global_position.y > 6.6
 	var wd: Vector3 = Vector3(.86, 0, .5) * cur[6] * (1. + .25 * sin(ct * .11)); var sp := RenderingServer

@@ -157,7 +157,7 @@ func keep(f: Foe) -> void: # on the open floor of its chamber, wherever it has b
 	var c: Dictionary = main.fray.camps.get(key_(open), {}); if c.is_empty(): return
 	var r := 16. if open == 4 else 4.; if open < 4: for v: Vector3 in marks["foe%d" % (open + 1)]: r = maxf(r, v.distance_to(mid(open)) + 2.5)
 	var l := Vector2(f.at.x, f.at.z); if l.length() > r: l = l.limit_length(r); f.at.x = l.x; f.at.z = l.y
-func ground(x: float, z: float) -> float: # the floor of the chamber we have come to; far below nought where there is none to stand on
+func ground(x: float, z: float, _y := 0.) -> float: # the floor of the chamber we have come to; far below nought where there is none to stand on
 	var y := room.position.y + mid(open).y; var h := _cast(Vector3(x, y + 2.6, z), Vector3(x, y - 5., z)); return h.position.y if h.size() else -1000.
 func wall(a: Vector3, b: Vector3, r: float) -> bool: var v := b - a; v.y = 0.; return v.length() > .0001 and _cast(a + Vector3.UP * 1.1, a + Vector3.UP * 1.1 + v + v.normalized() * r).size() > 0
 

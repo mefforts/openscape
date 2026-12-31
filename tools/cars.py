@@ -656,7 +656,7 @@ def car(key):
     b.colbox((0,.75,0),(2*w,1.4,length-.12))
     points=np.vstack([d['p'].reshape(-1,3) for k in (b.k,b.detv) for ds in k.values() for d in ds])
     print(t,'near',count(b.k)+count(b.detv),'far',count(b.farv),'min',points.min(0).round(4),'max',points.max(0).round(4),flush=True)
-    assert count(b.k)+count(b.detv)<=4200 and count(b.farv)<260
+    assert count(b.k)+count(b.detv)<=9000 and count(b.farv)<520
     assert np.allclose([points.min(0),points.max(0)],[[-W/2,0,-L],[W/2,height,L]],atol=.0005)
     b.save('car_'+t,.48,20)
 

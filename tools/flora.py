@@ -1,4 +1,4 @@
-﻿"""Regional flora. Blender -b --factory-startup --python-exit-code 1 --python flora.py
+"""Regional flora. Blender -b --factory-startup --python-exit-code 1 --python flora.py
 Optional arguments after -- are country names, 'review' or 'plates'.
 """
 import os, sys, math, random
@@ -20,12 +20,18 @@ def mix(a,b,t):
     return hexc(a)*(1-t)+hexc(b)*t
 
 def ramp(p,t):
-    if isinstance(p,str): return hexc(p)
+    if isinstance(p,(str,np.ndarray)): return hexc(p)
     x=np.clip(t,0,1)*(len(p)-1)
     j=min(int(x),len(p)-2)
     return mix(p[j],p[j+1],x-j)
 
+# what the painted colour is divided by, so that a textured layer still comes out in that colour
+MEAN={'forest':(0.068,0.045,0.023),'junglebark':(.152,.132,.089),'bark':(.095,.073,.05),'palebark':(.60,.60,.60),'cliff':(.188,.175,.156),'mossrock':(.147,.145,.107)}
 def surfaces(b,V,F,C,e=0,mat='paint',soft=0):
+    if mat=='wood': # trunks, boughs and roots: rough bark when dark, pale fibre when light
+        C=np.array(C);mat='palebark' if np.median(C.mean(1))>.13 else 'junglebark'
+        if not b.lod: soft=max(soft,.85)
+    if mat in MEAN: C=np.clip(np.array(C)/np.array(MEAN[mat])*(1. if mat=='palebark' else .92),0,1)
     f=np.array(F)
     V=np.array(V)
     P=V[f]
@@ -41,6 +47,12 @@ def sweep(b,P,R,c,n=6,e=0,mat='paint',soft=.18,phase=0,axis=None,
           bands=None,ribs=0,jitter=0,cap=False,twist=0,plane=False):
     """Transport elliptical sections along a limb. Zero radius denotes a single apex."""
     P=np.asarray(P,float)
+    if mat=='wood' and not plane and len(P)>2 and not b.lod: # no elbow is a corner: a smooth line through the stations, and ridges in the bark of whatever is thick
+        m=len(P);k=2 if m>7 else 3;T=np.linspace(0,m-1,(m-1)*k+1);Q=np.vstack([2*P[0]-P[1],P,2*P[-1]-P[-2]]);i=np.minimum(T.astype(int),m-2);t=(T-i)[:,None];a_,b_,c_,d_=Q[i],Q[i+1],Q[i+2],Q[i+3]
+        P=.5*(2*b_+(c_-a_)*t+(2*a_-5*b_+4*c_-d_)*t*t+(3*b_-a_-3*c_+d_)*t**3)
+        E=np.array([(r,r) if np.isscalar(r) else r for r in R],float);R=[tuple(E[j]*(1-s)+E[min(j+1,m-1)]*s) for j,s in zip(i,T-i)];R=[0 if max(r)<1e-6 else r for r in R];twist/=k;jitter*=.7
+        if bands is not None: bands=[bands[int(round(q))] for q in T]
+        if n>=6: n+=2
     V=[]; C=[]; F=[]; rings=[]
     x=axis
     for i,(p,r) in enumerate(zip(P,R)):
@@ -72,6 +84,8 @@ def sweep(b,P,R,c,n=6,e=0,mat='paint',soft=.18,phase=0,axis=None,
     surfaces(b,V,F,C,e,mat,soft)
 
 def limb(b,P,R,c,n=6,**kw):
+    kw['mat']='wood' if kw.get('mat','wood') in('wood','marble') and not kw.get('e') else kw['mat']
+    if not b.lod: n+=2
     if b.lod:
         n=3
         R=[r*1.14 for r in R]
@@ -95,7 +109,7 @@ def bole(b,P,R,c,indices=None,n=10,**kw):
     if b.lod:
         ii=indices or range(len(P))
         limb(b,[P[i] for i in ii],[R[i] for i in ii],c,**kw)
-    else: sweep(b,P,R,c,n,jitter=.06,**kw)
+    else: kw['mat']='wood';sweep(b,P,R,c,n+4,jitter=.09,**kw)
 
 def flare(b,r,h,c,n=5,offset=0):
     # One low skirt preserves the width and lightness of the spreading roots.
@@ -110,18 +124,45 @@ def roots(b,r,h,c,num=7,reach=2.3,shift=0):
         end=rad(a+.14,k*reach,-.61)
         if not b.lod:
             sweep(b,[p,rad(a-.12,r*.92,h*.19)+X*shift*.4,rad(a+.08,k*reach*.74,-.035),end],
-                  [r*.27,(.5*r,.39*r),(.28*r,.42*r),.13*r],c,5,axis=rad(a+pi/2))
+                  [r*.27,(.5*r,.39*r),(.28*r,.42*r),.13*r],c,8,axis=rad(a+pi/2),mat='wood')
 
+# country -> (which leaf, how large, how many to the square metre)
+LEAF={'violet':('broad',2.1,1.5),'dusk':('broad',1.9,2.1),'titan':('broad',2.5,1.9),'ember':('broad',1.8,1.8),'fen':('broad',1.9,2.2),'hollow':('broad',1.9,1.7),'mother':('broad',2.,1.5),'halcyon':('broad',1.9,1.7),'ochre':('broad',1.7,1.8)}
+def moss_(b,p,a,l,c,w=.9):
+    """a curtain of it, hanging"""
+    b.card(p,v(0,-1),rad(a),w,l,'vine',np.clip(hexc(c)/.36,0,1),rad(a+pi/2,1,.7),.85,.35)
+def calm(c): # leaves are never as loud as paint
+    c=np.array(hexc(c) if isinstance(c,str) else c,float);g=c.mean();return (g+(c-g)*.78)*.86
 def cloud(b,p,r,c,seed,n=10,frill=5,shear=0,far=5,full=False):
     """Scalloped sun decks with satellite clumps sharing the crown's colour ramp."""
     x,y,z=r
     g=random.Random(seed)
+    if LEAF.get(b.land): c=[calm(q) for q in c]
+    if b.lod and LEAF.get(b.land):
+        cell,size,dens=LEAF[b.land];q=np.random.default_rng(int(seed*31)+5);dk=ramp(c,.4)*.55
+        if not b.imp_: sweep(b,[p+v(t*shear,t*y) for t in (-.5,.2,.75)],[0,(x*.68,z*.68),0],dk,4,phase=seed,plane=True,soft=.6,mat='forest')
+        a=seed*2.4
+        if b.imp_:
+            w=2.5*(x*z)**.5;b.card(p+v(shear*.4,y*.45)-rad(a)*w*.5,rad(a),rad(a+pi/2),w,w,cell,np.clip(ramp(c,.62)/.42,0,1),Y,1.,.1);b.card(p-Y*y*1.15,Y,rad(a+.8),w*1.05,y*2.6,cell,np.clip(ramp(c,.35)/.44,0,1),norm(rad(a-.77)*.5+Y),.75,.1);return
+        num=int(np.clip(dens*.17*(x*z+1.6*y*(x+z)),5,12))
+        for j in range(num):
+            t=1-1.8*(j+.5)/num;aa=j*2.39996+seed;h=(1-t*t)**.5;d=v(h*cos(aa),t,h*sin(aa));o=p+v(d[0]*x*.92+d[1]*shear,d[1]*y*.92,d[2]*z*.92);nn=norm(d*v(.8,1.,.8)+Y*.6);sd=norm(np.cross(nn+q.normal(size=3)*.45,Y)+q.normal(size=3)*.25);up=norm(np.cross(sd,nn))
+            w=max(size*2.,x*.75)*(.8+.4*q.random());b.card(o-up*w*.5,up,sd,w,w,cell,np.clip(ramp(c,.5+.5*t)*(.8+.4*q.random())/.40,0,1),nn,float(np.clip(.55+.45*d[1],.4,1)),-.35)
+        return
     if b.lod:
         pod(b,p,(x*1.22,y*1.22,z*1.22),c,far,roundness=.92 if full else 0,lean=shear,phase=seed,soft=.52)
         return
-    sweep(b,[p+v(t*shear,t*y) for t in (-1,-.32,.34,.78,1)],
-          [0,(x*.91,z*.91),(x,z),(x*.68,z*.68),0],c,n,phase=seed,
-          twist=.12,jitter=.105,plane=True,soft=.28)
+    if LEAF.get(b.land): # a dark heart, and a coat of real leaves over it, lighter towards the sun
+        dk=[ramp(c,u)*.42 for u in(0,.35,.7)]
+        sweep(b,[p+v(t*shear,t*y) for t in (-.8,-.25,.30,.64,.80)],[0,(x*.40,z*.40),(x*.52,z*.52),(x*.30,z*.30),0],dk,7,phase=seed,twist=.12,jitter=.2,plane=True,soft=.6,mat='forest')
+        cell,size,dens=LEAF[b.land];q=np.random.default_rng(int(seed*31)+5);num=int(np.clip(dens*(x*z+1.6*y*(x+z)),14,130))
+        for j in range(num):
+            t=1-2*(j+.5)/num;a=j*2.39996+seed;h=(1-t*t)**.5;d=v(h*cos(a),t,h*sin(a));k=.62 if j%3==1 else 1.;o=p+v(d[0]*x*.90*k+d[1]*shear,d[1]*y*.95*k,d[2]*z*.90*k)
+            nn=norm(d*v(.8,1.,.8)+Y*.45);sd=norm(np.cross(nn+q.normal(size=3)*.45,Y)+q.normal(size=3)*.25);up=norm(np.cross(sd,nn)+q.normal(size=3)*.45)
+            if up[1]>.2 and d[1]<.3: up=-up
+            w=size*(.75+.6*q.random())*min(1.25,.55+.22*x);tint=np.clip(ramp(c,.5+.5*t+q.normal()*.13)*(.8+.45*q.random())/.40,0,1)
+            b.card(o-up*w*.5,up,sd,w,w,cell,tint,nn,float(np.clip(.55+.45*d[1]+.25*h,.35,1)),-.35)
+        return
     for j in range(frill):
         a=j*tau/frill+seed
         s=g.uniform(.24,.44)
@@ -167,37 +208,24 @@ def violet(b):
                 o=p+v(w*.86*cos(t),h*.19,d*.8*sin(t))
                 blade(b,o,o+v(1.1+.52*cos(j),.28+.22*sin(t),.25*sin(t)),.28,c,.15)
 
-def ochre(b):
-    trunkbox(b,1.96,4.4)
-    wood=['763d37','d5783e','ffbd66']
-    roots(b,1.28,2.15,wood[::-1],reach=1.72,num=8)
-    if b.lod:
-        sweep(b,[v(0,y) for y in (-.62,2.4,5.6,7.7)],[1.95,1.89,.72,.32],wood,4,soft=.56,
-              bands=['df894b','bc5a35','ffc567','bb6c3d'])
+def ochre(b): # a bottle tree: fat with last year's rain, scarred, leaning out of the wind
+    trunkbox(b,1.96,4.4);g=np.random.default_rng(17)
+    c=['3a2c22','6a5440','8c7454']
+    roots(b,1.2,1.7,c[::-1],reach=1.9,num=9)
+    P=[v(0,-.64),v(0,.3),v(.06,1.3),v(.05,2.4),v(-.08,3.5),v(-.02,4.6),v(.22,5.6),v(.5,6.6)];R=[1.5,1.58,1.66,1.58,1.34,.98,.62,.40]
+    if b.lod: sweep(b,[P[0],P[3],P[5],P[7]],[1.9,1.75,.95,.3],c,5,soft=.6);flare(b,2.1,.7,'4a3a2c',6)
     else:
-        ys=[-.64,.3,1.24,1.43,1.57,2.47,2.61,3.25,3.59,3.73,4.5,5.05,5.18,6.6,7.86]
-        rs=[1.3,1.52,1.62,1.65,1.65,1.56,1.54,1.33,1.18,1.1,.81,.66,.63,.47,.28]
-        sweep(b,[v(.08*sin(y),y) for y in ys],rs,wood,13,
-              bands=[wood[j] for j in [0,1,1,2,0,1,2,1,0,2,1,0,2,1,0]],jitter=.028,twist=.044)
-    if b.lod: flare(b,2.29,.79,'e18746',6)
-    for i,(a,d,y,w) in enumerate([(0,0,7.62,2.45),(.15,2.05,5.91,1.8),
-                       (3.32,2.18,5.15,1.63),(4.72,1.95,6.65,1.66),(1.93,1.92,4.24,1.29)]):
-        p=rad(a,d,y)
-        if b.lod and i==3: limb(b,[v(0,y-2),p],[.51,0],wood)
-        elif i:
-            limb(b,[v(0,y-2),p-Y*1.17-rad(a,.23),p],[.46,.32,0],wood,7)
-        c=['55562c','879935','efca55']
-        if b.lod:
-            pod(b,p,(w*1.34,.58,w*1.31),c,4,roundness=.99)
-            continue
-        sweep(b,[p+t*Y for t in [-.62,-.22,.1,.29,.43]],
-              [w*.13,w*.89,w,w*.89,0],c,13,plane=True,jitter=.06,twist=.06)
-        for j in range(9):
-            ang=tau*j/9+i
-            q=p+rad(ang,w*.83,.13)
-            pod(b,q,(w*.32,.23,w*.3),c,6,roundness=.94,phase=ang)
-            if j%3==0:
-                pod(b,q+Y*.21,(.21,.32,.21),['b74120','ff8724','fff69b'],5)
+        bole(b,P,R,c,n=15,twist=.05,ribs=.07)
+        for k in range(11): # folds where the bark has had to stretch
+            y=.7+k*.36;q=ramp3(P,y);r=float(np.interp(y,[p[1] for p in P],R));a=k*2.4;arc=[q+rad(a+u*(1.1+.5*sin(k)),r*1.0,.10*sin(u*5+k)) for u in np.linspace(0,1,7)]
+            sweep(b,arc,[0,.05,.075,.085,.07,.05,0],c,5,mat='wood')
+    green=['3a3a20','6a6838','9c9058']
+    for i in range(7):
+        a=i*2.39996+.3;d=2.2+1.1*g.random() if i else .5;y=6.2+1.5*g.random()+(.9 if not i else 0);p=rad(a,d,y)+v(.35);q=ramp3(P,4.6+.28*i)
+        limb(b,[q,q*.55+p*.45-Y*.35,p-Y*.2],[.36,.21,.05] if not b.lod else [.4,.2,0],c,7)
+        if not b.lod:
+            for s_ in(-1,1): limb(b,[q*.55+p*.45-Y*.35,p+rad(a+s_*1.1,.9,-.35),p+rad(a+s_*.9,1.6,.1)],[.14,.08,.02],c,5)
+        w=1.35+.6*g.random();cloud(b,p,(w*1.25,w*.34,w*1.1),green,i*1.9+2,n=9,far=4)
 
 def salt(b):
     trunkbox(b,.95,3.3)
@@ -229,48 +257,41 @@ def saltcluster(b,p,a,h,i):
             sweep(b,[q,q+.21*d,q+.79*d,q+d],[r*.62,r,r*.93,0],col,6,
                   mat='marble',soft=0,phase=t,cap=True)
 
-def frost(b):
+def frost(b): # an old larch the wind has been leaning on, and the ice has never left
     trunkbox(b,1.08,3.6)
-    c=['211e3c','373157','716285']
-    P=[v(0,-.62),v(),v(.45,2.6),v(-.24,4.48),v(.21,6.37),v(-.3,8.5)]
-    bole(b,P,[1.16,.98,.6,.55,.36,.18],c,[0,2,3,5])
-    if b.lod: flare(b,2.16,1.24,'483b61',7,.21)
-    roots(b,.98,2.6,c[::-1],reach=2.16,num=9,shift=.22)
-    for i in range(8):
-        a=i*2.4+.2
-        h=7.3+.72*cos(4*i)
-        p=rad(a,2.65+.5*cos(i*22),h) if i else v(0,8.39)
-        q=P[3+i%2]
-        m=p*.72+q*.28+Y*.65
-        if i:
-            if b.lod:
-                if i%2: limb(b,[q,p],[.4,0],c)
-            else: limb(b,[q,m,p],[.32,.18,0],c)
-        ice=['384e9a','73bfe9','efffff']
+    c=['1c1a20','3a3536','5c5450'];g=np.random.default_rng(73);wind=v(1.,0,.28)
+    P=[v(0,-.62),v(),v(.34,1.5),v(.22,3.),v(.72,4.6),v(.98,6.1),v(1.62,7.6),v(2.5,8.9)]
+    bole(b,P,[1.1,.86,.62,.54,.44,.34,.21,.07],c,[0,2,4,7],twist=.09)
+    if b.lod: flare(b,1.7,1.,'2c2829',6,.1)
+    roots(b,.9,1.9,c[::-1],reach=2.3,num=8,shift=.1)
+    def rime(p,l,r,k): # one icicle, never two alike
+        ice=[['c4d8e0','7fa6b8','dcecf0'],['aac6d2','6a94aa','cfe4ea'],['d8e6ea','9cbccb','f0f8fa']][k%3]
+        if b.lod: sweep(b,[p,p-Y*l],[r*2.4,0],ice[:2],3,soft=.4);return
+        sweep(b,[p+Y*r,p-Y*l*.28+v(.02,0,.01),p-Y*l],[r,r*.72,0],ice,5,soft=.7,mat='marble',phase=k)
+    N=11
+    for i in range(N):
+        a=i*2.39996+.5;y=3.3+5.1*i/N;t=np.clip((y-3.)/5.9,0,1);q=ramp3(P,y);L=(3.9-2.3*t)*(.8+.4*g.random());d=norm(rad(a)+wind*.55)
+        B=[q,q+d*L*.34+Y*(.45+.2*g.random()),q+d*L*.70+Y*.28,q+d*L-Y*(.35+.7*g.random())]
         if b.lod:
-            # A scalloped rim breaks into separate tapering teeth like the close strands.
-            m=6
-            V=[p+Y*.68]; C=[hexc('eaffff')]; F=[]
-            for j in range(m):
-                t=tau*j/m+a
-                length=2.76+1.44*cos(t-a)+.96*sin(j*33+i)
-                V.extend([p+rad(t,1.81,-.28),p+rad(t+pi/m,1.57,-max(1.52,length))])
-                C.extend([hexc('86bdea'),hexc('93cbee')])
-            for j in range(m):
-                k=2*j+1
-                l=2*((j+1)%m)+1
-                F.extend([(0,l,k),(k,l,k+1)])
-            surfaces(b,V,F,C,soft=.21)
-            if i in (2,5): limb(b,[p+rad(a,1.03),p+rad(a,1.71,-5.04)],[.46,0],['609dce','acf0fc'])
-            continue
-        cloud(b,p,(1.53,.69,1.45),ice,i,n=8,frill=2)
-        for j in range(12):
-            t=j*tau/12+a
-            o=p+rad(t,1.19+.18*cos(55*j),.09)
-            d=rad(t,.24,-(2.4+1.5*sin(15*i+j*9)+1.32*cos(t-a)))
-            d[1]=min(-1.35,d[1])
-            sweep(b,[o,o+rad(t,.42,-.81),o+d],[.17,.24+.08*sin(j),0],
-                  ['a6dcff','629fe0','e0feff'],4,soft=.14)
+            if i%2==0 or i>7: limb(b,[B[0],B[2],B[3]],[.24*(1.2-t),.16,0],c)
+        else: limb(b,B,[.25*(1.25-t),.17*(1.25-t),.10*(1.25-t),.025],c,6)
+        w=np.cross(d,Y)
+        for s_ in(1,) if b.lod else(0,1,2): # what snow the wind left lying along the top of it
+            k=[.40,.68,.90][s_]
+            pod(b,q+d*L*k+Y*(.47-.88*max(k-.6,0)),(L*(.36 if b.lod else .19),.13,L*.15),['94a9b8','dfe8ec','f4f8fa'],4 if b.lod else 8,mat='paint' if b.lod else 'snow',roundness=.86,soft=.85,phase=a+s_)
+        m=2 if b.lod else 6
+        for j in range(m): # twigs, and the ice that hangs from them
+            k=.28+.72*(j+.5)/m;o=q+d*L*k+Y*(.36-.95*max(k-.55,0));s_=(-1)**j;e=o+w*s_*(.5+.75*g.random())*(1.15-k*.5)+d*.3-Y*(.12+.25*g.random())
+            if not b.lod: limb(b,[o,(o+e)/2+Y*.08,e],[.05,.035,.012],c,4)
+            for h in range(1 if b.lod else 5):
+                u=(h+.6*g.random())/4.6;z=o*(1-u)+e*u;long=(.35+1.9*g.random()**2.2)*(1.25-.6*t);rime(z-Y*.02,long*(1.5 if b.lod else 1),.035+.035*long*(.7+.5*g.random()),i+j+h)
+        for h in range(0 if b.lod else 7):
+            k=.25+.75*h/7;z=q+d*L*k+Y*(.36-.95*max(k-.55,0));long=.5+2.2*g.random()**2;rime(z-Y*.06,long,.05+.035*long,h+i)
+
+def ramp3(P,y):
+    for a,b_ in zip(P,P[1:]):
+        if a[1]<=y<=b_[1]: return a+(b_-a)*(y-a[1])/(b_[1]-a[1])
+    return P[-1]
 
 def lantern(b,p,l,s):
     q=p-Y*l
@@ -287,7 +308,7 @@ def lantern(b,p,l,s):
 
 def dusk(b):
     trunkbox(b,1.15,4.91)
-    c=['493054','6b3759','b66759']
+    c=['2a2229','4e3f46','84685e']
     P=[v(0,-.63),v(0,2.51),v(-.33,4.2),v(.38,6.25),v(0,8.93)]
     bole(b,P,[.27,.7,.85,.62,.32],c,[0,2,4])
     for j in range(8):
@@ -300,7 +321,7 @@ def dusk(b):
             elif j==6: limb(b,[base,foot],[.36,0],c)
         else:
             sweep(b,[base,rad(a-.25,1.15,3.69),q,foot+Y*.77,foot],
-                  [.4,.44,.26,.21,.31],c,6)
+                  [.4,.44,.26,.21,.31],c,6,mat='wood')
             limb(b,[q,foot-rad(a+.8,1.33,-1.1),foot-rad(a+.8,1.62)],[.15,.11,.19],c,4)
     for i in range(6):
         a=i*2.4+.14
@@ -308,7 +329,7 @@ def dusk(b):
         if i:
             if b.lod: limb(b,[P[2],q],[.48,0],c)
             else: limb(b,[P[2],rad(a-.23,1.93,6.14),q],[.43,.32,.12],c)
-        cloud(b,q,(2.51,1.02,2.41),['281d45','593061','b75a87'],i+2,frill=3,far=3 if i in (1,4) else 4)
+        cloud(b,q,(2.51,1.02,2.41),['241c36','4e3056','985674'],i+2,frill=3,far=3 if i in (1,4) else 4)
         if i:
             for j in range(2 if not b.lod else 1):
                 p=q+rad(a+[0,-1.68,1.87][j],1.53,-.34)
@@ -317,7 +338,7 @@ def dusk(b):
 
 def wraith(b):
     trunkbox(b,1.06,4.8)
-    c=['917b75','e5d6bf','fffae1']
+    c=['4a4038','857a68','b3a68c']
     P=[v(0,-.67),v(),v(-.44,3.68),v(.5,6.3),v(.32,9),v(-.49,10.7),v(-.29,11.39)]
     bole(b,P,[1.4,.97,.61,.6,.38,.21,0],c,[0,2,3,5,6],mat='marble')
     if b.lod: flare(b,1.85,1.26,'e9d6c4')
@@ -337,7 +358,7 @@ def wraith(b):
             continue
         arc=[p,rad(a-.2,d*.3,h-1.22),q,rad(a-.06,d*.79,h-.29),m,
              rad(a+.18,d*1.14,h*.45),f+Y*.93,f]
-        sweep(b,arc,[.41,.42,.34,.28,.24,.205,.17,.32],c,7,mat='marble')
+        sweep(b,arc,[.41,.42,.34,.28,.24,.205,.17,.32],c,9,mat='wood')
         for j in range(3):
             base=arc[1+j]
             t=a+(-1 if j%2 else 1)*.93
@@ -349,7 +370,7 @@ def wraith(b):
             top=arc[k]+(arc[k+1]-arc[k])*(j%4)*.25
             l=1.36+.82*sin(i*8+j*21)+.88*(j%4==2)
             sweep(b,[top,top+rad(a,.05,-.39),top+rad(a,.13,-l)],
-                  [.13,.21,0],['726c71','615e68','aca6a0'],4)
+                  [.13,.21,0],['3c3a3c','4c4a4c','8a867c'],4)
     if not b.lod:
         for j in range(6):
             a=j*2.4
@@ -357,44 +378,28 @@ def wraith(b):
 
 coal=['241c2c','432637','281c2b']
 heat=['c42719','ff6314','ffdc47']
-def ember(b):
-    trunkbox(b,1.22,4.1)
-    roots(b,1,2.65,coal,reach=2.7)
-    P=[v(0,-.62),v(),v(.18,2.07),v(-.32,4.13),v(.26,5.75),v(-.16,7.69),v(.19,8.62)]
-    if b.lod:
-        limb(b,P[::2],[1.14,.86,.61,0],coal)
-        flare(b,2.43,.88,'351c2c',6)
-        blade(b,v(0,.34,.86),v(.18,5.4,.58),.18,heat,.01,pi/2,.9)
+def ember(b): # it has been on fire for as long as anyone remembers, slowly, from the inside
+    trunkbox(b,1.22,4.1);g=np.random.default_rng(23)
+    c=['16110f','2a221f','3e332d']
+    roots(b,1,2.2,c[::-1],reach=2.7,num=9)
+    P=[v(0,-.62),v(),v(.28,1.7),v(-.14,3.3),v(.42,4.9),v(.10,6.4),v(.6,7.9),v(.9,8.9)];R=[1.12,1.04,.80,.68,.52,.38,.22,.07]
+    if b.lod: limb(b,P[::2]+[P[-1]],[1.2,.9,.6,.28,0],c);flare(b,2.3,.88,'1c1512',6)
     else:
-        R=[1.04,1.08,.74,.59,.46,.32,.06]
-        sweep(b,P,R,heat,9,.9,jitter=.035)
-        for j in range(8):
-            a=j*pi/4
-            path=[p+rad(a+.24*sin(k*3+j*.38),r*.94) for k,(p,r) in enumerate(zip(P,R))]
-            sweep(b,path,[(r*(.355+.075*sin(j*24+k*11)),.35*r) for k,r in enumerate(R)],
-                  coal,5,axis=rad(a+pi/2),jitter=.16,cap=True)
-    for i in range(9):
-        a=i*2.4+.2
-        d=3.46-.22*i
-        q=rad(a,d,5.08+i*.412+.24*sin(i*6))
-        m=q+rad(a-.55,-.46,-1.26)
-        base=P[2+i//3]
+        sweep(b,P,[r*.84 for r in R],['8c2408','d8500c','6a1a08'],10,.55,jitter=.03)
+        for j in range(9): # plates of charcoal with the fire showing between them, where the wind keeps it alight
+            a=j*tau/9;s_=.42+.10*sin(j*5.);path=[p+rad(a+.20*sin(k*1.9+j*.6),r*.86) for k,(p,r) in enumerate(zip(P,R))]
+            sweep(b,path,[(r*(s_+.055*sin(j*7+k*2.3)),.34*r) for k,r in enumerate(R)],c,7,axis=rad(a+pi/2),jitter=.16,cap=True,mat='wood')
+    red=['2a0c0a','7a2414','c8602c']
+    for i in range(10):
+        a=i*2.39996+.2;t=i/9;d=(3.5-1.9*t)*(.8+.4*g.random());q=ramp3(P,3.5+4.6*t);p=q+rad(a,d,.7+1.1*g.random());m=(q+p)/2+rad(a+.9,.35,-.25)
         if b.lod:
-            if i%3 and i!=7: limb(b,[base,m,q],[.37,.21,0],coal)
-            else: limb(b,[base,q],[.43,0],coal)
-            blade(b,m+Y*.64,q+rad(a,.56,1.35),1.26,['73162b','f64114','ff9924'],0,a,.24,.78,n=3)
-            continue
-        limb(b,[base,m,q],[.32,.22,.09],coal,6)
-        limb(b,[m,m+rad(a+1.19,.93,.52),q+rad(a+1.19,1.35,.55)],[.15,.1,0],coal,4)
-        for j in range(4):
-            t=j*2.4+i
-            r=1.11+.51*cos(j*11+i)
-            p=q-Y*(.21+.34*cos(j*4+i))
-            sweep(b,[p,p+rad(t,r*.72,.22),p+rad(t,r,.88),p+rad(t,.71*r,1.33+.33*sin(i+j)),p+rad(t,.41*r,1.02)],
-                  [0,(.266,.08),(.34,.1),(.23,.077),0],
-                  ['6d1626','cb2025','fa3815','ff7416','ffca46'],4,.19,axis=rad(t+pi/2))
-            if j%2:
-                blade(b,q,q+rad(t+.45,1.56,.94),.31,heat,-.19,t+.45,.54)
+            if i%2==0: limb(b,[q,p],[.34,0],c)
+        else:
+            limb(b,[q,m,p],[.30*(1.2-t*.6),.17,.05],c,7)
+            for s_ in(-1,1): e=m+rad(a+s_*1.,1.5+.5*g.random(),.55+.4*g.random());limb(b,[m,(m+e)/2+Y*.12,e],[.12,.07,.015],c,5)
+            for k in range(5): u=.45+.12*k;o=m*(1-u)+p*u;blade(b,o,o+rad(a+k*2.4,.25,.55+.4*g.random()),.05,['b8300c','ff7a1c','ffc060'],.02,a+k,.55)
+        w=1.15+.65*g.random()
+        if i%4!=3: cloud(b,p+Y*.15,(w*1.2,w*.52,w*1.05),red,i*1.7+1,n=9,far=4)
 
 def flower(b,p,r,col,axis=0,k=6):
     for j in range(k):
@@ -404,7 +409,7 @@ def flower(b,p,r,col,axis=0,k=6):
 
 def cinder(b):
     trunkbox(b,1.38,4.8)
-    c=['3a3241','776059','b9865b']
+    c=['1c181a','40342f','6c5444']
     for i in range(7):
         a=i*2.4
         h=[5.62,3.76,4.61,2.91,2.21,3.68,1.43][i]
@@ -425,47 +430,41 @@ def cinder(b):
             blade(b,p1,p1+rad(t,.35*r,.58*r),.24*r,heat,.02)
 
 teal=['17375d','128f98','70f5e3']
-def glimmer(b):
-    if b.lod: flare(b,2.36,1.26,'338190',7,.31)
-    trunkbox(b,1.01,4.39)
-    P=[v(0,-.67),v(),v(.36,2.08),v(-.27,3.81),v(0,6.57),v(0,8.4)]
-    bole(b,P,[1.04,1.22,.61,.78,.43,0],teal,[0,2,3,5],n=8,soft=0,mat='brushed')
-    roots(b,1.08,2.53,teal[::-1],reach=1.94,num=6,shift=.26)
-    if not b.lod:
-        for i in range(6):
-            a=i*tau/6
-            sweep(b,[p+rad(a+.28*sin(k*4),r) for k,(r,p) in enumerate(zip([.91,1.07,.56,.67,.38,0],P))],
-                  [.28,.34,.17,.24,.16,0],['143658','2dbabe','ccffed'],4,mat='brushed')
-    for i in range(6):
-        a=i*2.4+.25
-        p=rad(a,2.15,5.86+.56*sin(i*4)) if i else v(0,7.1)
-        if i: limb(b,[P[3],p],[.42,0],teal,6)
-        for j in range((2 if i==4 else 3) if b.lod else 9):
-            t=a+j*2.4
-            d=norm(rad(t,.82 if j else .19,.44+.78*cos(j*7)+.36*(i==0))+rad(a,.29))
-            l=3.18+.34*cos(j*25+i*3)
-            q=p+d*l
-            c=['17477b','1dbfc5','a9fff0']
-            if b.lod:
-                blade(b,p,q if j!=2 else p+rad(a,3.04,.55*cos(i*8)),.93,['113059','17aab5','e0fff4'],0,t,.34,.62,.64,3)
-            else:
-                mid=p+d*l*.74
-                w=.38+.14*cos(15*j)
-                sweep(b,[p,p+d*.66,mid,q],[.08,(w*.7,w*.38),(w,w*.49),0],c+['e5ffdf'],4,axis=rad(t+pi/2),soft=0,mat='brushed')
-                tip=b.cur['s'][-1]
-                tip['u2']=tip['u2'].copy()
-                tip['u2'][-4:,:,1]=.7
-                if j%2: blade(b,p,p+d*l*.72+rad(t+1.57,.87),.23,c,0,t,.27)
+def glimmer(b): # stone that learned to branch. What light there is sits deep and comes out at the points
+    trunkbox(b,1.01,4.39);g=np.random.default_rng(41)
+    c=['10181e','22343c','3c5a60']
+    if b.lod: flare(b,2.0,1.1,'1a2a32',7,.2)
+    P=[v(0,-.67),v(),v(.42,1.7),v(-.10,3.2),v(.34,4.7),v(.05,6.1),v(.35,7.4)]
+    bole(b,P,[1.10,.92,.66,.58,.46,.32,.12],c,[0,2,4,6],n=9,twist=.10)
+    roots(b,.95,2.0,c[::-1],reach=2.2,num=8,shift=.1)
+    def spike(p,d,l,r,k): # a six sided crystal with a chisel end, a little of it milk
+        d=norm(d);col=['0e2630','256a76','b4dcd6'] if k%4 else ['142a3a','4a7c94','d8e6e8'];a=k*1.7;side=norm(np.cross(d,rad(a)))
+        if b.lod: sweep(b,[p,p+d*l*.72,p+d*l],[r*.8,r*1.15,0],col,3,.10);return
+        sweep(b,[p-d*.12,p+d*l*.30,p+d*l*.80,p+d*l+side*r*.35],[r*.70,(r,r*.80),(r*.94,r*.74),0],col,6,mat='marble',soft=0,phase=a)
+        for q_ in(b.cur['s'][-1],): q_['u2']=q_['u2'].copy();h=((q_['p']-p)@d)/l;q_['u2'][...,1]=np.clip((h-.35)*.75,0,.42)
+    n=8
+    for i in range(n):
+        a=i*2.39996+.25;t=i/(n-1);q=ramp3(P,3.0+4.0*t);d=(2.7-1.5*t)*(.75+.5*g.random());p=q+rad(a,d,1.2+1.0*g.random());m=(q+p)/2+rad(a+1.,.3,-.28)
+        if b.lod: limb(b,[q,p],[.34,.08],c,6)
+        else:
+            limb(b,[q,m,p],[.32*(1.2-.5*t),.21,.10],c,7)
+            for s_ in(-1,1): e=m+rad(a+s_*1.1,.9,.5);limb(b,[m,e],[.12,.05],c,5);[spike(e,rad(a+s_*1.1+u*1.6,.7,.9+.4*g.random()),.35+.5*g.random(),.06+.03*g.random(),i+u) for u in(-1,0,1)]
+        up=norm(rad(a,.45,1.))
+        spike(p-up*.2,up,1.9+.9*g.random(),.24+.06*g.random(),i)
+        for j in range(1 if b.lod else 8):
+            u=a+j*2.4;dd=norm(up+rad(u,.55+.55*g.random(),-.15*g.random()));spike(p+rad(u,.12),dd,(.45+1.25*g.random()**1.6)*(1.7 if b.lod else 1),.07+.09*g.random(),i*3+j)
+        if not b.lod:
+            for j in range(5): o=q*(1-(.25+.15*j))+p*(.25+.15*j);spike(o,rad(a+j*2.4,.7,1.),.2+.4*g.random(),.04+.03*g.random(),j)
 
 def halcyon(b):
-    if b.lod: flare(b,1.82,1.11,'bd713f',5,.21)
+    if b.lod: flare(b,1.82,1.11,'5c4a3a',5,.21)
     trunkbox(b,.87,2.05,.26)
-    c=['59353a','9e5737','efac67']
+    c=['332a22','6e5a46','a48c6c']
     P=[v(0,-.64),v(),v(.74,2.21),v(2.25,4.68),v(2.69,6.67),v(2.4,8.07),v(2.67,9.2)]
-    bole(b,P,[1.08,.88,.57,.49,.43,.35,.16],['ab6541','b16d42','af703c'] if b.lod else c,[0,2,3,6],mat='marble')
+    bole(b,P,[1.08,.88,.57,.49,.43,.35,.16],['5c4a3a','6e5a46','7c6852'] if b.lod else c,[0,2,3,6],mat='wood')
     roots(b,.86,1.74,c[::-1],shift=.38,reach=2.26,num=5)
     for tier,(p,w,h) in enumerate([(v(4.27,7.22,.29),3.76,.89),(v(1.8,9.04,-.44),4.46,1.13)]):
-        green=['12453d','47a13c' if not tier else '63bb39','daed52']
+        green=['12453d','4c7434' if not tier else '64863a','b4b458']
         for j in range(7):
             a=j*tau/7+tier*.42
             q=p+rad(a,w*.78,-.17+.14*cos(j*16))
@@ -503,12 +502,12 @@ def titan(b):
             for j in range(28):
                 s=i*28+j; t=i*28+(j+1)%28
                 F.extend([(s,s+28,t),(t,s+28,t+28)])
-        surfaces(b,V,F,C,soft=.38)
-        sweep(b,[v(0,4.15),v(0,5),v(0,11.12)],[1.96,2.32,2.42],c,10,cap=True)
+        surfaces(b,V,F,C,soft=.38,mat='wood')
+        sweep(b,[v(0,4.15),v(0,5),v(0,11.12)],[1.96,2.32,2.42],c,10,cap=True,mat='wood')
         for sign in [-1,1]:
             sweep(b,[v(sign*x,y,z) for x,y,z in [(2.28,-.62,3.59),(2,.68,2.65),(1.61,2.41,2.32),
                   (1.14,3.81,2.22),(0,4.69,2.28),(-.68,5.5,2.23)]],
-                  [.83,.72,.49,.41,.31,.12],['67392a','bd844d','765035'],7)
+                  [.83,.72,.49,.41,.31,.12],['67392a','bd844d','765035'],7,mat='wood')
         for j in range(10):
             a=2.41+j*.515
             p=rad(a,2.06,6.33+1.25*sin(j))
@@ -530,50 +529,42 @@ def titan(b):
             for j in range(2):
                 t=a+.73*j
                 o=p+rad(t,3.08,-.46)
-                blade(b,o+Y*.59,o-Y*(1.92+1.14*cos(i*j)),.57,green[::-1],0,t,t=.32,thick=.51)
+                moss_(b,o+Y*.59,t+pi/2,3.4+1.6*cos(i*j),'58812f',2.2)
 
-def hollow(b):
-    if b.lod: flare(b,2.08,.97,'b77443')
+def hollow(b): # three old stems that grew round one another, and what people have hung on them since
+    if b.lod: flare(b,1.9,.97,'4a3d30')
     trunkbox(b,1.15,5.6)
-    c=['522e31','ab5a31','e7ab51']
-    roots(b,.88,1.74,c[::-1],reach=2.47)
+    c=['2a221c','54463a','7c6c58'];g=np.random.default_rng(31)
+    roots(b,.86,1.9,c[::-1],reach=2.7,num=9)
     for i in range(3):
-        path=[rad(i*tau/3+j*.65,.61-.022*j,j*.61-.64) for j in range(13)]
-        if b.lod:
-            limb(b,path[::4],[.78,.51,.52,0],c)
-        else:
-            sweep(b,path,[.74,.67,.56,.44,.36,.34,.32,.32,.32,.34,.39,.54,.46],c,8,twist=.12)
-            limb(b,[path[7],path[8]+rad(i*tau/3,.93,.34),path[9]+rad(i*tau/3,1.89,1.24)],
-                 [.28,.17,0],c,6)
-    p=v(0,6.44)
-    green=['49562b','a3b92e','ffe643']
+        path=[rad(i*tau/3+j*.52+.13*sin(j*2.1+i),(.60-.022*j)*(1+.16*sin(j*1.7+i*2)),j*.61-.64) for j in range(13)]
+        if b.lod: limb(b,path[::4],[.78,.51,.52,0],c);continue
+        r=[.70,.64,.55,.45,.37,.40,.33,.35,.31,.36,.33,.24,.10]
+        sweep(b,path,r,c,11,twist=.12,jitter=.10,mat='wood')
+        for k in range(3): # ropes of younger wood over the old
+            a0=i*tau/3+k*2.1;Q=[p+rad(a0+j*.44,r[j]*.96) for j,p in enumerate(path[:11])];sweep(b,Q,[.17,.16,.13,.12,.11,.10,.09,.09,.07,.06,.0],c,5,mat='wood',jitter=.12)
+        a=i*tau/3+.4
+        for k,(j,s_) in enumerate(((6,1.),(8,1.25),(10,.9))): e=a+k*1.9;limb(b,[path[j],path[j]+rad(e,.8*s_,.25),path[j]+rad(e+.25,1.7*s_,.95),path[j]+rad(e+.1,2.5*s_,1.25)],[.24,.18,.11,.02],c,7)
+    green=['2a331c','56662c','9a9444']
+    for j,(o,s) in enumerate([(v(.2,7.1,.1),(2.5,1.6,2.4)),(v(-2.1,5.9,1.1),(1.7,1.0,1.5)),(v(1.9,5.7,-1.4),(1.75,1.0,1.6)),(v(.8,5.5,2.2),(1.45,.85,1.35)),(v(-1.0,6.2,-1.9),(1.3,.8,1.3))][:4 if b.lod else 5]): cloud(b,o,s,green,j*1.7+3,n=9,far=4)
     if b.lod:
-        sweep(b,[p+Y*t for t in (-2.72,-1.9,0,1.9,2.73)],[0,2,2.91,2,0],green,10,soft=.72)
-        for i in range(5):
-            sweep(b,[rad(i*2.4,2.18,h) for h in (3.55,3.99,5.03)],[0,.36,0],'dc7831',3)
+        if not b.imp_:
+            for i in range(4): sweep(b,[rad(i*2.4,2.0,h) for h in (3.7,4.0,4.8)],[0,.24,0],'5e5434',3)
         return
-    sweep(b,[p+Y*(2.72*sin(t)) for t in np.linspace(-pi/2,pi/2,10)],
-          [0]+[2.72*cos(t) for t in np.linspace(-pi/2,pi/2,10)[1:-1]]+[0],
-          green,18,twist=.16,soft=.44,jitter=.014)
-    for j in range(16):
-        a=j*2.4
-        t=math.asin(j/8.5-.94)
-        q=p+rad(a,2.41*cos(t),2.41*sin(t))
-        pod(b,q,(.64,.4,.61),[ramp(green,.36+.5*sin(t)),ramp(green,.75+.5*sin(t))],5,roundness=.94,phase=a)
-    for j in range(11):
-        a=j*tau/11
-        q=rad(a,2.12,3.88+.42*sin(j*9))
-        sweep(b,[q+Y*1.33,q],[.036,.035],'753c2c',4)
-        sweep(b,[q+Y*t for t in [-.27,-.18,.13,.27,.31]],
-              [.32,.235,.187,.125,0],['ff9834','b34718','ffa443'],7,mat='brushed',cap=True)
-        pod(b,q-Y*.32,(.106,.124,.106),'733428',5,mat='gold')
+    for j in range(8): moss_(b,rad(j*2.4+.3,1.5+.7*g.random(),5.1+.7*g.random()),j*1.3,1.1+1.4*g.random(),'6c7440',.8)
+    for j in range(9): # bells: bronze gone green, no two hung at one height
+        a=j*2.39996+.7;s_=.62+.55*g.random();q=rad(a,1.45+1.1*g.random(),3.3+1.35*g.random());top=5.35+.4*g.random();green_=['3c4a3e','6a5a36','4c5c4c'] if j%3 else ['5a4326','8a6c3c','6c5430']
+        sweep(b,[v(q[0],top,q[2]),q],[.018,.022],'4a3e30',4)
+        sweep(b,[q+Y*t*s_ for t in [-.36,-.30,-.18,.08,.22,.29,.31]],[.33*s_,.31*s_,.235*s_,.185*s_,.15*s_,.07*s_,0],green_,12,mat='gold',soft=.8)
+        sweep(b,[q+Y*t*s_ for t in [-.355,-.30,.1]],[.315*s_,.28*s_,0],'14110d',12,mat='brushed')
+        pod(b,q-Y*.36*s_,(.055*s_,.10*s_,.055*s_),'2c241c',6,mat='brushed');blade(b,q-Y*.44*s_,q-Y*(.95+.4*g.random())*s_,.05,['8c7c5c','5c4c38'],0,a)
 
 def fen(b):
     trunkbox(b,1.39,6.1)
-    c=['392d32','765042','ad7551']
+    c=['26201c','54443a','86705a']
     P=[v(0,-.65),v(),v(.2,2.22),v(0,4.5),v(-.24,7.8),v(.51,10.1),v(0,12.65)]
     bole(b,P,[4.13 if b.lod else 2.13,2.22,1.35 if b.lod else 1.06,.78,.53,.34,0],c,[0,2,4,6])
-    green=['132f35','335d42','8fa243']
+    green=['16261c','36502c','75803c']
     for i in range(10):
         a=2.4*i
         d=2.6+.64*cos(i*43)
@@ -584,9 +575,9 @@ def fen(b):
         if b.lod:
             if i<4: limb(b,[q-Y*.64,q+Y*k*1.38],[.91,0],c)
         else:
-            sweep(b,[p,p+Y*.76,rad(a+.06,d*.54,1.84),rad(a-.08,.55,h)],
-                  [(.5,.86),(.38,.87),(.27,.63),.14],c,6,axis=rad(a+pi/2))
-            sweep(b,[q-Y*.65,q,q+rad(a,.2,k*.77),q+Y*k],[.53,.39,.22,0],c+['8f9b47'],6)
+            W=[p,p+Y*.76,rad(a+.06,d*.54,1.84),rad(a-.08,.55,h)];Wr=np.array([(.5,.86),(.38,.87),(.27,.63),(.14,.14)]);u_=np.linspace(0,3,11);W=np.array([[np.interp(t,range(4),[w[m] for w in W]) for m in range(3)] for t in u_]);W[1:-1]=(W[:-2]+2*W[1:-1]+W[2:])/4
+            sweep(b,list(W),[tuple(np.interp(t,range(4),Wr[:,m])*(1+.07*sin(t*5+i)) for m in(0,1)) for t in u_],c,12,axis=rad(a+pi/2),mat='wood',jitter=.07) # fins of root, rounded over
+            sweep(b,[q-Y*.65,q,q+rad(a,.12,k*.4),q+rad(a,.2,k*.77),q+Y*k*.94,q+Y*k],[.53,.39,.32,.23,.12,0],c,10,mat='wood',jitter=.10)
     for i in range(7):
         a=i*2.4+.42
         q=rad(a,3.32-.22*i,7.37+i*.7) if i<6 else v(0,11.86)
@@ -598,7 +589,7 @@ def fen(b):
         for j in range(1 if b.lod else 6):
             t=a+j*.84
             p=q+rad(t,1.74,-.19)
-            moss=['304738','567849','98b268']
+            moss=['2c3a28','4c5c38','6c7448']
             if b.lod:
                 if i<5:
                     for delta in (-.57,.74):
@@ -606,11 +597,11 @@ def fen(b):
                              [.69,0],['263f36','729459'])
             else:
                 d=rad(t+.25,.16,-3.12-1.75*cos(i+j*16))
-                sweep(b,[p,p+rad(t,.17,-.79),p+d*.68,p+d],[.24,.34,.14,0],moss,4)
+                moss_(b,p,t+pi/2,-d[1],moss[1 if j%2 else 2],1.25)
 
 def kite(b,p,a,s,j):
     # A folded, two-colour seed case with a long ribbon growing from its keel.
-    c=['2e78b2','5fc4f4','fff4cc'] if j%3 else ['dc8f50','ffe3a5','ffffea']
+    c=['34505e','6c8c90','cfc4a4'] if j%3 else ['8a4a32','bc8658','dccba8']
     d=v(.66,-1,.14*sin(a))*s
     w=rad(a,.56*s)
     q=p+d*.45
@@ -626,15 +617,15 @@ def kite(b,p,a,s,j):
             l=(k+1)%4
             F=[(k,l,tip) if side<0 else (l,k,tip)]
             C=[c[2],c[1],c[0],c[2],c[1],c[0]]
-            if k in (2,3): C[tip]='fff3ce'
+            if k in (2,3): C[tip]='d8c8a0'
             surfaces(b,V,F,[hexc(x) for x in C],mat='fabric')
     sweep(b,[end,end+v(.31,-.51,.17)*s,end+v(.88,-.82,-.19)*s],
-          [.085*s,.072*s,0],['ffa347','fff7dc'],3)
+          [.085*s,.072*s,0],['a4502c','c8b48c'],3)
 
 def mother(b):
-    if b.lod: flare(b,1.87,1.31,'c18c5e',5,-.42)
+    if b.lod: flare(b,1.87,1.31,'5a4c40',5,-.42)
     trunkbox(b,.97,2.54,-.27)
-    c=['4c3948','967462','e8ba77']
+    c=['342c28','685848','a08c6c']
     P=[v(0,-.66),v(),v(-.61,2.3),v(.28,4.13),v(-.41,6.03),v(.43,7.76),v(2.03,9.64)]
     bole(b,P,[.97,.87,.57,.56,.44,.29,0],c,[0,2,3,4,6])
     roots(b,.84,2.23,c[::-1],shift=-.39,reach=2.25,num=6)
@@ -1092,7 +1083,7 @@ def build(country,small):
     assert f is not None
     name='fl_'+country+('_b' if small else '_a')
     b=B(157)
-    b.lod=False
+    b.lod=b.imp_=False;b.land=country if not small else ''
     f(b)
     b.lod=True
     with b.far(): f(b)
@@ -1107,8 +1098,15 @@ def build(country,small):
     if 'study' in args:
         study(b,name,lo,hi,float(args[-1]))
     else:
-        assert near<=(520 if small else 2400) and far<=(40 if small else 140),name
-        if not small: b.impv=crude(b,6 if country in('fen','titan','mother','salt') else 4)
+        assert near<=(1800 if small else 22000) and far<=(80 if small else 460),name
+        if not small and country not in LEAF:
+            b.impv=crude(b,6 if country=='salt' else 4)
+            if country=='wraith':
+                for d in b.impv['s']: d['c'][...,:3]*=.42
+        elif not small:
+            b.imp_=True
+            with b.imp(): f(b)
+            H_=max(np.ptp(d['p'][:,:,1]) for d in b.impv['s']);b.impv['s']=[d for d in b.impv['s'] if np.linalg.norm(np.ptp(d['p'].reshape(-1,3),axis=0))>H_*.55][:6]
         b.save(name,hi[1]*.14,18)
 
 if __name__=='__main__':
@@ -1118,5 +1116,5 @@ if __name__=='__main__':
         plates(selected)
         selected=[]
     for country in selected:
-        for small in ((True,) if 'small' in args else (False,True)): build(country,small)
+        for small in (False,): build(country,small)
 

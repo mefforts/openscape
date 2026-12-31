@@ -20,7 +20,7 @@ class Src:
     def __init__(s):
         s.d={};s.star={};s.jobs={};s.mods=set(MODULES+LIBS)
         for m in MODULES+LIBS:
-            t=ast.parse(open(f'{HERE}/{m}.py').read());D={};S=[];J=[]
+            t=ast.parse(open(f'{HERE}/{m}.py',encoding='utf-8-sig').read());D={};S=[];J=[]
             for n in t.body:
                 if isinstance(n,(ast.FunctionDef,ast.ClassDef)):
                     D.setdefault(n.name,[]).append(n)

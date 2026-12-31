@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode skip_vertex_transform,cull_back,diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
 uniform sampler2D paths:filter_nearest,repeat_disable;uniform sampler2D guests:filter_nearest,repeat_disable;uniform float clock=0.;uniform vec2 near_far=vec2(0.,1e4);uniform vec2 arms=vec2(1.,1.);
-varying flat float layer;varying vec3 wp;varying vec3 wn;varying vec3 col;varying flat float skin_;
+varying flat float layer;varying vec3 wp;varying vec3 wn;varying vec3 col;varying flat float skin_;varying flat float edge;
 const float METAL[48]={0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,.0,.92,.12,0.,.95,0.,0.,0.,0.,.15,.6,0.,0.,0.,0.,0.,0.,0.,.35,0.,0.,0.,0.,0.,0.,.70,0.,0.};
 const vec3 PIV[13]={vec3(0.,.98,0.),vec3(0.,1.12,0.),vec3(0.,1.46,-.005),vec3(-.18,1.40,0.),vec3(-.225,1.155,0.),vec3(.18,1.40,0.),vec3(.225,1.155,0.),vec3(-.092,.94,0.),vec3(-.098,.51,0.),vec3(-.10,.085,.01),vec3(.092,.94,0.),vec3(.098,.51,0.),vec3(.10,.085,.01)};
 const int UP[13]={-1,0,1,1,3,1,5,0,7,8,0,10,11};
@@ -49,10 +49,11 @@ void vertex(){
   wp=pos+vec3(rt.x*v0.x-f.x*v0.z,v0.y,rt.y*v0.x-f.y*v0.z);wn=normalize(vec3(rt.x*n0.x-f.x*n0.z,n0.y,rt.y*n0.x-f.y*n0.z));
   VERTEX=(VIEW_MATRIX*vec4(wp,1.)).xyz;NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
  }
- layer=floor(UV2.x+.5);int dye=int(CUSTOM0.w+.5);col=COLOR.rgb;if(dye>0)col=COLOR.r*1.25*unpack(dye==1?INSTANCE_CUSTOM.x:dye==2?INSTANCE_CUSTOM.y:dye==3?INSTANCE_CUSTOM.z:INSTANCE_CUSTOM.w);skin_=dye==4?1.:0.;
+ layer=floor(UV2.x+.5);edge=step(.12,UV2.x-layer);int dye=int(CUSTOM0.w+.5);col=COLOR.rgb;if(dye>0)col=COLOR.r*1.25*unpack(dye==1?INSTANCE_CUSTOM.x:dye==2?INSTANCE_CUSTOM.y:dye==3?INSTANCE_CUSTOM.z:INSTANCE_CUSTOM.w);skin_=dye==4?1.:0.;
 }
-void fragment(){vec4 a=texture(atlas_alb,vec3(UV,layer));vec4 n=texture(atlas_nra,vec3(UV,layer));if(layer==23.)n.ba=mix(n.ba,textureLod(atlas_nra,vec3(UV,layer),7.).ba,.8);a.rgb=mix(a.rgb,textureLod(atlas_alb,vec3(UV,layer),7.).rgb,skin_>.5?.9:.80);
- vec3 alb=a.rgb*col;float ao=COLOR.a;vec2 nx=(n.xy*2.-1.)*(skin_>.5?.15:.20);float rough=mix(n.b,.52,skin_);float metal=METAL[int(layer)];weather(wp,wn,.6*smoothstep(.12,.45,ao),a.a,alb,rough,metal,nx,TIME);
+void fragment(){vec4 a=texture(atlas_alb,vec3(UV,layer));vec4 n=texture(atlas_nra,vec3(UV,layer));if(layer==23.)n.ba=mix(n.ba,textureLod(atlas_nra,vec3(UV,layer),7.).ba,.8);a.rgb=mix(a.rgb,textureLod(atlas_alb,vec3(UV,layer),7.).rgb,skin_>.5?.9:.42);
+ vec3 alb=a.rgb*col;float ao=COLOR.a;vec2 nx=(n.xy*2.-1.)*(skin_>.5?.15:.60);float rough=mix(n.b,.52,skin_);float metal=METAL[int(layer)];weather(wp,wn,.6*smoothstep(.12,.45,ao),a.a,alb,rough,metal,nx,TIME);
+ if(edge>.5)alb=mix(alb,alb*1.5+.02,.55*smoothstep(.30,.62,texture(noise_tex,UV*.83).r));
  vec3 dp1=dFdx(VERTEX),dp2=dFdy(VERTEX);vec2 d1=dFdx(UV),d2=dFdy(UV);vec3 p2=cross(dp2,NORMAL),p1=cross(NORMAL,dp1);vec3 T=p2*d1.x+p1*d2.x,Bt=p2*d1.y+p1*d2.y;float im=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-12));NORMAL=normalize(NORMAL+(T*nx.x-Bt*nx.y)*im);
  float hi=max(alb.r,max(alb.g,alb.b));alb*=min(1.,mix(1.,.40/max(hi,.001),smoothstep(.26,.62,hi)));/* no cloth is brighter than plaster in the sun */ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.4;AO=ao*n.a;AO_LIGHT_AFFECT=.35;RIM=.16;RIM_TINT=.7;BACKLIGHT=skin_*vec3(.16,.05,.03);
  EMISSION=col*max(UV2.y,0.)*(1.35+1.25*night)+alb*cityglow(wp,wn)*ao*1.2;}

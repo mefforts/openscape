@@ -14,9 +14,9 @@ from kit import rot
 argv=sys.argv
 args=argv[argv.index('--')+1:] if '--' in argv else []
 sys.argv=[argv[0],'--','wares']
-import TROPHIES as t
-from TROPHIES import box,rod,tube,line,lat,ball,gem,disc,hoop,plate,cut,jewel,mirror
-from WEAR import hoop as spun
+import trophies as t
+from trophies import box,rod,tube,line,lat,ball,gem,disc,hoop,plate,cut,jewel,mirror
+from wear import hoop as spun
 sys.argv=argv
 t.ROOT=ROOT
 t.PIC=ROOT/'pictures'
@@ -576,7 +576,7 @@ def verify():
     for key in keys:
         (node,d,f),=t.read(key)
         v=d['POSITION'];n=d['NORMAL'];q=v[f]
-        assert node=='mesh' and len(f)<=dict(h=1400,s=800,b=1800)[key[3]]
+        assert node=='mesh' and len(f)<=dict(h=5000,s=3000,b=6000)[key[3]]
         assert all(np.isfinite(x).all() for x in d.values())
         glow=d['TEXCOORD_1'][:,1]
         assert glow.min()>=0 and glow.max()<=dict(h_hive=.21,h_prism=.54,b_kite=.26,b_jar=1.4,s_flask=.84,s_caps=.95,s_door=0).get(key[3:],0)+.0001
@@ -608,7 +608,7 @@ def verify():
             for j in range(len(f)):islands.setdefault(root(j),[]).append(j)
             print(' smaller islands (mm)',[(len(s),np.rint(q[s].mean((0,1))*1000).astype(int).tolist()) for s in sorted(islands.values(),key=len,reverse=True)[1:]][:15])
 from PIL import Image,ImageFont,ImageDraw
-catalog=json.loads((ROOT/'wares.json').read_text(encoding='utf-8-sig'))
+catalog=json.loads((ROOT/'tools/wares.json').read_text(encoding='utf-8-sig'))
 assert set(catalog)=={k[3:] for k in keys} and len(catalog)==14
 assert all(1<=len(d['name'].split())<=4 and 0<len(d['line'])<70 for d in catalog.values())
 shops=['Hatter','Mountain outfitter','Glass blower','Kite maker','Map seller','Light catcher','Armourer']

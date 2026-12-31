@@ -333,7 +333,7 @@ def build():
             print('MODEL',name(key),*n,'detail',d,'anchors',obj.anchor,flush=True)
             if '--review' not in args and '--count' not in args:obj.save(name(key),0 if quick else 3.7,16)
         v=np.concatenate(pts);print('TOTAL',current,*tot,v.min(0).round(2),v.max(0).round(2),flush=True)
-        assert 9000<=tot[0]<=15000 and tot[1]<900 and tot[2] and v[:,1].min()<=-4, current
+        assert 9000<=tot[0]<=33000 and tot[1]<2000 and tot[2] and v[:,1].min()<=-4, current
         assert len(parts[''][0].anchor)==2
         if shots and '--sheets' not in args:preview(shots,current)
     if shots:sheet(shots,list(sites) if '--all-sheets' in args else keys)

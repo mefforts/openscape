@@ -172,12 +172,5 @@ def pale():
     with b.collide():
         for i in range(9): a=2*PI*i/9+r.normal()*.15;l=13+8*r.random();b.loft([((2.5*C_(a),5.5,2.5*S(a)),2.4,2.2),((7*C_(a),2.6,7*S(a)),1.7,1.6),((l*C_(a+.15),.4,l*S(a+.15)),1.,.9),(((l+7)*C_(a+.3),-1.6,(l+7)*S(a+.3)),.3,.3)],'bark',T,8)
     b.mark('lantern',(0,6,9));b.mark('warm',(8,5,-4));b.save('wd_pale',4.,10)
-@family('wd_shard',3)
-def shards(i):
-    b=B(920+i);r=b.r;n=[5,8,3][i];K=[3.2,6.,1.7][i]
-    for k in range(n):
-        a=2*PI*k/n+r.normal()*.3;l=K*(.55+.6*r.random())*(1.25 if k==0 else 1);d=norm(np.array([C_(a)*.42*(k>0),1.,S(a)*.42*(k>0)]));p=np.array([C_(a),-.12,S(a)])*K*.16*(k>0);w=l*.15
-        with b.collide(): b.loft([(p-d*.3,w*.8,w*.8),(p+d*l*.72,w,w),(p+d*l,.03,.03)],'paint',['58e8d8','7ad0ff','9890ff'][(k+i)%3],6,smooth=False,emit=.34+.3*r.random())
-    for k in range(4): a=r.random()*6.28;b.rock((C_(a)*K*.34,0,S(a)*K*.34),(K*.12,K*.08,K*.12),'cliff','7c8488',1)
-    b.mark('cool',(0,K*.5,K*.4));b.save(f'wd_shard_{i:02d}',0)
+# wd_shard_00 to 02: outcrops.py
 if __name__=='__main__': run([mill,sails,beacon,beam,bell,orrery,crown,hulk,hand,lanterns,geode,pale])

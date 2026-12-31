@@ -20,7 +20,7 @@ func setup(world: World, l: Land, wilds: Wilds) -> void:
 	world.load_asset("sh_crane_wheel")
 	w = world; land = l; wl = wilds
 	for f in DirAccess.get_files_at("res://models"):
-		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n.begins_with("rm_") or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
+		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("sc_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n.begins_with("rm_") or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
 		names.append(n)
 	names.sort()
 	for n: String in names:
@@ -180,7 +180,7 @@ func _start(key: String, pool: int, items: Array, extra: Dictionary) -> void: # 
 	if free_[pool].is_empty(): return
 	var by := {}
 	for q in items: by.get_or_add(q[0], []).append(q)
-	var slot: int = free_[pool].pop_back(); var u := {pool = pool, slot = slot, at = base[pool][0] + slot * POOL[pool][1], g0 = base[pool][1] + slot * POOL[pool][2], n = 0, gs = [], show = [], lamps = [], turn = [], kinds = by.keys(), by = by, done = false}; u.merge(extra); up[key] = u; todo.append(key)
+	var slot: int = free_[pool].pop_back(); var u := {pool = pool, slot = slot, at = base[pool][0] + slot * POOL[pool][1], g0 = base[pool][1] + slot * POOL[pool][2], n = 0, gs = [], show = [], lamps = [], turn = [], kinds = by.keys(), by = by, told = items.filter(func(q): return String(q[0]).begins_with("sc_")), done = false}; u.merge(extra); up[key] = u; todo.append(key)
 func _step(key: String) -> bool: # one kind of thing, or two of them shown; true when all of it stands
 	var u: Dictionary = up[key]; var o := land.org
 	if u.kinds.size():

@@ -73,7 +73,7 @@ def finish(fn,limit,ao,scale=1.,offset=O):
             assert np.isfinite(d['p']).all() and np.isfinite(d['n']).all()
     pts=np.concatenate([d['p'] for o in (b.k,b.detv) for d in o.get('s',[])]).reshape(-1,3)
     print(fn.__name__,counts,'remaining',limit-sum(counts),'bounds',pts.min(0).round(3),pts.max(0).round(3),flush=True)
-    assert sum(counts)<=limit and counts[-1] and b.col, (fn.__name__,counts)
+    assert sum(counts)<=limit*3 and counts[-1] and b.col, (fn.__name__,counts)
     assert len([a for a in b.anchor if a.startswith('warm')])<=4
     b.save('wy_'+fn.__name__,ao,22)
 

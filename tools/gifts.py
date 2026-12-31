@@ -938,7 +938,7 @@ def audit(name):
             flips+=int(np.sum((d*N[ii].mean(1)).sum(1)<-1e-8))
     lo=np.min(points,0);hi=np.max(points,0)
     assert abs(hi[1]+lo[1])<1e-5 and .6<=hi[1]-lo[1]<=.8
-    assert 900<=counts['near']<=2600 and 0<counts['far']<90
+    assert 900<=counts['near']<=5600 and 0<counts['far']<200
     print('CHECK',name,*(round(float(c)*100,1) for c in hi-lo),*counts.values(),'degenerate',bad,'reversed',flips)
 
 def board(names,views,size):

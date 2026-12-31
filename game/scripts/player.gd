@@ -21,6 +21,7 @@ var sride := [0., 0.] # its stride, and how fast its legs go
 var stable: Stable
 var perch := [] # on a hillwalker's back: [square, which, x, z, how it was turned]
 var yaw := 0.0
+var facing = null # a foe the eye is kept on (fray.gd): then one walks round it instead of turning
 var cyaw := 0.0
 var cpitch := -.20
 var zoom := 5.6
@@ -140,11 +141,14 @@ func _process(d: float) -> void:
 	d = minf(d, .05); blink_cd = maxf(0, blink_cd - d); var k := Input.is_physical_key_pressed; var inp := Vector2.ZERO; var tn := 0.
 	if not ui_open and not busy:
 		inp.y = float(k.call(KEY_W) or k.call(KEY_UP) or (lmb and rmb)) - float(k.call(KEY_S) or k.call(KEY_DOWN)); var ad := float(k.call(KEY_D) or k.call(KEY_RIGHT)) - float(k.call(KEY_A) or k.call(KEY_LEFT))
-		if rmb: inp.x = ad
+		if rmb or facing != null: inp.x = ad
 		else: tn = -ad
 	inp += auto_in; var pyaw := yaw
 	yaw += tn * 2.5 * d
-	if not rmb and not lmb and not cam_free and (inp.length() > .1 or tn != 0): cyaw = lerp_angle(cyaw, yaw, 1. - exp(-d * 4.5))
+	if facing != null and is_instance_valid(facing) and not cam_free:
+		var fv: Vector3 = facing.middle() - global_position; var fy := atan2(-fv.x, -fv.z); var fl := Vector2(fv.x, fv.z).length(); if hold > .4 or mv_free(): yaw = lerp_angle(yaw, fy, 1. - exp(-d * 11.))
+		if not rmb and not lmb: cyaw = lerp_angle(cyaw, fy, 1. - exp(-d * 6.)); cpitch = lerpf(cpitch, clampf(atan2(fv.y - 1.5, maxf(fl, 2.)) * .6 - .14, -.6, .5), 1. - exp(-d * 4.))
+	elif not rmb and not lmb and not cam_free and (inp.length() > .1 or tn != 0): cyaw = lerp_angle(cyaw, yaw, 1. - exp(-d * 4.5))
 	var mv := inp.limit_length(1.); var f := Vector3(-sin(yaw), 0, -cos(yaw)); var rt := Vector3(cos(yaw), 0, -sin(yaw)); var dir := f * mv.y + rt * mv.x; var gy := world.height(global_position.x, global_position.z); var wy := 0.
 	_carry(); swim = gy < -1.0 and global_position.y < wy - .75 and mount != "griffin"
 	if swim and mount == "horse" and steed == "lanternback": swim = false; gy = -.75; wy = 0. # it swims, and does not see what the fuss is about
@@ -302,6 +306,7 @@ func _footfall(gy: float) -> void:
 	if wet > .5: Fx.burst(get_parent(), global_position + Vector3.UP * .04, {n = 8, col = Color(.75, .85, .95, .6), size = .07, speed = 2., spread = 55., life = .35, kind = "hard"})
 	elif mount == "horse": Fx.burst(get_parent(), global_position + Vector3.UP * .1, {n = 5, col = Color(.60, .52, .40, .30), size = .8, speed = 1., spread = 80., grav = Vector3(0, .4, 0), life = .9, grow = 1.7})
 
+func mv_free() -> bool: return tuck <= 0.
 func _camera(d: float) -> void:
 	loom = lerpf(loom, loom_t, 1. - exp(-d * 1.6)); zoom = lerpf(zoom, zoom_t + loom * 5.5, 1. - exp(-d * 9.)); var hgt: float = {"": 1.62, "horse": 2.5, "griffin": 2.6}[mount] + loom * 1.1; var piv := global_position + Vector3.UP * hgt
 	eye.x = piv.x; eye.z = piv.z; eye.y = lerpf(eye.y, piv.y, 1. - exp(-d * 16.)) if absf(eye.y - piv.y) < 3 else piv.y

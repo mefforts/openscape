@@ -6,7 +6,7 @@ layout(local_size_x=8,local_size_y=8) in;
 layout(set=0,binding=0,r32f) uniform restrict image2DArray hgt;
 layout(set=0,binding=1,rgba8) uniform restrict writeonly image2DArray lit;
 layout(set=0,binding=2) uniform sampler2DArray form; // 0: height, rise and fall, ridged, rough; 1: stepped, duned, -, rivers
-layout(set=0,binding=3,std430) restrict buffer W{int n;int e0;int e1;int e2;vec4 s[];}ways; // towns and roads that reach this tile, true metres: x, height, z, half width. A road is a run of points that ends with width 0; below 0 = a bridge from here to the next; 1000 + r = a town of radius r; 3000 + r = level ground under a wonder. For job 2: x, z of places to ask about, and room for the answer
+layout(set=0,binding=3,std430) restrict buffer W{int n;int e0;int e1;int e2;vec4 s[];}ways; // towns and roads that reach this tile, true metres: x, height, z, half width. A road is a run of points that ends with width 0; below 0 = a bridge from here to the next; 5000 + r = a hole with steep sides, dug last; 1000 + r = a town of radius r; 3000 + r = level ground under a wonder. For job 2: x, z of places to ask about, and room for the answer
 layout(push_constant) uniform P{ivec2 mid;int k;int job;vec4 sun;}p; // middle in cells of this level
 const float HALF=262144.;
 uint hs(ivec2 c,uint s){uint h=uint(c.x)*0x9E3779B1u^uint(c.y)*0x85EBCA77u^s*0xC2B2AE3Du;h^=h>>15;h*=0x2C1B3C6Du;h^=h>>12;h*=0x297A2D39u;h^=h>>15;return h;}
@@ -42,10 +42,10 @@ float ground(ivec2 q,float cell){vec2 uv=(vec2(q)+HALF)/(2.*HALF);
 shared uint cnt;shared uint ls[64];
 float seg(vec2 m,int i,out float y,out float sd){vec4 A=ways.s[i],B=ways.s[i+1];vec2 ab=B.xz-A.xz,q=m-A.xz;float t=clamp(dot(q,ab)/max(dot(ab,ab),1e-4),0.,1.);vec2 e=q-ab*t;y=mix(A.y,B.y,t);float d=length(e);sd=ab.x*q.y-ab.y*q.x<0.?-d:d;return d;}
 void cull(ivec2 c,float cell){if(gl_LocalInvocationIndex==0u)cnt=0u;barrier();vec2 m=(vec2(c-ivec2(gl_LocalInvocationID.xy))+3.5)*cell;float rad=5.*cell;
- for(int i=int(gl_LocalInvocationIndex);i<ways.n;i+=64){float w=ways.s[i].w;if(w<=0.)continue;float y,sd,d;if(w>=1000.)d=distance(m,ways.s[i].xz)-(w-(w>=3000.?3000.:1000.))-120.;else d=seg(m,i,y,sd)-w-70.;if(d<rad){uint k=atomicAdd(cnt,1u);if(k<64u)ls[k]=uint(i);}}barrier();}
+ for(int i=int(gl_LocalInvocationIndex);i<ways.n;i+=64){float w=ways.s[i].w;if(w<=0.)continue;float y,sd,d;if(w>=1000.)d=distance(m,ways.s[i].xz)-(w-(w>=5000.?5000.:w>=3000.?3000.:1000.))-120.;else d=seg(m,i,y,sd)-w-70.;if(d<rad){uint k=atomicAdd(cnt,1u);if(k<64u)ls[k]=uint(i);}}barrier();}
 // x: the ground with them in it; y: metres to the nearest road's middle, or below nought in a town; z: the same with a side to it
-vec3 graded(ivec2 c,float cell,float h){float bd=1e4,by=0.,bw=0.,bs=1e4,pd=1e4,py=0.,fd=1e4,fy=0.;vec2 m=vec2(c)*cell;for(uint k=0u;k<min(cnt,64u);k++){int i=int(ls[k]);float w=ways.s[i].w;if(w>=3000.){fd=distance(m,ways.s[i].xz)-(w-3000.);fy=ways.s[i].y;}else if(w>=1000.){float d=distance(m,ways.s[i].xz)-(w-1000.);if(d<pd){pd=d;py=ways.s[i].y;}}else{float y,sd;float d=seg(m,i,y,sd);d=max(d-w+2.6,0.);if(d<bd){bd=d;by=y;bw=2.6;bs=sd;}}}
- if(bd<1e3)h=mix(by,h,smoothstep(bw+1.2,bw+7.+abs(h-by)*1.9,bd));if(fd<1e3)h=mix(fy+clamp(h-fy,-9.,9.)*.05,h,smoothstep(-3.,18.+abs(h-fy)*3.,fd));if(pd<1e3)h=mix(py+clamp(h-py,-9.,9.)*.05,h,smoothstep(-4.,16.+abs(h-py)*2.2,pd));return vec3(h,min(bd,pd<0.?pd:pd+3.),bs);}
+vec3 graded(ivec2 c,float cell,float h){float bd=1e4,by=0.,bw=0.,bs=1e4,pd=1e4,py=0.,fd=1e4,fy=0.,hd=1e4,hy=0.;vec2 m=vec2(c)*cell;for(uint k=0u;k<min(cnt,64u);k++){int i=int(ls[k]);float w=ways.s[i].w;if(w>=5000.){hd=distance(m,ways.s[i].xz)-(w-5000.);hy=ways.s[i].y;}else if(w>=3000.){fd=distance(m,ways.s[i].xz)-(w-3000.);fy=ways.s[i].y;}else if(w>=1000.){float d=distance(m,ways.s[i].xz)-(w-1000.);if(d<pd){pd=d;py=ways.s[i].y;}}else{float y,sd;float d=seg(m,i,y,sd);d=max(d-w+2.6,0.);if(d<bd){bd=d;by=y;bw=2.6;bs=sd;}}}
+ if(bd<1e3)h=mix(by,h,smoothstep(bw+1.2,bw+7.+abs(h-by)*1.9,bd));if(fd<1e3)h=mix(fy+clamp(h-fy,-9.,9.)*.05,h,smoothstep(-3.,18.+abs(h-fy)*3.,fd));if(pd<1e3)h=mix(py+clamp(h-py,-9.,9.)*.05,h,smoothstep(-4.,16.+abs(h-py)*2.2,pd));if(hd<8.)h=min(h,mix(hy,h,smoothstep(0.,2.5,hd)));return vec3(h,min(bd,pd<0.?pd:pd+3.),bs);}
 float at(ivec2 c){return imageLoad(hgt,ivec3(c&1023,p.k)).r;}
 void main(){ivec2 g=ivec2(gl_GlobalInvocationID.xy);ivec2 o=p.mid-512;ivec2 c=o+((g-o)&1023);float cell=float(2<<p.k);
  if(p.job==2){int i=int(g.y)*1024+g.x;if(i<ways.n)ways.s[i].w=ground(ivec2(ways.s[i].xy),max(ways.s[i].z,2.));return;}

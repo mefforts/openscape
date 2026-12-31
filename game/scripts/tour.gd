@@ -72,7 +72,7 @@ func _stage(c: Dictionary) -> void:
 		var k := int(c.road) * 4; var q: PackedFloat32Array = m.world.land.ways.pts; if R.keeper: R.keeper.queue_free(); R.keeper = null
 		R.walk(Vector3(q[k] - o.x, 0, q[k + 2] - o.y), 0.); if R.keeper: R.keeper.told = true; R.keeper._along(.1); R.keeper._along(.1); return
 		return
-	Wear.on = {h = "", b = "", s = ""}; for w: String in c.wear: if w != "": Wear.on[w[0]] = w
+	Wear.on = Wear.BARE.duplicate(); for w: String in c.wear: if w != "": Wear.on[w[0]] = w
 	m.wear.dress(); P.set_mount("")
 	if c.live == "old":
 		var k: int = c.get("lamp", 0); var key := Fray.old(k); lamp = key; Fray.lit.erase(key); if R.camps.has(key): R.strike_camp(key)

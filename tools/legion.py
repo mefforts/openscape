@@ -98,17 +98,33 @@ def crystals(i):
         a=k*2.4;d=S*.55*np.sqrt(k);h=S*(4.2-2.2*k/8)*(.7+.5*r.random());t=np.array([np.cos(a)*.5*min(k,1),1,np.sin(a)*.5*min(k,1)]);p=np.array([np.cos(a)*d,-.3*S,np.sin(a)*d]);w=S*(.55-.03*k);b.loft([(p,w*.8,w*.8),(p+t*h*.25,w,w),(p+t*h*.78,w*.86,w*.86),(p+t*h,.02,.02)],PT,['5ee01c','7cf030','48c414'][k%3],6,smooth=False,emit=.75);b.loft([(p+t*h*.1,w*1.12,w*1.12),(p+t*h*.75,w*1.0,w*1.0),(p+t*h*1.04,.02,.02)],PT,FEL,6,smooth=False,kind='e',emit=.7,cap=False)
     for k in range(4): a=k*1.7;b.rock((np.cos(a)*S*1.1,-.1,np.sin(a)*S*1.1),(S*.8,S*.45,S*.7),FR,'a8a494',1,.3,.5)
     b.mark('fel',(0,S*2.4,0));b.save(f'vl_crystal_{i}',2,12)
+def rib_(b,P,w,sd):
+    """one rib: a blade rather than a pipe, ridged along its outer edge, chipped, with a crack or two"""
+    T=np.array(catm([np.array(p,float) for p in P],5));n=len(T);g=np.random.default_rng(int(sd*7+99));cen=np.array([T[:,0].mean(),T[:,1].min()+1,0.]);rings=[];m=9
+    for i,p in enumerate(T):
+        t=norm(T[min(i+1,n-1)]-T[max(i-1,0)]);u=i/(n-1);o=(p-cen)*[0,1,1];o=norm(o-t*(o@t));s=norm(np.cross(t,o));k=w*(1.28-.55*u)*(1+.09*np.sin(i*1.3+sd)+.05*g.normal());k*=1-.55*max(0,(u-.93)/.07);a=np.arange(m)*2*np.pi/m
+        rings.append([p+s*np.cos(q)*k*1.25+o*(np.sin(q)*k*(.62 if np.sin(q)<0 else .50)+(.16*k if abs(np.cos(q))<.3 and np.sin(q)>0 else 0))+g.normal(size=3)*k*.035 for q in a])
+    V=np.array(rings);A=np.roll(V,-1,1);L,R_=V[:-1],V[1:];Tt=np.concatenate([np.stack([L,A[:-1],A[1:]],2).reshape(-1,3,3),np.stack([L,A[1:],R_],2).reshape(-1,3,3)])
+    d1=np.gradient(V,axis=0);d2=np.roll(V,-1,1)-np.roll(V,1,1);N=norm(np.cross(d1,d2));N*=np.where((N*(V-V.mean(1,keepdims=True))).sum(-1).mean()>0,1,-1);Nn=np.roll(N,-1,1)
+    Nt=np.concatenate([np.stack([N[:-1],Nn[:-1],Nn[1:]],2).reshape(-1,3,3),np.stack([N[:-1],Nn[1:],N[1:]],2).reshape(-1,3,3)]);w_=(np.cross(Tt[:,1]-Tt[:,0],Tt[:,2]-Tt[:,0])*Nt.mean(1)).sum(1)<0;Tt[w_]=Tt[w_][:,::-1];Nt[w_]=Nt[w_][:,::-1]
+    b.tri(Tt,Nt,None,'lightrock',hexc('b4a88e')*(.9+.2*g.random()))
+    for q in(0,n-1): b.poly([tuple(v) for v in V[q]],[tuple(range(m))],'lightrock','8c8068')
 @family('vl_bones_{:d}',4)
 def bones(i):
     b=B(70+i)
-    if i==0: # a chest that a house would fit in
-        tube(b,[(x,1.2+2.2*np.sin((x+16)/32*np.pi),0) for x in np.linspace(-16,16,9)],[1.1,1.3,1.4,1.4,1.4,1.3,1.2,1.,.7],BNL,BONE,8)
-        for k in range(8):
-            x=-13+k*3.6;h=9.5*np.sin((k+1.6)/10*np.pi)+2
+    if i==0: # a chest that a house would fit in, lying on its back with the wind in it
+        for k in range(15): # the spine, more under the sand than over it
+            x=-16+k*2.25;y=.2+.9*np.sin((x+16)/32*np.pi);s_=1.15+.35*np.sin((x+16)/32*np.pi);
+            with b.collide(): b.loft([((x-.95,y,0),s_*.92,s_*.92),((x-.70,y,0),s_*1.12,s_*1.12),((x,y,0),s_*.80,s_*.80),((x+.70,y,0),s_*1.10,s_*1.10),((x+.95,y,0),s_*.90,s_*.90)],'lightrock','a89c84',12)
+            if k%3: horn(b,(x,y+s_*.6,0),(.35,1,.1*np.sin(k*3.)),1.6,.34,(.4,0,0),'lightrock','a89c84',7)
+        for k in range(9):
+            x=-13.4+k*3.1;h=np.sin((k+1.7)/11.2*np.pi)
             with b.collide():
                 for q in(-1,1):
-                    if (k,q) in((2,1),(5,-1)): tube(b,[(x,3,q*.8),(x+.5,5,q*4.5),(x+1,5.6,q*6.6)],[.75,.6,.4],BNL,BONE,6,3);continue
-                    tube(b,[(x,3,q*.8),(x+.4,h*.62,q*6.),(x+.9,h*.9,q*7.6),(x+1.4,h*.5,q*8.6),(x+1.8,-1.2,q*6.8)],[.8,.72,.6,.5,.34],BNL,BONE,7,4)
+                    P=[(x,.7,q*.7),(x+.2,.9,q*3.2),(x+.6,3.0*h,q*(5.8*h+.6)),(x+1.2,6.8*h,q*(7.4*h+.4)),(x+2.0,10.6*h,q*(7.0*h)),(x+3.0,13.4*h,q*(5.0*h)),(x+4.0,14.8*h,q*2.6*h)]
+                    n_=4 if (k,q) in((2,1),(6,-1)) else 5 if (k,q)==(4,1) else 7 # some of them snapped long ago
+                    rib_(b,P[:n_],.40+.07*np.sin(k*2.+q),k*3+q)
+        for p,d,l in(((-3,.3,10.6),(1,.06,.35),5.),((7,.25,-10.2),(1,.04,-.5),4.2)): b.loft([(np.array(p)+norm(np.array(d,float))*l*u,r_*.42,r_*.34) for u,r_ in((0,.55),(.08,1.),(.5,.82),(.92,.95),(1.,.5))],'lightrock','a89c84',10) # and lie where they fell
     elif i==1: # the head it belonged to
         with b.collide():
             b.loft([((x,y,0),a,c) for x,y,a,c in((-7,4.2,1.6,2.0),(-5,5.2,3.4,3.8),(-1,5.6,3.9,4.4),(3,4.6,2.9,3.4),(7,3.4,1.9,2.3),(10,2.6,1.1,1.4))],BNL,BONE,12)

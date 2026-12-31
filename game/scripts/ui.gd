@@ -18,6 +18,7 @@ func speak(name_: String, t: String, pitch := 1.) -> void:
 	talk.text = "[center][color=#e2b765][font_size=19]%s[/font_size][/color]\n%s[/center]" % [name_.to_upper(), t]; hush = 2.6 + t.length() * .055; Fx.sound(self, "mumble" + "ABC"[randi() % 3], -9, pitch)
 var seen := ""
 var seen_town := ""
+var wait_ := 0.
 var frames: PackedFloat32Array = []
 var th := Theme.new()
 var caps: FontVariation
@@ -131,6 +132,10 @@ func _wide() -> void: # the chart of everything
 		for i: int in Letters.stamps: var c: Vector2 = at.call(W.towns[i].x, W.towns[i].q); ov.draw_circle(c, 2.1, Color(.98, .74, .22))
 		for l in Letters.held: var c: Vector2 = at.call(W.towns[int(l.to)].x, W.towns[int(l.to)].q); ov.draw_arc(c, 8., 0., TAU, 24, Color(.10, .22, .55), 2.4, true)
 		for i: int in Errand.got: if Errand.got[i][0] != Errand.END: var g: Vector2 = get_parent().errand.goal(i); var c: Vector2 = at.call(g.x, g.y); ov.draw_arc(c, 11., 0., TAU, 24, Color(.72, .26, .06), 2.6, true); ov.draw_circle(c, 2.4, Color(.72, .26, .06))
+		for q in Quarters.on_map(): # the great fortress, and the six places: a little keep in ink, red once one has been there
+			var c: Vector2 = at.call(q[2], q[3]); var k := Color(.93, .85, .66); for s in [1.35, 1.]: ov.draw_colored_polygon([Vector2(-8, 7), Vector2(-8, -5), Vector2(-4.6, -5), Vector2(-4.6, -1.6), Vector2(-2.4, -1.6), Vector2(-2.4, -10), Vector2(0, -13), Vector2(2.4, -10), Vector2(2.4, -1.6), Vector2(4.6, -1.6), Vector2(4.6, -5), Vector2(8, -5), Vector2(8, 7)].map(func(v): return c + v * s), k); k = Color(.62, .06, .04) if q[6] else Color(.16, .09, .05)
+		for q in Vistas.on_map(): # the shapes of the land: a leaning peak, red once whoever stood there is at rest
+			var c: Vector2 = at.call(q[2], q[3]); var k := Color(.93, .85, .66); for s in [1.4, 1.]: ov.draw_colored_polygon([Vector2(-6.4, 5), Vector2(-1.2, -8.5), Vector2(1.4, -3.4), Vector2(2.8, -5.2), Vector2(6.4, 5)].map(func(v): return c + v * s), k); k = Color(.62, .06, .04) if q[6] else Color(.16, .09, .05)
 		for i: int in Trade.maps: if not Finds.seen.has(i): var c: Vector2 = at.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_arc(c, 6.5, .3, TAU - .5, 20, Color(.62, .06, .04), 2.2, true); ov.draw_line(c + Vector2(-2.4, -2.4), c + Vector2(2.4, 2.4), Color(.62, .06, .04), 1.8, true); ov.draw_line(c + Vector2(-2.4, 2.4), c + Vector2(2.4, -2.4), Color(.62, .06, .04), 1.8, true)
 		for i: int in Finds.seen: if i < Finds.all.size(): var c: Vector2 = at.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_colored_polygon([c + Vector2(0, -6), c + Vector2(4.4, 0), c + Vector2(0, 6), c + Vector2(-4.4, 0)], Color(.95, .88, .70)); ov.draw_colored_polygon([c + Vector2(0, -4.4), c + Vector2(3.1, 0), c + Vector2(0, 4.4), c + Vector2(-3.1, 0)], Color(.05, .38, .42)))
 	t.gui_input.connect(func(e):
@@ -139,9 +144,11 @@ func _wide() -> void: # the chart of everything
 		for q in W.towns: var l: float = (at.call(q.x, q.q) as Vector2).distance_to(e.position); if l < bd: bd = l; best = q
 		var won := -1
 		for i: int in Finds.seen: if i < Finds.all.size(): var l: float = (at.call(Finds.all[i][2], Finds.all[i][3]) as Vector2).distance_to(e.position); if l < bd: bd = l; won = i
-		fo.text = Finds.title(won) if won >= 0 else wide_line() if best == null else "%s,  %s" % [best.n, Talk.greeting(best, world.land.zones[int(best.z)])]
+		var pl_ := []; for q in Vistas.on_map() + Quarters.on_map(): var l: float = (at.call(q[2], q[3]) as Vector2).distance_to(e.position) - 4.; if l < bd: bd = l; pl_ = q
+		fo.text = "%s,  %s" % [pl_[0], pl_[1]] if pl_.size() else Finds.title(won) if won >= 0 else wide_line() if best == null else "%s,  %s" % [best.n, Talk.greeting(best, world.land.zones[int(best.z)])]
 		if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
-		open("wide"); if won >= 0: var w: Array = Finds.all[won]; var off := (26. + Finds.room(won) if w[0] == "mark" else 48.) if w[0] != "harbour" else -34.; get_parent().journey(w[2] + sin(w[4]) * off, w[3] + cos(w[4]) * off, w[4])
+		if pl_.size(): open("wide"); get_parent().journey(pl_[2] + sin(pl_[4]) * pl_[5], pl_[3] + cos(pl_[4]) * pl_[5], pl_[4]); return
+		open("wide"); if won >= 0: var w: Array = Finds.all[won]; var off := (26. + Finds.room(won) if w[0] == "mark" or Finds.great(won) else 48.) if w[0] != "harbour" else -34.; get_parent().journey(w[2] + sin(w[4]) * off, w[3] + cos(w[4]) * off, w[4])
 		elif best != null: var s: float = (best.r + 26.) * (1. if int(best.ends) & 1 else -1.); get_parent().journey(best.x + sin(best.a) * s, best.q + cos(best.a) * s, best.a + (0. if s > 0. else PI))
 		else: var p: Vector2 = e.position / MS * 2. * Land.HALF - Vector2.ONE * Land.HALF; get_parent().journey(p.x, p.y))
 var chart_o: Control
@@ -177,7 +184,7 @@ func _save() -> void:
 func _help() -> void:
 	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
 	var cols := [[["Mouse", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Wheel", "zoom"], ["On foot", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],
-		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "draw a blade; again for the next"], ["Click  Ctrl  Q", "with a blade: strike, roll, Daybreak"], ["R", "with a blade: drink from the flask"], ["5", "put it away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["F11", "full screen or window"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["J", "what there is to do"], ["I  K  O", "satchel, skills, wardrobe"], ["F3   F10", "performance, hide interface"]]]
+		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "draw a blade; again for the next"], ["Click  Ctrl  Q", "with a blade: strike, roll, Daybreak"], ["V, middle click", "with a blade: keep your eye on one"], ["R", "with a blade: drink from the flask"], ["5", "put it away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["F11", "full screen or window"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["J", "what there is to do"], ["I  K  O", "satchel, skills, wardrobe"], ["F3   F10", "performance, hide interface"]]]
 	for c in cols:
 		var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 18); gr.add_theme_constant_override("v_separation", 3); g.add_child(gr)
 		for r in c: var hd: bool = r[1] == ""; for i in 2: var l := big(Label.new(), 19, Color(.84, .72, .48)) if hd else lab(Label.new(), 18, Color(.95, .84, .60) if i == 0 else Color(.86, .82, .74)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.text = r[i]; l.custom_minimum_size.x = [96, 270][i]; gr.add_child(l)
@@ -213,9 +220,10 @@ func _fill() -> void:
 		head(bagl, "Letters"); var pl_ := lab(Label.new(), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); pl_.text = "\n".join(Letters.held.map(func(q): return "for %s, in %s" % [q.who, world.land.ways.towns[int(q.to)].n])) + ("\n" if Letters.held.size() else "") + "%d carried, to %d of %d towns. They call you %s." % [Letters.done, Letters.stamps.size(), world.land.ways.towns.size(), Letters.rank()]; bagl.add_child(pl_)
 	head(bagl, "Gathered   (smiths, cooks and merchants want it)     %d coins" % Trade.coin); var l := lab(Label.new(), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); l.text = "Nothing yet." if ga.bag.is_empty() else "\n".join(ga.bag.keys().map(func(k): return "%d   %s" % [ga.bag[k], k])); bagl.add_child(l)
 func read(tale := "") -> void:
-	var b: Array = TALES[tale] if tale != "" else BOOKS.pick_random()
+	var b: Array = TALES[tale] if tale != "" else BOOKS.pick_random(); page(b[0], b[1])
+func page(title: String, text: String) -> void:
 	if panels.has("book"): panels.book.queue_free(); panels.erase("book")
-	var v := panel("book", b[0], 540); var l := lab(Label.new(), 24, Color(.93, .88, .78)); l.text = b[1]; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 500; v.add_child(l); head(v, "E or Esc to close"); open("book")
+	var v := panel("book", title, 540); var l := lab(Label.new(), 24, Color(.93, .88, .78)); l.text = text; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 500; v.add_child(l); head(v, "E or Esc to close"); open("book")
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
@@ -232,7 +240,8 @@ func _unhandled_input(e: InputEvent) -> void:
 func update(d: float) -> void:
 	_post(d)
 	hush = maxf(hush - d, 0.); talk.visible = hush > 0.; talk.modulate.a = minf(hush * 2., 1.)
-	if env.region != seen:
+	wait_ = wait_ + d if env.region != seen else 0.
+	if wait_ > .35: # not for a border grazed, nor while the world is being moved
 		seen = env.region; announce(seen, SUBT.get(seen, _sub(seen))); look_t = 4.
 	var tn: Dictionary = world.land.town; var here: bool = not tn.is_empty() and world.land.away(pl.global_position.x, pl.global_position.z) and Vector2(tn.x - world.land.org.x - pl.global_position.x, tn.q - world.land.org.y - pl.global_position.z).length() < tn.r + 25. and pl.global_position.y < tn.y + 60.
 	if here and seen_town != tn.n: seen_town = tn.n; announce(tn.n, Talk.greeting(tn, world.land.zones[int(tn.z)]), 66); look_t = 5.
@@ -240,7 +249,7 @@ func update(d: float) -> void:
 	look_t -= d
 	if look_t <= 0. and not pl.cam_free:
 		look_t = .5; var p := pl.global_position
-		if world.land.away(p.x, p.z): for i: int in Finds.near(p.x + world.land.org.x, p.z + world.land.org.y, 170.):
+		if world.land.away(p.x, p.z): for i: int in Finds.near(p.x + world.land.org.x, p.z + world.land.org.y, 460.):
 			if Finds.seen.has(i) or Vector2(Finds.all[i][2] - p.x - world.land.org.x, Finds.all[i][3] - p.z - world.land.org.y).length() > 40. + Finds.room(i) + 4. * Skills.up("find") or p.y > world.height(p.x, p.z) + 60.: continue
 			Finds.seen[i] = true; _save(); announce(Finds.title(i), Finds.lore(i), 60); Skills.gain("find", 120. if Finds.all[i][0] != "harbour" else 40.); look_t = 8.; Fx.sound(self, "discover", -4.); if chart_o: chart_o.queue_redraw()
 		for q in LAND:

@@ -16,7 +16,10 @@ func run(main) -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--clear="): await clear(P, W, a.substr(8)); m.get_tree().quit(); return
 	if "--span" in OS.get_cmdline_user_args(): await bridge(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
-	if "--places" in OS.get_cmdline_user_args(): await places(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--vistas" in OS.get_cmdline_user_args(): await shapes(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--climbs" in OS.get_cmdline_user_args(): await climbs(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--champs" in OS.get_cmdline_user_args(): await champs(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--six" in OS.get_cmdline_user_args(): await six(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--doors" in OS.get_cmdline_user_args(): await behind(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--deep" in OS.get_cmdline_user_args(): await delve(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--duel" in OS.get_cmdline_user_args(): await duel(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -25,6 +28,11 @@ func run(main) -> void:
 	if "--errands" in OS.get_cmdline_user_args(): await errands(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--homes" in OS.get_cmdline_user_args(): await homes(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--shops" in OS.get_cmdline_user_args(): await shops(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--hold" in OS.get_cmdline_user_args(): await stronghold(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--six" in OS.get_cmdline_user_args(): await six(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--tales" in OS.get_cmdline_user_args(): await tales(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--greats" in OS.get_cmdline_user_args(): await ruins(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--loose" in OS.get_cmdline_user_args(): await shatter(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--dawn" in OS.get_cmdline_user_args(): await dawn(P); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--fight" in OS.get_cmdline_user_args(): await brawl(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -428,7 +436,7 @@ func clear(P: Player, W: World, q: String) -> void:
 func shelf(P: Player, W: World) -> void:
 	var bad_ := []; var was := Wear.on.duplicate()
 	for id: String in Wear.ALL:
-		Wear.on = {h = "", b = "", s = ""}; Wear.on[id[0]] = id; m.wear.dress(); if not Wear.has(id) or m.wear.nodes.size() < (2 if id[0] == "s" else 1) or m.wear.nodes[0].get_child_count() == 0: bad_.append(id)
+		Wear.on = Wear.BARE.duplicate(); Wear.on[id[0]] = id; m.wear.dress(); if not Wear.has(id) or m.wear.nodes.size() < (2 if id[0] in ["s", "g", "l"] else 1) or m.wear.nodes[0].get_child_count() == 0: bad_.append(id)
 	Wear.on = was; m.wear.dress(); check("every hat, back and shoulder can be worn", bad_.is_empty(), "%d of them%s" % [Wear.ALL.size(), "" if bad_.is_empty() else ": not " + str(bad_)])
 	var lost := []
 	for n: String in Pets.ALL: if not Pets.has(n) or not ResourceLoader.exists("res://textures/skills/pet_%s.png" % n): lost.append(n)
@@ -440,7 +448,7 @@ func shelf(P: Player, W: World) -> void:
 		var c_: String = Stable.ALL[n][2]; var o_: String = Stable.on.get(c_, ""); Stable.on[c_] = n; P.set_mount(""); await frames(2); P.set_mount(c_); await secs(.3); if P.mount != c_ or P.stable.id != n: rode.append(n)
 		P.set_mount(""); Stable.on[c_] = o_
 	check("every mount can be ridden", rode.is_empty(), str(rode))
-	m.ui.open("wear"); await frames(3); var a: int = m.wear.box.get_child_count(); m.ui.open("book_"); await frames(3); var b: int = m.book.box.get_child_count(); check("the wardrobe and the book open", a > 5 and b > 15 and m.ui.panels.book_.visible, "%d and %d lines" % [a, b]); m.ui.open("")
+	m.ui.open("wear"); await frames(3); var a: int = m.wear.box.get_child_count(); m.ui.open("book_"); await frames(3); var b: int = m.book.box.get_child_count(); check("the wardrobe and the book open", a > 4 and b > 15 and m.ui.panels.book_.visible, "%d and %d lines" % [a, b]); m.ui.open("")
 	var l := Fray.lit; Fray.lit = {Vector2i(1, 1): [500., 300., 20.], Vector2i(1, 2): [9000., 300., 20.]}; await frames(3); var n: int = m.book.pil.multimesh.instance_count; var x: float = m.book.pil.multimesh.get_instance_transform(0).origin.x + W.land.org.x; Fray.lit = l; await frames(2)
 	check("a lit lamp shows as a pillar of light", n == 2 and absf(x - 500.) < 1.)
 	var R: Fray = m.fray; R.hp = 30.; R.sips = 2; P.set_mount(""); R.draw_arm(0); await secs(.3); R.sip(); await secs(1.2); check("a drink from the flask heals", R.hp > 70. and R.sips == 1, "%d health, %d left" % [R.hp, R.sips]); R.draw_arm(-1); R.hp = 100.; R.sips = 3
@@ -499,6 +507,201 @@ func shops(P: Player, W: World) -> void: # in at the shop of one town of each wa
 		P.warp(H.room.position + H.marks.host[0] + (H.marks.face[0] - H.marks.host[0]) * 1.9 + Vector3(0, .3, 0)); await secs(.4); w_ = H.seek(P.global_position); if not w_.begins_with("Speak"): lost.append("%s: the keeper is deaf (%s, %.1v)" % [t.way, w_, P.global_position - H.room.position])
 		P.warp(H.room.position + H.marks.door[0] + Vector3(0, .2, -.5)); await secs(.3); H.act(); await secs(1.6); if H.at != "": lost.append(t.way + ": no way out"); H.leave(true)
 	check("a shop in every town, and everything in it can be bought", lost.is_empty() and sold == 21, "%d things in %d shops%s" % [sold, seen.size(), "" if lost.is_empty() else "; " + str(lost)])
+func along(P: Player, tf: Transform3D, L: Array) -> String: # walk through these points as a player would, eyes on the next; says where it got stuck
+	for i in L.size():
+		var g: Vector3 = tf * Vector3(L[i][0], L[i][1], L[i][2]); var t := 0.; var from := P.global_position; var lim := 3. + from.distance_to(g) / 3.
+		while Vector2(g.x - P.global_position.x, g.z - P.global_position.z).length() > .9:
+			P.yaw = atan2(-(g.x - P.global_position.x), -(g.z - P.global_position.z)); P.cyaw = P.yaw; P.cpitch = -.12; P.auto_in = Vector2(0, 1); await m.get_tree().process_frame; t += minf(m.get_process_delta_time(), .05)
+			if t > lim: P.auto_in = Vector2.ZERO; return "stuck at %s on the way to %s" % [(tf.affine_inverse() * P.global_position).snapped(Vector3.ONE * .1), Vector3(L[i][0], L[i][1], L[i][2]).snapped(Vector3.ONE * .1)]
+		if absf(P.global_position.y - g.y) > 2.2: P.auto_in = Vector2.ZERO; return "at %.1f high instead of %.1f by %s" % [(tf.affine_inverse() * P.global_position).y, L[i][1], Vector3(L[i][0], L[i][1], L[i][2]).snapped(Vector3.ONE * .1)]
+	P.auto_in = Vector2.ZERO; return ""
+func stronghold(P: Player, W: World) -> void: # the Stillwatch: walked from the causeway to the crown, both levers, the lift, then everybody in it
+	var H: Hold = m.hold; var R: Fray = m.fray; m.ui.open(""); Letters.quiet = true; Hold.S = {gate = false, lift = false, gaunt = true, castellan = false, fire = false, rest = 0, chests = {}, reads = {}, been = false}; var D_ := Hold.load_(); var hard := R.hard; R.hard = false
+	var only := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): only = a.substr(6)
+	var walk := only == "" or only == "walk"
+	var W_: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/keep_way.json")); m.env.hour = 16.4; m.env.speed = 0.; m.journey(D_.x + sin(D_.yaw) * 168., D_.z + cos(D_.yaw) * 168., D_.yaw); P.set_mount(""); await secs(5.)
+	for i in 300: if H.near == null: await secs(.1)
+	check("the fortress stands, all of it", H.near != null and H.marks.get("rest", []).size() == 2 and H.marks.has("fire"), str(H.marks.keys().map(func(k): return "%s %d" % [k, H.marks[k].size()]))); if H.near == null: return
+	var tf := H.root.global_transform; var lost := []; await pic("hold_0")
+	for r: Array in W_.legs if walk else []:
+		if r[0] == "Lift exit": P.warp(H.levers.lift.global_position + tf.basis * Vector3(0, .3, 1.4), D_.yaw); await secs(.6); print("    lever: ", H.seek(P.global_position)); H.act(); await secs(1.); H.lift_y = 16.; H.lift_to = 16.; H.lift.position.y = 16.; await secs(.3)
+		var a: Array = r[1][0]; if P.global_position.distance_to(tf * Vector3(a[0], a[1], a[2])) > 12.: P.warp(tf * Vector3(a[0], a[1] + .3, a[2]), P.yaw); await secs(.6)
+		var said := await along(P, tf, r[1]); if said != "": lost.append(r[0] + ": " + said)
+		await pic("hold_" + String(r[0]).to_lower().replace(" ", "_"))
+		for n in ["gate", "lift"]: if not Hold.S[n] and H.levers.has(n):
+			var at_: Vector3 = H.levers[n].global_position; if P.global_position.distance_to(at_) < 16. and absf(at_.y - P.global_position.y) < 2.: P.warp(at_ + tf.basis * Vector3(0, .3, 1.4), D_.yaw); await secs(.6); print("    lever: ", H.seek(P.global_position)); H.act(); await secs(7.)
+	if walk: check("every stretch of the way can be walked, foot by foot", lost.is_empty(), "%d of %d; %s" % [W_.legs.size() - lost.size(), W_.legs.size(), str(lost)]); check("both levers work", Hold.S.gate and Hold.S.lift, "gate at %.1f, lift at %.1f" % [H.port.position.y, H.lift_y])
+	if walk and Hold.S.lift: P.warp(tf * Vector3(30, H.lift_y + .4, -9), D_.yaw); await secs(1.); var y0 := P.global_position.y; H.act(); await secs(6.); check("and the lift carries you", absf(absf(P.global_position.y - y0) - 16.) < 1.2, "%.1f m" % (P.global_position.y - y0))
+	Hold.S.gaunt = false; R.hard = true; Skills.xp.blade = 24000.; H.gone = {}; H._stand(); await secs(1.); var log_ := []; var left := []; var falls := 0
+	for i in H.groups.size():
+		var g: Array = H.groups[i]; if only != "" and g[0] != only and str(i) != only: continue
+		var off := Vector3(0, .4, 11.) if g[0] != "" else Vector3(0, .4, 3.); P.warp(tf * (g[1] + off), D_.yaw); R.hp = 100.; R.sips = Fray.SIPS; R.taken = 0.; R.by = {}; R.draw_arm(i % 3); R.bot = .85; var t := 0.; var dn := false; var f_ := 0; var k := H.key_(i); var n: int = R.camps[k].foes.size() if R.camps.has(k) else 0; var names := str(g[2].map(func(q): return q[0]))
+		await secs(1.5); if g[0] != "" or i % 4 == 0: await pic("hold_fight%d" % i)
+		var goal := H.groups[i][1] as Vector3; var lim := 60. if g[0] == "" else 200.
+		while t < lim and R.camps.has(k) and not H.gone.has(i):
+			await secs(.25); t += .25
+			if R.down > 0. and not dn: dn = true; f_ += 1
+			if R.down <= 0. and dn: dn = false; if f_ > 2: break
+			if R.down <= 0. and P.global_position.distance_to(tf * goal) > 26.: P.warp(tf * (goal + off), D_.yaw)
+		if g[0] != "" and fmod(t, 1.) >= 0.: await pic("hold_after%d" % i)
+		R.bot = 0.; P.auto_in = Vector2.ZERO; falls += f_; var done := H.gone.has(i); if not done: left.append([i, names, R.camps[k].foes.map(func(z): return [z.kind, z.state, int(z.hp), (tf.affine_inverse() * z.global_position).snapped(Vector3.ONE)]) if R.camps.has(k) else "not standing"])
+		log_.append("%s %d: %.0f s %d harm %d falls" % [g[0], n, t, int(R.taken), f_]); print("    ", names, "  ", log_[-1], "  ", R.by, "" if done else "  LEFT"); R.draw_arm(-1)
+	check("everybody who keeps the watch can be put down", left.is_empty(), "%d groups, %d falls; left %s" % [log_.size(), falls, str(left)])
+	if only == "": H.gone = {}; H._sit(1); await secs(.5); check("they stand up again when you rest, and the masters do not", R.camps.size() > 4 and Hold.S.gaunt and Hold.S.castellan, "%d groups stand" % R.camps.size()); H._strike()
+	Hold.S.castellan = true; m.env.hour = 20.6; P.warp(tf * (H.marks.fire[0] + Vector3(0, .5, 4.4)), D_.yaw); await secs(1.5); var what := H.seek(P.global_position); H.act(); await secs(4.); check("and the crown can be lit", Hold.S.fire, what); await pic("hold_fire"); R.hard = hard
+	m.journey(D_.x + sin(D_.yaw) * 900., D_.z + cos(D_.yaw) * 900., D_.yaw); await secs(5.); await pic("hold_far"); check("and one can leave it", not H.here and R.pit == null)
+func six(P: Player, W: World) -> void: # the six places people remember: walked into, looked over, and what is in each set going
+	var Q: Quarters = m.quarters; m.ui.open(""); Letters.quiet = true; Quarters.done = {}; Quarters.seen = {}; Trade.maps = {}; var coin := Trade.coin; Trade.coin = 50; var lost := []; var said := {}
+	var only := []; for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): only = Array(a.get_slice("=", 1).split(","))
+	for i in Quarters.D.size():
+		var d_: Dictionary = Quarters.D[i]; var id: String = d_.id; if only.size() and not only.has(id): continue
+		if not Quarters.has(i): lost.append(id + ": not made yet"); continue
+		m.env.hour = 21. if id == "evening" else 11.; m.env.speed = 0.; m.journey(d_.x + sin(d_.yaw) * 96., d_.z + cos(d_.yaw) * 96., d_.yaw); P.set_mount(""); await secs(4.); for k in 100: if Q.nodes.is_empty() or Q.nodes[i] == null or Q.nodes[i][2] == null: await secs(.1)
+		if Q.nodes[i] == null or Q.nodes[i][2] == null: lost.append(id + ": does not stand"); continue
+		var M: Dictionary = Q.nodes[i][4]; var tf: Transform3D = Q.nodes[i][0].global_transform; await pic("place_%s_0" % id); print("    ", id, " ", M.keys().map(func(k): return "%s %d" % [k, M[k].size()]))
+		if d_.up > 0.: P.warp(Vector3(Q._low(i).x, d_.y + .9, Q._low(i).y), d_.yaw); await secs(1.); if Q.seek(P.global_position) != "Step up": lost.append(id + ": no way up")
+		if d_.up > 0.: Q.act(); await secs(2.); if absf(P.global_position.y - tf.origin.y) > 6.: lost.append(id + ": was not carried up")
+		for n in ["entry", "view", "read", "secret", "act"]:
+			if not M.has(n): lost.append(id + ": no " + n); continue
+			var v: Vector3 = tf * M[n][0]; P.warp(v + Vector3.UP * .4, d_.yaw); await secs(1.2); if absf(P.global_position.y - v.y) > .8: lost.append("%s: %s has no floor, %.1f off" % [id, n, P.global_position.y - v.y])
+			if n in ["view", "act"]: await pic("place_%s_%s" % [id, n])
+			if n in ["entry", "view"]: continue
+			var w_ := Q.seek(P.global_position); if w_ == "": lost.append("%s: nothing to do at %s" % [id, n]); continue
+			for k in (3 if n == "act" and id in ["white", "evening", "temple"] else 1): Q.clock = 100. if id == "evening" else Q.clock; Q.act(); await secs(1.2 if n != "act" else {white = 7.2, evening = 1.2, house = 16.5, wrecks = 8., walker = 8.}.get(id, 3.4))
+			if n == "act": await pic("place_%s_done" % id)
+			m.ui.open("")
+		said[id] = [Quarters.done.get(id, 0), m.people.close.size()]; if not Quarters.done.has(id): lost.append(id + ": nothing happened")
+		if m.people.close.size() < 6: lost.append("%s: %d people" % [id, m.people.close.size()])
+		m.env.hour = 21.5; await secs(1.); await pic("place_%s_night" % id)
+	check("places to remember, each walked into and set going", lost.is_empty(), "%s; %s" % [str(said), str(lost)]); Trade.coin = coin
+func climbs(P: Player, W: World) -> void: # the ways up that nobody made, each jumped from the first ledge to the last with the hero's own legs. `--who=needles_red,stump_brown` only those
+	var V: Vistas = m.vistas; m.ui.open(""); Letters.quiet = true; Vistas.stood = {}; Vistas.read_ = {}; Trade.maps = {}; var lost := []; var only := []; var n := 0
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): only = Array(a.get_slice("=", 1).split(","))
+	for z in range(32, Vistas.KEY.size()):
+		var id: String = Vistas.KEY[z]; if only.size() and not only.has(id): continue
+		if V.bad.has(id): lost.append(id + ": not made yet"); continue
+		var i := -1; for j in Vistas.at.size(): if int(Vistas.at[j][0]) == z: i = j; break
+		if i < 0: lost.append(id + ": stands nowhere"); continue
+		var a: Array = Vistas.at[i]; m.env.hour = [9., 17., 11., 7.6][z % 4]; m.env.speed = 0.; m.journey(a[1] + sin(a[4]) * 120., a[2] + cos(a[4]) * 120., a[4]); P.set_mount(""); await secs(3.); for k in 80: if not V.up.has(i) or V.up[i][2] == null: await secs(.1)
+		if not V.up.has(i) or V.up[i][2] == null: lost.append(id + ": does not stand"); continue
+		await pic("climb_" + id); var S: Array = V.up[i][4].get("step", []); var helped := 0; var where := []; var t0 := Time.get_ticks_msec(); var gy := 0.
+		var foot: Vector3 = V.up[i][0].global_transform * V.up[i][4]["foot"][0]; foot.y = W.height(foot.x, foot.z); P.warp(foot + Vector3.UP * .3, 0.); await secs(1.)
+		for s in S.size():
+			var tries := 0; var there := false
+			while not there and tries < 4:
+				tries += 1; var to: Vector3 = V.up[i][0].global_transform * S[s]; var c := 0.; var up_ := false; var from := P.global_position
+				while c < 3.2:
+					var d := to - P.global_position; var f := Vector2(d.x, d.z).length()
+					if f < .75 and P.on_g and absf(d.y) < .9: there = true; break
+					if P.on_g and c > .5 and P.global_position.y < minf(from.y, to.y) - 2.2 and s > 0: break # he fell
+					P.yaw = atan2(-d.x, -d.z); P.cyaw = P.yaw; P.auto_in = Vector2(0, clampf(f * 1.1, .22, 1.))
+					if P.on_g and c > .08 and (d.y > .3 or (f > 2.2 and s > 0)) and (not up_ or c > 1.2): P.jump(); up_ = true
+					await m.get_tree().process_frame; c += minf(m.get_process_delta_time(), .05)
+				P.auto_in = Vector2.ZERO
+				if not there and s > 0: P.warp(V.up[i][0].global_transform * S[s - 1] + Vector3.UP * .25, P.yaw); await secs(.45)
+			if not there:
+				var hit := []; for k in P.get_slide_collision_count(): var kc := P.get_slide_collision(k); hit.append("%s %s" % [kc.get_collider().get_path() if kc.get_collider() is Node else "?", kc.get_normal().snappedf(.1)])
+				print("      step %d: he is at %s, the ledge at %s, ground %.2f, touching %s" % [s, P.global_position.snappedf(.01), (V.up[i][0].global_transform * S[s]).snappedf(.01), W.height(P.global_position.x, P.global_position.z), str(hit)]); await pic("climb_%s_stuck" % id)
+				helped += 1; where.append("%d (%.1f up, %.1f on)" % [s, S[s].y - (S[s - 1].y if s else 0.), Vector2(S[s].x - S[maxi(s - 1, 0)].x, S[s].z - S[maxi(s - 1, 0)].z).length()]); P.warp(V.up[i][0].global_transform * S[s] + Vector3.UP * .25, P.yaw); await secs(.3)
+			if s == S.size() / 2: await pic("climb_%s_half" % id)
+		await secs(.6); await pic("climb_%s_top" % id); print("    %s: %d ledges, %.0f m, %.0f s, helped at %s" % [id, S.size(), S[-1].y if S.size() else 0., (Time.get_ticks_msec() - t0) * .001, str(where)])
+		if helped: lost.append("%s: %d ledges out of reach" % [id, helped])
+		if not Vistas.stood.has(id): lost.append(id + ": no view")
+		if helped == 0 and Vistas.stood.has(id): n += 1
+	check("the ways up that nobody made, climbed", lost.is_empty(), "%d right; %s" % [n, str(lost)])
+func shapes(P: Player, W: World) -> void: # the shape of the land: the first of each kind that stands gone up to, looked out from, and what was left there read. `--who=thorn,jade` only those
+	var V: Vistas = m.vistas; m.ui.open(""); Letters.quiet = true; Vistas.stood = {}; Vistas.read_ = {}; Trade.maps = {}; var lost := []; var only := []; var n := 0
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): only = Array(a.get_slice("=", 1).split(","))
+	for z in 32:
+		var id: String = Vistas.KEY[z]; if only.size() and not only.has(id): continue
+		if V.bad.has(id): lost.append(id + ": not made yet"); continue
+		var i := -1; for j in Vistas.at.size(): if int(Vistas.at[j][0]) == z: i = j; break
+		if i < 0: lost.append(id + ": stands nowhere"); continue
+		var a: Array = Vistas.at[i]; m.env.hour = [9., 17., 11., 7.6][z % 4]; m.env.speed = 0.; m.journey(a[1] + sin(a[4]) * 330., a[2] + cos(a[4]) * 330., a[4]); P.set_mount(""); await secs(3.); for k in 80: if not V.up.has(i) or V.up[i][2] == null: await secs(.1)
+		if not V.up.has(i) or V.up[i][2] == null: lost.append(id + ": does not stand"); continue
+		await pic("shape_" + id); var M: Dictionary = V.up[i][4]; var said := []
+		for k in ["foot", "sign", "ledge"]:
+			if not M.has(k): said.append("no " + k); continue
+			var v: Vector3 = V.up[i][0].global_transform * M[k][0]; P.warp(v + Vector3.UP * .5, a[4]); await secs(1.5); var o := P.global_position.y - v.y
+			if k == "foot" and o > 0. and o < 14.: continue # the ground lies over it here
+			if absf(o) > 1.: said.append("%s has no floor, %.1f off" % [k, o])
+			if k == "sign": if V.seek(P.global_position) == "": said.append("nothing to read")
+			if k == "sign": V.act(); await secs(.4); m.ui.open("")
+			if k == "ledge": await pic("shape_%s_ledge" % id)
+		if not Vistas.stood.has(id): said.append("no view")
+		if not Vistas.read_.has(id): said.append("not read")
+		if said.size(): lost.append(id + ": " + ", ".join(said))
+		else: n += 1
+	check("the shape of the land, gone up to and looked out from", lost.is_empty(), "%d right, %d places marked; %s" % [n, Trade.maps.size(), str(lost)])
+func tales(P: Player, W: World) -> void: # each of the sixteen places by the roads, walked up to and looked at closely
+	m.ui.open(""); Letters.quiet = true; Tales.seen = {}; Trade.maps = {}; var lost := []; var ways: Ways = W.land.ways; var np := ways.piece.size() / 2; var at_ := {}
+	for i in np: # where each may be found; the first of them that the ground lets stand is used
+		for s: Array in ways.spots(i): if String(s[0]).begins_with("sc_"): at_.get_or_add(s[0], []).append(s)
+	print("    ", at_.keys().map(func(k): return "%s %d" % [k, at_[k].size()]))
+	var j := 0
+	for k in Tales.SAW:
+		var L: Array = at_.get("sc_" + String(k), []); var done := false; j += 1
+		for try in mini(5, L.size()):
+			var s: Array = L[(try * 37 + 11) % L.size()]; m.env.hour = [9., 17.4, 12., 7.2][j % 4]; m.env.speed = 0.; m.journey(s[1] + sin(s[3]) * 13., s[2] + cos(s[3]) * 13., s[3]); P.set_mount(""); await secs(4.)
+			var o := W.land.org; var up := false
+			for q: Dictionary in W.land.wilds.towns.up.values(): for w_: Array in q.get("told", []): if w_[0] == s[0] and absf(w_[1] - s[1]) < 1.: up = true
+			if not up: continue
+			await pic("tale_%s" % k); var a: Vector3 = m.tales_.look(s[0]).rotated(Vector3.UP, s[3]); var x: float = s[1] - o.x + a.x + sin(s[3]) * 1.9; var z: float = s[2] - o.y + a.z + cos(s[3]) * 1.9
+			P.warp(Vector3(x, W.height(x, z) + .6, z), s[3]); await secs(1.2)
+			if m.tales_.seek(P.global_position) == "": lost.append(String(k) + ": nothing to look at"); done = true; break
+			m.tales_.act(); await secs(.3); done = true
+			if j < 4: await pic("tale_page%d" % j)
+			m.ui.open(""); break
+		if not done: lost.append(String(k) + ": stands nowhere")
+	check("sixteen places by the roads, each with something to look at", Tales.seen.size() == 16, "%d%s" % [Tales.seen.size(), "" if lost.is_empty() else "; " + str(lost)]); check("and each points the way to a great ruin", m.tales_.led == 16 and Trade.maps.size() > 3, "%d do, %d different ruins between them" % [m.tales_.led, Trade.maps.size()])
+func ruins(P: Player, W: World) -> void: # the thirty-two great ruins: seen from their lookouts, climbed, read, and every round closes
+	var G: Greats = m.greats; m.ui.open(""); Letters.quiet = true; Greats.told = {}; Greats.climbed = {}; Trade.maps = {}; var lost := []; var seen_ := 0; var high := 0; var words := {}; var n := Greats.at.size(); var some := ""
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--kind="): some = a.substr(7)
+	for i in n:
+		var q: Array = Greats.at[i]; if some != "" and q[0] != some: continue
+		var name_ := "%s in %s" % [q[0], W.land.zones[Greats.country(W.land, i)].name if Greats.country(W.land, i) >= 0 else "?"]
+		m.env.hour = [8., 17.6, 11., 19.2][i % 4]; m.env.speed = 0.; m.journey(q[7] - sin(q[10]) * 6., q[8] - cos(q[10]) * 6., q[10] + PI); P.set_mount(""); P.cyaw = q[10] + PI; P.cpitch = -.02; var s := 0.
+		while s < 20. and (G.org != W.land.org or G.nodes.size() <= i or G.nodes[i][2] == null): await m.get_tree().process_frame; s += m.get_process_delta_time()
+		await secs(1.4); if G.nodes.size() <= i or G.nodes[i][2] == null: lost.append(name_ + ": not there"); continue
+		var o := W.land.org; var top := Vector3(q[2] - o.x, q[5] + G.model(W, "gw_" + String(q[0])).far.get_aabb().end.y * .7, q[3] - o.y); var eye := Vector3(q[7] - o.x, W.height(q[7] - o.x, q[8] - o.y) + 2.4, q[8] - o.y); var clear_ := true
+		for k in 60: var v := eye.lerp(top, (k + 1) / 62.); if W.height(v.x, v.z) > v.y + 2.: clear_ = false
+		if clear_: seen_ += 1
+		else: lost.append(name_ + ": hidden from its lookout")
+		await secs(1.6); await pic("gw_%02d_%s_look" % [i, q[0]]); if not Trade.maps.has(Greats.first + i): lost.append(name_ + ": the lookout marks nothing (%.1f m off)" % P.global_position.distance_to(eye))
+		m.journey(q[2] + sin(q[4]) * 400., q[3] + cos(q[4]) * 400., q[4]); await secs(3.); o = W.land.org; await pic("gw_%02d_%s_foot" % [i, q[0]])
+		var sc := G.mark(i, "secret"); if sc == Vector3.INF: lost.append(name_ + ": no secret"); continue
+		P.warp(sc + Vector3.UP * .6); await secs(1.2); var w_ := G.seek(P.global_position); if w_ == "": lost.append("%s: nothing cut in the stone (%.1f m off, ground %.1f)" % [name_, P.global_position.distance_to(sc), W.height(sc.x, sc.z) - sc.y])
+		else: G.act(); words[i] = true; await secs(.3); if some != "": pic("gw_%02d_words" % i)
+		m.ui.open(""); var vt := G.mark(i, "vantage"); P.warp(vt + Vector3.UP * .8, q[4] + PI); await secs(1.4); if Greats.climbed.has(i): high += 1; await pic("gw_%02d_%s_high" % [i, q[0]])
+		else: lost.append("%s: no footing at the height (%.1f m off)" % [name_, P.global_position.distance_to(vt)])
+	if some != "": print("    ", lost); return
+	var turns := 0
+	for r in 4:
+		var a0 := range(n).filter(func(i): return int(Greats.at[i][1]) == r); var j: int = a0[0]; var been := {}
+		for k in 8: been[Greats.at[j][0]] = true; j = Greats.next[j]
+		if j == a0[0] and been.size() == 8: turns += 1
+	check("thirty-two great ruins, each seen from its lookout", n == 32 and seen_ == 32, "%d of %d" % [seen_, n]); check("each has a height that can be stood on", high == 32, "%d" % high); check("and words cut in it, in four rounds that close", words.size() == 32 and turns == 4 and Greats.rounds() == 4, "%d read, %d rounds%s" % [words.size(), Greats.rounds(), "" if lost.is_empty() else "; " + str(lost)])
+func shatter(P: Player, W: World) -> void: # what stands about in a town of each way of building can be broken with a real blow, and its bell rings
+	var X: Loose = m.loose; var R: Fray = m.fray; var seen := {}; var lost := []; var most := 0; m.ui.open(""); Letters.quiet = true
+	for t: Dictionary in W.land.ways.towns:
+		if seen.has(t.way) or not t.main: continue
+		seen[t.way] = true; m.journey(t.x, t.q); P.set_mount(""); await secs(1.5); var T: Towns = W.land.wilds.towns; var k := "t%d" % t.i; var s := 0.
+		while s < 25. and not (T.up.has(k) and T.up[k].done): await m.get_tree().process_frame; s += m.get_process_delta_time()
+		await secs(2.5); var n := 0; var one = null; var bell = null; var kinds := {}
+		for key: String in X.nests: for q: Dictionary in X.nests[key]:
+			if q.name == "bell": bell = q
+			elif key.begins_with(k): n += 1; kinds[q.kind] = true; if one == null: one = q
+		print("    %s: %d things (%s)%s" % [t.way, n, ", ".join(kinds.keys()), ", a bell" if bell else ""]); most = maxi(most, n)
+		if bell == null: lost.append(t.way + ": no bell")
+		else:
+			var b: Vector3 = bell.node.global_position; var out: Vector3 = bell.node.global_basis.z; var was := X.rung; P.warp(b + out * 1.7 + Vector3.UP * .1, atan2(out.x, out.z)); P.cyaw = P.yaw + .5; await secs(.4); R.draw_arm(0); R.swing(); await secs(.5); pic("bell_" + t.way); await secs(.6)
+			if X.rung == was: lost.append("%s: the bell is dumb (%.1f m off)" % [t.way, P.global_position.distance_to(b)])
+		if one == null: lost.append(t.way + ": nothing to break"); continue
+		var o: Vector3 = one.node.global_position; var id: String = one.key; var a: Vector3 = Vector3(t.x - W.land.org.x - o.x, 0, t.q - W.land.org.y - o.z).normalized(); P.warp(o + a * 1.7 + Vector3.UP * .3, atan2(a.x, a.z)); P.cyaw = P.yaw + .4; await secs(.5); pic("pots_" + t.way); R.draw_arm(1); R.swing(); var u := 0.
+		while u < 1.6 and not X.gone.has(id): await m.get_tree().process_frame; u += m.get_process_delta_time()
+		await secs(.12); pic("smash_" + t.way); if not X.gone.has(id): lost.append("%s: %s would not break (%.1f m off)" % [t.way, one.name, P.global_position.distance_to(o)])
+		await secs(1.2); await pic("bits_" + t.way); R.draw_arm(-1)
+	check("pots, crates and barrels break, and every town has a bell", lost.is_empty() and seen.size() == 7, "%d towns, %d broken, %d rung%s" % [seen.size(), X.broke, X.rung, "" if lost.is_empty() else "; " + str(lost)])
 func errands(P: Player, W: World) -> void: # every one of the thirty-two, from the first word to the last
 	var E: Errand = m.errand; Letters.quiet = true; m.ui.open(""); m.env.speed = 0; var lost := []; var whole := 0; var far_ := 0.; var ab := ""; var bag_ := Trade.bag.duplicate()
 	for a_ in OS.get_cmdline_user_args(): if a_.begins_with("--who="): ab = a_.substr(6)
@@ -530,6 +733,32 @@ func errands(P: Player, W: World) -> void: # every one of the thirty-two, from t
 		if fine and i in [1, 16, 22, 26]: m.env.hour = 21.4; P.warp(E.spot + Vector3(0, .6, 45.), 0.); await secs(5.); m.ui.hush = 0.; pic("errand_done_%02d" % i); await secs(.6)
 		if not fine: lost.append(name_ + ": not finished")
 	check("the errands of the countries can be done", lost.is_empty() and whole > 0, "%d of 32, the furthest step %.0f km off%s" % [whole, far_ / 1000., "" if lost.is_empty() else "; " + str(lost)]); Errand.got = {}; Trade.bag = bag_
+func champs(P: Player, W: World) -> void: # whoever stands alone in each country: woken, fought until he stops holding back, put out. `--who=thorn,jade` only those
+	var R: Fray = m.fray; Letters.quiet = true; m.ui.open(""); m.env.speed = 0; var had: Dictionary = Skills.xp.duplicate(); var was: Dictionary = Fray.lit.duplicate(); R.hard = true; var only := []; var lost := []; var said := {}; var n := 0
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): only = Array(a.get_slice("=", 1).split(","))
+	for id: String in Champs.ALL:
+		if only.size() and not only.has(id): continue
+		if not Champs.made(id): lost.append(id + ": not made yet"); continue
+		var v: Array = []; for q: Array in Vistas.load_(): if q.size() > 7 and Vistas.KEY[int(q[0])] == id: v = q
+		if v.is_empty(): lost.append(id + ": stands nowhere"); continue
+		var k := Fray.old(Champs.num(id)); Fray.lit.erase(k); if R.camps.has(k): R.strike_camp(k)
+		n += 1; m.env.hour = [15., 9., 17.5, 12.][n % 4]; m.journey(v[6] + 15., v[7] + 15.); P.set_mount(""); await secs(3.5)
+		if not R.camps.has(k) or R.camps[k].foes.is_empty(): lost.append(id + ": nobody there"); continue
+		var f: Foe = R.camps[k].foes[0]; if absf(f.global_position.y - f.hover() - R.floor_(f.global_position)) > 1.6: lost.append(id + ": not on the ground")
+		R.hp = 100.; R.sips = 3; R.glow = 0.; R.taken = 0.; R.by = {}; Skills.xp.blade = 24000.; R.draw_arm(n % 3); R.bot = .9; var t := 0.; var falls := 0; var dn := false; var blows := {}; var last := ""; var turned := false; var left := 1.; pic("champ_%s_0" % id)
+		while t < 200. and is_instance_valid(f) and f.state != "dead" and falls < 5:
+			await secs(.1); t += .1; if not is_instance_valid(f): break
+			if R.down > 0. and not dn: dn = true; falls += 1
+			if R.down <= 0.: dn = false
+			left = f.hp / f.full; if f.turned and not turned: turned = true; pic("champ_%s_1" % id)
+			if f.state != last: last = f.state; if last == "blow": blows[f.mv[0]] = blows.get(f.mv[0], 0) + 1
+		var won := not is_instance_valid(f) or f.state == "dead"; R.bot = 0.; P.auto_in = Vector2.ZERO; await secs(2.5); await pic("champ_%s_2" % id); said[id] = "%ds %d falls %d harm %s" % [int(t), falls, int(R.taken), str(blows)]; print("    ", id, " ", said[id])
+		if not won: lost.append("%s: %d%% left of it after %d s" % [id, int(left * 100.), int(t)]); continue
+		if not turned: lost.append(id + ": never stopped holding back")
+		if not Champs.beaten(id): lost.append(id + ": his lamp is dark")
+		var arm := ""; for a in Armoury.ALL: if Armoury.ALL[a][7] == ["champ", id]: arm = a
+		if arm == "" or not Armoury.has(arm) or not m.armoury.due(arm): lost.append(id + ": leaves nothing")
+	check("the champions of the countries", lost.is_empty() and n > 0, "%d fought; %s" % [n, str(lost)]); Skills.xp = had; Fray.lit = was; R.hard = false; R.draw_arm(-1)
 func lords(P: Player, W: World) -> void: # the four lords of the wide world, each fought at its own lamp
 	var R: Fray = m.fray; Letters.quiet = true; m.ui.open(""); m.env.speed = 0; m.env.hour = 15.; var had: Dictionary = Skills.xp.duplicate(); var was: Dictionary = Fray.lit.duplicate(); R.hard = true
 	for i in range(12, Fray.OLD.size()):

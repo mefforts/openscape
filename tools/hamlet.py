@@ -29,7 +29,7 @@ def ends(b,w,d,y,rise,ov,layer,tint,pw=1.3,ry=0.,c=(0,0)): # the walls under the
         for z in(-d/2+.12,d/2-.12):
             with b.at((0,0,z)): 
                 for i in range(1,len(P)-2): b.extr([(P[i][0],y-.1),(P[i+1][0],y-.1),P[i+1],P[i]],.24,layer,tint)
-def window(b,x,y,z,w,h,ry=0.,frame='a07450',glow='ffcf86',e=1.0,arch=False,bars=True,shut=None,box=None):
+def window(b,x,y,z,w,h,ry=0.,frame='a07450',glow="ffcf86",e=.80,arch=False,bars=True,shut=None,box=None):
     with b.at((x,y,z),(0,ry,0)):
         if arch: b.loft([((0,-h/2,.04),w/2+.10,.07),((0,h*.15,.04),w/2+.10,.07),((0,h*.40,.04),w*.38+.08,.07),((0,h/2+.10,.04),.12,.07)],'planks',frame,4,smooth=False,phase=PI/4)
         b.box((0,0,.05),(w+.24,h+.24,.16),'planks',frame,.03);b.box((0,0,.12),(w,h,.06),'paint',glow,.0,emit=e)

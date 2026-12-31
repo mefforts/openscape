@@ -246,11 +246,11 @@ def rock_d(): rockset('rock_d',151,3,'mossrock','ecece2')
 def rock_e(): rockset('rock_e',152,5,'mossrock','f2f0ea')
 def rock_f(): rockset('rock_f',153,3,'cliff','ece8e8')
 def rock_g(): rockset('rock_g',156,5,'cliff','f4f0ee')
-def rock_red_b(): rockset('rock_red_b',154,2,'redrock','fff4ec')
-def rock_red_c(): rockset('rock_red_c',155,6,'redrock','f8f0ec')
+def rock_red_b(): rockset('rock_red_b',154,2,'redrock','c4c6c8')
+def rock_red_c(): rockset('rock_red_c',155,6,'redrock','bcc0c4')
 def crag_c(): cragset('crag_c',161,6,'cliff','ece8e8',2.8,.06,.44,1.05)
 def crag_d(): cragset('crag_d',162,9,'mossrock','e4e8dc',2.2,.08,.52,.86)
-def rock_red(): rockset('rock_red',54,4,'redrock','ffffff')
+def rock_red(): rockset('rock_red',54,4,'redrock','c0c6cc')
 def crag_a(): cragset('crag_a',61,8,'cliff','f2f0f0',2.4,.07,.46,.92)
 def crag_b(): cragset('crag_b',62,7,'mossrock','e8ece0',2.0,.08,.50,.90)
 def noise3(seed):
@@ -263,7 +263,7 @@ def noise3(seed):
                 for k in(0,1): o=o+G[(q[...,0]+i)%24,(q[...,1]+j)%24,(q[...,2]+k)%24]*(t[...,0] if i else 1-t[...,0])*(t[...,1] if j else 1-t[...,1])*(t[...,2] if k else 1-t[...,2])
         return o
     return f
-def weathered(b,path,rad,n,m,seed,layer='redrock',tint='ffffff',bed=1.1,cut=.17,lump=.26,sq=1.,solid=True,joints=0,tilt=0.,soft=.72):
+def weathered(b,path,rad,n,m,seed,layer='redrock',tint='c0c6cc',bed=1.1,cut=.17,lump=.26,sq=1.,solid=True,joints=0,tilt=0.,soft=.72):
     """a mass of layered stone round a curved spine: hard beds stand out, soft ones are eaten back, wind rounds what is left. path(t),rad(t) -> centre, (rx,rz)"""
     jr=np.random.default_rng(seed+3);ja=[np.sort(jr.random(max(joints,1)))*.55+np.arange(max(joints,1)) for _ in range(5)];jd=[.80+.30*jr.random(max(joints,1)) for _ in range(5)];tg=jr.random()*6.28
     def poly(a,t): # joint planes cut the section into a rough polygon that changes a little from block to block
@@ -299,7 +299,7 @@ def wear(b,amp,scale,seed,edge):
         o=np.stack([g(p/scale)*.70+g(p/scale*2.7+5)*.30 for g in f],-1)*amp;o[...,1]*=.55;return p+o*np.clip((p[...,1:2]+4)/3,0,1)
     for d in b.k['s']:
         p,n=d['p'],norm(d['n']);u=norm(np.cross(n,np.where(abs(n[...,1:2])<.9,[0.,1,0],[1.,0,0])));v=np.cross(n,u);e=.12;q=go(p);nn=np.cross(go(p+u*e)-q,go(p+v*e)-q);d['p'],d['n']=q,norm(nn)
-def cragset(name,seed,n,layer='redrock',tint='ffffff',bed=1.25,cut=.085,sq=.50,slim=1.):
+def cragset(name,seed,n,layer='redrock',tint='c0c6cc',bed=1.25,cut=.085,sq=.50,slim=1.):
     b=B(seed);r=b.r
     for i in range(n):
         a=i*2.4;q=.62*i**.75*1.35;h=(10.4-.95*i)*(.55+.70*r.random());w=(1.75+.95*r.random())*slim;x,z=np.cos(a)*q,np.sin(a)*q;lx,lz=r.normal()*.9,r.normal()*.9
@@ -313,7 +313,7 @@ def arch_red():
     b=B(64);r=b.r;P=lambda t:(-np.cos(np.pi*t)*21*(1+.05*np.sin(t*28)),np.sin(np.pi*t)**.8*23-3,1.8*np.sin(t*15));R=lambda t:((2.7+4.2*abs(np.cos(np.pi*t))**2.0+1.5*np.exp(-((t-.60)/.14)**2))*1.0,(2.5+3.6*abs(np.cos(np.pi*t))**2.0+1.1*np.exp(-((t-.60)/.14)**2)))
     weathered(b,P,R,22,84,640,bed=1.5,cut=.13,lump=.30)
     for sx in(-1,1):
-        for j in range(9): a=j*.7+r.random();boulder(b,(sx*21+np.cos(a)*(6+r.random()*5),.3,np.sin(a)*(6+r.random()*4)),(2.4,1.8,2.1)*np.array(.35+.8*r.random()),'redrock',hexc('ffffff')*(.8+.3*r.random()),cuts=9)
+        for j in range(9): a=j*.7+r.random();boulder(b,(sx*21+np.cos(a)*(6+r.random()*5),.3,np.sin(a)*(6+r.random()*4)),(2.4,1.8,2.1)*np.array(.35+.8*r.random()),'redrock',hexc('c0c6cc')*(.8+.3*r.random()),cuts=9)
     b.save('arch_red',6,14,split=3.)
 def hoodoo(name,seed,H):
     b=B(seed);r=b.r
@@ -338,10 +338,14 @@ def ore_gold(): ore('ore_gold',71,'ffd070',.05)
 def ore_azure(): ore('ore_azure',72,'48c8ff',.9)
 def ore_ember(): ore('ore_ember',73,'ff6a3a',.9)
 def mushrooms():
-    b=B(74)
-    for i in range(9):
-        a=i*2.4;r=.12*i**.8;h=.14+.4*b.r.random()*(1-i/12);k=.1+h*.35;c=np.array([np.cos(a)*r*1.6,0,np.sin(a)*r*1.6]);b.loft([(c-[0,.05,0],k*.25,k*.25),(c+[.02,h,0],k*.17,k*.17)],'skin','fff4dc',6);b.lathe([(k*.2,h-.01),(k,h-.02),(k*.92,h+k*.25),(k*.55,h+k*.5),(.004,h+k*.6)],'paint','60e0d0',9,c,emit=.75)
-    b.save('mushrooms',0)
+    b=B(74);r_=b.r # an old ring of them: thick, tilted, nibbled, pale gills that hold a little light after dark
+    for i in range(13):
+        a=i*2.4;r=.13*i**.72;h=.09+.36*r_.random()**1.3*(1-i/17);k=(.055+h*.40)*(.8+.5*r_.random());c=np.array([np.cos(a)*r*1.5,0,np.sin(a)*r*1.5]);ln=np.array([np.cos(a+1)*.12*h,0,np.sin(a+1)*.12*h]);t=c+ln+[0,h,0]
+        b.loft([(c-[0,.06,0],k*.30,k*.30),(c+ln*.3+[0,h*.35,0],k*.20,k*.20),(t,k*.15,k*.15)],'plaster','a89a80',8)
+        cap=['5c4630','705438','4a3a2c','806648'][i%4];y=0.
+        b.lathe([(k*.15,-.012),(k*.97,-.03*k-.004)],'plaster','b8b08c',14,t,emit=.16,cap=False)
+        b.lathe([(k*.97,-.03*k-.004),(k*1.03,.05*k),(k*.93,.24*k),(k*.66,.42*k),(k*.30,.53*k),(.003,.56*k)],'leather',cap,14,t)
+    b.save('mushrooms',.5)
 def log():
     b=B(75)
     with b.collide(): limb(b,(-3.2,.42,0),(1,.03,.05),6.4,.52,9,6,wig=.05,cap=True)
@@ -379,7 +383,7 @@ def blooms(b,at,c,r=.07,n=7):
         for i in range(n): a=i*2*np.pi/n;o=X*np.cos(a)+Y*np.sin(a);w=(X*np.sin(a)-Y*np.cos(a))*r*.38;b.poly([p,p+o*r*.6+d*r*.7+w,p+o*r*1.15+d*r*.95,p+o*r*.6+d*r*.7-w],[(0,1,2,3),(3,2,1,0)],'paint',c,orient=False)
         b.rock(p+d*r*.35,(r*.3,r*.3,r*.3),'paint','f0c840',1,0,2,0)
 def cactus():
-    b=B(78);G='5c8c50';u=np.linspace(0,1,12);dome=lambda R,u: R*np.where(u>.86,np.sqrt(np.clip(1-((u-.86)/.14)**2,.0004,1)),1.)*(.90+.12*np.sin(u*2.6))
+    b=B(78);G='55653f';u=np.linspace(0,1,12);dome=lambda R,u: R*np.where(u>.86,np.sqrt(np.clip(1-((u-.86)/.14)**2,.0004,1)),1.)*(.90+.12*np.sin(u*2.6))
     ribbed(b,[(.05*np.sin(q*3),-.2+q*3.7,0) for q in u],dome(.33,u),G,12)
     for s_,h,t,z in((1,1.15,1.35,.1),(-1,1.65,1.25,-.12)):
         pt=[(s_*.18,h,z),(s_*.42,h+.02,z),(s_*.62,h+.10,z),(s_*.74,h+.28,z),(s_*.78,h+.5,z)]+[(s_*(.78+.02*np.sin(q*4)),h+.5+t*q,z) for q in np.linspace(.12,1,8)];v=np.linspace(0,1,len(pt));ribbed(b,pt,dome(.185,v)*(.85+.15*np.minimum(v*4,1)),G,9)
@@ -388,13 +392,13 @@ def cactus():
 def barrel():
     b=B(178);r=b.r
     for x,z,R,H_ in((0,0,.30,.62),(.52,.18,.20,.36),(-.34,.40,.16,.26)):
-        u=np.linspace(0,1,10);ribbed(b,[(x+.04*q,-.08+q*(H_+.08),z) for q in u],R*np.sqrt(np.clip(np.sin(np.clip(u*.93+.10,0,1)*np.pi)**.9,.002,1)),['6c8a48','74904c','668448'][int(x*3)%3],15,.13)
+        u=np.linspace(0,1,10);ribbed(b,[(x+.04*q,-.08+q*(H_+.08),z) for q in u],R*np.sqrt(np.clip(np.sin(np.clip(u*.93+.10,0,1)*np.pi)**.9,.002,1)),['5f6c40','66704a','586640'][int(x*3)%3],15,.13)
         blooms(b,[((x+.04+np.cos(a)*R*.42,H_*.93,z+np.sin(a)*R*.42),(np.cos(a)*.5,1,np.sin(a)*.5)) for a in np.arange(7)*.8976+r.random()],['e85a78','f0a030','e85a78'][int(z*5)%3],.06)
     b.save('barrel',.8)
 def prickly():
     b=B(179);r=b.r
     def pad(p,d,yaw,s_,lv):
-        d=norm(np.array(d,float));p=np.array(p,float);f=norm(np.cross(d,(np.cos(yaw),.1,np.sin(yaw))));w=np.cross(d,f);n=12;c=hexc('6a9458')*(.85+.3*r.random());a=np.arange(n)*2*np.pi/n
+        d=norm(np.array(d,float));p=np.array(p,float);f=norm(np.cross(d,(np.cos(yaw),.1,np.sin(yaw))));w=np.cross(d,f);n=12;c=hexc('5f7048')*(.85+.3*r.random());a=np.arange(n)*2*np.pi/n
         O=lambda k,h:[p+d*s_*(.52-.52*np.cos(q)*k*1.)+w*s_*.40*np.sin(q)*k*(1-.18*np.cos(q))+f*h for q in a];V=O(.72,.050*s_/.4)+O(1.,.0)+O(.72,-.050*s_/.4);V=[np.array(v) for v in V]
         b.poly(V,[tuple(range(n)),tuple(range(2*n,3*n))[::-1],*[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],*[(n+i,n+(i+1)%n,2*n+(i+1)%n,2*n+i) for i in range(n)]],'paint',c)
         for i in(4,5,6,7,8):
@@ -433,17 +437,17 @@ def sage(name='sage',seed=182,s_=1.,c='a3ac96',fl='b09ac8'):
 def sage_b(): sage('sage_b',183,1.25,'b0a878','e8c050')
 def bones():
     """what is left of something that walked here: a skull with horns, a cage of ribs, a scatter"""
-    b=B(184);r=b.r;b.solid=False;W='e8dcc0'
-    b.loft([((-1.2+.17*k,.30-.012*(k-7)**2*.35,.03*np.sin(k)),.05,.055) for k in range(15)],'paint',W,6);[b.rock((-1.2+.17*k,.36-.012*(k-7)**2*.35,.03*np.sin(k)),(.045,.09,.03),'paint',W,1,.1,2,1) for k in range(15)]
+    b=B(184);r=b.r;b.solid=False;W='c9b995'
+    b.loft([((-1.2+.17*k,.30-.012*(k-7)**2*.35,.03*np.sin(k)),.05,.055) for k in range(15)],'plaster',W,6);[b.rock((-1.2+.17*k,.36-.012*(k-7)**2*.35,.03*np.sin(k)),(.045,.09,.03),'plaster',W,1,.1,2,1) for k in range(15)]
     for k in range(8):
         x=-.95+.21*k;R_=.42-.02*(k-3)**2*.7
         for s in(-1,1):
             if (k,s) in((2,1),(6,-1)): continue
-            b.loft([((x+.03*u*s,.30+R_*.55*np.sin(u*2.2)-.42*u*u,s*(.04+R_*1.05*np.sin(u*1.75))),.026*(1-.5*u),.020*(1-.5*u)) for u in np.linspace(0,1,8)],'paint',W,5)
+            b.loft([((x+.03*u*s,.30+R_*.55*np.sin(u*2.2)-.42*u*u,s*(.04+R_*1.05*np.sin(u*1.75))),.026*(1-.5*u),.020*(1-.5*u)) for u in np.linspace(0,1,8)],'plaster',W,5)
     with b.at((1.75,.12,.10),(0,28,12)):
-        b.loft([((-.24,.10,0),.10,.13),((-.10,.16,0),.15,.16),((.08,.14,0),.12,.13),((.28,.08,0),.075,.075),((.46,.04,0),.065,.07),((.52,.03,0),.02,.03)],'paint',W,9)
+        b.loft([((-.24,.10,0),.10,.13),((-.10,.16,0),.15,.16),((.08,.14,0),.12,.13),((.28,.08,0),.075,.075),((.46,.04,0),.065,.07),((.52,.03,0),.02,.03)],'plaster',W,9)
         for s in(-1,1): b.rock((.04,.17,s*.115),(.055,.045,.03),'paint','2a2018',1,0,2,0);b.rock((.44,.075,s*.03),(.04,.02,.018),'paint','2a2018',1,0,2,0);b.loft([((-.14,.22,s*.10),.05,.05),((-.18,.30,s*.26),.042,.042),((-.16,.40,s*.42),.032,.032),((-.06,.54,s*.50),.018,.018),((.03,.64,s*.49),.004,.004)],'paint','c8b48c',7)
-    for x,z,a,l in((-.5,.95,.4,.5),(.6,-.9,2.,.42),(1.1,.8,1.1,.36)): c,s=np.cos(a)*l/2,np.sin(a)*l/2;b.cyl((x-c,.05,z-s),(x+c,.05,z+s),.030,.026,'paint',W,6);[b.rock((x+q*c,.05,z+q*s),(.05,.042,.05),'paint',W,1,.1,2,1) for q in(-1,1)]
+    for x,z,a,l in((-.5,.95,.4,.5),(.6,-.9,2.,.42),(1.1,.8,1.1,.36)): c,s=np.cos(a)*l/2,np.sin(a)*l/2;b.cyl((x-c,.05,z-s),(x+c,.05,z+s),.030,.026,'plaster',W,6);[b.rock((x+q*c,.05,z+q*s),(.05,.042,.05),'plaster',W,1,.1,2,1) for q in(-1,1)]
     b.save('bones',.5)
 def tumble():
     b=B(185);r=b.r;b.solid=False

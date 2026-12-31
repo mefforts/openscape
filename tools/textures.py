@@ -1,11 +1,15 @@
 """Original tileable PBR layers, painted procedurally. atlas_albedo: rgb+height, atlas_nra: normal.xy, roughness, ao."""
+import os
 from common import *
 from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
 S=512; ax=(np.arange(S)+.5)/S; U,V=np.meshgrid(ax,ax)
 LAYERS=['grass','forest','jungle','redrock','sand','dirt','pavers','snow','cliff','mossrock','castle','flagstone','planks','bark','junglebark','slate','rooftile','plaster','concrete','asphalt','paint','brushed','ring','fabric','gold','leather','feather','fur','skin','ore','glassdark','thatch',
     'brick','cobble','rubble','shingle','gravel','tile','corrugated','marble',
-    'ash','basalt','obsidian','felrock','sinew','hellsteel','clinker','holystone'] # one row of eight is one row of the atlas: slices/vertical in both .import files, and METAL in surface.gdshader, follow this list
+    'ash','basalt','obsidian','felrock','sinew','hellsteel','clinker','holystone',
+    'loam','moss','crack','scree','litter','heath','needles','peat',
+    'ashlar','flags','boards','slates','bricks','crag','scales','cinders',
+    'palebark','paleroot','lightmoss','lightrock','lightthatch','lightshingle','lightcobble','lightearth'] # one row of eight is one row of the atlas: slices/vertical in both .import files, and METAL in surface.gdshader, follow this list
 def sm(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def pn(f,seed,u=U,v=V,fy=None):
     fy=fy or f; g=np.random.default_rng(seed).random((fy,f)); x=u*f;y=v*fy;xi=np.floor(x).astype(int);yi=np.floor(y).astype(int);fx=x-xi;fz=y-yi;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz)
@@ -129,6 +133,28 @@ def make(name):
         d1,e1,i1=vor(7,sd,U+(fb(6,sd+3,4)-.5)*.14,V+(fb(6,sd+4,4)-.5)*.14);rp=.5+.5*np.sin((V+.10*np.sin(U*6.283*(1+0))+.12*(f-.5)+i1)*6.283*19);ck=sm(.0,.10,e1);h=np.clip(ck*(.40+.22*i1+.16*rp*ck)+fi*.12+g*.10*ck,0,1);h=np.where(e1<.05,h*(.2+16*e1),h);c=ramp(i1*.3+rp*.2+fi*.25+g*.25,(28,25,26),(48,43,43),(74,66,63),(98,87,80));c=mu(c,1-ck,.65);rough=.80+.12*fi;ns=7
     elif name=='holystone': # pale ashlar with gold run into the joints
         m,i,e,tl=ashlar(5,3,sd,.007,.002,.28,.0015);v1=rdg(4,sd+3,5,U+(g-.5)*.12,V);h=m*(.66+.06*i)+f*.05+(1-m)*.46;c=ramp(i*.45+f*.25+fi*.30,(206,198,182),(228,221,206),(243,238,226));c=mu(c,sm(.80,.97,v1),.16);gd=np.array((206,160,78))*(.75+.5*g[...,None]);c=c*m[...,None]+gd*(1-m[...,None]);rough=.40+.2*g-.12*(1-m);ns=2.6
+    elif name=='loam': # broken earth: clods with crumbs between, a few stones pressed in, dead stalks
+        d1,e1,i1=vor(9,sd,U+(g-.5)*.09,V+(f-.5)*.09);d2,e2,i2=vor(27,sd+3,U+(fi-.5)*.02,V);d3,e3,i3=vor(17,sd+6);cl=sm(.02,.34,e1)*(.55+.45*i1);cr=sm(.05,.30,e2)*(.4+.6*i2);st=sm(.46,.30,d3*(1+.7*(1-i3))+(g-.5)*.9+(fi-.5)*.25)*(i3>.72);b,i=blades(sd,260,.07,1,3.1,.7);h=np.maximum(cl*.42+cr*.22+fi*.13+g*.10,st*(.62+.2*i3));h=np.maximum(h,(b>.02)*.62*(b>.0))
+        c=ramp(cl*.35+cr*.25+g*.2+fi*.25,(52,42,33),(88,72,55),(118,99,76),(142,122,96));sc=ramp(np.mod(i3*13.7,1),(98,94,88),(126,120,110),(152,146,134))*(.8+.35*fi[...,None]);c=c*(1-st[...,None])+sc*st[...,None];k=((b>.02)&(st<.5))[...,None];c=np.where(k,ramp(i,(116,98,66),(168,146,102)),c);ns=8
+    elif name=='moss': # cushions grown into one another, furred all over; no edges anywhere
+        cu=fb(6,sd,3,U+(g-.5)*.05,V+(f-.5)*.05);c2=fb(17,sd+4,3);fz=fb(70,sd+7,3);b,i=blades(sd,9000,.013,1,3.1,.6);b2,i2=blades(sd+5,500,.045,1,3.1,.8);dm=sm(.28,.72,cu);d2=sm(.30,.70,c2);h=dm*.42+d2*.26+b*.20+fz*.14;up=b2>.05;h=np.where(up,np.maximum(h,.62+.2*b2),h)
+        c=ramp(dm*.34+d2*.26+b*.30+(fz-.5)*.35+.05,(34,36,20),(66,76,36),(104,116,54),(146,154,80),(190,190,120));c=np.where(up[...,None],ramp(i2,(110,84,54),(168,140,92)),c);ns=9;rough=.95
+    elif name=='crack': # mud or clay that dried: plates with curled rims, a finer net inside them
+        w1,w2=U+(fb(9,sd+3,4)-.5)*.07,V+(fb(9,sd+4,4)-.5)*.07;d1,e1,i1=vor(6,sd,w1,w2);d2,e2,i2=vor(15,sd+5,w1,w2);k1=sm(.0,.07,e1);k2=sm(.0,.045,e2);rim=sm(.30,.06,e1)*k1;h=k1*(.46+.14*i1+.20*rim)*(.74+.26*k2)+fi*.06+g*.07;c=ramp(i1*.3+rim*.3+g*.25+fi*.2,(120,104,82),(158,140,112),(190,174,144),(214,200,172));c=mu(c,1-k1,.66);c=mu(c,(1-k2)*k1,.34);ns=8
+    elif name=='scree': # flakes of broken stone, big ones lying on small ones, each tipped its own way
+        h=fi*.12+g*.10;c=ramp(fi*.6+g*.4,(66,62,58),(98,92,85))
+        for n_,p_,z_ in((30,.0,.22),(17,.25,.38),(9,.52,.56),(5,.72,.74)):
+            wu,wv=U+(g-.5)*.02,V+(f-.5)*.02;d1,e1,i1=vor(n_,sd+n_,wu,wv);an=i1*61.;tl=(np.cos(an)*np.sin(U*n_*2*np.pi*.0+d1*2)+np.sin(an)*(d1-.4));m=sm(.05,.11,e1)*(np.mod(i1*7.3,1)>p_);hh=z_+.10*tl+.05*fi+.08*np.mod(i1*3.1,1);cc=ramp(np.mod(i1*5.7,1)*.55+fi*.25+tl*.25,(84,80,75),(120,114,106),(154,148,138),(180,174,162));cc=mu(cc,sm(.20,.06,e1),.32);w=(m*(hh>h))[...,None];c=c*(1-w)+cc*w;h=np.where(m>.5,np.maximum(h,hh*m),h*(1-.25*m))
+        ns=8;rough=.86
+    elif name=='litter': # what broad trees let fall, in every state from bright to earth
+        b,i=blades(sd,2100,.052,7,3.1,.55);b2,i2=blades(sd+9,420,.05,6,3.1,.5);t_,ti=blades(sd+3,120,.16,1,3.1,.3);h=np.maximum(b*.72,0)+fi*.10;up=b2>.55;h=np.where(up,np.maximum(h,b2*.95),h);i=np.where(up,i2,i);c=ramp(np.mod(i*9.1,1),(74,54,36),(112,78,46),(148,102,56),(128,84,58),(172,134,80));c=c*(.55+.62*np.clip(h,0,1))[...,None];c=np.where((h<.16)[...,None],ramp(g,(44,36,28),(70,56,42)),c);k=t_>.05;h=np.where(k,np.maximum(h,.80),h);c=np.where(k[...,None],ramp(ti,(84,68,52),(120,102,80)),c);ns=5
+    elif name=='heath': # low wiry stuff: heather, lichen and crowberry on thin soil
+        b,i=blades(sd,5200,.030,1,3.1,1.1);d1,e1,i1=vor(8,sd+2,U+(g-.5)*.16,V+(f-.5)*.16);cu=sm(.0,.5,e1)*(.5+.5*i1);d3,_,i3=vor(46,sd+8);bl=sm(.42,.20,d3)*(i3>.60)*(cu>.35);h=b*.44+cu*.34+fi*.10+bl*.22;c=ramp(cu*.4+b*.42+(i-.5)*.2,(38,32,26),(76,66,46),(108,98,64),(142,130,92));li=sm(.60,.72,fb(11,sd+36,4));c=c*(1-li[...,None]*.5)+np.array((170,172,150))*li[...,None]*.5*(.5+.7*b[...,None]);c=c*(1-bl[...,None]*.6)+np.array((150,96,122))*bl[...,None]*.6;ns=6;rough=.95
+    elif name=='needles': # the floor of a pine wood: needles, scales, a cone or two, twigs
+        b,i=blades(sd,11500,.036,1,3.1,.25);t_,ti=blades(sd+3,90,.15,2,3.1,.5);d3,_,i3=vor(13,sd+5);cn=sm(.30,.22,d3)*(i3>.86);h=b*.55+g*.22+fi*.08;h=np.where(t_>.05,np.maximum(h,.55+.3*t_),h);h=np.maximum(h,cn*(.75+.2*fb(60,sd+7,2)));c=ramp(np.mod(i*5.3,1)*.7+b*.35,(62,44,30),(98,68,42),(134,96,60),(160,122,78));c=np.where((t_>.05)[...,None],ramp(ti,(70,58,48),(108,92,76)),c);c=c*(1-cn[...,None])+ramp(fb(60,sd+7,2),(58,42,32),(120,90,64))*cn[...,None];ns=5
+    elif name=='peat': # black wet ground with roots standing out of it, rotted leaves, and water in the low places
+        low=fb(4,sd+1,4);rt=rdg(3,sd+3,4,U+(g-.5)*.10,V+(f-.5)*.10);r2=rdg(7,sd+8,4,U+(g-.5)*.07,V+(f-.5)*.05);b,i=blades(sd,700,.05,5,3.1,.6);b2,i2=blades(sd+2,420,.12,1,3.1,.7);ro=np.maximum(sm(.62,.90,rt),sm(.72,.95,r2)*.7);h=low*.42+g*.16+fi*.10;h=np.where(b>.3,h+.10*b,h);h=np.maximum(h,ro*(.62+.2*fb(30,sd+6,2)));h=np.where(b2>.05,np.maximum(h,.55+.15*b2),h);w=sm(.33,.27,h);h=np.maximum(h,.27)
+        c=ramp(h,(26,23,19),(52,43,33),(92,76,56),(140,118,88));c=np.where(((b>.3)&(ro<.3))[...,None],ramp(np.mod(i*7.7,1),(60,44,30),(98,74,46))*(.6+.6*b[...,None]),c);c=np.where((b2>.05)[...,None],ramp(i2,(92,78,56),(142,122,86)),c);c=c*(1-.55*w[...,None]);ns=8;rough=.92-.80*w
     elif name=='marble': v1=rdg(3,sd+3,6,U+(f-.5)*.3,V+(g-.5)*.12);v2=rdg(6,sd+13,5,U+(g-.5)*.2,V);h=.5+f*.05;c=ramp(f*.6+g*.4,(216,212,205),(238,235,229));c=mu(c,sm(.72,.97,v1),.42);c=mu(c,sm(.80,.98,v2),.20);rough=.24+.18*g;ns=.5
     h=(h-h.min())/(np.ptp(h)+1e-6);gx=(np.roll(h,-1,1)-np.roll(h,1,1))*ns;gy=(np.roll(h,-1,0)-np.roll(h,1,0))*ns;l=np.sqrt(gx*gx+gy*gy+1)
     bl=sum(np.roll(np.roll(h,a,0),b,1) for a in(-6,0,6) for b in(-6,0,6))/9;ao=np.clip(1-(bl-h)*1.6,.35,1);R=np.clip(np.broadcast_to(rough,h.shape)+(1-h)*.06,.04,1)
@@ -178,12 +204,72 @@ def card(kind,seed):
         for t in np.linspace(.03,.94,19): leaf(128,6+t*230,np.pi/2+r.choice([-1,1])*(.7+.5*r.random()),40+22*r.random(),13,.6+.4*r.random())
     if kind=='bloom':
         for k in range(300): a=r.random()*6.283;d=104*np.sqrt(r.random());leaf(128+d*np.cos(a),128+d*np.sin(a),r.random()*6.28,8.5,3.8,.62+.36*k/300)
+    # the low plants (shaders/cover.gdshader): each grows up from the middle of the lower edge
+    if kind=='frond': # bracken: side fronds in pairs, each set with leaflets, air between them
+        leaf(128,255,-np.pi/2,248,2.2,.42)
+        for i,q in enumerate(np.linspace(.10,.985,21)):
+            for s in(-1,1):
+                L=104*(1-q)**.62*(.35+.65*min(1,q*4.5));a=-np.pi/2+s*(1.22-.35*q);x0,y0=128,255-q*246;leaf(x0,y0,a,L,1.3,.5)
+                for w in np.linspace(.08,.97,max(4,int(L/5))):
+                    for s2 in(-1,1): leaf(x0+np.cos(a)*L*w,y0+np.sin(a)*L*w,a+s2*1.05,(4.+7.5*(1-w))*(.6+.4*(1-q)),2.3,.62+.30*q+.08*r.random(),.8)
+    if kind=='heather':
+        for k in range(17):
+            a=-np.pi/2+(k-8)*.085+r.normal()*.05;L=150+96*r.random();x0=128+(k-8)*3.2;leaf(x0,254,a,L,1.5,.30)
+            for w in np.linspace(.16,.99,int(L/4.4)):
+                bl=w>.42;c=x0+np.cos(a)*L*w;d=254+np.sin(a)*L*w;leaf(c,d,a+r.choice([-1,1])*(.7+.5*r.random()),(8. if bl else 6.)*(1.15-.5*w),(3.1 if bl else 1.3),(.74+.26*r.random()) if bl else .36+.1*r.random(),.7)
+    if kind=='clover':
+        for k in range(15):
+            a=-np.pi/2+(k-7)*.13+r.normal()*.06;L=90+140*r.random();x0=128+(k-7)*4;x1,y1=x0+np.cos(a)*L,254+np.sin(a)*L;leaf(x0,254,a,L,1.4,.38);b0=r.random()*6.28
+            for j in range(3): leaf(x1,y1,b0+j*2.094,17+8*r.random(),8.5,.60+.34*r.random(),.55)
+    if kind=='twigs': # dry, wiry, nearly bare
+        def grow(x,y,a,L,w,n_):
+            leaf(x,y,a,L*1.12,w,.45+.2*r.random());x1,y1=x+np.cos(a)*L,y+np.sin(a)*L
+            if n_:
+                for s in(-1,1): grow(x+np.cos(a)*L*(.55+.4*r.random()),y+np.sin(a)*L*(.55+.4*r.random()),a+s*(.25+.45*r.random()),L*(.62+.2*r.random()),w*.72,n_-1)
+            elif r.random()<.8: leaf(x1,y1,a+r.normal()*.8,8,2.8,.85)
+        for k in range(6): grow(128+(k-2.5)*5,254,-np.pi/2+(k-2.5)*.17,66+30*r.random(),2.3,4)
+    if kind=='dock': # broad leaves with veins and torn edges
+        leaf(128,254,-np.pi/2,250,2.6,.5,1.)
+        u=(254-yy)/250;v=(xx-128-6*np.sin(u*3));wd=52*np.sin(np.pi*np.clip(u,0,1)**.8)*(.92+.08*np.sin(u*47))*(1-.10*np.abs(np.sin(u*23+np.sign(v))));m=(u>.10)&(u<1)&(np.abs(v)<wd);vn=np.abs(((u*13-np.abs(v)*.055)%1)-.5)<.07;s=(.72-.16*np.sign(v)*.5+.18*u)*(1-.20*vn)*(1-.25*(np.abs(v)<2.2))*(.93+.07*np.cos((u*13-np.abs(v)*.055)*6.28));im[m]=np.stack([s,s,s,np.ones_like(s)],-1)[m]
+    if kind=='plume': # tall grasses gone to seed
+        for k in range(9):
+            a=-np.pi/2+(k-4)*.10+r.normal()*.04;L=190+52*r.random();x0=128+(k-4)*4
+            for w in np.linspace(0,1,34): aa=a+(k-4)*.05*w*w;leaf(x0+np.cos(aa)*L*w,254+np.sin(aa)*L*w,aa,9,.9+.8*(1-w),.50)
+            for w in np.linspace(.66,1,24): aa=a+(k-4)*.05*w*w;leaf(x0+np.cos(aa)*L*w,254+np.sin(aa)*L*w,aa+r.choice([-1,1])*.45,14*(1.25-w),2.6,.78+.22*r.random())
+        for k in range(26): a=-np.pi/2+r.normal()*.42;leaf(128+r.normal()*13,254,a,90+90*r.random(),2.6,.34+.3*r.random(),.6)
+    if kind=='nettle': # an upright stem with toothed leaves in pairs, smaller and lighter towards the top
+        for k,x0,h_ in((0,128,1.),(1,92,.72),(2,166,.80)):
+            a=-np.pi/2+(x0-128)*.0035;L=244*h_;leaf(x0,254,a,L,2.2,.42)
+            for q in np.linspace(.14,.98,9):
+                for s in(-1,1):
+                    c,d=x0+np.cos(a)*L*q,254+np.sin(a)*L*q;aa=a+s*(1.25-.5*q);l_=(46*(1-q)+13)*h_;leaf(c,d,aa,l_,l_*.23,.56+.38*q,.62)
+                    for w in np.linspace(.2,.85,6): leaf(c+np.cos(aa)*l_*w,d+np.sin(aa)*l_*w,aa+s*.9,l_*.26*(1-w*.5),2.,.56+.38*q);leaf(c+np.cos(aa)*l_*w,d+np.sin(aa)*l_*w,aa-s*.9,l_*.26*(1-w*.5),2.,.50+.38*q)
+    if kind=='sedge':
+        for k in range(46):
+            a0=-np.pi/2+r.normal()*.34;L=(150+95*r.random());x,y=128+r.normal()*9,254;cv=(a0+np.pi/2)*1.6+r.normal()*.25;sh=.42+.5*k/46
+            for w in np.linspace(0,1,26): aa=a0+cv*w*w;leaf(x,y,aa,L/26*1.7,2.9*(1-w)**.6+.35,sh*(.7+.4*w),.5);x+=np.cos(aa)*L/26;y+=np.sin(aa)*L/26
     a=im[...,3]>0;f=im[a][:,:3].mean(0);im[~a,:3]=f;return (np.clip(im,0,1)*255).astype('u1')
+LOW=['frond','heather','clover','twigs','dock','plume','nettle','sedge'] # in this order in shaders/cover.gdshader
+def cover(): Image.fromarray(np.hstack([card(k,i+31) for i,k in enumerate(LOW)])).save(GAME+'/textures/cover.png')
+# the last row: eight of the dark ones over again in light grey, so that what is painted in teal or cream comes out teal or cream. Made from the finished atlas
+LIGHT=dict(ashlar='castle',flags='flagstone',boards='planks',slates='slate',bricks='brick',crag='cliff',scales='rooftile',cinders='clinker',palebark='junglebark',paleroot='bark',lightmoss='mossrock',lightrock='redrock',lightthatch='thatch',lightshingle='shingle',lightcobble='cobble',lightearth='dirt')
+def light():
+    for nm in('albedo','nra'):
+        f=f'{GAME}/textures/atlas_{nm}.png';a=np.array(Image.open(f).convert('RGBA'));n=-(-len(LAYERS)//8)*S;o=np.zeros((n,8*S,4),'u1');o[:min(n,len(a))]=a[:n]
+        for k,q in LIGHT.items():
+            i,j=LAYERS.index(q),LAYERS.index(k);c=o[(i//8)*S:(i//8+1)*S,(i%8)*S:(i%8+1)*S].copy()
+            if nm=='albedo':
+                l=(c[...,:3]/255.)**2.2;g=l@np.array([.3,.5,.2]);m=g.mean();hue=l/np.maximum(g,1e-4)[...,None];v=.64*np.clip(g/m,0,9)**.85;v=np.minimum(v,.70+.25*np.tanh((v-.70)/.25)*(v>.70)) if k!='cinders' else .60*np.clip(g/m,.05,1.6)**.5
+                c[...,:3]=np.clip((v[...,None]*(1+(hue-1)*.18)),0,1)**(1/2.2)*255
+            o[(j//8)*S:(j//8+1)*S,(j%8)*S:(j%8+1)*S]=c
+        Image.fromarray(o).save(f+'.new.png');os.replace(f+'.new.png',f)
 if __name__=='__main__':
-    with ProcessPoolExecutor(4) as ex: res=list(ex.map(make,LAYERS))
+    with ProcessPoolExecutor(4) as ex: res=list(ex.map(make,[q for q in LAYERS if q not in LIGHT]))
     for k,nm in enumerate(('albedo','nra')):
         at=np.zeros((-(-len(LAYERS)//8)*S,8*S,4),'u1')
         for i,x in enumerate(res): at[(i//8)*S:(i//8+1)*S,(i%8)*S:(i%8+1)*S]=x[k]
         Image.fromarray(at).save(f'{GAME}/textures/atlas_{nm}.png')
+    light()
     K=['broad','pine','fern','palm','bigleaf','flower','vine','bloom'];Image.fromarray(np.hstack([card(k,i+5) for i,k in enumerate(K)])).save(GAME+'/textures/cards.png')
+    cover()
     a=Image.open(GAME+'/textures/atlas_albedo.png').convert('RGB').resize((1600,1000));c=Image.open(GAME+'/textures/cards.png');q=np.array(c).astype(float);y=np.arange(q.shape[0]);q[...,3]*=np.clip(np.minimum(y,q.shape[0]-1-y)/14.-.25,0,1)[:,None];c=Image.fromarray(q.astype(np.uint8));c.save(GAME+'/textures/cards.png');b=Image.new('RGB',(1600,1200),(40,60,90));b.paste(a);c=c.resize((1600,200));b.paste(c,(0,1000),c);b.save(CACHE+'/tex.png')

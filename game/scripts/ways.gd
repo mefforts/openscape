@@ -30,8 +30,18 @@ func within(x: float, z: float, r: float) -> PackedFloat32Array: # what shaders/
 		out.append_array([t.x, t.y, t.q, 1000. + t.r]); for q in t.f: out.append_array([q[0], q[2], q[1], q[5], q[3], q[2], q[4], 0.]) # a field is a short, wide, level road
 	if r < 1000.: for p: int in pieces(x, z, r + 30.): for s in spots(p): out.append_array([s[1], 0., s[2], 1000. + s[5] * .5]) # trees keep off what stands by the road; the ground is not told
 	if r < 1000.: for i in range(12, 16): var L: Vector2 = Fray.OLD[i][0]; if absf(L.x - x) < r + 60. and absf(L.y - z) < r + 60.: out.append_array([L.x, 0., L.y, 1036.]) # room to fight in, round the lamps of the lords
-	if r < 1000.: for i: int in Finds.near(x, z, r + 90.): out.append_array([Finds.all[i][2], 0., Finds.all[i][3], 1018. + Finds.room(i)])
-	else: for i: int in Finds.near(x, z, r * 1.5 + 170.): var q: Array = Finds.all[i]; out.append_array([q[2], q[5], q[3], 3000. + Finds.room(i)]) # level ground, and nothing said about it
+	if r < 1000.: for i: int in Finds.near(x, z, r + 560.):
+		if Finds.great(i): var g: Array = Finds.all[i]; for q in Greats.FOOT[g[0]]: out.append_array([g[2] + cos(g[4]) * q[0] + sin(g[4]) * q[1], 0., g[3] - sin(g[4]) * q[0] + cos(g[4]) * q[1], 1000. + q[2]]) # along its own outline
+		else: out.append_array([Finds.all[i][2], 0., Finds.all[i][3], 1018. + Finds.room(i)])
+	else: for i: int in Finds.near(x, z, r * 1.5 + 480.): var q: Array = Finds.all[i]; out.append_array([q[2], q[5], q[3], 3000. + Finds.room(i)]) # level ground, and nothing said about it
+	var H := Hold.load_(); if not H.is_empty() and absf(H.x - x) < r + 1700. and absf(H.z - z) < r + 1700.: # the great fortress: level ground under it, and a track up to it
+		if r < 1000.: for q in [[118., 30.], [152., 27.], [184., 24.], [-60., 60.]]: out.append_array([H.x + sin(H.yaw) * q[0], H.y, H.z + cos(H.yaw) * q[0], 1000. + q[1]]) # nothing grows where one first sees it
+		out.append_array([H.x - sin(H.yaw) * 21., H.level, H.z - cos(H.yaw) * 21., (3000. if r >= 1000. else 1000.) + 135.]); for q in H.track: out.append_array(q)
+	if r < 1000.: for i: int in Vistas.near(x, z, r + 90.): var q: Array = Vistas.at[i]; out.append_array([q[1], 0., q[2], 1000. + 44. * float(q[5])]); if q.size() > 7: out.append_array([q[6], 0., q[7], 1030.]) # no trees inside the shapes of the land
+	for q: Dictionary in Quarters.load_(): if absf(q.x - x) < r + 400. and absf(q.z - z) < r + 400.: # the six places
+		out.append_array([q.x, q.y - .14, q.z, (3000. if r >= 1000. else 1000.) + (q.r if q.up <= 0. else 18.)]); if q.up <= 0. and r >= 1000.: out.append_array([q.x, q.y - .14, q.z, 1056.]) # a hand lower than the paving, or the soil shows through it; # and nothing grows inside it
+		for v in q.track: out.append_array(v)
+		if r >= 1000.: for v in Quarters.PIT.get(q.id, []): out.append_array([q.x + v[0] * cos(q.yaw) + v[1] * sin(q.yaw), q.y - v[3], q.z - v[0] * sin(q.yaw) + v[1] * cos(q.yaw), 5000. + v[2]]) # cellars and foundry pits: the ground makes room
 	for p: int in pieces(x, z, r):
 		if out.size() / 4 + piece[p * 2 + 1] >= MOST: break
 		out.append_array(pts.slice(piece[p * 2] * 4, (piece[p * 2] + piece[p * 2 + 1]) * 4)); out[out.size() - 1] = 0.
@@ -48,6 +58,8 @@ static func clear(near: PackedFloat32Array, x: float, z: float) -> float:
 	return best
 ## what stands along one piece of road: [model, x, z, turned, height of the road there, room it needs]. Always the same for the same piece
 const HERO := ["wy_inn", "wy_wagon", "wy_tower", "wy_troll", "wy_balloon"]
+## places where something happened, and nobody says what (tools/scenes.py). A stretch of country keeps to five of them
+const TOLD := ["laststand", "cart", "gauntlet", "duel", "table", "ram", "furrow", "wellhouse", "graves", "gallows", "pyre", "watch", "boat", "mirrorstone", "bridgehead", "throne"]
 const SMALL := ["wy_mile", "wy_bench", "wy_cairn", "wy_shrine", "wy_mile", "wy_broken", "wy_cairn", "wy_bench"]
 const ROOM := {wy_inn = 13., wy_wagon = 9., wy_tower = 9., wy_troll = 12., wy_balloon = 14., wy_shrine = 5., wy_sign = 4.}
 func spots(p: int) -> Array:
@@ -57,9 +69,11 @@ func spots(p: int) -> Array:
 		var o := (a + i) * 4; if pts[o + 3] <= 0. or pts[o - 1] < 0.: return
 		var d := Vector2(pts[o + 4] - pts[o - 4], pts[o + 6] - pts[o - 2]).normalized(); var c := Vector2(d.y, -d.x) * side; var at := Vector2(pts[o], pts[o + 2]) + c * off
 		var t = town_at(at.x, at.y, 400.); if t != null and Vector2(t.x - at.x, t.q - at.y).length() < t.r + 34.: return
-		out.append([nm, at.x, at.y, atan2(-c.x, -c.y), pts[o + 1], ROOM.get(nm, 3.)])
+		out.append([nm, at.x, at.y, atan2(-c.x, -c.y), pts[o + 1], 13. if nm.begins_with("sc_") else ROOM.get(nm, 3.)])
 	if a > 0 and pts[a * 4 - 1] == 0. and h & 1: put.call("wy_sign", 1, 1., 5.2) # where a road begins, others meet it
 	if (h >> 2 & 7) < 3: var k: String = HERO[(h >> 5 & 255) % HERO.size()]; put.call(k, 6 + (h >> 13 & 15), 1. if h >> 17 & 1 else -1., ROOM[k] * .5 + 5.4)
+	elif (h >> 2 & 7) < 6: # by day or by night, about one to every kilometre and a half of road
+		var o := a * 4; var g := Wilds.hs(floori(pts[o] / 36000.), floori(pts[o + 2] / 36000.), 17); put.call("sc_" + TOLD[(g + (h >> 5 & 255) % 5 * 3) % 16], 6 + (h >> 13 & 15), 1. if h >> 17 & 1 else -1., 12.5)
 	for i in 3: var g := Wilds.hs(p, i, 5); put.call(SMALL[(g & 255) % SMALL.size()], 2 + i * 9 + (g >> 8 & 7), 1. if g >> 12 & 1 else -1., 4.7 + (g >> 13 & 7) * .16)
 	for i in range(2, n, 3): # lamps, close to the towns
 		var o := (a + i) * 4; var t = town_at(pts[o], pts[o + 2], 520.); if t != null and Vector2(t.x - pts[o], t.q - pts[o + 2]).length() < t.r + 330.: put.call("wy_lamp", i, 1. if i & 1 else -1., 4.1)

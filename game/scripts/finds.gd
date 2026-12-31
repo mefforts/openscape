@@ -26,7 +26,7 @@ const OF := {
 	deep = [["The Lampworks Stair", "The Cellar Door of the World", "The Masons' Way Down", "The Crack in the Blue Ice", "The Stair of Sand", "The Garden Door"], "a mouth in a green hill, with steps going down into the dark", ["Two lamps by the door, both out. Warm air comes up, and with it the sound of work.", "Somebody has worn the first step hollow, going down. There is no wear from coming up."]],
 	spindle = [["The Unwinding", "The Engine of Yesterdays", "The Three Who Turn", "The Quiet Machine"], "an engine that has forgotten to stop", ["It is winding something. The rope goes down.", "One ring fell a long time ago. The other two pretend not to have noticed."]]}
 ## the great landmark of every country, by its number: [what it is called, what you would say you saw, what is said of it]. Places: world/seats.json (selftest --seats)
-const MARK := [["The Miller's Patience", "a mill that has never been in a hurry", "It grinds whatever the wind brings. Mostly wind."],
+const MARK := [["The Reaper's Rest", "a stone giant sitting down in the corn, with a scythe", "He said he would only close his eyes for a moment. The corn has come up two thousand times since."],
 	["The Listening Horn", "a horn as big as a hill, grown out of a tree", "It is not for blowing. It is for hearing, and it has heard you."],
 	["The Thirteen Bells", "a chalk arch full of bells, over the sea", "Twelve of them ring for the tide. Nobody will say who the thirteenth is for."],
 	["The Buoy That Stayed", "a bell as big as a church, in a desert of salt", "It marks a rock. The sea has gone, and it still will not let anybody hit the rock."],
@@ -34,7 +34,7 @@ const MARK := [["The Miller's Patience", "a mill that has never been in a hurry"
 	["The Last Delivery", "a sleigh and its team, frozen in mid stride", "Whatever it was carrying, somebody is still at the window."],
 	["The Storm's Cradle", "seven towers holding a storm", "They caught it young. It has settled, mostly."],
 	["The Giant's Anchor", "an anchor with a village on it", "Nobody has found the ship. Nobody has looked up."],
-	["The Astronomer's Heart", "brass rings turning about nothing", "She measured everything except how long it would take."],
+	["The Unfinished Instrument", "brass rings turning in a roofless tower, round a birch", "She measured everything except how long it would take. The tree was a seed when she began."],
 	["The Kite Fair", "a fairground of kites, still flying", "The children grew up. The kites were not told."],
 	["The Slow Sundial", "a sundial with a market in its shadow", "The stalls move with the shade. So does the price of fish."],
 	["The Overflowing Cup", "basins pouring one into the next, up a tower", "It has been filling the last one for six hundred years."],
@@ -47,13 +47,13 @@ const MARK := [["The Miller's Patience", "a mill that has never been in a hurry"
 	["The Walking Foundry", "a town on legs, having a rest", "It sat down for lunch. The whistle has not gone yet."],
 	["The Drowned Bells", "bells in a wheelhouse over black water", "The wheel turns them. The marsh sings along, a little flat."],
 	["The Jade Coil", "a serpent of green stone with a flower on its nose", "It is guarding the flower. The flower thinks it is the other way round."],
-	["The Patient Light", "a lighthouse still sweeping the sea", "Somebody winds it. Nobody has met them."],
+	["The Drowned Stair", "two waves of stone, and a shell with a light in it", "The sea made it a promise and went out. The lamp is still lit, in case."],
 	["The Moon Fisher", "a boat on a tower, with the moon on its line", "He has had it since Tuesday. He is thinking of letting it go."],
 	["The Hammer That Fell", "a hammer as tall as a tower, and its anvils still in the air", "He put it down to wipe his forehead. The anvils are being very patient."],
 	["The Ember World", "a burning world in a cage of rings", "It is a model. That is what they tell the visitors."],
 	["The Heart in the Egg", "a stone egg, held open, with a city in it", "It hums when you are not listening to it."],
 	["The Long Procession", "seven robes as tall as towers, carrying one small lamp", "They are not sad. They are only being careful with it."],
-	["The Three Sisters", "three mills arguing with the wind", "The eldest starts it. The youngest finishes it."],
+	["The Windmother", "a woman made of sails, leaning into the wind", "Everything here leans because she does. Nobody has asked what she is holding back."],
 	["The Hill With Its Lights On", "a hill full of windows", "Every one of them has the kettle on."],
 	["The Heron Who Keeps the Light", "a heron as tall as a tower, with a lamp in its beak", "It is standing on one leg because the other one is asleep."],
 	["The Stag Hedge", "a castle clipped out of a hedge", "The shears are still going. They have opinions about the left antler."],
@@ -67,6 +67,7 @@ static func setup() -> void:
 	if FileAccess.file_exists("res://world/seats.json"): for q in JSON.parse_string(FileAccess.get_file_as_string("res://world/seats.json")): all.append(["mark", int(q[0]), q[1], q[2], 0., q[3], q[4]])
 	if FileAccess.file_exists("res://world/stairs.json"): all.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://world/stairs.json")))
 	if FileAccess.file_exists("res://world/finds2.json"): all.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://world/finds2.json"))) # last, so that the numbers of the rest stay
+	Greats.first = all.size(); all.append_array(Greats.load_())
 	for i in all.size(): (by.get_or_add(Vector2i(floori(all[i][2] / 16384.), floori(all[i][3] / 16384.)), []) as Array).append(i)
 static func near(x: float, z: float, r: float) -> Array:
 	var out := []; var c := Vector2i(floori(x / 16384.), floori(z / 16384.)); var k := ceili(r / 16384.)
@@ -76,10 +77,12 @@ const QUAY := [["Lantern", "Kettle", "Widow's", "Late Tide", "Herring", "Button"
 static func title(i: int) -> String:
 	if all[i][0] == "harbour": var k := int(all[i][1]) * 37 % 160; return "%s %s" % [QUAY[0][k % 20], QUAY[1][k / 20]]
 	if all[i][0] == "mark": return MARK[int(all[i][1])][0]
+	if great(i): return Greats.OF[all[i][0]][0][int(all[i][1])]
 	var n: Array = OF[all[i][0]][0]; return n[int(all[i][1]) % n.size()]
-static func room(i: int) -> float: return all[i][6] if all[i][0] == "mark" else 22. # how far its level ground goes
-static func lore(i: int) -> String: return MARK[int(all[i][1])][2] if all[i][0] == "mark" else OF[all[i][0]][2][i % 2]
+static func room(i: int) -> float: return all[i][6] if all[i][0] == "mark" or great(i) else 22. # how far its level ground goes
+static func great(i: int) -> bool: return Greats.first >= 0 and i >= Greats.first
+static func lore(i: int) -> String: return Greats.OF[all[i][0]][2][int(all[i][1]) % 2] if great(i) else MARK[int(all[i][1])][2] if all[i][0] == "mark" else OF[all[i][0]][2][i % 2]
 static func rumour(x: float, z: float) -> Array: # the nearest nobody has shown you: [what it looks like, where, how far]
 	var best := -1; var bd := 60000.
 	for i in near(x, z, 60000.): var l := Vector2(all[i][2] - x, all[i][3] - z).length(); if l < bd and not seen.has(i): bd = l; best = i
-	return [] if best < 0 else [MARK[int(all[best][1])][1] if all[best][0] == "mark" else OF[all[best][0]][1], Vector2(all[best][2], all[best][3]), bd]
+	return [] if best < 0 else [MARK[int(all[best][1])][1] if all[best][0] == "mark" else Greats.OF[all[best][0]][1] if great(best) else OF[all[best][0]][1], Vector2(all[best][2], all[best][3]), bd]

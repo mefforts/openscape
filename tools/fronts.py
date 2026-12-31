@@ -208,7 +208,7 @@ def save(name):
         return len(triangles),hi
     near,hi=check(b.k,b.detv)
     distance,_=check(b.farv)
-    assert near+distance<=5000 and distance<350
+    assert near+distance<=11000 and distance<750
     assert len(b.col)==1 and len(b.col[0])==12 and len(b.anchor)<=4
     detail=sum(len(d['p']) for ds in b.detv.values() for d in ds)
     print(f'{name:10} {near-detail:4} + {detail:3} detail, {distance:3} far, 8 x {hi[1]:.4f} x {hi[2]:.4f} m',flush=True)

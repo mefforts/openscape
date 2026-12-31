@@ -182,6 +182,13 @@ func _cliff(y: float, z0: float) -> float:
 var behind: Elsewhere
 var home: Home
 var errand: Errand
+var loose: Loose
+var greats: Greats
+var tales_: Tales
+var hold: Hold
+var quarters: Quarters
+var vistas: Vistas
+var drakes: Drakes
 var deep: Deep
 var skills: Skills
 var trade: Trade
@@ -201,7 +208,7 @@ func _abroad() -> void:
 		for q in stowed: if is_instance_valid(q[0]): q[0].layers = q[1]
 		stowed.clear(); return
 	for c in get_children():
-		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind or c is Home or c is Errand or c is Deep or c is Fray or c is Book or c is Pets: continue
+		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind or c is Home or c is Errand or c is Loose or c is Greats or c is Hold or c is Quarters or c is Vistas or c is Drakes or c is Deep or c is Fray or c is Book or c is Pets: continue
 		var all := c.find_children("*", "VisualInstance3D", true, false); if c is VisualInstance3D: all.append(c)
 		for v in all: if not v is Light3D and v.layers != 0: stowed.append([v, v.layers]); v.layers = 0
 func _process(d: float) -> void:
@@ -221,7 +228,7 @@ func _process(d: float) -> void:
 	life.update(p if not pl.cam_free else pl.cam.global_position); small.update(d, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
 	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); z = world.slow(z, "motion"); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); z = world.slow(z, "beasts and ships"); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
-	if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self)
+	if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self); if loose == null: loose = Loose.new(); add_child(loose); loose.setup(self); greats = Greats.new(); add_child(greats); greats.setup(self); tales_ = Tales.new(); add_child(tales_); tales_.setup(self); hold = Hold.new(); add_child(hold); hold.setup(self); quarters = Quarters.new(); add_child(quarters); quarters.setup(self); vistas = Vistas.new(); add_child(vistas); vistas.setup(self); drakes = Drakes.new(); add_child(drakes); drakes.setup(self)
 	if deep == null: deep = Deep.new(); add_child(deep); deep.setup(self)
 	if skills == null:
 		skills = Skills.new(); add_child(skills); skills.setup(self)
@@ -234,7 +241,7 @@ func _process(d: float) -> void:
 	if armoury == null: armoury = Armoury.new(); add_child(armoury); armoury.setup(self)
 	if lamp == null: lamp = FirstLamp.new(); add_child(lamp); lamp.setup(self)
 	if pl.stable == null: pl.stable = Stable.new(); pl.body.add_child(pl.stable); pl.stable.setup(self); pl.stable.visible = false
-	behind.update(d); home.update(d); errand.update(d); deep.update(d); skills.update(d); trade.update(d); z = world.slow(z, "all doors and trades"); fray.update(d); z = world.slow(z, "all fighting"); wear.update(d); book.update(d); pets.update(d); lamp.update(d); armoury.update(d); pl.stable.update(d); z = world.slow(z, "all belongings")
+	behind.update(d); home.update(d); errand.update(d); loose.update(d); greats.update(d); tales_.update(d); hold.update(d); quarters.update(d); vistas.update(d); drakes.update(d); deep.update(d); skills.update(d); trade.update(d); z = world.slow(z, "all doors and trades"); fray.update(d); z = world.slow(z, "all fighting"); wear.update(d); book.update(d); pets.update(d); lamp.update(d); armoury.update(d); pl.stable.update(d); z = world.slow(z, "all belongings")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -245,6 +252,11 @@ func _process(d: float) -> void:
 		var thr: String = behind.seek(p); if thr == "": thr = deep.seek(p)
 		if thr == "" : thr = home.seek(p)
 		if thr == "": thr = errand.seek(p)
+		if thr == "": thr = greats.seek(p)
+		if thr == "": thr = tales_.seek(p)
+		if thr == "": thr = hold.seek(p)
+		if thr == "": thr = quarters.seek(p)
+		if thr == "": thr = vistas.seek(p)
 		if thr != "": near_book = true; tale = "|"; ui.prompt.text = "E   " + thr
 		var todo := mending.seek(p) if thr == "" else ""; if todo != "": near_book = true; tale = "~"; ui.prompt.text = todo
 		elif not arcade.playing and arcade.seek(p, pl.yaw): near_book = true; tale = "#"; ui.prompt.text = "E   Play  " + Arcade.NAMES[arcade.spots[arcade.near][1]]
@@ -273,7 +285,12 @@ func _input(e: InputEvent) -> void:
 		elif tale == "|" and behind.seek(pl.global_position) != "": behind.act()
 		elif tale == "|" and deep.seek(pl.global_position) != "": deep.act()
 		elif tale == "|" and home.seek(pl.global_position) != "": home.act()
-		elif tale == "|": errand.act()
+		elif tale == "|" and errand.seek(pl.global_position) != "": errand.act()
+		elif tale == "|" and greats.here >= 0: greats.act()
+		elif tale == "|" and tales_.here != null: tales_.act()
+		elif tale == "|" and hold.seek(pl.global_position) != "": hold.act()
+		elif tale == "|" and quarters.seek(pl.global_position) != "": quarters.act()
+		elif tale == "|": vistas.act()
 		elif tale == "#": arcade.play()
 		elif tale == "%": befriend()
 		elif tale == "^": climb()
@@ -320,7 +337,7 @@ func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; 
 func _settle() -> void: # far from the middle, everything near the traveller is moved back towards it, all at once and with nothing to see
 	if env.beyond.size(): return # not while indoors: the room would stay behind
 	var by: Vector3 = world.land.settle(pl.global_position)
-	if by != Vector3.ZERO: pl.global_position -= by; pl.cam.global_position -= by; pl.moved(by)
+	if by != Vector3.ZERO: pl.global_position -= by; pl.cam.global_position -= by; pl.moved(by); if loose: loose.moved(-by)
 
 func journey(tx: float, tz: float, face := INF) -> void: # straight to a place given by its true position
 	world.land.shift(world.land.want(tx, tz)); var x: float = tx - world.land.org.x; var z: float = tz - world.land.org.y; world.land.update(0., Vector3(x, 0, z), true); var y := world.height(x, z)
@@ -341,7 +358,7 @@ func place(o: Dictionary) -> void:
 		var dm := deep.mid(ch); o = o.duplicate(); o.pos = [dm.x + float(d0[3]), Deep.UP + dm.y + float(d0[4]), dm.z + float(d0[2])]; o.rel = false; pl.global_position = Vector3(o.pos[0], o.pos[1], o.pos[2])
 	env.plain = o.has("plain"); env.sky_mat.set_shader_parameter("clean", 0. if env.plain else 1.); env.env.ssao_enabled = env.quality >= (3 if env.plain else 2); world.mat("surface").set_shader_parameter("fine", 0. if env.plain else 1.)
 	if o.has("home"): # [which, x, z, up, seed]: inside a house; pos is not used
-		if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self)
+		if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self); if loose == null: loose = Loose.new(); add_child(loose); loose.setup(self); greats = Greats.new(); add_child(greats); greats.setup(self); tales_ = Tales.new(); add_child(tales_); tales_.setup(self); hold = Hold.new(); add_child(hold); hold.setup(self); quarters = Quarters.new(); add_child(quarters); quarters.setup(self); vistas = Vistas.new(); add_child(vistas); vistas.setup(self); drakes = Drakes.new(); add_child(drakes); drakes.setup(self)
 		var h0: Array = o.home; env.hour = o.get("h", 14.); home.build(h0[0], Vector3(0, Home.HIGH, 0), int(h0[4]) if h0.size() > 4 else 1); o = o.duplicate(); o.pos = [h0[1], Home.HIGH + float(h0[3]), h0[2]]; o.rel = false
 	if o.has("beyond"): # [which place, x, z, up]: behind a door
 		if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
@@ -377,6 +394,16 @@ func place(o: Dictionary) -> void:
 			var q: Array = S[0]; o = o.duplicate(); var yq: float = q[3] + deg_to_rad(o.get("yaw", 0.)); o.wide = [(q[1] + sin(yq) * o.spot[2]) / 1000., (q[2] + cos(yq) * o.spot[2]) / 1000., q[4] + o.spot[3]]; o.rel = false; o.yaw = rad_to_deg(yq); print("prof %s by piece %d" % [q[0], i]); break
 	if o.has("road"): # [which point of ways.bin, metres along from it, to the side, above the road]: yaw nought looks along the road
 		var P := world.land.ways.pts; var k := int(o.road[0]) * 4; o = o.duplicate(); var al := Vector2(P[k + 4] - P[k], P[k + 6] - P[k + 2]).normalized(); var at: Vector2 = Vector2(P[k], P[k + 2]) + al * o.road[1] + Vector2(-al.y, al.x) * o.road[2]; o.wide = [at.x / 1000., at.y / 1000., P[k + 1] + o.road[3]]; o.rel = false; o.yaw = rad_to_deg(atan2(-al.x, -al.y)) + o.get("yaw", 0.)
+	if o.has("drake"): drakes.show_ = o.drake; o = o.duplicate(); o.wide = [132.45, .4, 330.]; o.rel = false # [m away, degrees round, m above or below]: the two in the sky, always in the middle
+	else: drakes.show_ = []
+	if o.has("six"): # [which of the six places, x, y, z in its own measure]: yaw nought looks in at its entrance
+		var Q_: Dictionary = {}; for q_ in Quarters.load_(): if q_.id == o.six[0]: Q_ = q_
+		o = o.duplicate(); var qv := Vector3(o.six[1], o.six[2], o.six[3]).rotated(Vector3.UP, Q_.yaw); o.wide = [(Q_.x + qv.x) / 1000., (Q_.z + qv.z) / 1000., Q_.y + Q_.up + qv.y]; o.rel = false; o.yaw = rad_to_deg(Q_.yaw) + o.get("yaw", 0.)
+	if o.has("vista"): # [which kind, which of them, metres off, metres up]: a shape of the land, looked at from the side of its way up
+		var va: Array = []; var vn := 0; for q_: Array in Vistas.load_(): if Vistas.KEY[int(q_[0])] == o.vista[0]: vn += 1; if vn == int(o.vista[1]) + 1: va = q_
+		var vy: float = va[4] + deg_to_rad(o.get("yaw", 0.)); o = o.duplicate(); o.wide = [(va[1] + sin(vy) * o.vista[2]) / 1000., (va[2] + cos(vy) * o.vista[2]) / 1000., va[3] + o.vista[3]]; o.rel = false; o.yaw = rad_to_deg(vy)
+	if o.has("hold"): # [x, y, z] in the measure of the great fortress; yaw nought looks along its length, from the causeway to the tower
+		var H := Hold.load_(); o = o.duplicate(); var hv := Vector3(o.hold[0], o.hold[1], o.hold[2]).rotated(Vector3.UP, H.yaw); o.wide = [(H.x + hv.x) / 1000., (H.z + hv.z) / 1000., H.y + hv.y]; o.rel = false; o.yaw = rad_to_deg(H.yaw) + o.get("yaw", 0.)
 	if o.has("wide"): # [km east, km south, metres up]: somewhere in the wide world
 		var tx: float = o.wide[0] * 1000.; var tz: float = o.wide[1] * 1000.; var g: Vector2 = world.land.want(tx, tz); world.land.shift(g); o = o.duplicate(); o.pos = [tx - g.x, o.wide[2], tz - g.y]
 	else: world.land.shift(Vector2.ZERO)
@@ -436,7 +463,7 @@ func place(o: Dictionary) -> void:
 	if o.has("pet"): pets.set_meta("pose", true); Pets.with = o.pet; pets.made = "-"; pets.side = o.get("side", 1.)
 	if o.has("wear"): # [head, back, shoulders]
 		if wear == null: wear = Wear.new(); add_child(wear); wear.setup(self)
-		for q: String in o.wear: Wear.on[q[0]] = q
+		Wear.on = Wear.BARE.duplicate(); for q: String in o.wear: Wear.on[q[0]] = q
 		wear.dress()
 	Stable.on = {horse = o.get("mt", ""), griffin = o.get("mt", "")}
 	if o.has("steed"): Letters.friends[o.steed] = People.pack(Beasts.COAT[o.steed][0]); Letters.steed = o.steed; pl.steed = o.steed
@@ -453,7 +480,7 @@ func place(o: Dictionary) -> void:
 		if o.trade[0] != "": ui.open(""); trade.open(o.trade[0], [Talk.WHO[o.trade[0]], Talk.KIND.get(o.trade[0], Talk.OF.down)[0]])
 	if errand: errand._glad(false); errand.mark.visible = false
 	if o.has("errand"): # [which country, is it done]: its keeper, and the lanterns if so
-		if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self)
+		if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self); if loose == null: loose = Loose.new(); add_child(loose); loose.setup(self); greats = Greats.new(); add_child(greats); greats.setup(self); tales_ = Tales.new(); add_child(tales_); tales_.setup(self); hold = Hold.new(); add_child(hold); hold.setup(self); quarters = Quarters.new(); add_child(quarters); quarters.setup(self); vistas = Vistas.new(); add_child(vistas); vistas.setup(self); drakes = Drakes.new(); add_child(drakes); drakes.setup(self)
 		errand.pose(int(o.errand[0]), o.errand.size() > 1 and o.errand[1])
 	if o.has("lit") and o.lit is Array: for q_ in o.lit: Fray.lit[Vector2i(int(q_[0]), int(q_[1]))] = [q_[0] * 1000., q_[1] * 1000., 100.] # lamps that burn, in kilometres
 	if o.has("done"): for e_ in o.done: Errand.got[int(e_)] = [Errand.END, 0]
@@ -462,6 +489,18 @@ func place(o: Dictionary) -> void:
 	if o.has("bolt"): _struck(Vector3(o.bolt[0], world.height(o.bolt[0], o.bolt[1]), o.bolt[1]))
 	world.focus = v; world.stream(true); world.last_cell = Vector2i(99999, 9); env.snap(pl.cam, v)
 	for i in 12: world.update(v, .3)
+	for q in get_tree().get_nodes_in_group("row"): q.queue_free()
+	if o.has("row"): # [how far off, how far apart, kinds...]: creatures stood in a line to be looked at
+		if fray == null: fray = Fray.new(); add_child(fray); fray.setup(self)
+		var side_ := pl.cam.global_basis.x * Vector3(1, 0, 1); var fw := -pl.cam.global_basis.z * Vector3(1, 0, 1); var nr: int = o.row.size() - 2
+		for i in nr:
+			var e := Foe.new(); add_child(e); e.add_to_group("row"); var q: Vector3 = v + fw.normalized() * float(o.row[0]) + side_.normalized() * (i - (nr - 1) * .5) * float(o.row[1]); q.y = world.height(q.x, q.z); e.setup(fray, o.row[i + 2], q, i + 3, 1.); e.position = q + Vector3.UP * e.hover() * .7; e.yaw = atan2(v.x - q.x, v.z - q.z) + .45 * (-1 if i % 2 else 1); e.rotation.y = e.yaw; e.pose(.1, v); e.set_process(false)
+	if o.has("stand"): # [how far off, how far apart, models...]: the same for anything that has a model
+		var side_ := pl.cam.global_basis.x * Vector3(1, 0, 1); var fw := -pl.cam.global_basis.z * Vector3(1, 0, 1); var nr: int = o.stand.size() - 2
+		for i in nr:
+			var e: Dictionary = world.load_asset(o.stand[i + 2]); var q: Vector3 = v + fw.normalized() * float(o.stand[0]) + side_.normalized() * (i - (nr - 1) * .5) * float(o.stand[1]); q.y = world.height(q.x, q.z)
+			for m in [e.get("mesh"), e.get("det")]:
+				if m: var mi := MeshInstance3D.new(); mi.mesh = m; add_child(mi); mi.add_to_group("row"); mi.position = q; mi.rotation.y = i * 1.3
 	if o.has("small"): small.now = 100.; small.bare = false; small.show_(o.small[0], v, o.small[1]) # [who, startled how long ago (-1 = not)]
 	if o.has("hero"):
 		var S := {speed = o.get("spd", 0.), vel = Vector3(0, 0, -o.get("spd", 0.)), vy = 0., ground = not o.get("fly", false), mount = pl.mount, glide = o.get("glide", false), swim = false, turn = 0., tool = o.get("tool", ""), tp = o.get("tp", 0.), bob = 0., lean = .3}

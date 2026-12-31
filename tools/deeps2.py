@@ -1,8 +1,8 @@
 """Frost, noon and deep water. Run in Blender with -- block|study|proof|count|build|tour|far|night|portraits|banquet|audit|sweep [icehall sundial glasshouse]."""
 import os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import DEEPS as D
-from DEEPS import B,hexc,norm,L,Vector,BVHTree,bpy,np,box,block,rod,turn,tube,face,arc,band,rim,disc,count,sides,mode,args,out,tau
+import deeps as D
+from deeps import B,hexc,norm,L,Vector,BVHTree,bpy,np,box,block,rod,turn,tube,face,arc,band,rim,disc,count,sides,mode,args,out,tau
 from math import sin,cos,pi,tan,atan2,degrees,radians,sqrt
 names=['icehall','sundial','glasshouse']
 D.names=names

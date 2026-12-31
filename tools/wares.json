@@ -1,0 +1,16 @@
+{
+  "h_hive":   {"name": "The Queen's Lodger", "line": "She has the top floor. You have the stairs."},
+  "h_brim":   {"name": "Table for Two", "line": "Save the other apple. Someone always turns up."},
+  "b_sledge": {"name": "Downhill Fare", "line": "The walk up is included."},
+  "h_peak":   {"name": "First Ascent", "line": "Please hold still. They're nearly there."},
+  "s_flask":  {"name": "Last Light", "line": "One for tonight. One for the long way home."},
+  "h_prism":  {"name": "High Noon", "line": "The floor gets a rather nice rainbow."},
+  "b_kite":   {"name": "Return of Spring", "line": "The first swallow came back for its string."},
+  "s_reel":   {"name": "A Little Slack", "line": "Let the sky have another yard."},
+  "b_maps":   {"name": "Local Knowledge", "line": "All three agree on the bakery."},
+  "h_globe":  {"name": "The Short Passage", "line": "Home again before the tea goes cold."},
+  "b_jar":    {"name": "Night School", "line": "They've learnt to take turns being the moon."},
+  "s_caps":   {"name": "The Last Bus", "line": "Wait for the little fellow. He's paid."},
+  "s_door":   {"name": "Open House", "line": "Knock on the left. The right one's asleep."},
+  "h_pot":    {"name": "A Quiet Retirement", "line": "After six sieges, it was glad of the rain."}
+}

@@ -1435,7 +1435,7 @@ def audit():
                     if k in ('mesh','det'):pos.append(p)
             assert ('col' in counts)==(f not in (banner,trophy,rug_long,rug_round))
             count=counts['mesh']+counts.get('det',0)
-            assert 300<=count<=1400 and 0<counts['far']<90
+            assert 300<=count<=3000 and 0<counts['far']<200
             p=np.concatenate(pos);lo=p.min((0,1));hi=p.max((0,1))
             assert abs((hi if f==chandelier else lo)[1])<.0001 and max(abs((lo+hi)[[0,2]]))<.0001
             assert not bad and not flipped

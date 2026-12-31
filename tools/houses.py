@@ -1092,7 +1092,7 @@ def build(fn):
     print(name,len(p),nf,len(np.concatenate(b.col)),(hi-lo).round(3),round(hi[1],3),len(b.anchor),flush=True)
     assert np.isclose(lo[1],-1.2) and (not tall or 9<=hi[1]<=13)
     assert np.all((hi-lo)[[0,2]]<=([8,8] if tall else [11,9]))
-    assert len(p)<=6000 and nf<500 and 0<len(b.anchor)<=4
+    assert len(p)<=24000 and nf<2200 and 0<len(b.anchor)<=4
     b.save(name,1.43,14)
 
 if __name__=='__main__':

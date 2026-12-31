@@ -3,6 +3,7 @@ Vertex layout: UV0 metres/layer scale | UV1 (material layer, emission) | COLOR r
 Because the material travels per vertex, a whole castle wing is one draw call. Kinds:
  s = surface, l = foliage card, f = facade (interior-mapped windows), g = glass, h = hologram.
 Node names: mesh, far (distant LOD), col (collision)."""
+import time
 import numpy as np, json, struct, os, math, contextlib
 from common import GAME
 from textures import LAYERS
@@ -10,19 +11,37 @@ import bpy
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 L={n:i for i,n in enumerate(LAYERS)}
-SC=dict(castle=2.6,flagstone=2.8,planks=1.6,slate=2.6,rooftile=2.6,concrete=4,plaster=3.5,pavers=3,cliff=5,mossrock=4,ring=14,bark=1.6,junglebark=3,redrock=7,asphalt=5,paint=2.5,brushed=1.5,fabric=.5,gold=.8,leather=.6,fur=.7,feather=.5,skin=.6,ore=2.4,thatch=1.4,glassdark=4,snow=5,grass=2.5,forest=3,jungle=3,sand=4,dirt=3,brick=2.0,cobble=2.2,rubble=3.4,shingle=2.2,gravel=2.6,tile=1.6,corrugated=2.4,marble=3.2,ash=4,basalt=6,obsidian=3,felrock=5,sinew=2.6,hellsteel=2.6,clinker=5,holystone=3.6)
+SC=dict(ashlar=2.6,flags=2.8,boards=1.6,slates=2.6,bricks=2.0,crag=5,scales=2.6,cinders=5,palebark=3,paleroot=1.6,lightmoss=4,lightrock=7,lightthatch=1.4,lightshingle=2.2,lightcobble=2.2,lightearth=3,castle=2.6,flagstone=2.8,planks=1.6,slate=2.6,rooftile=2.6,concrete=4,plaster=3.5,pavers=3,cliff=5,mossrock=4,ring=14,bark=1.6,junglebark=3,redrock=7,asphalt=5,paint=2.5,brushed=1.5,fabric=.5,gold=.8,leather=.6,fur=.7,feather=.5,skin=.6,ore=2.4,thatch=1.4,glassdark=4,snow=5,grass=2.5,forest=3,jungle=3,sand=4,dirt=3,brick=2.0,cobble=2.2,rubble=3.4,shingle=2.2,gravel=2.6,tile=1.6,corrugated=2.4,marble=3.2,ash=4,basalt=6,obsidian=3,felrock=5,sinew=2.6,hellsteel=2.6,clinker=5,holystone=3.6)
 CM=np.array([1.,1.,1.,1.])
+CRISP=not os.environ.get('BLUNT')
 CARDS=['broad','pine','fern','palm','bigleaf','flower','vine','bloom']
 def hexc(c):
     if isinstance(c,str): c=[(int(c[i:i+2],16)/255)**2.2 for i in(0,2,4)]
     return np.array(c,float)
+def put(p,b): # Windows may hold a file for a moment after somebody has looked at it
+    for i in range(40):
+        try:
+            with open(p,'wb') as f: f.write(b)
+            return
+        except OSError:
+            if i==39: raise
+            time.sleep(.25)
 def rot(ax,ay=0,az=0):
     a,b,c=np.radians([ax,ay,az]);X=np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]]);Y=np.array([[np.cos(b),0,np.sin(b)],[0,1,0],[-np.sin(b),0,np.cos(b)]]);Z=np.array([[np.cos(c),-np.sin(c),0],[np.sin(c),np.cos(c),0],[0,0,1]]);return Y@X@Z
 def norm(v): return v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-9)
 def frame(d):
     d=norm(np.asarray(d,float));u=np.array([1.,0,0]) if abs(d[1])>.9 else np.array([0,1.,0]);x=norm(np.cross(u,d));return x,np.cross(d,x),d
+def _rims(R):
+    """rings with a small rounded shoulder put in at each open end"""
+    R=[list(r) for r in R];e=[0,0]
+    for k in(0,1):
+        a,b=(R[0],R[1]) if k==0 else (R[-1],R[-2]);d=np.array(b[0],float)-np.array(a[0],float);l=np.linalg.norm(d);r=min(a[1],a[2]);t=min(.03,r*.2,l*.2)
+        if r<.03 or t<.003: continue
+        lid=[tuple(a[0]),a[1]-t,a[2]-t];g=t/l;side=[tuple(np.array(a[0],float)+d*g),a[1]+(b[1]-a[1])*g,a[2]+(b[2]-a[2])*g];e[k]=1
+        R=[lid,side]+R[1:] if k==0 else R[:-1]+[side,lid]
+    return ([tuple(r) for r in R],e) if any(e) else None
 class B:
-    def __init__(s,seed=0): s.k={};s.detv={};s.det=False;s.farv={};s.midv={};s.impv={};s.M=np.eye(4);s.r=np.random.default_rng(seed);s.col=[];s.cur=s.k;s.solid=False;s.inside=False;s.anchor={}
+    def __init__(s,seed=0): s.k={};s.detv={};s.det=False;s.farv={};s.midv={};s.impv={};s.M=np.eye(4);s.r=np.random.default_rng(seed);s.col=[];s.cur=s.k;s.solid=False;s.inside=False;s.anchor={};s.solids=[]
     @contextlib.contextmanager
     def at(s,p=(0,0,0),r=(0,0,0),k=1.):
         o=s.M;m=np.eye(4);m[:3,:3]=rot(*r)*k if np.isscalar(k) else rot(*r)@np.diag(k);m[:3,3]=p;s.M=o@m;yield s;s.M=o
@@ -53,7 +72,7 @@ class B:
         if fl: d={k:x[:,::-1] for k,x in d.items()}
         (s.detv if s.det and s.cur is s.k else s.cur).setdefault(kind,[]).append(d)
         if s.solid and kind!='l': s.col.append(d['p'])
-    def poly(s,V,F,layer,tint='ffffff',kind='s',emit=0.,orient=True,uv=None):
+    def poly(s,V,F,layer,tint='ffffff',kind='s',emit=0.,orient=True,uv=None,bev=0.):
         V=np.asarray(V,float);c=V.mean(0);T=[];U=[]
         for f in F:
             q=V[list(f)];uu=None if uv is None else [uv[i] for i in f]
@@ -61,11 +80,97 @@ class B:
             if orient and nn@(q.mean(0)-c)<0: q=q[::-1];uu=uu and uu[::-1]
             for i in range(1,len(q)-1):T.append([q[0],q[i],q[i+1]]);uu and U.append([uu[0],uu[i],uu[i+1]])
         s.tri(T,None,U or None,layer,tint,kind,emit)
+        if CRISP and kind=='s' and orient and uv is None and not emit and len(F)<=14 and np.ndim(tint)<2 and (s.cur is s.k):
+            d=(s.detv if s.det else s.k)['s'][-1];s.solids.append((d,d['p'].copy(),V@s.M[:3,:3].T+s.M[:3,3],[tuple(q) for q in F],layer,bev))
+    def crisp(s):
+        """nothing in the world has a perfect corner. Every solid piece gets its open edges taken off, softly shaded from face to face and marked (layer + .25) so that
+        the shader can wear them pale. Where two pieces lie flush, or one runs into another, the edge is left: no seams"""
+        S=[q for q in s.solids if any(q[0] is d for d in s.k.get('s',[])+s.detv.get('s',[])) and q[0]['p'].shape==q[1].shape and np.array_equal(q[0]['p'],q[1])] if len(s.solids)<400 else None
+        if S is None: live={id(d) for d in s.k.get('s',[])+s.detv.get('s',[])};S=[q for q in s.solids if id(q[0]) in live and q[0]['p'].shape==q[1].shape and np.array_equal(q[0]['p'],q[1])]
+        s.solids=[]
+        if not S: return
+        lo=np.array([q[2].min(0) for q in S]);hi=np.array([q[2].max(0) for q in S]);big=np.linalg.norm(hi.max(0)-lo.min(0));G=[]
+        for d,_,V,F,_,_ in S:
+            c=V.mean(0);P=[]
+            for f in F:
+                q=V[list(f)];n=sum(np.cross(q[i]-q[0],q[i+1]-q[0]) for i in range(1,len(q)-1));l=np.linalg.norm(n)
+                if l<1e-9: P=None;break
+                n=n/l
+                if n@(q.mean(0)-c)<0: f=f[::-1];n=-n
+                P.append((f,n,n@q.mean(0)))
+            G.append(P)
+        N=[None if g is None else np.array([[*n,o] for _,n,o in g]) for g in G]
+        def buried(i,p): # does this point lie inside some other piece?
+            for j in np.nonzero((lo<p).all(1)&(hi>p).all(1))[0]:
+                if j!=i and N[j] is not None and (N[j][:,:3]@p<N[j][:,3]-1e-5).all(): return True
+            return False
+        for i,(d,p0,V,_,layer,bev) in enumerate(S):
+            if G[i] is None or (d['u2'][...,1]>0).any() or np.ptp(d['u2'][...,0])>.01: continue
+            ext=np.sort(hi[i]-lo[i]);e_={}
+            if ext[0]<.012 or ext[2]<max(.05,big*.012): continue
+            b0=min(bev or np.clip(ext[0]*.09,.004,.05),ext[0]*.24);bad=False
+            for k,(f,n,o) in enumerate(G[i]):
+                for a,b_ in zip(f,f[1:]+f[:1]):
+                    if (a,b_) in e_: bad=True
+                    e_[a,b_]=k
+            if bad or any((b_,a) not in e_ for a,b_ in e_): continue
+            hard={}
+            for (a,b_),k in e_.items():
+                g=e_[b_,a]
+                if g<k: continue
+                n,m=G[i][k][1],G[i][g][1];h=n@m<.90
+                if h and len(S)>1:
+                    t=0
+                    for u in(.12,.5,.88):
+                        p=V[a]*(1-u)+V[b_]*u;t+=buried(i,p+(n-m)*.008) or buried(i,p+(m-n)*.008)
+                    h=t<2
+                hard[a,b_]=hard[b_,a]=h
+            if not any(hard.values()): continue
+            for b in(b0,b0*.5):
+                C={};ok=True
+                for k,(f,n,o) in enumerate(G[i]):
+                    m=len(f);q=V[list(f)];D=norm(np.roll(q,-1,0)-q);I=np.cross(n,D);off=np.array([b if hard[f[t],f[(t+1)%m]] else 0. for t in range(m)]);Q=[]
+                    for t in range(m): # where the two moved edges meet
+                        u=(t-1)%m;den=np.cross(D[u],D[t])@n
+                        if abs(den)<.05: w=(I[u]*off[u]+I[t]*off[t])/2
+                        else: w=(D[t]*off[u]*-1.+D[u]*off[t])/den
+                        Q.append(q[t]+w);C[k,f[t]]=q[t]+w
+                    E=np.roll(Q,-1,0)-np.array(Q)
+                    if ((E*D).sum(1)<np.linalg.norm(np.roll(q,-1,0)-q,axis=1)*.25).any(): ok=False;break
+                if ok: break
+            if not ok: continue
+            T=[];M=[];A=[];fl=[]
+            def add(ps,ns,ax,edge):
+                for t in range(1,len(ps)-1):
+                    q=[ps[0],ps[t],ps[t+1]];c=np.cross(q[1]-q[0],q[2]-q[0])
+                    if np.linalg.norm(c)<1e-9: continue
+                    z=[ns[0],ns[t],ns[t+1]]
+                    if c@(z[0]+z[1]+z[2])<0: q=q[::-1];z=z[::-1]
+                    T.append(q);M.append(z);A.append(ax);fl.append(edge)
+            for k,(f,n,o) in enumerate(G[i]): add([C[k,v] for v in f],[n]*len(f),n,0.)
+            for (a,b_),k in e_.items():
+                g=e_[b_,a]
+                if g>k and hard[a,b_]: n,m=G[i][k][1],G[i][g][1];add([C[k,b_],C[k,a],C[g,a],C[g,b_]],[n,n,m,m],n,1.)
+            for v in range(len(V)):
+                r=[k for k,(f,_,_) in enumerate(G[i]) if v in f]
+                if len(r)<3 or not any(h and v in e for e,h in hard.items()): continue
+                o_=[r[0]]
+                while len(o_)<len(r): # walk round the corner
+                    f=G[i][o_[-1]][0];w=f[f.index(v)-1];g=e_.get((v,w))
+                    if g is None or g in o_: break
+                    o_.append(g)
+                if len(o_)==len(r): add([C[k,v] for k in o_],[G[i][k][1] for k in o_],G[i][o_[0]][1],1.)
+            T=np.array(T);M=np.array(M);A=np.abs(np.array(A));fl=np.array(fl);m=len(T);ax=np.argmax(A*np.array([1.,1.02,1.01]),1);q=T/SC.get(layer,2.);u=np.where((ax==0)[:,None],q[...,2],q[...,0]);v=np.where((ax==1)[:,None],q[...,2],-q[...,1])
+            c=np.broadcast_to(d['c'][0,0],(m,3,4)).copy()
+            if np.ptp(d['c'].reshape(-1,4),axis=0).max()>.004: # painted corner by corner after it was made: every new corner takes after the nearest old one
+                o=p0.reshape(-1,3);c=d['c'].reshape(-1,4)[((T.reshape(-1,1,3)-o[None])**2).sum(2).argmin(1)].reshape(m,3,4)
+            u2=np.broadcast_to(d['u2'][0,0],(m,3,2)).copy();u2[...,0]+=.25*fl[:,None]
+            new=dict(p=T,n=M,uv=np.stack([u,v],-1),u2=u2,c=c,j=np.broadcast_to(d['j'][0,0],(m,3,4)).copy(),w=np.broadcast_to(d['w'][0,0],(m,3,4)).copy());d.update(new)
     def colbox(s,c,z):
         o=s.solid;k=s.cur;s.cur={};s.solid=True;s.box(c,z,0);s.cur=k;s.solid=o
     def box(s,c,z,layer,tint='ffffff',bev=0.,kind='s',emit=0.,taper=1.):
-        c=np.array(c,float);h=np.array(z,float)/2;sg=[(x,y,k) for x in(-1,1) for y in(-1,1) for k in(-1,1)]
-        if not bev:
+        c=np.array(c,float);h=np.array(z,float)/2;sg=[(x,y,k) for x in(-1,1) for y in(-1,1) for k in(-1,1)];soft=CRISP and kind=='s' and not emit and s.cur is s.k and bev<=.07
+        if not bev or soft:
             V=np.array([(x*h[0]*(taper if y>0 else 1),y*h[1],k*h[2]*(taper if y>0 else 1)) for x,y,k in sg])+c;F=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
         else:
             b=min(bev,h.min()*.49);V=[];ix={}
@@ -85,9 +190,15 @@ class B:
                     for n in(-1,1):
                         t0=[0,0,0];t0[a]=-1;t0[e[0]]=m;t0[e[1]]=n;t1=list(t0);t1[a]=1;F.append((ix[tuple(t0),e[0]],ix[tuple(t0),e[1]],ix[tuple(t1),e[1]],ix[tuple(t1),e[0]]))
             F+=[tuple(ix[q,a] for a in range(3)) for q in sg]
-        s.poly(V,F,layer,tint,kind,emit)
+        s.poly(V,F,layer,tint,kind,emit,bev=bev if soft else 0.)
     def loft(s,rings,layer,tint='ffffff',n=8,smooth=True,cap=True,wts=None,kind='s',emit=0.,vs=1.,tints=None,us=None,phase=0.,sq=1.,uvr=None):
         """rings: [(center, rx, rz[, up/dir frame])]; superellipse sq<1 = boxier. wts: per ring {bone:w}"""
+        rim=None;R_=max(max(r[1],r[2]) for r in rings)
+        if CRISP and kind=='s' and s.cur is s.k and smooth and not emit:
+            if sq==1. and 6<=n<24 and R_>.09 and us is None: # round enough that no corner shows
+                while n<24 and R_*(1-np.cos(np.pi/n))>.012+.004*R_: n*=2
+            if cap and len(rings)>1 and wts is None and len(rings[0])==3: rim=_rims(rings)
+        if rim: rings,ends=rim;tints=None if tints is None else [tints[0]]*ends[0]+list(tints)+[tints[-1]]*ends[1]
         m=len(rings);C=np.array([r[0] for r in rings],float);a=np.arange(n)/n*2*np.pi+phase;ca,sa=np.cos(a),np.sin(a);ca=np.sign(ca)*np.abs(ca)**sq;sa=np.sign(sa)*np.abs(sa)**sq
         D=np.gradient(C,axis=0) if m>1 else np.array([[0,1,0.]]);V=[];px=None
         for i,r in enumerate(rings):
@@ -98,6 +209,9 @@ class B:
         V=np.array(V);NN=np.zeros_like(V)
         for i in range(m):
             i0,i1=max(i-1,0),min(i+1,m-1);t=V[i1]-V[i0];e=np.roll(V[i],-1,0)-np.roll(V[i],1,0);q=np.cross(e,t);q=q*np.sign(((V[i]-C[i])*q).sum(1)+1e-12)[:,None];NN[i]=norm(q)
+        if rim: # the side keeps its shading to the very rim, and the rim turns over into the lid
+            if ends[0]: NN[0]=norm(C[0]-C[1]);q=np.cross(np.roll(V[1],-1,0)-np.roll(V[1],1,0),V[2]-V[1]);NN[1]=norm(q*np.sign(((V[1]-C[1])*q).sum(1)+1e-12)[:,None])
+            if ends[1]: NN[-1]=norm(C[-1]-C[-2]);q=np.cross(np.roll(V[-2],-1,0)-np.roll(V[-2],1,0),V[-2]-V[-3]);NN[-2]=norm(q*np.sign(((V[-2]-C[-2])*q).sum(1)+1e-12)[:,None])
         ln=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]/SC.get(layer,2.)*vs;avg=np.mean([r[1]+r[2] for r in rings])*np.pi/SC.get(layer,2.);ur=us or max(1,round(avg));T=[];N=[];U=[];J=[];W=[];TT=[]
         def wj(i):
             j=np.zeros(4);w=np.zeros(4);q=(wts[i] if wts else {0:1.})
@@ -119,6 +233,8 @@ class B:
                     if np.cross(q[1]-q[0],q[2]-q[0])@nn<0:q=[q[0],q[2],q[1]]
                     T.append(q);N.append([nn]*3);U.append([(p[0]/SC.get(layer,2.),(p[2]+p[1])/SC.get(layer,2.)) for p in q]);J.append([ws[i][0]]*3);W.append([ws[i][1]]*3);tints is not None and TT.append([hexc(tints[i])]*3)
         s.tri(T,N if smooth else None,np.array(U),layer,np.array(TT) if tints is not None else tint,kind,emit,J=np.array(J),W=np.array(W))
+        if rim:
+            d=(s.detv if s.det else s.k)[kind][-1];d['u2']=d['u2'].copy();ends[0] and d['u2'].__setitem__((slice(0,2*n),slice(None),0),d['u2'][0,0,0]+.25);ends[1] and d['u2'].__setitem__((slice(2*n*(m-2),2*n*(m-1)),slice(None),0),d['u2'][2*n,0,0]+.25)
     def cyl(s,p0,p1,r0,r1=None,layer='concrete',tint='ffffff',n=8,smooth=True,**k): r1=r0 if r1 is None else r1;s.loft([(p0,r0,r0),(p1,r1,r1)],layer,tint,n,smooth,**k)
     def lathe(s,prof,layer,tint='ffffff',n=10,c=(0,0,0),smooth=True,**k): s.loft([((c[0],c[1]+y+i*1e-4,c[2]),r,r) for i,(r,y) in enumerate(prof)],layer,tint,n,smooth,**k)
     def prism(s,poly,y0,y1,layer,tint='ffffff',**k):
@@ -176,7 +292,17 @@ class B:
                     v=cache[key]=max(.18,1-h/rays*1.05)
                 a[i]=v
             d['c'][...,3]*=a.reshape(-1,3)
+    def even(s,much=.8,keep=('gold','brushed','glassdark','ring','fabric','paint','ice')):
+        """tints chosen as finished colours: take out what the painted layer would add, so that they come out as chosen (not darker, not twice as red)"""
+        from carve import MEAN
+        M=np.ones((len(LAYERS)+1,3))
+        for n,i in L.items():
+            if n not in keep and i!=30: M[i]=np.asarray(MEAN[n])**-much
+        for st in (s.k,s.detv,s.midv,s.farv,s.impv):
+            for d in st.get('s',[]):
+                x=d['c'][...,:3]*np.where(d['u2'][...,1:]>0,1.,M[np.clip(d['u2'][...,0].astype(int),0,len(LAYERS))]);d['c']=np.concatenate([x/np.maximum(x.max(-1,keepdims=True),1.),d['c'][...,3:]],-1)
     def save(s,name,ao=3.,rays=20,joints=None,ground=True,split=0):
+        s.crisp()
         al={q:s.k.get(q,[])+s.detv.get(q,[]) for q in(*s.k,*s.detv)} # detail shares the light bake with its shell
         if split: s.refine(al,split)
         if ao: s.bake_ao(al,rays,ao,ground);s.bake_ao(s.farv,8,ao,ground);s.bake_ao(s.midv,8,ao,ground)
@@ -210,7 +336,7 @@ class B:
             ibm=np.stack([np.r_[np.eye(4)[:3].ravel(),-np.array(p),1.] for _,_,p in J]).astype('f4');js['skins']=[dict(joints=list(range(b,b+len(J))),skeleton=b,inverseBindMatrices=acc(ibm,5126,'MAT4',tgt=None))];js['nodes'][0]['skin']=0;js['scenes'][0]['nodes'].append(b)
         for k,p in s.anchor.items(): js['nodes'].append(dict(name='at_'+k,translation=p));js['scenes'][0]['nodes'].append(len(js['nodes'])-1)
         while len(bin_)%4: bin_.append(0)
-        js['buffers']=[dict(byteLength=len(bin_))];j=json.dumps(js,separators=(',',':')).encode();j+=b' '*(-len(j)%4);open(f'{GAME}/models/{name}.glb','wb').write(struct.pack('<4sII',b'glTF',2,28+len(j)+len(bin_))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(bin_),b'BIN\0')+bytes(bin_));print(f'{name:18s}{cnt:7d} tris')
+        js['buffers']=[dict(byteLength=len(bin_))];j=json.dumps(js,separators=(',',':')).encode();j+=b' '*(-len(j)%4);put(f'{GAME}/models/{name}.glb',struct.pack('<4sII',b'glTF',2,28+len(j)+len(bin_))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(bin_),b'BIN\0')+bytes(bin_));print(f'{name:18s}{cnt:7d} tris')
 def wall(b,p0,p1,y0,y1,th,layer='castle',tint='ffffff',ops=(),frame_=None,**k):
     """wall from p0 to p1 (x,z) with openings (u centre, width, sill, height, 'a' arched | 'r' square)"""
     p0=np.array(p0,float);p1=np.array(p1,float);d=p1-p0;Ln=np.hypot(*d);H=y1-y0

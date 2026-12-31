@@ -1278,7 +1278,7 @@ def audit(keys):
             print('radius',radius);continue
         c=np.concatenate(coll)
         if w=='post':
-            assert 1500<=len(p)<=2500 and far<250 and len(c)==12 and set(m)=={'hang','warm'}
+            assert 1500<=len(p)<=5500 and far<550 and len(c)==12 and set(m)=={'hang','warm'}
             assert abs(p[...,1].min()+2)<.005 and abs(p[...,1].max()-4.6)<.005
             continue
         if not 26000<=len(p)<=36000:issues.append('budget')

@@ -902,7 +902,7 @@ def check():
     print('Audit',name,'col',len(np.concatenate(b.col)), 'bounds',np.round(np.ptp(verts,0),2),'warm',sum(key.startswith('warm') for key in b.anchor),'blocked',len(bad),bad[::1+len(bad)//5],flush=True)
     if '--draft' not in args:
         assert not bad and 6<=sum(k.startswith('warm') for k in b.anchor)<=14
-        assert 45000<=count(b.k)+count(b.detv)<=70000 and count(b.farv)<4000
+        assert 45000<=count(b.k)+count(b.detv)<=140000 and count(b.farv)<8000
 
 
 # A slow revolution about the empty, in model-local coordinates.

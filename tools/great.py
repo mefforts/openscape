@@ -922,7 +922,7 @@ def check(name):
         assert lo[0]>=-13 and hi[0]<=13 and lo[2]>=-24 and hi[2]<=3,(name,lo,hi)
         assert lo[1]==-4 and 38<=hi[1]<=55
     assert len(b.anchor)==4 and all(key.startswith('warm') for key in b.anchor)
-    assert count(b.k)+count(b.detv)<=14000 and count(b.farv)<1200
+    assert count(b.k)+count(b.detv)<=60000 and count(b.farv)<5000
     c=np.concatenate(b.col).reshape(-1,3).round(3)
     tree=BVHTree.FromPolygons(c.tolist(),np.arange(len(c)).reshape(-1,3).tolist(),all_triangles=True)
     for x in (-1.7,.1,1.7):

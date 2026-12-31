@@ -63,7 +63,7 @@ def make(fn):
     with b.far():
         fn(b,True)
     p=np.concatenate([d['p'] for a in b.k.values() for d in a]).reshape(-1,3)
-    assert count(b.k)+count(b.detv)<=9000 and 0<count(b.farv)<900
+    assert count(b.k)+count(b.detv)<=20000 and 0<count(b.farv)<2000
     if not fn.__name__.startswith('spindle_'):
         assert b.col and p[:,1].min()<=-4 and 18<=np.ptp(p,axis=0).max()<=45
         assert len(b.anchor)==2

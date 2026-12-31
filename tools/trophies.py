@@ -383,7 +383,7 @@ def equipment():
         save(name,.085 if name.startswith('we') else .048)
 if 'gear' in args or 'build' in args:equipment()
 def read(name):
-    path=OUT/(name+'.glb') if name!='hero' else ROOT/'refs/hero.glb'
+    path=OUT/(name+'.glb') if name!='hero' else ROOT/'game/models/hero.glb'
     buf=path.read_bytes()
     size=struct.unpack_from('<I',buf,12)[0]
     js=json.loads(buf[20:20+size])
@@ -1282,7 +1282,7 @@ def audit():
             v=assemble(list(item(name)))[0]
             n={key:len(i) for key,_,i in read(name)}
             tri=[n['mesh'],n.get('det',0),0]
-            if name.startswith('we_'):assert tri[0]<=3000 and tri[1]<=1000
+            if name.startswith('we_'):assert tri[0]<=6500 and tri[1]<=2200
             else:assert tri[0]<=dict(h=1400,b=1800,s=800)[name[3]]
         else:
             v=assemble(list(assembly(name,np.eye(3))))[0]

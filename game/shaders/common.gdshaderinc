@@ -34,6 +34,10 @@ vec3 lamplit(vec3 w,vec3 n){if(away(w.xz))return vec3(0.);if(w.x<-4100.){vec4 g=
 // sunlight thrown back up by the ground near by: the shade in snow is blue-white, in a red desert warm, in a wood green
 global uniform vec3 bounce_c; // env.gd: the ground's colour times the light that falls on it
 vec3 cityglow(vec3 w,vec3 n){return lamplit(w,n)+bounce_c*(.55-.45*n.y);}
+// no meadow is one lawn. x = tall seeding grass, y = short turf, z = bare earth, w = where flowers stand. The soil, the blades and the stones of the wide world all ask this
+vec4 mead(vec2 p){float a=textureLod(noise_tex,p*.0046+.13,0.).r,b=textureLod(noise_tex,p*.0193+.71,0.).r,c=textureLod(noise_tex,p*.0011+.37,0.).r;float m=a*.75+c*.25+(b-.5)*.22;
+ return vec4(smoothstep(.51,.58,m),smoothstep(.45,.38,m),smoothstep(.58,.66,b*.86+(.5-abs(m-.49)*1.6)*.16),smoothstep(.54,.66,a*.35+(1.-b)*.65));}
+vec3 straw_(vec3 g){float l=dot(g,vec3(.3,.55,.15));return mix(g*1.10,l*vec3(1.62,1.16,.62),.55);} // the same grass gone to seed
 // raindrop rings on standing water
 vec2 ripples(vec2 p,float t){vec2 o=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*(1.6+float(i)*.7)+float(i)*7.3;vec2 c=floor(q);vec2 r=h22(c);float ph=fract(t*(.9+r.x*.5)+r.y);vec2 d=fract(q)-.25-r*.5;float l=length(d);float w=sin((l-ph*.42)*46.)*smoothstep(.10,.0,abs(l-ph*.42))*(1.-ph);o+=d/(l+.001)*w;}return o;}
 // snow on ledges, seen square to the face. Two looks at it are blended, never two sets of coordinates: that tore it into zebra stripes wherever a slope turned

@@ -19,19 +19,17 @@ def columns(i): # stands of hexagons, broken off at every height
     if Hh>6:
         with b.far(): b.loft([((0,-3,0),S*R*1.6,S*R*1.5),((0,Hh*.45,0),S*R*1.5,S*R*1.4),((0,Hh*.95,0),S*R*.55,S*R*.5)],BA,BST,6,smooth=False)
     b.save(f'kn_column_{i}',4,12)
-@family('kn_shard_{:d}',3)
-def shards(i):
-    b=B(30+i);S=[1.,2.4,.6][i];r=b.r
-    with b.collide():
-        for k in range(6): a=k*2.4;d=S*.9*np.sqrt(k);h=S*(6-3.5*k/6)*(.8+.4*r.random());p=np.array([np.cos(a)*d,-S*.5,np.sin(a)*d]);t=np.array([.35*np.cos(a)*(k>0)+.12,1,.35*np.sin(a)*(k>0)]);w=S*(.8-.08*k);b.loft([(p,w,w*.7),(p+t*h*.6,w*.8,w*.55),(p+t*h,.03,.03)],OB,'d8ccd0',5,smooth=False,phase=k);flow(b,[p+t*h*.1+[w*.9,0,0],p+t*h*.55+[w*.7,0,0]],w*.07,FIRE,n=4) if k<3 else None
-    b.save(f'kn_shard_{i}',3,12)
+# kn_shard_0 to 2: outcrops.py
 @family('kn_tree_{:d}',3)
 def embertree(i): # charred, and still in leaf; the leaves are coals
     b=B(40+i);r=b.r;H=[10,14,7][i];T=catm([(0,-1,0),(.4,H*.25,.2),(-.5,H*.5,.3),(.2,H*.72,-.2)],4)
     with b.collide(): b.loft([(p,q,q) for p,q in zip(T,np.linspace(.085,.04,len(T))*H)],'junglebark','4a4040',8)
     for k in range(11):
         a=k*2.4;o=np.array(T[min(5+k//2,len(T)-1)]);d=np.array([np.cos(a),0,np.sin(a)]);l=H*(.25+.22*r.random());e=o+d*l+[0,l*(.5+.3*r.random()),0];tube(b,[o,o+d*l*.5+[0,l*.4,0],e],[H*.03,H*.018,.04],'junglebark','4a4040',5,2)
-        for j in range(5): q=e+(r.random(3)-.5)*[l*1.0,l*.6,l*1.0];b.rock(q,(H*.075*(.6+r.random()),H*.05,H*.075),PT if j%2 else CK,['e2571c','ff9a34','c8381a'][int(r.integers(3))] if j%2 else '6a4a3c',1,.35,.8,3,**(dict(emit=.8+.7*r.random()) if j%2 else {}))
+        for j in range(20):
+            q=e+(r.random(3)-.5)*[l*1.25,l*.55,l*1.25];n_=norm(q-e+[0,l*.45,0]+r.normal(size=3)*l*.12);s_=norm(np.cross(n_,[np.cos(j*2.4),.2,np.sin(j*2.4)]));u=norm(np.cross(s_,n_));w=H*(.10+.07*r.random());c_=hexc(['3c1010','6e1c10','a83a18','d0702c'][int(r.integers(4))])
+            b.card(q-u*w*.5,u,s_,w,w,'broad',np.clip(c_/.40,0,1),n_,.85,-.3)
+        for j in range(4): q=e+(r.random(3)-.5)*[l*.9,l*.4,l*.9];b.rock(q,(H*.012,H*.010,H*.012),PT,'ff8a30',1,.3,.8,3,emit=1.2)
     b.mark('lava',(0,H*.8,0));b.save(f'kn_tree_{i}',4,12)
 def vent():
     b=B(2);r=b.r

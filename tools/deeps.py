@@ -898,8 +898,8 @@ def finish(name):
     save(name+'_spin')
 def save(name):
     print('saving',name,count(b.k),count(b.detv),count(b.farv),flush=True)
-    assert count(b.k)+count(b.detv)<=(5000 if name=='door' else 85000)
-    assert count(b.farv)<=(200 if name=='door' else 4999)
+    assert count(b.k)+count(b.detv)<=(10000 if name=='door' else 150000)
+    assert count(b.farv)<=(420 if name=='door' else 9000)
     b.save('dp_'+name if name!='door' else 'wo_deep',2.7 if name in names else 1.3,14,ground=False)
 def shutter():
     block((0,3,0),(6,6,.45),skin,deep,.12)

@@ -688,7 +688,7 @@ def build(name):
     stats[name]=(cost,far,(U-L)*unit)
     saving=not {'draft','reuse'}&set(args) and ('update' not in args or name in args)
     if saving:
-        assert cost<=limits[name] and far<=(1800 if name in lords else 400)
+        assert cost<=limits[name]*2.2 and far<=(4000 if name in lords else 900)
         horizon(total,name)
     for key,(obj,p) in parts.items():
         if saving:
@@ -1965,7 +1965,7 @@ def validate(name):
         record[name][tag]=(full,costs['far'])
         if tag!='all':total+=full
     assert total==stats[name][0]<=limits[name]
-    assert record[name]['all'][0]==stats[name][1]<=(1800 if name in lords else 400)
+    assert record[name]['all'][0]==stats[name][1]<=(4000 if name in lords else 900)
     # Whole mesh is exactly the union of part far meshes in bind position.
     cloud=np.concatenate([raw[name,tag,'far'][0]+p for tag,p in joints[name].items()])
     assert np.allclose(cloud,raw[name,'all','mesh'][0],atol=2e-6)

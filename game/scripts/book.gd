@@ -67,10 +67,24 @@ func fill() -> void:
 	main.ui.head(box, "The lamps")
 	_line("%d lit" % n, "strike down whatever stands round a dead lamp and it will burn again; what you light can be seen from the next country" if n < 5 else "%d more and nobody could call it dark" % (25 - n) if n < 25 else "nobody could call it dark", n >= 25, n > 0)
 	for q in LORDS: _line(q[1], "the lamp burns" if Fray.lit.has(Fray.old(q[0])) else q[2], Fray.lit.has(Fray.old(q[0])))
+	var ck: Array = Champs.ALL.keys().filter(Champs.made); if ck.size(): # the three nearest who still stand, and how many are at rest
+		var here := Vector2(main.pl.global_position.x + main.world.land.org.x, main.pl.global_position.z + main.world.land.org.y); var cl := []; for v: Array in Vistas.load_(): if v.size() > 7 and Champs.made(Vistas.KEY[int(v[0])]) and not Champs.beaten(Vistas.KEY[int(v[0])]): cl.append([Vector2(v[6], v[7]).distance_to(here), int(v[0])])
+		main.ui.head(box, "Who stands alone"); cl.sort(); var cn := Champs.count(); _line("%d of %d are at rest" % [cn, ck.size()], "most countries have somebody waiting at the foot of a great shape, for anybody worth the trouble", cl.is_empty(), cn > 0)
+		for q in cl.slice(0, 3): _line(Champs.ALL[Vistas.KEY[q[1]]][0], "by %s in %s, %d km from here" % [Vistas.OF[Vistas.KEY[q[1]]][0], main.world.land.zones[q[1]].name, int(q[0] / 1000.)], false)
 	main.ui.head(box, "In the countries"); var en := Errand.done(); var on_: Array = Errand.got.keys().filter(func(i): return Errand.got[i][0] != Errand.END); var last_: Array = Errand.got.keys().filter(func(i): return Errand.got[i][0] == Errand.END).slice(-3)
 	_line("Errands", "somebody stands at the foot of every country's great landmark, and would like a small thing seen to" if en == 0 else "%d of %d, and lanterns let go for every one" % [en, Errand.ALL.size()], en == Errand.ALL.size(), en > 0)
 	for i: int in on_.slice(0, 5): _line(Finds.MARK[i][0], main.errand.asks(i), false, true)
 	for i: int in last_: _line(Errand.ALL[i].keep, Errand.ALL[i].about, true)
+	var gp := Quarters.on_map(); if gp.size():
+		main.ui.head(box, "Places people speak of"); for q in gp: _line(q[0], q[1] if q[6] else "drawn on the map as a little keep. You have not been", q[6])
+		if Hold.S.been: var kn := int(Hold.S.gate) + int(Hold.S.lift) + int(Hold.S.gaunt) + int(Hold.S.castellan) + int(Hold.S.fire); _line("The watch at the Stillwatch", ["they still keep it", "one way in is open from the inside", "two ways are open", "the great doors stand open", "its master has stood down. The crown is dark", "it is over, and anybody for thirty kilometres can see that"][kn], kn == 5, true)
+	main.ui.head(box, "What is cut in the stones"); var hint_ := Greats.told.is_empty()
+	for r in 4:
+		var L_ := range(Greats.at.size()).filter(func(i): return int(Greats.at[i][1]) == r and Greats.told.has(i)); if L_.is_empty() or hint_: continue
+		var ends: Array = L_.filter(func(i): return not Greats.told.has(Greats.next[i])); _line(Greats.ROUND[r][1], "all eight, and it closes where you began" if L_.size() == 8 else "%d of 8.  %s" % [L_.size(), main.greats.clue(ends[-1])], L_.size() == 8, true)
+	if hint_: _line("Four rounds of eight", "every country has one ruin that can be seen for half a day before you reach it. Go round the back", false)
+	if Vistas.stood.size() + Vistas.read_.size(): _line("The shape of the land", "every country has one that grows nowhere else. You have looked out from %d of the thirty-two, and read what was left at %d" % [Vistas.stood.keys().filter(func(k): return Vistas.KEY.find(k) < 32).size(), Vistas.read_.keys().filter(func(k): return Vistas.KEY.find(k) < 32).size()], Vistas.stood.size() == 32)
+	if Tales.seen.size(): _line("By the roadside", "you have looked closely at %d of the sixteen places where something happened" % Tales.seen.size(), Tales.seen.size() == 16)
 	main.ui.head(box, "Under the ground")
 	for i in Deep.PLACES.size(): var P: Dictionary = Deep.PLACES[i]; var done := Wear.deeps.has(P.id); _line(P.name, P.line if done else _deep_at(i), done)
 	main.ui.head(box, "On the road, after dark")

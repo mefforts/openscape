@@ -812,7 +812,7 @@ def cottage(b,p,yaw,w,d,seed,st=2):
     """half-timbered town house: stone foot, jettied plaster storeys, steep roof. Front faces local +z."""
     r=np.random.default_rng(seed);TM='523a2a';PL=['cfc4ac','c4b498','beaa9c','b8bab0','c8b48c'][seed%5];RF=['rooftile','slate','rooftile','thatch'][seed%4];RC={'rooftile':['a88878','b09a88','94807a'][seed%3],'slate':'98a0a8','thatch':'b8aa84'}[RF]
     def win(x,y,z,ww=.95,hh=1.15,box=True):
-        b.box((x,y,z),(ww,hh,.05),'paint','ffc87c',emit=.95);[b.box((x+q*(ww/2+.04),y,z+.04),(.10,hh+.18,.12),WD,TM) for q in(-1,1)];[b.box((x,y+q*(hh/2+.04),z+.04),(ww+.2,.10,.14),WD,TM) for q in(-1,1)];b.box((x,y,z+.04),(.05,hh,.05),WD,TM);b.box((x,y+.1,z+.04),(ww,.05,.05),WD,TM)
+        b.box((x,y,z),(ww,hh,.05),'paint','ffc87c',emit=.80);[b.box((x+q*(ww/2+.04),y,z+.04),(.10,hh+.18,.12),WD,TM) for q in(-1,1)];[b.box((x,y+q*(hh/2+.04),z+.04),(ww+.2,.10,.14),WD,TM) for q in(-1,1)];b.box((x,y,z+.04),(.05,hh,.05),WD,TM);b.box((x,y+.1,z+.04),(ww,.05,.05),WD,TM)
         for q in(-1,1): b.box((x+q*(ww/2+.36),y,z+.04),(.50,hh+.1,.06),WD,['4a6a5a','7a3a34','3c567a','8a6a34'][seed%4],.01)
         if box and r.random()<.6:
             b.box((x,y-hh/2-.18,z+.2),(ww+.1,.2,.28),WD,'8a5c3c',.02);[b.rock((x+(j-3)*.15,y-hh/2+.0+.05*(j%2),z+.2),(.10,.10,.10),'paint' if j%2 else 'junglebark',['e8506a','f4c040','f0f0f8','68a044'][(j+seed)%4],1,.1,3,0) for j in range(7)]
@@ -822,7 +822,7 @@ def cottage(b,p,yaw,w,d,seed,st=2):
         b.box((0,.22,0),(w+.34,.46,d+.34),ST,'a89c8a',.06)
         for sx in(-1,1):
             for sz in(-1,1): [b.box((sx*(w/2-.12+.10*(k%2)),.62+k*.46,sz*(d/2-.12+.10*((k+1)%2))),(.62,.42,.62),ST,hexc('b8ac98')*(.88+.2*r.random()),.05) for k in range(5)]
-            with b.at((0,0,0),(0,sx*90,0)): b.box((d*.16*sx,1.75,w/2+.02),(.55,.62,.08),'paint','ffb868',emit=.7);b.box((d*.16*sx,1.75,w/2+.06),(.06,.62,.06),'brushed','3a363a');[b.box((d*.16*sx,1.75+q*.40,w/2+.05),(.85,.16,.16),ST,'b0a490',.03) for q in(-1,1)]
+            with b.at((0,0,0),(0,sx*90,0)): b.box((d*.16*sx,1.75,w/2+.02),(.55,.62,.08),'paint','ffb868',emit=.8);b.box((d*.16*sx,1.75,w/2+.06),(.06,.62,.06),'brushed','3a363a');[b.box((d*.16*sx,1.75+q*.40,w/2+.05),(.85,.16,.16),ST,'b0a490',.03) for q in(-1,1)]
         with b.at((0,0,0),(0,180,0)):
             b.box((dx,1.0,d/2+.03),(.95,2.0,.10),WD,'5a4232',.02);b.box((dx,2.12,d/2+.08),(1.4,.2,.26),ST,'a89c8a',.03)
             if seed%2: # a woodstore against the back wall
@@ -876,7 +876,7 @@ def stonehouse(b,p,yaw,w,d,seed):
         dx=-w*.22;b.box((dx,1.2,d/2+.03),(1.2,2.4,.12),WD,['3c567a','6a2c28','4a5a3a'][seed%3],.02);b.loft([((dx+np.cos(a)*.78,1.7+np.sin(a)*.95,d/2+.08),.14,.12) for a in np.linspace(0,np.pi,8)],ST,'e0d8c8',4,smooth=False,phase=.785);[b.box((dx+q*.78,.85,d/2+.08),(.28,1.7,.24),ST,'e0d8c8',.03) for q in(-1,1)]
         for x,y,ww,hh in((w*.2,1.7,1.3,1.2),(-w*.22,4.4,.9,1.5),(w*.2,4.4,.9,1.5),(0,7.0,.9,1.2)):
             for sz in(-1,1):
-                z=sz*(d/2+.02);b.box((x,y,z),(ww,hh,.05),'paint','ffc87c',emit=.95);b.box((x,y,z+sz*.03),(.08,hh,.06),ST,'e0d8c8');b.box((x,y+hh/2+.12,z),(ww+.5,.24,.24),ST,'e0d8c8',.03);b.box((x,y-hh/2-.08,z),(ww+.4,.16,.3),ST,'e0d8c8',.03)
+                z=sz*(d/2+.02);b.box((x,y,z),(ww,hh,.05),'paint','ffc87c',emit=.80);b.box((x,y,z+sz*.03),(.08,hh,.06),ST,'e0d8c8');b.box((x,y+hh/2+.12,z),(ww+.5,.24,.24),ST,'e0d8c8',.03);b.box((x,y-hh/2-.08,z),(ww+.4,.16,.3),ST,'e0d8c8',.03)
         rise=d*.62
         for sx in(-1,1):
             for i in range(5): q=1-i/5;b.box((sx*(w/2-.2),h+rise*(i+.5)/5,0),(.45,rise/5+.02,(d+.5)*q),M,T);b.box((sx*(w/2-.2),h+rise*(i+1)/5+.04,0),(.62,.12,(d+.7)*q),ST,'d8d0c0',.02)
@@ -1103,11 +1103,7 @@ def ice():
     """frozen shrine and wind-cut ice for the high snowfields"""
     IC=['a8dcf4','c4ecff','8cc8ec']
     def spike(b,p,d,L_,w,c,e=.10): p=np.array(p,float);d=norm(np.array(d,float));b.loft([(p-d*L_*.15,w*.9,w*.8),(p+d*L_*.35,w,w*.9),(p+d*L_*.72,w*.66,w*.6),(p+d*L_,.01,.01)],'glassdark',np.r_[hexc(c)[:2]*.8,1.],6,smooth=False,emit=e,phase=b.r.random())
-    for nm,sd,n,H in(('ice_a',50,7,5.2),('ice_b',51,5,2.8)):
-        b=B(sd)
-        with b.collide():
-            for i in range(n): a=i*2.4;q=.5*i**.7;spike(b,(np.cos(a)*q,0,np.sin(a)*q),(np.cos(a)*.35*(i>0)+.1,1,np.sin(a)*.35*(i>0)),H*(1-.10*i)*(.75+.4*b.r.random()),.26*H**.6*(1-.07*i),IC[i%3])
-        b.save(nm,2)
+    # ice_a and ice_b: outcrops.py
     b=B(52);r=b.r
     with b.collide():
         b.lathe([(11.5,-14),(10.6,-.8),(10.6,0),(9.4,.02),(9.4,.42),(6.2,.44),(6.2,.86),(.01,.88)],FL,'dce4f0',16,smooth=False)

@@ -125,7 +125,7 @@ func broad(tx: float, tz: float) -> Array: # height, rise, ridged, rough from th
 func zone_at(x: float, z: float) -> int: # which zone; -1 = the sea, or the islands' own country
 	if not away(x, z): return -1
 	var i := clampi(int((x + org.x + HALF) / 1024.), 0, 511); var j := clampi(int((z + org.y + HALF) / 1024.), 0, 511)
-	return own[j * 512 + i] if form[(j * 512 + i) * 4] > -14. else -1
+	return own[j * 512 + i] if form[(j * 512 + i) * 4] > -14. or height(x, z) > 1.5 else -1 # the square may be mostly sea and the place itself dry
 func look(i: int, tx: float, tz: float) -> Color: # one of the four maps of colours: grown over + how much; soil + woods; rock + snow line; leaves
 	var u := clampf((tx + HALF) / 1024. - .5, 0., 510.); var v := clampf((tz + HALF) / 1024. - .5, 0., 510.); var a := int(u); var b := int(v); var m := cols[i]
 	return m.get_pixel(a, b).lerp(m.get_pixel(a + 1, b), u - a).lerp(m.get_pixel(a, b + 1).lerp(m.get_pixel(a + 1, b + 1), u - a), v - b)
