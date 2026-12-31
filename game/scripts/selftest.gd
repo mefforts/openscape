@@ -15,6 +15,7 @@ func run(main) -> void:
 	m = main; main.add_child(self); m.ui.open(""); m.env.auto_weather = false; var P: Player = m.pl; var W: World = m.world; await frames(5)
 	if "--span" in OS.get_cmdline_user_args(): await bridge(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--places" in OS.get_cmdline_user_args(): await places(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	P.warp(Vector3(700, 30, 330)); P.global_position.y = W.height(700, 330) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
 	P.auto_in = Vector2.ZERO; P.warp(Vector3(700, W.height(700, 330) + .1, 330), -PI / 2); P.set_mount("horse"); await secs(.4); P.auto_in = Vector2(0, 1); await secs(1.2); var h: float = await speed_of(1.); check("horse is 1.8x", absf(h / 6. - 1.8) < .1, "%.2fx" % (h / 6.))
@@ -208,6 +209,23 @@ func wide(P: Player, W: World) -> void: # the land made as you travel; wants a g
 	var tree := -1; for c in L.wilds.tiles: for id in range(L.wilds.tiles[c][2], L.wilds.tiles[c][2] + L.wilds.tiles[c][3]): if tree < 0 and W.assets[W.inst_asset[id]].imp > 0 and absf(W.inst[id * 8] - P.global_position.x) < 200.: tree = id
 	var tp := Vector3(W.inst[tree * 8], 0, W.inst[tree * 8 + 2]); P.warp(Vector3(tp.x, W.height(tp.x, tp.z + 5.) + .2, tp.z + 5.), 0.); await secs(.8); P.auto_in = Vector2(0, 1); await secs(1.6); P.auto_in = Vector2.ZERO
 	check("trees stand in the way", P.global_position.z > tp.z + .2 or absf(P.global_position.x - tp.x) > .3, "%s, %.1f m short" % [W.assets[W.inst_asset[tree]].name, P.global_position.z - tp.z])
+	# the windroad, and the ground sliding back under it
+	m.journey(-22000., -100000.); P.set_mount("griffin"); P.warp(P.global_position + Vector3.UP * 700., 0.); P.auto_in = Vector2(0, 1); hold(KEY_SHIFT, true); var o0 := L.org; var jump := 0.; var last := P.global_position + Vector3(L.org.x, 0, L.org.y); var top := 0.; var low := 1e9; var cost := 0.; var costs := []; var t := 0.; var shifts := 0; var o1 := L.org
+	while t < 34.:
+		await m.get_tree().process_frame; var d: float = minf(m.get_process_delta_time(), .05); t += d; var now := P.global_position + Vector3(L.org.x, 0, L.org.y); jump = maxf(jump, (now - last).length() - P.velocity.length() * d * 1.5); last = now; top = maxf(top, P.velocity.length()); low = minf(low, P.global_position.y - W.height(P.global_position.x, P.global_position.z)); costs.append(L.spent); if L.spent > 4.: print("   slow frame %.1f ms: %s%s" % [L.spent, L.wilds.why, ", shifted" if L.org != o1 else ""])
+		if L.org != o1: shifts += 1; o1 = L.org
+	hold(KEY_SHIFT, false); costs.sort()
+	check("the windroad carries at 900 m/s", top > 850., "%.0f m/s; edge to edge in %.0f minutes" % [top, 512000. / top / 60.])
+	check("the middle of the world moves and nobody notices", shifts >= 1 and jump < 25., "%d shifts, worst jump %.1f m, %d km gone" % [shifts, jump, (last - Vector3(-22000, last.y, -100000)).length() / 1000.])
+	check("it keeps off the mountains", low > 20., "%.0f m at the lowest" % low)
+	check("making land costs little", costs[int(costs.size() * .99)] < 3., "script %.2f ms on average, 99%% %.2f ms, worst %.2f ms" % [costs.reduce(func(x, y): return x + y) / costs.size(), costs[int(costs.size() * .99)], costs[-1]])
+	P.auto_in = Vector2.ZERO; await secs(4.); check("and lets go", P.velocity.length() < 5. and P.road < 1.)
+	var ends := true
+	for q in [Vector2(1, 0), Vector2(0, -1)]: m.journey(q.x * 250000., q.y * 250000.); P.set_mount("griffin"); P.warp(P.global_position + Vector3.UP * 500., -PI / 2 if q.x else 0.); P.auto_in = Vector2(0, 1); hold(KEY_SHIFT, true); await secs(16.); hold(KEY_SHIFT, false); P.auto_in = Vector2.ZERO; var g: float = absf(P.global_position.x + L.org.x if q.x else P.global_position.z + L.org.y); if g > Land.HALF - 1500.: ends = false; print("   edge ", g)
+	check("the world has an edge, 256 km out", ends)
+	P.set_mount(""); m.ui.go(Vector2(-60, 160)); await secs(1.5); check("and home again", L.org == Vector2.ZERO and m.env.region == "Hearthwood" and absf(P.global_position.y - W.height(P.global_position.x, P.global_position.z)) < 2., m.env.region)
+func places(P: Player, W: World) -> void: # what stands in the wide world; wants a graphics card too
+	var L: Land = W.land
 	# a town: built, lived in, on level ground, with a way through it
 	var T: Dictionary = L.ways.towns.filter(func(q): return q.n == "Haywain")[0]; var al := Vector2(sin(T.a), cos(T.a)); m.journey(T.x + al.x * 60., T.q + al.y * 60., T.a); await secs(2.5); var tw: Towns = L.wilds.towns; var key := "t%d" % T.i
 	check("a town stands where the chart says", tw.up.has(key) and tw.up[key].done and tw.up[key].n > 80 and L.town.get("n", "") == "Haywain", "%d things in Haywain" % (tw.up[key].n if tw.up.has(key) else 0))
@@ -226,18 +244,3 @@ func wide(P: Player, W: World) -> void: # the land made as you travel; wants a g
 	# herds
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
-	# the windroad, and the ground sliding back under it
-	m.journey(-22000., -100000.); P.set_mount("griffin"); P.warp(P.global_position + Vector3.UP * 700., 0.); P.auto_in = Vector2(0, 1); hold(KEY_SHIFT, true); var o0 := L.org; var jump := 0.; var last := P.global_position + Vector3(L.org.x, 0, L.org.y); var top := 0.; var low := 1e9; var cost := 0.; var costs := []; var t := 0.; var shifts := 0; var o1 := L.org
-	while t < 34.:
-		await m.get_tree().process_frame; var d: float = minf(m.get_process_delta_time(), .05); t += d; var now := P.global_position + Vector3(L.org.x, 0, L.org.y); jump = maxf(jump, (now - last).length() - P.velocity.length() * d * 1.5); last = now; top = maxf(top, P.velocity.length()); low = minf(low, P.global_position.y - W.height(P.global_position.x, P.global_position.z)); costs.append(L.spent); if L.spent > 4.: print("   slow frame %.1f ms: %s%s" % [L.spent, L.wilds.why, ", shifted" if L.org != o1 else ""])
-		if L.org != o1: shifts += 1; o1 = L.org
-	hold(KEY_SHIFT, false); costs.sort()
-	check("the windroad carries at 900 m/s", top > 850., "%.0f m/s; edge to edge in %.0f minutes" % [top, 512000. / top / 60.])
-	check("the middle of the world moves and nobody notices", shifts >= 1 and jump < 25., "%d shifts, worst jump %.1f m, %d km gone" % [shifts, jump, (last - Vector3(-22000, last.y, -100000)).length() / 1000.])
-	check("it keeps off the mountains", low > 20., "%.0f m at the lowest" % low)
-	check("making land costs little", costs[int(costs.size() * .99)] < 3., "script %.2f ms on average, 99%% %.2f ms, worst %.2f ms" % [costs.reduce(func(x, y): return x + y) / costs.size(), costs[int(costs.size() * .99)], costs[-1]])
-	P.auto_in = Vector2.ZERO; await secs(4.); check("and lets go", P.velocity.length() < 5. and P.road < 1.)
-	var ends := true
-	for q in [Vector2(1, 0), Vector2(0, -1)]: m.journey(q.x * 250000., q.y * 250000.); P.set_mount("griffin"); P.warp(P.global_position + Vector3.UP * 500., -PI / 2 if q.x else 0.); P.auto_in = Vector2(0, 1); hold(KEY_SHIFT, true); await secs(16.); hold(KEY_SHIFT, false); P.auto_in = Vector2.ZERO; var g: float = absf(P.global_position.x + L.org.x if q.x else P.global_position.z + L.org.y); if g > Land.HALF - 1500.: ends = false; print("   edge ", g)
-	check("the world has an edge, 256 km out", ends)
-	P.set_mount(""); m.ui.go(Vector2(-60, 160)); await secs(1.5); check("and home again", L.org == Vector2.ZERO and m.env.region == "Hearthwood" and absf(P.global_position.y - W.height(P.global_position.x, P.global_position.z)) < 2., m.env.region)
