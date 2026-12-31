@@ -221,9 +221,7 @@ func _process(d: float) -> void:
 	var lv := body.global_basis.inverse() * velocity; var s := {speed = hv, vel = lv, vy = velocity.y, ground = on_g or coyote > .04, mount = mount, glide = gliding, swim = swim, dive = clampf(-velocity.y / 3.7, -1, 1) if diving else 0., turn = turn, tool = tool_state, tp = tool_phase, tuck = tuck}
 	var bs_: Beasts = get_parent().beasts
 	if mount == "horse" and steed != "" and bs_ and bs_.kinds.has(steed):
-		var S: Array = Beasts.STEEDS[steed]; var K: Dictionary = bs_.kinds[steed]; var w1: float = Beasts.WALK[steed]; var run := clampf((hv - w1) / maxf(Beasts.RUN[steed] - w1, 1.), 0., 1.); sride[1] = lerpf(sride[1], minf(hv / w1, 1.) + run, 1. - exp(-d * 8.)); sride[0] = fposmod(sride[0] + minf(hv, 16.) * d * TAU / (K.legs * S[2] * lerpf(1.5, 3.7, run)), TAU)
-		horse.phase = sride[0]; horse.spd = hv; var bob: float = K.legs * (sin(sride[0] * 2. + .6) * .012 * minf(sride[1], 1.) * (1. - run) + .07 * maxf(sin(sride[0] + .3), -.2) * run); hero.position = Vector3(0, S[0] * S[2] + bob - .94, S[1]); hero.rotation = Vector3(cos(sride[0] + .3) * .06 * run, 0, 0)
-		s.bob = sin(sride[0] + .6) * run; s.lean = run * .5; bs_.mine = [steed, body.global_transform.scaled_local(Vector3.ONE * S[2]), sride[0], sride[1], Letters.friends.get(steed, 0.), S[2]]
+		_friend(d, hv, s, bs_)
 		if steed == "cinderhog" and hv > 8. and on_g and randf() < d * 22.: Fx.burst(get_parent(), global_position + Vector3.UP * .15 + f * -.8, {n = 3, col = Color(4., 1.6, .4), size = .05, speed = 2.4, spread = 60., life = .7, glow = true})
 	elif mount == "horse": horse.horse(d, s); _seat(horse, d, s); s.bob = sin(horse.phase + .6) * minf(horse.spd / 8., 1.); s.lean = minf(horse.spd / 10., 1.) * .5
 	elif mount == "griffin": grif.griffin(d, s); _seat(grif, d, s); s.bob = -sin(grif.flap) * grif.act.get("eff", 0.) * grif.air; s.lean = grif.air * .8
@@ -233,6 +231,10 @@ func _process(d: float) -> void:
 	if not cam_free: _camera(d)
 	_wake(fl and velocity.length() > 27.)
 
+func _friend(d: float, hv: float, s: Dictionary, bs_: Beasts) -> void: # on the back of one that came of its own accord
+	var S: Array = Beasts.STEEDS[steed]; var K: Dictionary = bs_.kinds[steed]; var w1: float = Beasts.WALK[steed]; var run := clampf((hv - w1) / maxf(Beasts.RUN[steed] - w1, 1.), 0., 1.); sride[1] = lerpf(sride[1], minf(hv / w1, 1.) + run, 1. - exp(-d * 8.)); sride[0] = fposmod(sride[0] + minf(hv, 16.) * d * TAU / (K.legs * S[2] * lerpf(1.5, 3.7, run)), TAU)
+	horse.phase = sride[0]; horse.spd = hv; var bob: float = K.legs * (sin(sride[0] * 2. + .6) * .012 * minf(sride[1], 1.) * (1. - run) + .07 * maxf(sin(sride[0] + .3), -.2) * run); hero.position = Vector3(0, S[0] * S[2] + bob - .94, S[1]); hero.rotation = Vector3(cos(sride[0] + .3) * .06 * run, 0, 0)
+	s.bob = sin(sride[0] + .6) * run; s.lean = run * .5; bs_.mine = [steed, body.global_transform.scaled_local(Vector3.ONE * S[2]), sride[0], sride[1], Letters.friends.get(steed, 0.), S[2]]
 func _aloft(d: float, mv: Vector2, dir: Vector3) -> void: # walking about on something that is walking
 	var b: Beasts = get_parent().beasts; var tf := b.walker(perch[0], perch[1]); var a := wrapf(tf.basis.get_euler().y - perch[4], -PI, PI); perch[4] += a; yaw += a; cyaw += a
 	var go := tf.basis.inverse() * dir * WALK * .6 * d; if b.back(perch[2] + go.x, perch[3] + go.z) > 0.: perch[2] += go.x; perch[3] += go.z

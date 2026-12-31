@@ -104,7 +104,7 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	# the main curtain and four thinner strands that leave the lip at other heights: [x, half width at the lip, spread, start height share, throw]
 	for q in [[-1180., 6.5, 3.4, 1., 7.], [-1191.5, 1.5, 1.2, .93, 4.5], [-1169.2, 2.1, 1.4, .90, 5.], [-1198., .9, .8, .80, 3.6], [-1161.5, 1.1, .9, .74, 3.8]]: _fall(q, smt)
 	_mist()
-	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); people = People.new(); add_child(people); people.setup(world); world.folk = people; _herd(); _cars(); _sweepers(); ships = Ships.new(); add_child(ships); ships.setup(world); beasts = Beasts.new(); add_child(beasts); beasts.setup(world, env); beasts.pl = pl; _halo(); _flames(); _fountain()
+	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); small = Small.new(); add_child(small); small.setup(self); people = People.new(); add_child(people); people.setup(world); world.folk = people; _herd(); _cars(); _sweepers(); ships = Ships.new(); add_child(ships); ships.setup(world); beasts = Beasts.new(); add_child(beasts); beasts.setup(world, env); beasts.pl = pl; _halo(); _flames(); _fountain()
 
 func _fountain() -> void: # still water in the basin, and a stream from every pair of stone hands
 	if world.waters.is_empty(): return
@@ -178,6 +178,7 @@ var trade: Trade
 var fray: Fray
 var book: Book
 var lamp: FirstLamp
+var small: Small
 var armoury: Armoury
 var pets: Pets
 var wear: Wear
@@ -207,7 +208,7 @@ func _process(d: float) -> void:
 	env.update(d, pl.cam, p); z = world.slow(z, "all sky")
 	arcade.update(d); _graze(d, pl.cam.global_position); z = world.slow(z, "all grazing")
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
-	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
+	life.update(p if not pl.cam_free else pl.cam.global_position); small.update(d, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
 	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
 	if deep == null: deep = Deep.new(); add_child(deep); deep.setup(self)
@@ -309,6 +310,7 @@ func journey(tx: float, tz: float, face := INF) -> void: # straight to a place g
 	if face < INF: pl.yaw = face
 
 func place(o: Dictionary) -> void:
+	if pets == null: pets = Pets.new(); add_child(pets); pets.setup(self)
 	if behind and behind.at >= 0: behind._clear()
 	if deep and deep.at >= 0: deep._clear()
 	if o.has("deep"): # [which, chamber 0 to 4, metres before its middle, aside, up]: under the ground
@@ -412,6 +414,8 @@ func place(o: Dictionary) -> void:
 		for q: String in o.wear: Wear.on[q[0]] = q
 		wear.dress()
 	Stable.on = {horse = o.get("mt", ""), griffin = o.get("mt", "")}
+	if o.has("steed"): Letters.friends[o.steed] = People.pack(Beasts.COAT[o.steed][0]); Letters.steed = o.steed; pl.steed = o.steed
+	elif o.has("mount"): Letters.steed = ""; pl.steed = ""
 	if o.has("hero"): var h: Array = o.hero; pl.set_mount(""); pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)
 	else: pl.global_position = v + Vector3(0, -400, 0)
 	if o.has("all"): for q in UI.LAND: if not ui.found.has(q[0]): ui.found[q[0]] = true; ui._ink(q[0])
@@ -427,12 +431,14 @@ func place(o: Dictionary) -> void:
 	if o.has("bolt"): _struck(Vector3(o.bolt[0], world.height(o.bolt[0], o.bolt[1]), o.bolt[1]))
 	world.focus = v; world.stream(true); world.last_cell = Vector2i(99999, 9); env.snap(pl.cam, v)
 	for i in 12: world.update(v, .3)
+	if o.has("small"): small.now = 100.; small.bare = false; small.show_(o.small[0], v, o.small[1]) # [who, startled how long ago (-1 = not)]
 	if o.has("hero"):
 		var S := {speed = o.get("spd", 0.), vel = Vector3(0, 0, -o.get("spd", 0.)), vy = 0., ground = not o.get("fly", false), mount = pl.mount, glide = o.get("glide", false), swim = false, turn = 0., tool = o.get("tool", ""), tp = o.get("tp", 0.), bob = 0., lean = .3}
 		if o.has("eq"): ga.kind = o.eq; ga.variant[o.eq] = o.get("var", 0); ga._show_tool()
 		if o.has("arm"): var sl: int = Armoury.ALL[o.arm][2]; Armoury.pick[sl] = o.arm; fray.draw_arm(sl)
 		for i in 50:
-			if pl.mount == "horse": pl.horse.horse(.03, S); pl._seat(pl.horse, .03, S)
+			if pl.mount == "horse" and pl.steed != "": pl._friend(.03, S.speed, S, beasts)
+			elif pl.mount == "horse": pl.horse.horse(.03, S); pl._seat(pl.horse, .03, S)
 			elif pl.mount == "griffin": pl.grif.griffin(.03, S); pl._seat(pl.grif, .03, S)
 			else: pl.hero.position = Vector3.ZERO
 		for i in 50: pl.hero.hero(.03, S)

@@ -24,13 +24,14 @@ for fn in names:
                 r=np.array([f(a) for a in L[:,0]]);blocks=[np.nonzero(r==u)[0] for u in np.unique(r)]
             w=0
             for b in blocks: # a block whose own faces disagree: when it is convex, each is turned from its middle
-                T=P[I[b]];N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);A=np.abs(N).sum()+1e-12
-                if np.linalg.norm(N.sum(0))>.02*A and len(b)>=4:
-                    m=T.reshape(-1,3).mean(0);s=np.sign(np.einsum('ij,ij->i',N,T.mean(1)-m));M=N*s[:,None]
-                    if np.linalg.norm(M.sum(0))<.02*A and (s<0).any():mixed+=1;w+=1;I[b[s<0]]=I[b[s<0]][:,::-1]
+                if len(b)<4 or len(b)>60:continue
+                T=P[I[b]];N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);l=np.linalg.norm(N,axis=1);X=T.reshape(-1,3);m=X.mean(0);s=np.sign(np.einsum('ij,ij->i',N,T.mean(1)-m));n=N*s[:,None]/np.maximum(l,1e-12)[:,None];g=l>1e-7
+                if not g.any() or np.ptp(X,axis=0).min()<1e-3:continue
+                out=(np.einsum('ik,jk->ij',n[g],X)-np.einsum('ij,ij->i',n[g],T[g].mean(1))[:,None]).max();turn=g&(s<0)
+                if out<.01*np.ptp(X,axis=0).max() and turn.any():mixed+=1;w+=1;I[b[turn]]=I[b[turn]][:,::-1]
             for b in blocks:
-                T=P[I[b]];m=T.reshape(-1,3).mean(0);T=T-m;V=np.einsum('ij,ij->i',T[:,0],np.cross(T[:,1],T[:,2])).sum()/6;size=np.ptp(T.reshape(-1,3),axis=0);full=max(np.prod(size),1e-9)
-                if V<-.05*full:w+=1;I[b]=I[b][:,::-1]
+                T=P[I[b]];m=T.reshape(-1,3).mean(0);T=T-m;v=np.einsum('ij,ij->i',T[:,0],np.cross(T[:,1],T[:,2]))
+                if v.sum()<-.5*np.abs(v).sum()-1e-6:w+=1;I[b]=I[b][:,::-1]
             if w:
                 bad+=1;print(f'{fn}: {w} of {len(blocks)} blocks inside out or mixed');ch=True
                 if fix:raw[o:o+I.nbytes]=I.tobytes()

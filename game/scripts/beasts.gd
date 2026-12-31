@@ -5,11 +5,11 @@ const CELL := 512.
 const REACH := 470. # how far off a herd is brought in
 const NEAR := 58.
 const CAP := 40
-const WALK := {puff = .8, moorback = .9, fleet = 1.5, frostelk = 1.4, dunehump = 1.3, cinderhog = 1.2, lanternback = .5, hillwalker = 2.4}
-const RUN := {puff = 5.5, moorback = 7., fleet = 15., frostelk = 13., dunehump = 9., cinderhog = 8.5, lanternback = 1.6}
-const MANY := {puff = [7, 14], moorback = [3, 7], fleet = [8, 16], frostelk = [3, 8], dunehump = [3, 7], cinderhog = [4, 9], lanternback = [2, 4]}
-const COAT := {puff = ["f4ecdc", "e8dcc4", "f8f4ec", "8a6a54"], moorback = ["8a5a38", "6a4430", "a87448", "4e3a34"], fleet = ["d89858", "c8844a", "e0ac70"], frostelk = ["8a7464", "a09084", "6e6058"], dunehump = ["d8b078", "c89a62", "e8cca0", "a87a50"], cinderhog = ["5a5250"], lanternback = ["6a8078"], hillwalker = ["8a8478"]}
-const HOMES := {"Goldenmere Downs": "puff fleet", "Bellwether Coast": "puff", "The Crownlands": "puff frostelk", "Kingsfold": "puff moorback", "Wraithwood": "moorback", "Amberwood": "frostelk puff", "Highwinter": "frostelk", "Frostmarch": "frostelk", "Stormcrown": "frostelk", "Skerrow Fjords": "frostelk puff", "Titan's Steps": "frostelk moorback", "Ironmoor": "moorback frostelk", "Greywater": "moorback puff", "Saltglass Flats": "dunehump", "Ochre Reach": "dunehump fleet", "Copperfall Canyons": "dunehump", "Bonewhite": "dunehump", "Halcyon Shore": "dunehump", "Blossom Vale": "puff frostelk", "Silverbirk": "frostelk", "Jadewater": "moorback", "Duskmire": "moorback lanternback", "Last Light": "lanternback", "Emberfall": "cinderhog", "Cinder Barrens": "cinderhog", "Thornwick": "moorback lanternback", "Mossgrave Fen": "lanternback moorback", "Glimmerdeep": "lanternback", "The Hollow Hills": "lanternback moorback", "Violet Steppe": "fleet moorback", "Suncradle": "fleet", "Windmother Plateau": "fleet moorback"}
+const WALK := {puff = .8, moorback = .9, fleet = 1.5, frostelk = 1.4, dunehump = 1.3, cinderhog = 1.2, lanternback = .5, hillwalker = 2.4, tideling = 1.4, mirebuck = .8, prismback = .7, petalhart = 1.4, ironhorn = 1.0, duskmare = 1.5, sunstrider = 1.4, galecalf = 1.2}
+const RUN := {puff = 5.5, moorback = 7., fleet = 15., frostelk = 13., dunehump = 9., cinderhog = 8.5, lanternback = 1.6, tideling = 13., mirebuck = 5.5, prismback = 4.5, petalhart = 14., ironhorn = 9.5, duskmare = 16., sunstrider = 13., galecalf = 11.}
+const MANY := {puff = [7, 14], moorback = [3, 7], fleet = [8, 16], frostelk = [3, 8], dunehump = [3, 7], cinderhog = [4, 9], lanternback = [2, 4], tideling = [4, 9], mirebuck = [2, 5], prismback = [2, 5], petalhart = [4, 9], ironhorn = [2, 5], duskmare = [2, 5], sunstrider = [4, 9], galecalf = [6, 13]}
+const COAT := {puff = ["ffdea7", "deaa76", "f0ecde", "b69f9d"], moorback = ["a34b28", "724036", "ce763c", "554039"], fleet = ["e39a40", "c26739", "eab875", "b47759"], frostelk = ["6086b6", "8eafae", "acb9d5", "586283"], dunehump = ["efac57", "bf7138", "e9c391", "ac633d"], cinderhog = ["45354c", "663444", "453e43", "744437"], lanternback = ["4fab92", "45909a", "698e80", "597a9f"], hillwalker = ["7a837f", "907658", "667981", "756c69"], tideling = ["4edaca", "46a5b6", "8fdfd9", "619aca"], mirebuck = ["66934f", "859646", "449074", "8a794c"], prismback = ["605888", "5366ad", "7862b0", "466582"], petalhart = ["c56641", "cf806f", "996273", "e99964"], ironhorn = ["893d2c", "5e3c3b", "a15532", "734942"], duskmare = ["35314e", "3c405d", "352643", "514973"], sunstrider = ["ef9829", "e9b340", "ffbd61", "ed8037"], galecalf = ["c85b28", "db8c45", "a04d37", "b45849"]}
+const HOMES := {"Goldenmere Downs": "puff fleet galecalf", "Thornwick": "moorback lanternback duskmare", "Bellwether Coast": "tideling puff", "Saltglass Flats": "prismback dunehump", "Highwinter": "frostelk", "Frostmarch": "frostelk", "Stormcrown": "frostelk galecalf", "Skerrow Fjords": "tideling frostelk puff", "Silverbirk": "frostelk petalhart", "Violet Steppe": "fleet galecalf sunstrider", "Ochre Reach": "sunstrider dunehump fleet", "Copperfall Canyons": "dunehump ironhorn", "Bonewhite": "dunehump prismback", "Suncradle": "sunstrider sunstrider dunehump", "Amberwood": "petalhart frostelk puff", "Blossom Vale": "petalhart petalhart puff", "The Crownlands": "puff petalhart fleet", "Titan's Steps": "galecalf frostelk moorback", "Ironmoor": "ironhorn ironhorn moorback", "Mossgrave Fen": "mirebuck mirebuck lanternback", "Jadewater": "mirebuck moorback petalhart", "Halcyon Shore": "tideling tideling", "Duskmire": "duskmare mirebuck lanternback", "Emberfall": "cinderhog", "Cinder Barrens": "cinderhog ironhorn", "Glimmerdeep": "prismback lanternback", "Wraithwood": "duskmare duskmare moorback", "Windmother Plateau": "galecalf galecalf fleet", "The Hollow Hills": "puff galecalf", "Greywater": "mirebuck moorback puff", "Kingsfold": "puff moorback petalhart", "Last Light": "lanternback tideling"}
 const GIANTS := ["Goldenmere Downs", "Violet Steppe", "Suncradle", "Windmother Plateau", "Titan's Steps", "The Crownlands", "Ironmoor", "Kingsfold", "The Hollow Hills"]
 var w: World
 var land: Land
@@ -29,7 +29,7 @@ func setup(world: World, e) -> void:
 	var n := f.get_32(); var head: Array = JSON.parse_string(f.get_buffer(n).get_string_from_utf8()); var b := f.get_buffer(f.get_length() - 4 - n)
 	for i in range(0, head.size(), 2):
 		var h: Array = head[i]; var piv := PackedVector3Array(); for q in h[4]: piv.append(Vector3(q[0], q[1], q[2]))
-		var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/beasts.gdshader"); mt.set_shader_parameter("PIV", piv); mt.set_shader_parameter("bend", h[6][0]); mt.set_shader_parameter("reach", h[6][1]); mt.set_shader_parameter("heavy", 1. if h[0] == "hillwalker" else (.5 if h[0] in ["moorback", "lanternback"] else 0.))
+		var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/beasts.gdshader"); mt.set_shader_parameter("PIV", piv); mt.set_shader_parameter("bend", h[6][0]); mt.set_shader_parameter("reach", h[6][1]); mt.set_shader_parameter("heavy", 1. if h[0] == "hillwalker" else (.5 if h[0] in ["moorback", "lanternback", "mirebuck", "ironhorn", "prismback"] else 0.))
 		var mm := []
 		for k in 2:
 			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = w.folk._mesh(b, head[i + k]); m.instance_count = CAP; m.visible_instance_count = 0
@@ -37,7 +37,8 @@ func setup(world: World, e) -> void:
 		kinds[h[0]] = {mm = mm, legs = float(h[4][4][1]), tall = float(h[5]), who = []}
 
 ## the ones that will carry somebody: where they sit (up, back), how big, how fast beside the horse, what is said of them
-const STEEDS := {frostelk = [1.86, .05, 1.16, 1.2, "leaps like a thrown stone", "Frostelk"], dunehump = [2.34, .0, 1.0, 1.1, "has never once hurried, and is always early", "Dunehump"], moorback = [1.98, .1, 1.05, .9, "goes through things", "Moorback"], cinderhog = [1.22, .0, 1.5, 1.3, "leaves small fires", "Cinderhog"], lanternback = [1.42, .1, 1.3, .7, "swims, and brings its own light", "Lanternback"]}
+const STEEDS := {frostelk = [1.86, .05, 1.16, 1.2, "leaps like a thrown stone", "Frostelk"], dunehump = [2.34, .0, 1.0, 1.1, "has never once hurried, and is always early", "Dunehump"], moorback = [1.98, .1, 1.05, .9, "goes through things", "Moorback"], cinderhog = [1.50, .0, 1.35, 1.3, "leaves small fires", "Cinderhog"], lanternback = [1.42, .1, 1.3, .7, "swims, and brings its own light", "Lanternback"],
+	tideling = [1.27, .15, 1.25, 1.2, "runs along the edge of the wave", "Tideling"], mirebuck = [1.92, .1, 1.05, .8, "knows every bog by name", "Mirebuck"], ironhorn = [2.05, .45, 1.0, .95, "does not go round things", "Ironhorn"], duskmare = [1.55, .2, 1.1, 1.35, "makes no sound at all", "Duskmare"], sunstrider = [1.72, .2, 1.1, 1.25, "can see tomorrow from up there", "Sunstrider"], galecalf = [1.22, .1, 1.3, 1.1, "would rather have jumped", "Galecalf"]}
 var calm := 0. # how long you have stood still
 var mine := [] # what you are riding: [kind, where, stride, go, coat, size]
 func friend(p: Vector3) -> Array: # somebody who has come to look at you: [herd, animal]
@@ -98,9 +99,15 @@ func _find(tx: float, tz: float) -> void:
 
 const VOICE := {puff = "bleat", moorback = "low", fleet = "bark", frostelk = "bugle", dunehump = "groan", cinderhog = "grunt", lanternback = "chime"}
 var quiet := 4.
-func _say(k: String, a: Dictionary, db: float) -> void: Fx.sound(self, VOICE[k], db + (6. if k in ["moorback", "frostelk"] else 0.), randf_range(.88, 1.12) / lerpf(1., a.size, .6), Vector3(a.x - land.org.x, a.y + 1., a.z - land.org.y))
+func _say(k: String, a: Dictionary, db: float) -> void: Fx.sound(self, VOICE.get(k, "snort"), db + (6. if k in ["moorback", "frostelk"] else 0.), randf_range(.88, 1.12) / lerpf(1., a.size, .6), Vector3(a.x - land.org.x, a.y + 1., a.z - land.org.y))
+func _ridden(k: String) -> void:
+	var K: Dictionary = kinds[k]; var on: bool = mine.size() > 0 and mine[0] == k; K.mm[0].visible = on; K.mm[0].multimesh.visible_instance_count = int(on); K.mm[1].visible = false
+	if on: K.mm[0].multimesh.set_instance_transform(0, mine[1]); K.mm[0].multimesh.set_instance_custom_data(0, Color(mine[2], mine[3], 0., mine[4])); K.mm[0].custom_aabb = AABB(mine[1].origin, Vector3.ZERO).grow(20.)
 func update(d: float, eye: Vector3, who: Vector3, fast: float, afoot := true) -> void:
-	if kinds.is_empty() or land.wilds == null: return # nothing is planted, or grazes, until the wide world is near
+	if kinds.is_empty(): return
+	if land.wilds == null: # nothing is planted, or grazes, until the wide world is near: only what carries you
+		for k in kinds: if k != "hillwalker" or mine.size(): _ridden(k)
+		return
 	clock += d; look -= d; tick += 1; var o := land.org; var tx := eye.x + o.x; var tz := eye.z + o.y; alarm = maxf(alarm - d, 0.)
 	if look < 0.: look = .25; _find(tx, tz)
 	calm = calm + d if fast < .7 and afoot and who.y < 9000. else maxf(calm - d * 4., 0.)
@@ -159,7 +166,7 @@ func update(d: float, eye: Vector3, who: Vector3, fast: float, afoot := true) ->
 			box = AABB(p, Vector3.ZERO) if not any else box.expand(p); any = true
 		for l in 2: K.mm[l].visible = n[l] > 0; K.mm[l].multimesh.visible_instance_count = n[l]; K.mm[l].custom_aabb = box.grow(6.)
 	_giants(eye)
-func size_of(k: String) -> float: return {frostelk = .7, dunehump = .8, moorback = .9, lanternback = 1., cinderhog = .4}.get(k, .1)
+func size_of(k: String) -> float: return {frostelk = .7, dunehump = .8, moorback = .9, lanternback = 1., cinderhog = .4, mirebuck = .9, ironhorn = 1., prismback = .5, duskmare = .5, sunstrider = .5}.get(k, .1)
 
 ## hillwalkers: a square of 6 km has two or three or none, going round and round it
 func stride(c: Vector2i, i: int) -> Array: # true place, heading
@@ -175,7 +182,7 @@ func _giants(eye: Vector3) -> void:
 			var s: Array = stride(q, g); var p := Vector3(s[0] - o.x, 0, s[1] - o.y); var e := Vector2(p.x - eye.x, p.z - eye.z).length(); if e > 5200.: continue
 			var hs_ := 0.; for k in [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]: hs_ += land.height(p.x + k[0], p.z + k[1]) * .2
 			if hs_ < -9.: continue # too deep to wade
-			p.y = hs_ - .5; var l := 0 if e < 420. else 1; var m: MultiMesh = K.mm[l].multimesh; var size: float = 1. if g < 2 else .55; m.set_instance_transform(n[l], Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * size), p)); m.set_instance_custom_data(n[l], Color(fposmod(s[3] * TAU / (K.legs * size * 1.5), TAU), 1., 0., K.get("coat", 0.))); n[l] += 1; box = box.expand(p); if e < near: near = e; foot = int(s[3] / (K.legs * size * 1.5) * 4.); big = size
+			p.y = hs_ - .5; var l := 0 if e < 420. else 1; var m: MultiMesh = K.mm[l].multimesh; var size: float = 1. if g < 2 else .55; m.set_instance_transform(n[l], Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * size), p)); m.set_instance_custom_data(n[l], Color(fposmod(s[3] * TAU / (K.legs * size * 1.5), TAU), 1., 0., People.pack(COAT.hillwalker[(absi(q.x * 3 + q.y) + g) % 4]))); n[l] += 1; box = box.expand(p); if e < near: near = e; foot = int(s[3] / (K.legs * size * 1.5) * 4.); big = size
 	for l in 2: K.mm[l].visible = n[l] > 0; K.mm[l].multimesh.visible_instance_count = n[l]; K.mm[l].custom_aabb = box.grow(40.)
 	if near < 520. and foot != fell: # every footfall
 		var g := clampf(1. - near / 520., 0., 1.); Fx.sound(self, "stomp", lerpf(-30., 6., sqrt(g)), .42 / sqrt(big)); if pl and near < 160.: pl.shake = maxf(pl.shake, .35 * (1. - near / 160.))
