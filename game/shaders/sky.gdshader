@@ -6,9 +6,10 @@ uniform vec3 sun=vec3(0.,1.,0.); uniform vec3 moon=vec3(0.,-1.,0.); uniform floa
 global uniform vec4 far_col; global uniform vec4 far_sun_;
 global uniform vec4 far_fog; // the far sea fades to four parts fog and six parts sky (env.fog_aerial_perspective); so does the sky just above it
 float cl(vec2 p,float o){vec2 w=vec2(textureLod(nt,p*.05,1.).r,textureLod(nt,p*.05+.37,1.).r)-.5;p+=w*1.1;float n=textureLod(nt,p*.085+ct*.0016,o).r*.60+textureLod(nt,p*.27-ct*.0022,o).r*.27+textureLod(nt,p*.83+ct*.003,o).r*.13;if(o<1.5)n+=(textureLod(nt,p*2.3+ct*.004,o).r-.5)*.085;if(o<.5)n+=(textureLod(nt,p*6.1+ct*.006,0.).r-.5)*.045;return n;}
+uniform float clean=1.; // 0 = the greyer sky of before
 vec2 w2(vec2 p){return vec2(textureLod(nt,p*.03,2.).r)*.25;}
 vec3 atmos(vec3 d){float h=max(d.y,0.);float sy=sun.y;float dayf=smoothstep(-.10,.22,sy);float gold=smoothstep(.34,.02,abs(sy-.03));
- vec3 zen=mix(vec3(.010,.018,.050),vec3(.120,.215,.375),dayf);vec3 hor=mix(vec3(.030,.050,.105),vec3(.66,.67,.62),dayf);zen=mix(zen,vec3(.135,.155,.265),gold*.7);hor=mix(hor,vec3(1.10,.62,.32),gold*.78);
+ vec3 zen=mix(vec3(.010,.018,.050),mix(vec3(.120,.215,.375),vec3(.068,.200,.470),clean),dayf);vec3 hor=mix(vec3(.030,.050,.105),mix(vec3(.66,.67,.62),vec3(.60,.70,.76),clean),dayf);zen=mix(zen,vec3(.135,.155,.265),gold*.7);hor=mix(hor,vec3(1.10,.62,.32),gold*.78);
  vec3 c=mix(hor,zen,pow(1.-pow(1.-h,3.2),.85));float m=max(dot(d,sun),0.);c+=vec3(1.,.62,.34)*(pow(m,4.)*.26+pow(m,40.)*.45)*(gold*.9+.42)*smoothstep(-.18,.02,sy);
  float opp=max(dot(normalize(d.xz+1e-4),-normalize(sun.xz+1e-4)),0.);c+=vec3(.36,.13,.24)*gold*opp*exp(-abs(d.y-.13)*9.)*.55;
  vec3 g=vec3(dot(c,vec3(.3,.55,.15)))*vec3(.80,.86,.95);c=mix(c,g*mix(.62,.40,storm),smoothstep(.55,1.,cover)*.9);c=mix(c,vec3(.72,.47,.26)*(.12+dayf),dust*.82);

@@ -1172,5 +1172,20 @@
 "nw3":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_peak", "b_sledge", "s_reel"]},
 "nw4":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_globe", "b_jar", "s_caps"]},
 "nw5":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_prism", "b_kite", "s_flask"]},
-"nw6":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_pot", "b_sledge", "s_door"]}
+"nw6":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_pot", "b_sledge", "s_door"]},
+"li1a":{"town": ["Haywain", 14, 2.5, 1.7], "yaw": 205, "pitch": 2, "h": 10, "fov": 65, "plain": 1},
+"li1b":{"town": ["Haywain", 14, 2.5, 1.7], "yaw": 205, "pitch": 2, "h": 10, "fov": 65},
+"li2a":{"home": ["down_a", 0, 3.4, 1.7, 1], "pos": [0, 0, 0], "yaw": 0, "pitch": -6, "h": 17.8, "fov": 72, "plain": 1},
+"li2b":{"home": ["down_a", 0, 3.4, 1.7, 1], "pos": [0, 0, 0], "yaw": 0, "pitch": -6, "h": 17.8, "fov": 72},
+"li3a":{"town": ["Mirrorgate", 16, 2.5, 1.7], "yaw": 205, "pitch": 2, "h": 15.5, "fov": 65, "plain": 1},
+"li3b":{"town": ["Mirrorgate", 16, 2.5, 1.7], "yaw": 205, "pitch": 2, "h": 15.5, "fov": 65},
+"li4a":{"pos": [-190, 1.7, 140], "yaw": 20, "pitch": -4, "h": 9.5, "fov": 65, "plain": 1},
+"li4b":{"pos": [-190, 1.7, 140], "yaw": 20, "pitch": -4, "h": 9.5, "fov": 65},
+"li5a":{"pos": [-190, 1.7, 140], "yaw": -70, "pitch": 0, "h": 16.2, "fov": 65, "plain": 1},
+"li5b":{"pos": [-190, 1.7, 140], "yaw": -70, "pitch": 0, "h": 16.2, "fov": 65},
+"li6a":{"wonder": ["snail", 6, 62, 9], "pos": [0, 2, 0], "yaw": 18, "pitch": 5, "h": 11, "fov": 55, "plain": 1},
+"li6b":{"wonder": ["snail", 6, 62, 9], "pos": [0, 2, 0], "yaw": 18, "pitch": 5, "h": 11, "fov": 55},
+"li7":{"pos": [-190, 1.7, 140], "yaw": 20, "pitch": -4, "h": 9.5, "fov": 65, "costs": "ssao,fine,grass,sun,volumetric_fog,terrain"},
+"l_vile":{"tour": "x_vile", "at": 0.4, "pos": [0, 0, 0]},
+"l_ever":{"tour": "x_ever", "at": 0.4, "pos": [0, 0, 0]}
 }

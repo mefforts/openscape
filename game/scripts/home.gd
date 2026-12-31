@@ -118,6 +118,8 @@ func build(k: String, pos: Vector3, seed_ := 0) -> void:
 		var n := String(c.name); if not n.begins_with("at_"): continue
 		n = n.substr(3).get_slice("_", 0).get_slice("#", 0).rstrip("0123456789"); (marks.get_or_add(n, []) as Array).append(c.position)
 		if n in ["warm", "cool"]: var l := OmniLight3D.new(); l.light_color = Color(KEYS[way][1 if n == "warm" else 0]); l.omni_range = 7.5; l.light_energy = 1.5 if n == "warm" else .7; l.position = c.position; room.add_child(l); lamps.append([l, l.light_energy, n == "warm"])
+	if main.env.quality >= 2 and not main.env.plain: # the two strongest lamps throw shadows; nothing moves in here that would make them be drawn again
+		var warm_ := lamps.filter(func(l_): return l_[2]); for i in mini(2, warm_.size()): var l: OmniLight3D = warm_[i][0]; l.shadow_enabled = true; l.omni_shadow_mode = OmniLight3D.SHADOW_CUBE; l.shadow_bias = .04; l.shadow_blur = 1.6; l.light_size = 0.; l.omni_range = 9.
 	m.free(); if marks.has("spin") and ResourceLoader.exists("res://models/in_%s_spin.glb" % k): spin = Node3D.new(); room.add_child(spin); spin.position = marks.spin[0]; var h := Node3D.new(); spin.add_child(h); _piece("in_%s_spin" % k, h).free()
 	goods = []
 	if k.ends_with("_s"):

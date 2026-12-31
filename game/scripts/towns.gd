@@ -65,7 +65,10 @@ func plan(t: Dictionary) -> Array:
 		while s < R:
 			var n := hm + ("1" if r.randf() < (.55 if s < 52. and row == 0 else .18) else "0"); if row == 0 and r.randf() < .10: n = "tk_forge" if s > 40. and not P.any(func(q): return q[0] == "tk_forge") else n
 			var hs_ := r.randf(); var o2: String = "hs_%s_" % t.way
-			if hs_ < (.44 if row == 0 else .16) and n != "tk_forge": n = o2 + ("a" if hs_ < (.22 if row == 0 else .12) else "b")
+			if n != "tk_forge": # neighbours of other shapes; the odd one (d) stands once in a town, near the square
+				var u_ := hs_ / (.66 if row == 0 else .42); if u_ < 1.: n = o2 + ("a" if u_ < .20 else "b" if u_ < .40 else "c" if u_ < .66 else "e" if u_ < .94 else "a")
+				if row == 0 and s > 40. and idx.has(o2 + "d") and not P.any(func(q): return q[0] == o2 + "d"): n = o2 + "d"
+				if not idx.has(n): n = o2 + "b"
 			if not idx.has(n): break
 			var b: AABB = size[n]; var wd := b.size.x; s += wd * .5; var c: float = sd * (rows[row] + r.randf_range(0., 1.6 if row == 0 else 5.) + b.end.z)
 			if Vector2(s + wd * .5, absf(c)).length() < R - 3.: put.call(n, dr * s, c, -sd * PI / 2. + (r.randf_range(-.08, .08) if row == 0 else r.randf_range(-.25, .25)), r.randf_range(.94, 1.06))

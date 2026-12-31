@@ -247,6 +247,7 @@ func _fx(k: String, v: bool) -> void:
 	match k:
 		"grass": m.world.set_grass(2 if v else 0)
 		"sun": m.env.sun.shadow_enabled = v; m.env.moonl.shadow_enabled = v
+		"fine": m.world.mat("surface").set_shader_parameter("fine", 1. if v else 0.)
 		"smaa": get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if v else Viewport.SCREEN_SPACE_AA_DISABLED
 		"sky": m.env.env.background_mode = Environment.BG_SKY if v else Environment.BG_COLOR
 		"lamps": for l in m.world.pool: l.light_cull_mask = 0xFFFFFFFF if v else 0

@@ -105,7 +105,7 @@ void fragment(){vec2 q=UV-.5;float a=%s;ALBEDO=mix(tint.rgb,tint2.rgb,%s);ALPHA=
 	var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.custom_aabb = AABB(Vector3(-9999, -9999, -9999), Vector3(19998, 19998, 19998)); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.visible = false; add_child(g); return g
 
 func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
-	quality = q; env.ssao_enabled = q >= 3; env.ssao_radius = 1.6; env.ssao_intensity = 2.0; env.ssao_power = 1.4; env.ssil_enabled = q >= 3; env.ssil_intensity = .8
+	quality = q; env.ssao_enabled = q >= 2; env.ssao_radius = 1.6; env.ssao_intensity = 2.0; env.ssao_power = 1.4; RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM if q == 3 else RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, true, .5, 2, 50., 300.); RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_MEDIUM if q == 3 else RenderingServer.ENV_SSIL_QUALITY_LOW, true, .5, 4, 50., 300.); env.ssil_enabled = q >= 3; env.ssil_intensity = .8
 	env.ssr_enabled = q >= 2; env.ssr_max_steps = 40 if q == 2 else 72; env.ssr_fade_out = 1.6; env.volumetric_fog_enabled = q >= 2; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = 1.35; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
 	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 8192][q], q < 3); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
 	for l in [sun, moonl]: l.light_angular_distance = .5 if q == 3 else 0.; l.directional_shadow_blend_splits = q == 3 # penumbrae that widen with distance, and blended seams: 1 to 2 ms on a laptop card
@@ -196,6 +196,9 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	gs.global_shader_parameter_set("far_wa", Vector4(wt[0], wt[1], wt[2], wt[3])); gs.global_shader_parameter_set("far_wb", Vector4(wt[4], wt[5], wt[6], wt[7])); gs.global_shader_parameter_set("far_sun_", Vector4(up.x, up.y, up.z, lerpf(1., .35, night)))
 	gs.global_shader_parameter_set("far_col", Vector4(lc.r, lc.g, lc.b, sun.directional_shadow_max_distance)); gs.global_shader_parameter_set("far_amb", Vector4(sk.r, sk.g, sk.b, env.fog_density)); gs.global_shader_parameter_set("far_fog", Vector4(fl.r, fl.g, fl.b, 1.) * env.fog_light_energy)
 	env.adjustment_saturation = mood.sat * lerpf(1., .82, cur[1]); env.adjustment_contrast = mood.con; env.adjustment_brightness = mood.bri
+	if not plain: # a stronger key and a thinner fill, so that sun and shade part company; cleaner colour; less of a veil on a clear day
+		var clear: float = (1. - night) * (1. - cur[1]) * (1. - cur[4]); sun.light_energy *= 1. + .20 * clear * (1. - .4 * gold); env.ambient_light_energy *= 1. - .22 * clear * (1. - gold) * (1. - vl); env.fog_density *= 1. - .22 * clear
+		env.adjustment_saturation *= 1.12; env.adjustment_contrast += .055 * (1. - night * .6) - .09 * vl; env.ambient_light_energy *= 1. + .9 * fi + .35 * fe
 	wet = move_toward(wet, 1. if cur[2] > .2 else 0., delta * (.05 if cur[2] > .2 else .015)); snow = move_toward(snow, cur[3], delta * .035)
 	if not lock: # mirror-like surfaces only exist on wet ground, in the city and under a roof; dry countryside does not pay for a full-screen reflection pass
 		warm = maxi(warm - 1, 0); env.ssr_enabled = quality >= 2 and under < .5 and (warm > 0 or wet > .12 or indoor > .3 or region == "The Frostspine") and (region != "Vantage City" or indoor > .3 or warm > 0) # the city has a mirror of its own
@@ -220,14 +223,26 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	if cur[1] > .8 and delta > .001:
 		bolt_t -= delta
 		if bolt_t < 0: bolt_t = randf_range(3.5, 11.); strike(p)
+	_ground(p, lc)
 	if beyond.size(): _beyond()
+	elif rich: rich = false; env.ssil_enabled = quality >= 3
 	_audio(delta, p)
 
+var rich := false # indoors, where there is little to draw, High can have what Ultra has
+var plain := false # pictures only: without the lighting of 2026-12-31, to compare
+var soil := Color(.10, .105, .05)
+const SOIL := {"Embermesa": Color(.34, .15, .07), "The Frostspine": Color(.52, .58, .66), "The Vilemarch": Color(.05, .055, .045), "The Everkiln": Color(.09, .05, .04), "Vantage City": Color(.10, .10, .11), "Hollowcrown Keep": Color(.17, .16, .13), "The Verdance": Color(.05, .085, .03)}
+func _ground(p: Vector3, light: Color) -> void: # light that comes back up from what lies about us
+	var g: Color = SOIL.get(region, Color(.115, .115, .055))
+	if world.land and world.land.away(p.x, p.z): var x: float = p.x + world.land.org.x; var z: float = p.z + world.land.org.y; var a: Color = world.land.look(0, x, z); var b: Color = world.land.look(1, x, z); g = Color(b.r * b.r, b.g * b.g, b.b * b.b).lerp(Color(a.r * a.r, a.g * a.g, a.b * a.b), a.a)
+	g = g.lerp(Color(.55, .60, .68), snow * .8); soil = soil.lerp(g, .06) if absf(soil.r - g.r) < .9 and not lock else g; var up: float = (sun if sun.visible else moonl).global_basis.z.y
+	var e: Color = soil * light * maxf(up, 0.) * (0. if plain or quality < 1 else .85); RenderingServer.global_shader_parameter_set("bounce_c", Vector3(e.r, e.g, e.b))
 func _beyond() -> void: # neither hour nor weather gets in there
 	sun.visible = true; moonl.visible = false; sun.look_at_from_position(Vector3(4.6, 7.4, 5.2), Vector3.ZERO); sun.light_color = beyond.key; sun.light_energy = beyond.e; if beyond.has("deep"): sun.shadow_enabled = false # under the ground there is a roof on everything
 	env.ambient_light_sky_contribution = 0.; env.ambient_light_color = beyond.fill; env.ambient_light_energy = 2.3; env.glow_intensity = .34; env.glow_bloom = 0.; env.fog_density = 0.; env.fog_height_density = 0.; env.volumetric_fog_density = 0.; env.fog_sky_affect = 0.; env.adjustment_saturation = 1.10; env.adjustment_contrast = 1.10; env.adjustment_brightness = 1.; env.tonemap_exposure = 1.25; env.ssr_enabled = false; world.night = 1.; flash = 0.; bolt_t = 6.
 	for q in [rain, snowp, dustp, emberp, leafp]: q.visible = false
-	for q in [["wetness", 0.], ["raining", 0.], ["snowfall", 0.], ["night", 1.], ["wind", Vector3(.2, 0, .1)], ["far_amb", Vector4(.05, .05, .07, 0.)]]: RenderingServer.global_shader_parameter_set(q[0], q[1])
+	if quality >= 2 and not plain and not rich: rich = true; env.ssil_enabled = true; env.ssil_intensity = 1.1
+	for q in [["wetness", 0.], ["raining", 0.], ["snowfall", 0.], ["night", 1.], ["wind", Vector3(.2, 0, .1)], ["far_amb", Vector4(.05, .05, .07, 0.)], ["bounce_c", Vector3.ZERO]]: RenderingServer.global_shader_parameter_set(q[0], q[1])
 func strike(p: Vector3, at := Vector3.INF) -> void:
 	var q := at
 	if at == Vector3.INF: var a := randf() * TAU; var d := randf_range(28, 190); q = Vector3(p.x + cos(a) * d, 0, p.z + sin(a) * d); q.y = maxf(world.height(q.x, q.z), 0.)

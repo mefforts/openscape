@@ -339,6 +339,7 @@ func place(o: Dictionary) -> void:
 		var d0: Array = o.deep; pl.global_position = Vector3(0, Deep.UP, 0); deep.build(int(d0[0]), Vector3(0, Deep.UP, 0)); var ch := int(d0[1]); for i in ch: deep.gates[i].visible = false; deep.open = i + 1
 		if ch: deep.chamber(ch)
 		var dm := deep.mid(ch); o = o.duplicate(); o.pos = [dm.x + float(d0[3]), Deep.UP + dm.y + float(d0[4]), dm.z + float(d0[2])]; o.rel = false; pl.global_position = Vector3(o.pos[0], o.pos[1], o.pos[2])
+	env.plain = o.has("plain"); env.sky_mat.set_shader_parameter("clean", 0. if env.plain else 1.); env.env.ssao_enabled = env.quality >= (3 if env.plain else 2); world.mat("surface").set_shader_parameter("fine", 0. if env.plain else 1.)
 	if o.has("home"): # [which, x, z, up, seed]: inside a house; pos is not used
 		if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self)
 		var h0: Array = o.home; env.hour = o.get("h", 14.); home.build(h0[0], Vector3(0, Home.HIGH, 0), int(h0[4]) if h0.size() > 4 else 1); o = o.duplicate(); o.pos = [h0[1], Home.HIGH + float(h0[3]), h0[2]]; o.rel = false
