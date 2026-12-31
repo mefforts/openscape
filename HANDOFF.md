@@ -3,7 +3,7 @@
 Where the work stands, for whoever (person or agent) picks it up. `README.md` explains the game and the pipeline; this file covers what is in flight.
 
 ## State
-- All 91 checks pass on this commit. No packaged Windows build has been made since before the mount speed stages.
+- All 91 checks passed at 18:31 on 2026-12-30, before the settlement models and a change to the model turntable; not rerun since. No packaged Windows build has been made since before the mount speed stages.
 - Work happens on `claude/optimistic-goodall-juxxge`. No pull request has been opened.
 - Developed on Windows with the graphics card since 2026-12-30; the Linux scripts are kept but have not been run since.
 
