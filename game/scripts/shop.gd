@@ -33,5 +33,5 @@ static func sign_(w: World, T: Towns, u: Dictionary) -> void: # the post by the 
 	var p: Vector3 = Vector3(c.x - w.land.org.x, 0, c.y - w.land.org.y) + f * (b.end.z * q[4] + .5) + r * (b.get_center().x * q[4] + 2.1); p.y = w.height(p.x, p.z)
 	var h := Node3D.new(); h.basis = Basis(Vector3.UP, a); h.position = p; T.add_child(h); var still := Node3D.new(); still.set_meta("axis", "y"); still.set_meta("rate", 0.); h.add_child(still); var e: Dictionary = w.load_asset("shop_post"); w.skin_mesh(e.mesh)
 	for m_ in [e.mesh, e.det]: if m_: var m := MeshInstance3D.new(); m.mesh = m_; m.visibility_range_end = 260.; h.add_child(m)
-	var g := piece(w, WARES[t.way][0], 1.5); g.position = p + h.basis * Vector3(0, 3.62 - g.get_meta("tall"), 1.3); T.add_child(g); u.turn.append(h); u.turn.append(g)
+	var g := piece(w, WARES[t.way][1 if t.way == "kiln" else 0], 1.5); g.position = p + h.basis * Vector3(0, 3.76 - g.get_meta("tall"), 1.3); T.add_child(g); u.turn.append(h); u.turn.append(g)
 	var l := OmniLight3D.new(); l.light_color = Color("ffb868"); l.omni_range = 7.; l.light_energy = 1.4; l.distance_fade_enabled = true; l.distance_fade_begin = 50.; l.distance_fade_length = 30.; l.position = Vector3(0, 3.6, .8); h.add_child(l)

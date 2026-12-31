@@ -517,7 +517,7 @@ func errands(P: Player, W: World) -> void: # every one of the thirty-two, from t
 				"town": E.asked(E.town_of(i))
 				"lamp": Fray.lit[Vector2i(1 << 21, i)] = [c[0], c[1], c[2]]; await secs(.8)
 				"night":
-					if E.stand != i: m.journey(c[0] + 7., c[1] + E.front(i) + 13.); await secs(2.6)
+					if E.stand != i or P.global_position.distance_to(E.spot) > 40.: m.journey(c[0] + 7., c[1] + E.front(i) + 13.); await secs(2.6)
 					m.env.hour = 22.; await secs(.8)
 				"high": P.warp(Vector3(c[0] - W.land.org.x, c[2] + st[1] + 20., c[1] - W.land.org.y)); await secs(.7)
 				_:

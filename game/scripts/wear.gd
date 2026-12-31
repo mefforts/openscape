@@ -2,6 +2,20 @@ class_name Wear extends Node
 ## What the hero has on. Hats, backs and shoulders (models wr_*, tools/wear.py) are earned, not bought, save a few that merchants keep under the counter. O opens the wardrobe. Kept in user://wear.cfg.
 ## what it is, what is said of it, how one comes by it: [of what, how many]
 const ALL := {
+	h_hive = ["The Queen's Lodger", "She has the top floor. You have the stairs.", ["shop", 180]],
+	h_brim = ["Table for Two", "Save the other apple. Someone always turns up.", ["shop", 260]],
+	b_sledge = ["Downhill Fare", "The walk up is included.", ["shop", 240]],
+	h_peak = ["First Ascent", "Please hold still. They're nearly there.", ["shop", 320]],
+	s_flask = ["Last Light", "One for tonight. One for the long way home.", ["shop", 340]],
+	h_prism = ["High Noon", "The floor gets a rather nice rainbow.", ["shop", 420]],
+	b_kite = ["Return of Spring", "The first swallow came back for its string.", ["shop", 300]],
+	s_reel = ["A Little Slack", "Let the sky have another yard.", ["shop", 220]],
+	b_maps = ["Local Knowledge", "All three agree on the bakery.", ["shop", 280]],
+	h_globe = ["The Short Passage", "Home again before the tea goes cold.", ["shop", 460]],
+	b_jar = ["Night School", "They've learnt to take turns being the moon.", ["shop", 360]],
+	s_caps = ["The Last Bus", "Wait for the little fellow. He's paid.", ["shop", 240]],
+	s_door = ["Open House", "Knock on the left. The right one's asleep.", ["shop", 480]],
+	h_pot = ["A Quiet Retirement", "After six sieges, it was glad of the rain.", ["shop", 260]],
 	h_lantern = ["Waylamp Helm", "It thinks you are a road.", ["lamps", 3]],
 	h_antler = ["Rootcrown", "It was growing there anyway.", ["deep", "rootcellar"]],
 	h_note = ["The Last Note", "If you hum, it hums back.", ["deep", "icehall"]],

@@ -166,5 +166,47 @@
   "line": "That was the last time I lent out that spanner.",
   "find": "Twin Sparks",
   "about": "Two drops of brass found in the sand afterwards."
+ },
+ "down_s": {
+  "name": "Heads to the Right",
+  "line": "Hold still. The others have had years of practice.",
+  "find": "Sunday Pin",
+  "about": "A felt hat on a pin, for the hat that has everything."
+ },
+ "north_s": {
+  "name": "The Last Level Place",
+  "line": "He carried his own lunch. And most of mine.",
+  "find": "Summit Badge",
+  "about": "Two peaks on a brass disc. A tooth mark between them."
+ },
+ "sand_s": {
+  "name": "A Breath of Evening",
+  "line": "Mind the swan. I still owe it a beak.",
+  "find": "First Drop",
+  "about": "The last drop of a sunset, cool enough to hold."
+ },
+ "steppe_s": {
+  "name": "A Good Day for String",
+  "line": "He stays for the biscuits. The lead was his idea.",
+  "find": "Pocket Kite",
+  "about": "The little brass kite that kept the first pattern flat."
+ },
+ "lamp_s": {
+  "name": "The Long Way Home",
+  "line": "Give it a moment. Your coast will come round.",
+  "find": "Sunday North",
+  "about": "The needle was soldered down pointing home."
+ },
+ "glow_s": {
+  "name": "By the Jar",
+  "line": "The little ones dim if you read to them.",
+  "find": "Moth Medal",
+  "about": "A tiny pair of wings awarded for a live release."
+ },
+ "kiln_s": {
+  "name": "The Second Bloom",
+  "line": "Good steel. With a little drainage it lasts forever.",
+  "find": "Garden Guard",
+  "about": "A shield no bigger than a seed packet, polished daily."
  }
 }

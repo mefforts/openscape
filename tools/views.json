@@ -858,7 +858,7 @@
 "rd6":{"pos": [1180, 9, 480], "yaw": 0, "pitch": -16, "h": 20.4, "w": "Heavy rain"},
 "rd7":{"pos": [1080, 1.7, 425], "yaw": -100, "pitch": -9, "h": 21, "fov": 70},
 "rd8":{"pos": [1080, 1.7, 300], "yaw": 0, "pitch": -6, "h": 22},
-"wa1":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 50, "panel": "wear", "gifts": true},
+"wa1":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 50, "panel": "wear"},
 "wa2":{"town": ["Haywain", 230, 130, 75], "yaw": 28, "pitch": -18, "h": 16, "fov": 60},
 "wa3":{"town": ["Quiet Petal", 38, 3, 2.4], "yaw": 0, "pitch": 0, "h": 19.6, "fov": 64},
 "wa4":{"town": ["Blue Ice", 420, 100, 90], "yaw": 12, "pitch": -12, "h": 13, "fov": 60},
@@ -1159,5 +1159,18 @@
 "w3c":{"pos": [0, 2, 0], "wonder": ["balloonwood", 5, 58, 12], "yaw": 18, "pitch": 3, "h": 9, "fov": 60},
 "w3d":{"pos": [0, 2, 0], "wonder": ["balloonwood", 14, 58, 12], "yaw": 18, "pitch": 3, "h": 17.5, "fov": 60},
 "w3e":{"pos": [0, 2, 0], "wonder": ["balloonwood", 20, 58, 12], "yaw": 18, "pitch": 3, "h": 11, "fov": 60},
-"w3f":{"pos": [0, 2, 0], "wonder": ["carousel", 9, 24, 3], "yaw": 25, "pitch": 8, "h": 20.2, "fov": 65}
+"w3f":{"pos": [0, 2, 0], "wonder": ["carousel", 9, 24, 3], "yaw": 25, "pitch": 8, "h": 20.2, "fov": 65},
+"down_s":{"pos": [0, 0, 0], "home": ["down_s", 0, 3.4, 1.7, 1], "yaw": 0, "pitch": -4, "h": 14, "fov": 72},
+"north_s":{"pos": [0, 0, 0], "home": ["north_s", 0, 3.4, 1.7, 1], "yaw": 0, "pitch": -4, "h": 14, "fov": 72},
+"sand_s":{"pos": [0, 0, 0], "home": ["sand_s", 0, 3.4, 1.7, 1], "yaw": 0, "pitch": -4, "h": 14, "fov": 72},
+"steppe_s":{"pos": [0, 0, 0], "home": ["steppe_s", 0, 3.4, 1.7, 1], "yaw": 0, "pitch": -4, "h": 14, "fov": 72},
+"lamp_s":{"pos": [0, 0, 0], "home": ["lamp_s", 0, 3.4, 1.7, 1], "yaw": 0, "pitch": -4, "h": 14, "fov": 72},
+"glow_s":{"pos": [0, 0, 0], "home": ["glow_s", 0, 3.4, 1.7, 1], "yaw": 0, "pitch": -4, "h": 14, "fov": 72},
+"kiln_s":{"pos": [0, 0, 0], "home": ["kiln_s", 0, 3.4, 1.7, 1], "yaw": 0, "pitch": -4, "h": 14, "fov": 72},
+"nw1":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_hive", "b_kite", "s_door"]},
+"nw2":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_brim", "b_maps", "s_flask"]},
+"nw3":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_peak", "b_sledge", "s_reel"]},
+"nw4":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_globe", "b_jar", "s_caps"]},
+"nw5":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_prism", "b_kite", "s_flask"]},
+"nw6":{"hero": [-190, 0, 150], "pos": [-187, 1.8, 146], "yaw": 150, "pitch": -4, "h": 10, "fov": 24, "wear": ["h_pot", "b_sledge", "s_door"]}
 }
