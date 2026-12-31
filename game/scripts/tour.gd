@@ -67,8 +67,9 @@ func _act(c: Dictionary, t: float) -> void: # the camera finds its own way round
 		var u := smoothstep(0., 1., t / c.secs); var b := Basis(Vector3.UP, K.yaw); var p := K.global_position + b * Vector3(lerpf(-11., 15., u), 0., lerpf(44., 15., u)); p.y = maxf(m.world.height(p.x, p.z) + lerpf(1.7, 7., u), K.global_position.y + lerpf(1.7, 7., u)); cam.global_position = p; var to := K.global_position + Vector3.UP * lerpf(9., 11., u) - p; cam.rotation = Vector3(atan2(to.y, Vector2(to.x, to.z).length()), atan2(-to.x, -to.z), 0.); m.pl.global_position = p + Vector3.DOWN * 400.; return
 	var h: Vector3 = m.pl.global_position; var best := h; var bs := 1e9; var tall := 2.; for q in R.all(): var l: float = q[1].global_position.distance_to(h); if l < bs: bs = l; best = q[1].global_position; tall = q[1].D.h
 	if c.live == "old" and bs > 1e8 and R.camps.has(lamp): best = R.camps[lamp].node.global_position; tall = 6.5
+	var big: bool = c.live == "deep" or c.id in ["x_tyrant", "x_lord"]
 	if big and R.great == null and t > 3.: R.bot = 0.; m.pl.auto_in = Vector2.ZERO; best = h; tall = 5.
-	var want := h.lerp(best, .4 if best.distance_to(h) < 24. else 0.); want.y = h.y + tall * .34; mid = want if mid == Vector3.INF else mid.lerp(want, .045); var big: bool = c.live == "deep" or c.id in ["x_tyrant", "x_lord"]
+	var want := h.lerp(best, .4 if best.distance_to(h) < 24. else 0.); want.y = h.y + tall * .34; mid = want if mid == Vector3.INF else mid.lerp(want, .045)
 	var back := atan2(h.x - best.x, h.z - best.z); turn = back if t < .1 else lerp_angle(turn, back, .025)
 	var a: float = turn + .75 * sin(t * .22 + .6) if big else (.5 if big else 2.4) + t * (.13 if big else .10); var r: float = 13.5 if c.live == "deep" else 17. if big else 8.5; var p := mid + Vector3(sin(a) * r, (1.7 if big else 1.2) + .6 * sin(t * .3), cos(a) * r)
 	if c.live == "deep": var hit: Dictionary = m.deep._cast(mid, p); if hit.size(): p = mid.lerp(hit.position, .92)
