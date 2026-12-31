@@ -28,7 +28,7 @@ const ALL := {
 	h_noon = ["The Other Half", "She would like it back one day. Not today.", ["lord", 13]],
 	s_garden = ["Garden of Rest", "Please close the gate behind you.", ["lord", 14]],
 	h_bell = ["Cracked, Rung", "You can hear the sea in it, and it can hear you.", ["lord", 15]]}
-const SAY := {lord = "light the lamp %s", lamps = "light %d of the dead waylamps", deep = "reach the end of %s", gifts = "take %d gifts from behind the doors", coins = "%d coins, from me to you", wonders = "see %d wonders", keeper = "tell the last lamplighter that it is over", skills = "reach %d levels in all your skills together", letters = "carry %d letters", marks = "stand before %d of the great landmarks", felled = "put out %d of the Unlit", friends = "make friends with %d wild things"}
+const SAY := {lords = "light the lamps of all %d lords of the wide world", lord = "light the lamp %s", lamps = "light %d of the dead waylamps", deep = "reach the end of %s", gifts = "take %d gifts from behind the doors", coins = "%d coins, from me to you", wonders = "see %d wonders", keeper = "tell the last lamplighter that it is over", skills = "reach %d levels in all your skills together", letters = "carry %d letters", marks = "stand before %d of the great landmarks", felled = "put out %d of the Unlit", friends = "make friends with %d wild things"}
 const DEEP := {lampworks = "the Drowned Lampworks", rootcellar = "the Cellar of the World", kiln = "the Kiln Beneath"}
 const SLOT := {h = ["head", Vector3(0, 1.58, 0)], b = ["chest", Vector3(0, 1.40, .17)], s = ["arm_l", Vector3(-.195, 1.435, 0)]}
 static var own := {}
@@ -59,6 +59,7 @@ static func count(k: String) -> int:
 		"friends": return Letters.friends.size()
 		"keeper": return int(Keeper.freed)
 		"skills": return Skills.total()
+		"lords": var n := 0; for i in range(12, 16): n += int(Fray.lit.has(Fray.old(i))); return n
 	return 0
 static func due(id: String) -> bool:
 	var how: Array = ALL[id][2]; return Fray.lit.has(Fray.old(how[1])) if how[0] == "lord" else deeps.has(how[1]) if how[0] == "deep" else false if how[0] == "coins" else count(how[0]) >= how[1]

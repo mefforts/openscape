@@ -305,6 +305,7 @@ func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; 
 	var s := Fx.burst(self, Vector3(q.x, g + 1., q.z), {n = 26, col = Color(.32, .32, .34, .35), size = 2.6, speed = 2.2, spread = 20., grav = Vector3(.6, 1.2, .3), life = 4., loop = true, grow = 2.4}); var tm := 7. if env.cur[2] > .3 else 22.; get_tree().create_timer(tm).timeout.connect(func(): f.emitting = false; l.queue_free()); get_tree().create_timer(tm + 6.).timeout.connect(func(): f.queue_free(); s.queue_free())
 
 func _settle() -> void: # far from the middle, everything near the traveller is moved back towards it, all at once and with nothing to see
+	if env.beyond.size(): return # not while indoors: the room would stay behind
 	var by: Vector3 = world.land.settle(pl.global_position)
 	if by != Vector3.ZERO: pl.global_position -= by; pl.cam.global_position -= by; pl.moved(by)
 

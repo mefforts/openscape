@@ -468,7 +468,7 @@ func homes(P: Player, W: World) -> void: # in at a door in one town of each way 
 			else: inside += 1
 	check("the doors of houses open, and lead home again", lost.is_empty() and inside >= 2 * seen.size(), "%d houses in %d ways of building%s" % [inside, seen.size(), "" if lost.is_empty() else "; " + str(lost)])
 	if Home.any(): # a night's sleep
-		P.warp(Vector3(0, Home.HIGH + 1., 0)); H.build("down_a", Vector3(0, Home.HIGH, 0)); P.warp(H.room.position + H.marks.bed[0] + Vector3(0, .3, 0)); m.env.hour = 23.; await secs(.3); var s1 := H.seek(P.global_position); H.act(); await secs(4.); check("sleep until morning", s1.begins_with("Sleep") and absf(m.env.hour - 6.9) < .3 and Skills.rested > 500., "%s, hour %.1f" % [s1, m.env.hour]); H._clear()
+		P.warp(Vector3(0, Home.HIGH + 1., 0)); H.build("down_a", Vector3(0, Home.HIGH, 0)); P.warp(H.room.position + H.marks.bed[0] + Vector3(0, .3, 0)); m.env.hour = 23.; await secs(.3); var s1 := H.seek(P.global_position); H.act(); await secs(4.); check("sleep until morning", s1.begins_with("Sleep") and absf(m.env.hour - 6.9) < .3 and Skills.rested > 500., "%s, hour %.1f, rested %.0f; %s %s %.1v" % [s1, m.env.hour, Skills.rested, H.at, H.busy, P.global_position - H.room.position if H.room else P.global_position]); H._clear()
 func lords(P: Player, W: World) -> void: # the four lords of the wide world, each fought at its own lamp
 	var R: Fray = m.fray; Letters.quiet = true; m.ui.open(""); m.env.speed = 0; m.env.hour = 15.; var had: Dictionary = Skills.xp.duplicate(); var was: Dictionary = Fray.lit.duplicate(); R.hard = true
 	for i in range(12, Fray.OLD.size()):

@@ -307,6 +307,7 @@ func _camera(d: float) -> void:
 	eye.x = piv.x; eye.z = piv.z; eye.y = lerpf(eye.y, piv.y, 1. - exp(-d * 16.)) if absf(eye.y - piv.y) < 3 else piv.y
 	var bs := Basis.from_euler(Vector3(cpitch, cyaw, 0)); var back := bs.z; var sph := SphereShape3D.new(); sph.radius = .22; var q := PhysicsShapeQueryParameters3D.new(); q.shape = sph; q.transform = Transform3D(Basis(), eye); q.motion = back * zoom; q.exclude = [get_rid()]; q.collision_mask = 1
 	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); p.y = maxf(p.y, world.height(p.x, p.z) + .28)
+	var hm: Home = get_parent().home; if hm and hm.at != "" and hm.room: p = hm.keep(p)
 	if deck >= 0: var dq: Array = get_parent().motion.deck(p); if dq.size(): p.y = maxf(p.y, dq[1] + .5)
 	shake = maxf(0., shake - d * 2.2); var sv := Vector3(randf() - .5, randf() - .5, 0) * shake * .12
 	var hs := velocity.length() if mount == "griffin" else Vector2(velocity.x, velocity.z).length(); cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 58. + clampf(hs - 7., 0, 10) * .9 + clampf((hs - 17.) / 43., 0, 1) * 13. + clampf(hs / 900., 0., 1.) * 14., 1. - exp(-d * 3.)); hero.visible = cdist > .9

@@ -51,7 +51,7 @@ func seek(p: Vector3) -> String:
 		var q := p - room.position
 		if marks.has("door") and Vector2(q.x - marks.door[0].x, q.z - marks.door[0].z).length() < 1.3: return "Go out"
 		if marks.has("find") and q.distance_to(marks.find[0]) < 2.4 and not looked.has(at): return "Look at " + String(said.get(at, {}).get("find", "the thing on the shelf")).to_lower()
-		if marks.has("bed") and q.distance_to(marks.bed[0]) < 1.6: return "Sleep until morning"
+		if marks.has("bed") and marks.bed.any(func(b_): return Vector2(q.x - b_.x, q.z - b_.z).length() < 1.6): return "Sleep until morning"
 		if marks.has("hearth") and q.distance_to(marks.hearth[0]) < 1.5: return "Cook something"
 		return ""
 	return "Go in" if door.size() else ""
@@ -72,11 +72,15 @@ func update(d: float) -> void:
 		door = _find(p); if door.size() and asked != which(door): asked = which(door); ResourceLoader.load_threaded_request("res://models/in_%s.glb" % asked)
 		return
 	var q := p - room.position
-	if q.length() > 300.: _clear(); return # gone by the map
+	if q.length() > 300. and not pl.cam_free: _clear(); return # gone by the map
 	if spin: spin.get_child(0).rotate_object_local(Vector3.UP, d * .12)
 	_light()
-	if not busy and (q.y < -5. or Vector2(q.x, q.z).length() > 30.): pl.warp(room.position + marks.door[0] + Vector3(0, .3, -1.6), 0.)
+	if not busy and not pl.cam_free and (q.y < -5. or Vector2(q.x, q.z).length() > 30.): pl.warp(room.position + marks.door[0] + Vector3(0, .3, -1.6), 0.)
 
+func keep(p: Vector3) -> Vector3: # the camera stays on this side of the curtain by the door
+	var q := p - room.position; var z: float = marks.door[0].z - .45
+	if at.begins_with("steppe") or at.begins_with("glow"): var l := Vector2(q.x, q.z).length(); if l > z: q.x *= z / l; q.z *= z / l
+	q.z = minf(q.z, z); return room.position + q
 func enter(d: Dictionary, quick := false) -> void:
 	if at != "" or d.is_empty(): return
 	busy = true; pl.busy = true; Fx.sound(self, "door", -4.)

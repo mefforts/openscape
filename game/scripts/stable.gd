@@ -1,5 +1,5 @@
 class_name Stable extends Node3D
-## Ten mounts to earn (models mt_NAME_PART: tools/mounts.py). H still calls what runs and G what flies; which of them comes is chosen in the wardrobe (O, then Mounts). Kept in user://stable.cfg.
+## Eleven mounts to earn (models mt_NAME_PART: tools/mounts.py, trophies.py). H still calls what runs and G what flies; which of them comes is chosen in the wardrobe (O, then Mounts). Kept in user://stable.cfg.
 ## Stiff parts, moved here. The horse and the griffin go on working underneath, unseen: their stride and wingbeat are what these keep time to, so everything that listens for hooves and wings still hears them.
 const ALL := { # name, build, what calls it (horse: runs, griffin: flies), what is said of it, how one comes by it: as in Wear.ALL, or ["lord", number in Fray.OLD]
 	stag = ["Birch Stag", "four", "horse", "the bells are how the wood knows where it has got to", ["lamps", 10]],
@@ -11,9 +11,11 @@ const ALL := { # name, build, what calls it (horse: runs, griffin: flies), what 
 	moth = ["Lantern Moth", "sky", "griffin", "will go anywhere, if there is a light there", ["lamps", 20]],
 	heron = ["Paper Heron", "sky", "griffin", "please do not fold it", ["letters", 15]],
 	ray = ["Cloud Ray", "sky", "griffin", "slate above, dawn below; you will mostly see the slate", ["wonders", 20]],
-	whirler = ["The Night Whirler", "sky", "griffin", "borrowed from the city. The city is aware", ["skills", 90]]}
+	whirler = ["The Night Whirler", "sky", "griffin", "borrowed from the city. The city is aware", ["skills", 90]],
+	evening = ["The Long Evening", "sky", "griffin", "it was never the dark. It was only late", ["lords", 4]]}
 ## where each part turns, in metres from the ground between the feet; then the saddle, and about which axis a part spins
 const AT := {
+	evening = {body = [0, 1.215, 0], neck = [0, 1.22, 0.78], head = [0, 1.88, 1.042], tail_a = [0, 0.935, -0.812], tail_b = [-0.129, 0.885, -2.1], wing_r_a = [-0.359, 1.215, 0.412], wing_r_b = [-1.74, 1.215, 0.412], wing_r_c = [-3.17, 1.215, 0.412], leg_fr = [-0.298, 0.827, 0.506], leg_br = [-0.283, 0.827, -0.716], wing_l_a = [0.359, 1.215, 0.412], wing_l_b = [1.74, 1.215, 0.412], wing_l_c = [3.17, 1.215, 0.412], leg_fl = [0.298, 0.827, 0.506], leg_bl = [0.283, 0.827, -0.716]},
 	stag = {body = [0, 1.125, 0], leg_fr_a = [-0.272, 1.153, 0.645], leg_fr_b = [-0.294, 0.625, 0.585], leg_fl_a = [0.272, 1.153, 0.645], leg_fl_b = [0.294, 0.625, 0.585], leg_br_a = [-0.272, 1.153, -0.672], leg_br_b = [-0.294, 0.556, -0.807], leg_bl_a = [0.272, 1.153, -0.672], leg_bl_b = [0.294, 0.556, -0.807], neck = [0, 1.314, 0.69], head = [0, 2.05, 1.07], tail_a = [0, 1.257, -0.91], tail_b = [0, 1.194, -1.21]},
 	strider = {body = [0, 1.105, 0], spin_a = [0, 1.055, 0.239], leg_r_a = [-0.387, 1.108, -0.373], leg_r_b = [-0.457, 0.579, -0.545], leg_l_a = [0.387, 1.108, -0.373], leg_l_b = [0.457, 0.579, -0.545], neck = [0, 1.274, 0.529], head = [0, 2.087, 0.857], tail_a = [0, 1.208, -0.85], tail_b = [0, 1.381, -1.297]},
 	kilncat = {body = [0, 1.085, 0], leg_fr_a = [-0.316, 1.115, 0.777], leg_fr_b = [-0.338, 0.625, 0.717], leg_fl_a = [0.316, 1.115, 0.777], leg_fl_b = [0.338, 0.625, 0.717], leg_br_a = [-0.316, 1.115, -0.839], leg_br_b = [-0.338, 0.556, -0.974], leg_bl_a = [0.316, 1.115, -0.839], leg_bl_b = [0.338, 0.556, -0.974], neck = [0, 1.248, 0.896], head = [0, 1.448, 1.239], tail_a = [0, 1.149, -1.152], tail_b = [0.224, 0.801, -1.778]},
@@ -24,7 +26,7 @@ const AT := {
 	heron = {body = [0, 1.185, 0], leg_r = [-0.35, 1.041, -0.599], leg_l = [0.35, 1.041, -0.599], neck = [0, 1.24, 0.753], head = [0, 2.71, 1.339], tail_a = [0, 1.211, -0.959], tail_b = [0, 1.317, -1.663], wing_r_a = [-0.354, 1.24, 0.609], wing_r_b = [-1.837, 1.24, 0.779], wing_r_c = [-3.421, 1.24, 0.989], wing_l_a = [0.354, 1.24, 0.609], wing_l_b = [1.837, 1.24, 0.779], wing_l_c = [3.421, 1.24, 0.989]},
 	ray = {body = [0, 1.195, 0], head = [0, 1.047, 1.19], tail_a = [0, 0.993, -1.379], tail_b = [0, 0.907, -3.171], wing_r_a = [-0.582, 1.025, 0], wing_r_b = [-2.101, 1.025, 0], wing_r_c = [-3.522, 1.025, 0], wing_l_a = [0.582, 1.025, 0], wing_l_b = [2.101, 1.025, 0], wing_l_c = [3.522, 1.025, 0]},
 	whirler = {body = [0, 1.205, 0], spin_a = [1.889, 1.027, 0.096], spin_b = [-1.889, 1.027, 0.096], spin_c = [0, 1.191, -1.807]}}
-const SEAT := {stag = [0, 1.53, -0.065], strider = [0, 1.51, -0.075], kilncat = [0, 1.49, -0.061], ram = [0, 1.57, -0.065], roothound = [0, 1.5, -0.082], drake = [0, 1.62, -0.144], moth = [0, 1.6, -0.032], heron = [0, 1.59, -0.058], ray = [0, 1.6, -0.324], whirler = [0, 1.61, -0.13]}
+const SEAT := {stag = [0, 1.53, -0.065], strider = [0, 1.51, -0.075], kilncat = [0, 1.49, -0.061], ram = [0, 1.57, -0.065], roothound = [0, 1.5, -0.082], drake = [0, 1.62, -0.144], moth = [0, 1.6, -0.032], heron = [0, 1.59, -0.058], ray = [0, 1.6, -0.324], whirler = [0, 1.61, -0.13], evening = [0, 1.62, -0.238]}
 const SPIN := {strider = {spin_a = Vector3.RIGHT}, whirler = {spin_a = Vector3.UP, spin_b = Vector3.DOWN, spin_c = Vector3.BACK}}
 const HANGS := {leg_fl_b = "leg_fl_a", leg_fr_b = "leg_fr_a", leg_bl_b = "leg_bl_a", leg_br_b = "leg_br_a", leg_l_b = "leg_l_a", leg_r_b = "leg_r_a", wing_l_b = "wing_l_a", wing_l_c = "wing_l_b", wing_r_b = "wing_r_a", wing_r_c = "wing_r_b", head = "neck", tail_b = "tail_a"}
 static var own := {}
@@ -115,5 +117,5 @@ func pose(d: float, b: Rig, s: Dictionary) -> void:
 		T[k] = Transform3D(B[k], Vector3(p[0], p[1] + (lift if k == "body" else 0.), p[2])) if k == "body" else (T[h] as Transform3D) * Transform3D(B[k], Vector3(p[0] - J[h][0], p[1] - J[h][1], p[2] - J[h][2]))
 		if k.begins_with("leg_") and k.ends_with("_a") or k in ["leg_l", "leg_r", "leg_fl", "leg_fr", "leg_bl", "leg_br"]: var o: Vector3 = T[k].origin; T[k] = Transform3D(B[k], o)
 		part[k].transform = T[k]
-	glow.light_energy = 1.6 * main.world.night if id in ["moth", "whirler", "kilncat", "roothound"] else 0.
+	glow.light_energy = 1.6 * main.world.night if id in ["moth", "whirler", "kilncat", "roothound", "evening"] else 0.
 	var se: Vector3 = Vector3(SEAT[id][0], SEAT[id][1], SEAT[id][2]) - Vector3(J.body[0], J.body[1], J.body[2]); var q := transform * (T.body as Transform3D); var hero: Rig = main.pl.hero; hero.position = q * se - Vector3(0, .94, 0); hero.rotation = Vector3((B.body as Basis).get_euler().x * -.6, 0, 0)

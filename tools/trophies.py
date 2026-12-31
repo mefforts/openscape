@@ -1,5 +1,5 @@
 """The Long Evening. Background Blender, millimetre drawing space, Y up.
-No arguments builds the GLBs. -- build review final night far pose lineup
+No arguments rebuilds the mount only. -- mount contacts audit final pose saddle blend
 """
 import sys,os,json,struct
 from pathlib import Path
@@ -13,7 +13,7 @@ from contextlib import contextmanager
 OUT=ROOT/'game/models'
 PIC=ROOT/'pictures'
 CACHE=ROOT/'.cache'
-args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else ['build']
+args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else ['mount']
 O=(0,0,0)
 S=(-1,1)
 M='brushed';P='paint';W='fabric';H='leather';K='bark';F='feather';R='marble'
@@ -554,7 +554,7 @@ def shoot(label,groups,cols,w,h,night=False,pad=.86):
         floor=(np.array([0.,-.004,0.])@a.T-.5*((allraw.max(0)+allraw.min(0))))*k
         bpy.ops.mesh.primitive_plane_add(size=80,location=(0,-floor[2],floor[1]),rotation=(radians(el),0,0))
         pl=bpy.context.object;mat=bpy.data.materials.new('slate');mat.use_nodes=True
-        mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.047,.068,.14,1) if night else (.146,.206,.298,1)
+        mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.047,.068,.14,1) if label=='mt_evening_night' else (.146,.206,.298,1)
         mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.88
         pl.data.materials.append(mat)
     lamp=None
@@ -588,9 +588,10 @@ def shoot(label,groups,cols,w,h,night=False,pad=.86):
     A=Image.fromarray(np.tile(tile,(rows,cols,1)))
     A.paste(im,(0,0),im)
     if night:
-        bright=np.maximum(np.float32(A)-152,0)
-        glow=Image.fromarray(np.uint8(np.minimum(bright*1.8,255))).filter(ImageFilter.GaussianBlur(w*.012))
-        A=Image.fromarray(np.uint8(np.minimum(np.float32(A)+np.float32(glow)*.65,255)))
+        threshold,radius,strength=(152,.012,.65) if label.startswith('mt_evening') else (128,.026,.41)
+        bright=np.maximum(np.float32(A)-threshold,0)
+        glow=Image.fromarray(np.uint8(np.minimum(bright*1.8,255))).filter(ImageFilter.GaussianBlur(w*radius))
+        A=Image.fromarray(np.uint8(np.minimum(np.float32(A)+np.float32(glow)*strength,255)))
     A.save(PIC/(label+'.png'))
     if label=='review' and 'final' in args:
         for j,name in enumerate(list(gear)+list(pets)):
@@ -1157,10 +1158,10 @@ def skyfar():
             # avoid separate open roots and preserve the notched silhouette.
             tips=[q for j in range(3) for _,_,q in reversed(list(quills(j)))]
             front=[(225,511),(806,609),(1271,556),(1702,550),(2240,653),(2662,661),
-                   (3043,635),(3400,634),(3732,618),(4010,610),(4311,594),(4660,546)]
+                   (3043,635),(3400,634),(3732,618),(4010,610),(4120,561),(4650,512)]
             border=[(255,-668),(865,-911),(1350,-1101),(1870,-1195),
                     (2370,-1276),(2902,-1296),(3406,-1253),(3916,-1006),
-                    (4310,-665),(4658,-278),(4919,96),(5077,495)]
+                    (4310,-665),(4658,-278),(4750,66),(4978,450)]
             def point(p):return np.array([p[0],HUB,p[1]])
             def patch(a,b0,c,colors,face,light=0):
                 if np.cross(b0-a,c-a)[1]*face<0:
@@ -1171,12 +1172,13 @@ def skyfar():
                 for i,tip in enumerate(tips):
                     a0,a1=map(point,front[i:i+2])
                     c0,c1=map(point,border[i:i+2])
-                    lift=np.array([0,face*162,0]) if i else np.zeros(3)
-                    b0=.65*a0+.35*c0+lift
-                    b1=.65*a1+.35*c1+(lift if i==10 else [0,face*162,0])
+                    def lift(k):
+                        return np.array([0,face*(148 if k<9 else 78),0]) if 0<k<11 else np.zeros(3)
+                    b0=.65*a0+.35*c0+lift(i)
+                    b1=.65*a1+.35*c1+lift(i+1)
                     base=iris if i<4 else coral if i<7 else apricot
                     sun=apricot if i%2 else butter
-                    edge=berry if i%2 else 'c64781'
+                    edge='993679' if i%2 else 'a53a89'
                     patch(a0,a1,b0,[base,base,sun],face)
                     patch(b0,a1,b1,[sun,base,sun],face)
                     patch(b0,b1,c0,[sun,sun,edge],face)
@@ -1188,7 +1190,9 @@ def skyfar():
                         centre=.74*d+.26*tip+[0,face*7,0]
                         v=(tip-d)*.23;u=(c1-c0)*.155
                         for a in S:patch(centre-u,centre+u,centre+v*a,[butter]*3,face,.94)
+            tube([(309,1232,483,171),(1591,1248,462,145),(2891,1239,515,106),(3630,1226,566,0)],[iris,iris,berry,apricot],4,F,cap=False)
             gem((236,791,-1650),(231,143,769),iris,n=4,r=(-17,-14,0))
+    gem((402,1684,-3306),(202,144,380),berry,n=6,r=(36,0,0))
     tube([(0,902,-932,224),(-89,826,-1986,156),(85,1258,-2816,83),(702,1601,-3134,64),(880,1311,-3174,33)],[iris,berry,iris,coral,gold],5,F,cap=False)
     with b.at((881,1117,-3175)):
         lat([(-216,66),(-156,150),(129,153),(218,61)],[gold,butter,iris],4,P,.73)
@@ -1319,62 +1323,83 @@ def contacts():
     print('Verified',count,'parent/child contacts on exported mesh nodes')
 if 'contacts' in args:contacts()
 def workshop():
-    # Rest pose in metres, game +Z mapped to Blender -Y. Keep each origin.
-    setup()
-    sc.render.film_transparent=False;sc.render.fps=24
-    sc.frame_start=1;sc.frame_end=24
-    sc.render.resolution_x=3360;sc.render.resolution_y=1060
-    cam.location=(0,-30,7.92);cam.rotation_euler=(radians(78),0,0);cam.data.ortho_scale=16.45
-    bg.inputs[0].default_value=(.52,.67,1,1);bg.inputs[1].default_value=.61
-    key.energy=3.25;rim.energy=3.8;fill.energy=.8
-    bpy.ops.mesh.primitive_plane_add(size=120,location=(0,0,-.004))
-    floor=bpy.context.object;floor.name='Stage'
-    mat=bpy.data.materials.new('Slate');mat.diffuse_color=(.13,.19,.28,1)
-    mat.use_nodes=True
-    mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.14,.20,.30,1)
-    mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.84
-    floor.data.materials.append(mat)
-    def group(name,x,y=0,yaw=0):
+    # Preserve the other twelve rewards in the existing inspection scene.
+    global sc,material
+    path=ROOT/'Trophies.blend'
+    if path.exists():
+        bpy.ops.wm.open_mainfile(filepath=str(path))
+        sc=bpy.context.scene
+        material=bpy.data.materials['enamel']
+        old=sc.objects.get('mt_evening')
+        if old:
+            for ob in list(old.children_recursive)[::-1]+[old]:
+                mesh=ob.data
+                bpy.data.objects.remove(ob,do_unlink=True)
+                if mesh and not mesh.users:bpy.data.meshes.remove(mesh)
+    else:
+        setup()
+        sc.render.film_transparent=False
+        bg.inputs[0].default_value=(.52,.67,1,1);bg.inputs[1].default_value=.61
+        key.energy=3.25;rim.energy=3.8;fill.energy=.8
+    sc.render.fps=24
+    sc.frame_start=1;sc.frame_end=72
+    sc.render.resolution_x=3360;sc.render.resolution_y=1230
+    camera=sc.camera
+    camera.location=(1.19,-30,8.63) if path.exists() else (4.96,-30,8.63)
+    camera.rotation_euler=(radians(78),0,0);camera.data.ortho_scale=18.85 if path.exists() else 12
+    def marker(name,parent,p):
         o=bpy.data.objects.new(name,None);o.empty_display_size=.12
-        sc.collection.objects.link(o);o.location=(x,0,y);o.rotation_euler.z=radians(yaw)
+        sc.collection.objects.link(o);o.location=(p[0],-p[2],p[1]);o.parent=parent
         return o
-    def add(name,parent=None,p=O,yaw=0):
-        obj=studio_model(name,*assemble(list(item(name))))
-        obj.name=name;obj.parent=parent;obj.location=(p[0],-p[2],p[1]);obj.rotation_euler.z=radians(yaw)
-        return obj
-    add('hero',p=(-7.13,0,0))
-    for j,name in enumerate(list(manifest)):
-        mount=name=='evening'
-        x=3.84 if mount else -5.73+1.715*j
-        if not mount:
-            add(list(gear)[j],p=(x-(.535 if j==2 else .45),[.49,.859,.32,.32][j],0),yaw=-73)
-            cloth=add(list(gear)[j+4],p=(x+(.453 if j==2 else .31),[1.49,.98,1.32,1.22][j],0),yaw=[154,-15,-30,-22][j])
-            if j==2:
-                twin=add('wr_s_garden',p=(x+.106,1.32,0))
-                twin.scale.x=-1
-        nm=('mt_' if mount else 'pt_')+name
-        base=group(nm,x if mount else x+.27,.57 if j==3 else 0,-29)
-        for k,data in manifest[name]['parts'].items():
-            if k=='all':continue
-            ob=add(nm+'_'+k,base,data['origin'])
-            if k.startswith('wing_'):
-                for frame,val in [(1,0),(7,30),(13,0),(19,-30),(25,0)]:
-                    ob.rotation_euler.y=radians(val if k=='wing_r' else -val)
-                    ob.keyframe_insert(data_path='rotation_euler',index=1,frame=frame)
-        if mount:
-            for k in ('seat','grip'):
-                loc=manifest[name][k];marker=group(k,loc[0],loc[1]);marker.location.y=-loc[2];marker.parent=base
-    for frame,label in [(1,'Cruise'),(7,'Raised 30'),(19,'Lowered 30')]:
+    root=marker('mt_evening',None,(4.96,0,0))
+    root.rotation_euler.z=radians(-29)
+    info=manifest['evening']
+    parts=info['parts']
+    nodes={}
+    for k,d in parts.items():
+        if k=='all':continue
+        name='mt_evening_'+k
+        parent=hangs(k)
+        p=np.array(d['origin'])-(parts[parent]['origin'] if parent else np.zeros(3))
+        ob=nodes[k]=studio_model(name,*assemble(list(item(name))))
+        ob.parent=nodes[parent] if parent else root
+        ob.location=(p[0],-p[2],p[1])
+    for k in ('seat','grip'):
+        marker(k,nodes['body'],np.subtract(info[k],parts['body']['origin']))
+    marker('warm',nodes['tail_b'],parts['tail_b']['warm'])
+    sc.timeline_markers.clear()
+    for frame,label in [(1,'Folded'),(13,'Rest'),(25,'Raised 40'),(31,'Level'),(37,'Lowered 40'),(61,'Land')]:
         sc.timeline_markers.new(label,frame=frame)
-    sc.frame_set(1)
-    for ar in bpy.context.screen.areas:
-        if ar.type=='VIEW_3D':
-            sp=ar.spaces.active;sp.overlay.show_overlays=False
-            sp.shading.type='SOLID';sp.shading.color_type='VERTEX'
-            sp.region_3d.view_perspective='CAMERA'
+    # The game axes (X, Y, Z) map to Blender (X, Z, -Y).
+    for frame,fold,angle,z in [(1,1,0,0),(13,0,0,0),(25,0,40,1.67),(31,0,0,1.86),
+                               (37,0,-40,2.04),(43,0,0,1.89),(49,0,40,1.62),
+                               (61,0,0,0),(73,1,0,0)]:
+        root.location.z=z
+        root.keyframe_insert(data_path='location',index=2,frame=frame)
+        for k,ob in nodes.items():
+            if k.startswith('wing_'):
+                s=1 if k[5]=='l' else -1
+                ob.rotation_euler.y=-s*radians(angle/3)
+                ob.rotation_euler.z=s*fold*dict(a=0,b=-1.9,c=2.1)[k[-1]]
+            elif k.startswith('leg_'):ob.rotation_euler.x=radians(32) if z else 0
+            else:continue
+            ob.keyframe_insert(data_path='rotation_euler',frame=frame)
+
+    # Compare the linked scene against the independently assembled GLBs.
+    for frame,fold,angle in [(1,1,0),(13,0,0),(25,0,40),(31,0,0),(37,0,-40)]:
+        sc.frame_set(frame)
+        poses=iter(assembly('evening',np.eye(3),angle=angle,fold=fold,flying=frame>13))
+        for k,ob in nodes.items():
+            src=np.empty(len(ob.data.vertices)*3,dtype='f')
+            ob.data.vertices.foreach_get('co',src)
+            a=np.array(root.matrix_world.inverted()@ob.matrix_world)
+            v=src.reshape(-1,3)@a[:3,:3].T+a[:3,3]
+            dest=np.vstack([next(poses)[0] for _ in read('mt_evening_'+k)])
+            assert np.allclose(v[:,[0,2,1]]*[1,1,-1],dest,atol=2e-5),(frame,k)
+    sc.frame_set(13)
     bpy.ops.object.select_all(action='DESELECT')
     sc.render.filepath='//pictures/workshop.png'
     bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'Trophies.blend'),compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
     bpy.ops.render.render(write_still=True)
 if 'blend' in args:workshop()
