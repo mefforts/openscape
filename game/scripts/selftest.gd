@@ -21,6 +21,7 @@ func run(main) -> void:
 	if "--deep" in OS.get_cmdline_user_args(): await delve(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--duel" in OS.get_cmdline_user_args(): await duel(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--seats" in OS.get_cmdline_user_args(): await perch_all(P, W); m.get_tree().quit(); return
+	if "--dawn" in OS.get_cmdline_user_args(): await dawn(P); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--fight" in OS.get_cmdline_user_args(): await brawl(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--rides" in OS.get_cmdline_user_args(): await rides(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -257,7 +258,7 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	await rides(P, W)
-	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); await brawl(P, W); await duel(P, W); await delve(P, W)
+	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); await brawl(P, W); await duel(P, W); await delve(P, W); await dawn(P)
 func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
 	if OS.has_environment("PICS"): await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png(OS.get_environment("PICS") + "/" + n + ".png")
 func reap(P: Player, W: World) -> void: # wood, stone and fish out in the wide world, far from anything laid out by hand
@@ -431,3 +432,11 @@ func shelf(P: Player, W: World) -> void:
 	var l := Fray.lit; Fray.lit = {Vector2i(1, 1): [500., 300., 20.], Vector2i(1, 2): [9000., 300., 20.]}; await frames(3); var n: int = m.book.pil.multimesh.instance_count; var x: float = m.book.pil.multimesh.get_instance_transform(0).origin.x + W.land.org.x; Fray.lit = l; await frames(2)
 	check("a lit lamp shows as a pillar of light", n == 2 and absf(x - 500.) < 1.)
 	var R: Fray = m.fray; R.hp = 30.; R.sips = 2; P.set_mount(""); R.draw_arm(0); await secs(.3); R.sip(); await secs(1.2); check("a drink from the flask heals", R.hp > 70. and R.sips == 1, "%d health, %d left" % [R.hp, R.sips]); R.draw_arm(-1); R.hp = 100.; R.sips = 3
+func dawn(P: Player) -> void: # everything in the book is done: go and look at the sea, and what comes out of it
+	P.set_mount(""); P.warp(Vector3(-2588, 9., -790)); await secs(2.); m.fray.calm = 9.; FirstLamp.risen = false; m.book.over = true; m.book.due = true; var t := 0.
+	while not m.tour.on and t < 12.: await m.get_tree().process_frame; t += m.get_process_delta_time()
+	check("the end begins when you stand by the sea", m.tour.on and FirstLamp.risen and not m.book.due, "after %.1f s" % t); t = 0.; var top := 0.
+	while m.tour.on and t < 240.: await m.get_tree().process_frame; t += m.get_process_delta_time(); top = maxf(top, m.lamp.fire)
+	await secs(1.); check("the First Lamp has risen and burns", m.lamp.up >= 1. and m.lamp.fire >= 1. and m.lamp.visible and top > .9 and not m.pl.cam_free and not m.pl.busy, "a film of %.0f s" % t)
+	var a := deg_to_rad(200.); P.warp(Vector3(FirstLamp.AT.x + 92. * sin(a), 66., FirstLamp.AT.y + 92. * cos(a))); await secs(3.); var y := P.global_position.y; check("one can stand on its gallery", absf(y - 62.) < 1.5 and P.on_g, "y %.1f" % y)
+	P.yaw = a + PI / 2.; P.cyaw = P.yaw; var p0 := P.global_position; P.auto_in = Vector2(0, 1); await secs(2.); P.auto_in = Vector2.ZERO; check("and walk about on it", P.global_position.distance_to(p0) > 3. and P.global_position.y > 60., "%.1f m" % P.global_position.distance_to(p0)); FirstLamp.risen = false; m.book.over = false
