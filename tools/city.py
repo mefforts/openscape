@@ -913,4 +913,4 @@ def clutter():
         if c is not None:
             for i in range(1,14): p=P[i];b.lathe([(.04,.0),(.17,-.08),(.20,-.24),(.17,-.40),(.05,-.46)][::-1],'paint',(['ff5a3a','ffb040'][i%2] if c==0 else ['40d8ff','ff4a9a'][i%2]),7,(p[0],p[1]-.05,p[2]),emit=1.5)
     b.save('cables',0,ground=False)
-if __name__=='__main__': run([tw_a,tw_b,tw_c,tw_d,tw_e,tw_f,tw_g,tw_h,tw_i,tw_j,tw_k,tw_l,tw_m,tw_n,tw_o,tw_p,tw_q,tw_r,block,quay,canalbridge,lamp,signal,clutter,pavement,car_a,car_b,car_c,car_d,car_e,car_f,car_g,car_h,car_i,car_j,fly_a,fly_b,street,mono,koi,grocery,house_a,house_b,house_c,house_d,house_e,house_f,house_g,house_h,house_i,house_j,house_k,house_l,yard])
+if __name__=='__main__': run([tw_a,tw_b,tw_c,tw_d,tw_e,tw_f,tw_g,tw_h,tw_i,tw_j,tw_k,tw_l,tw_m,tw_n,tw_o,tw_p,tw_q,tw_r,block,quay,canalbridge,lamp,signal,clutter,pavement,fly_a,fly_b,street,mono,koi,grocery,house_a,house_b,house_c,house_d,house_e,house_f,house_g,house_h,house_i,house_j,house_k,house_l,yard])

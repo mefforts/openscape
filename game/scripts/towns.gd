@@ -2,7 +2,7 @@ class_name Towns extends Node3D
 ## Puts up the towns of the wide world (places: ways.gd) when somebody comes near, always the same way for the same town, and what stands beside the roads and over the rivers.
 ## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_* (tools/hamlet.py), tk_* (tools/townkit.py), fa_* (tools/farm.py); by the road br_* (tools/bridges.py) and wy_* (tools/wayside.py).
 const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay"]
-const POOL := [[3, 700, 80], [30, 48, 14], [5, 3, 3]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
+const POOL := [[3, 700, 80], [30, 48, 14], [5, 34, 16]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
 const TOWN_R := 3600.
 const ROAD_R := 2300.
 var w: World; var land: Land; var wl: Wilds
@@ -15,9 +15,10 @@ var size := {} # model -> its box
 var names: Array = []
 
 func setup(world: World, l: Land, wilds: Wilds) -> void:
+	world.load_asset("sh_crane_wheel")
 	w = world; land = l; wl = wilds
 	for f in DirAccess.get_files_at("res://models"):
-		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("hs_") or n.begins_with("wo_")) or names.has(n): continue
+		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
 		names.append(n)
 	names.sort()
 	for n: String in names:
@@ -42,7 +43,8 @@ func plan(t: Dictionary) -> Array:
 	# the square
 	put.call("tk_statue" if big and t.i % 2 == 0 else hm + "3", 0., 0., 0. if r.randf() < .5 else PI)
 	var side := 1. if r.randf() < .5 else -1.; var front := func(n: String) -> float: return size[n].end.z if size.has(n) else 4.
-	put.call(hm + "2", 0., side * (17.5 + front.call(hm + "2")), -side * PI / 2.)
+	var hall: String = "gt_" + t.way if big and idx.has("gt_" + t.way) else hm + "2" # the first town of a zone has something to ride towards
+	put.call(hall, 0., side * (17.5 + front.call(hall)), -side * PI / 2.)
 	var other := hm + ("2" if big else "1"); put.call(other, r.randf_range(-3., 3.), -side * (17.5 + front.call(other)), side * PI / 2.)
 	var n_st := 6 if big else 3
 	for i in n_st:
@@ -131,6 +133,14 @@ func fields(t: Dictionary) -> Array: # pieces of farmland, as _start wants them
 		var fen := "fa_wall" if t.way in ["north", "sand", "kiln"] else "fa_fence"; if idx.has(fen):
 			for sd in [-1., 1.]: for i in int((ln + 1.) / 6.): var p: Vector2 = a + u * (3. + i * 6.) + c * sd * (w2 + .5); L.append([fen, p.x, p.y, turn, 1., .06, NAN, 0.])
 	return L
+func quay(q: Array, i: int) -> Array: # a little harbour: s runs out to sea from the middle of its level ground, the water starts at 24
+	var L := []; var r := RandomNumberGenerator.new(); r.seed = i * 77 + 5; var a: float = q[4]; var way: String = land.ways.styles[wl.zone_of(q[2], q[3])]; var m := 1. if r.randf() < .5 else -1.; var n := int(q[6])
+	var put := func(nm: String, s: float, c: float, turn := 0., h := NAN, sink := .06) -> void: if idx.has(nm): L.append([nm, q[2] + sin(a) * s + cos(a) * c * m, q[3] + cos(a) * s - sin(a) * c * m, a + turn * m, 1., sink, h, 0.])
+	for k in n: put.call("sh_pier", 24. + k * 8., 0., 0., 0., 0.)
+	put.call("sh_pier_end", 24. + n * 8., 0., 0., 0., 0.); put.call("sh_crane", 18., 7.5, 0.); put.call("sh_lighthouse_small", 13., -17., PI, NAN, .12)
+	put.call("sh_barge", 24. + n * 4., 5.4, PI, 0., 0.); put.call("sh_skiff", 24. + n * 8. - 10., -4.6, .2, 0., 0.); put.call("sh_skiff", 33., -5.6, 2.7, 0., 0.)
+	put.call("hs_%s_%s" % [way, "ab"[r.randi() % 2]], -10., 15., -PI / 2.); put.call("hm_%s_0" % way, -12., -14.5, PI / 2.); put.call("hm_%s_4" % way, 5., 11., -PI / 2.); put.call("tk_loaded", 4., -7.5, 1.1); put.call("fa_trough", -1., -8.5, PI / 2.)
+	return L
 func stretch(p: int) -> Array: # what belongs to one piece of road: bridges, and what stands beside it
 	var W := land.ways; var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1]; var o := a * 4; var L := []; var br := "br_" + String(W.styles[wl.zone_of(W.pts[o], W.pts[o + 2])]); var P := W.pts
 	for i in n - 1:
@@ -173,6 +183,7 @@ func _step(key: String) -> bool: # one kind of thing, or two of them shown; true
 			for an in w.lib[nm].anchors:
 				if World.LK.has(an[0]): u.lamps.append([tf * an[1], an[0]])
 				elif an[0] == "core" and idx.has("tk_waystone_core"): u.turn.append(_part("tk_waystone_core", tf * an[1], "y", .42, u))
+				elif an[0] == "wheel": u.turn.append(_part("sh_crane_wheel", tf * an[1], "x", .25, u, tf.basis))
 				elif an[0] == "hub" and idx.has("fa_mill_sails"): u.turn.append(_part("fa_mill_sails", tf * an[1], "z", .5, u, tf.basis))
 		w.groups[gi] = [ai, u.at + u.n, ct]; w.reach_[gi] = 99999.; w.leaves_[gi] = 0; u.gs.append(gi); u.show.append(gi); u.n += ct; return false
 	for i in 2: if u.show.size(): w._show(u.show.pop_back())
@@ -202,9 +213,10 @@ func _unsolid(id: int) -> void: # take one thing out of its square and leave the
 
 var tick := 0
 func update(tx: float, tz: float, all := false) -> void:
-	tick += 1
+	tick += 1; var z := Time.get_ticks_usec()
 	if tick % 13 == 0 or all:
 		for key: String in up.keys(): if Vector2(up[key].x - tx, up[key].z - tz).length() > up[key].far: _drop(key)
+		z = w.slow(z, "towns dropped")
 		for j in range(-1, 2): for i in range(-1, 2): for t: Dictionary in land.ways.near_towns.get(Vector2i(floori(tx / 16384.) + i, floori(tz / 16384.) + j), []):
 			var key := "t%d" % t.i; if up.has(key) or Vector2(t.x - tx, t.q - tz).length() > TOWN_R or not land.reads(t.x, t.q, t.r + 40.): continue
 			var L := []
@@ -212,23 +224,29 @@ func update(tx: float, tz: float, all := false) -> void:
 			for q in P: var p := where_(t, q[1], q[2]); L.append([q[0], p.x, p.y, t.a + q[3], q[4], q[5], NAN, 0.])
 			L.append_array(fields(t))
 			_start(key, 0, L, {x = t.x, z = t.q, far = TOWN_R + 500., town = t, plan = P, people = -1})
+		z = w.slow(z, "towns planned")
 		for i: int in Finds.near(tx, tz, TOWN_R):
-			var q: Array = Finds.all[i]; var key := "w%d" % i; if up.has(key) or not idx.has("wo_" + String(q[0])) or not land.reads(q[2], q[3], 60.): continue
+			var q: Array = Finds.all[i]; var key := "w%d" % i; if up.has(key) or not (idx.has("wo_" + String(q[0])) or q[0] == "harbour") or not land.reads(q[2], q[3], 60.): continue
+			if q[0] == "harbour": _start(key, 2, quay(q, i), {x = q[2], z = q[3], far = TOWN_R + 500.}); continue
 			_start(key, 2, [["wo_" + String(q[0]), q[2], q[3], q[4], 1., -.42 if q[0] in ["chess", "orrery", "library"] else .12, NAN, 0.]], {x = q[2], z = q[3], far = TOWN_R + 500.})
+		var fresh := 0
 		for p: int in land.ways.pieces(tx, tz, ROAD_R):
+			if fresh > 3 and not all: break # the rest a moment later
 			var key := "r%d" % p; if up.has(key): continue
 			var b := land.ways.box; var m := Vector2((b[p * 4] + b[p * 4 + 2]) * .5, (b[p * 4 + 1] + b[p * 4 + 3]) * .5); if m.distance_to(Vector2(tx, tz)) > ROAD_R or not land.reads(m.x, m.y, 560.): continue
-			var L := stretch(p); if L.is_empty(): up[key] = {pool = 1, slot = -1, at = 0, n = 0, gs = [], lamps = [], turn = [], done = true, x = m.x, z = m.y, far = ROAD_R + 400.}
+			fresh += 1; var L := stretch(p); if L.is_empty(): up[key] = {pool = 1, slot = -1, at = 0, n = 0, gs = [], lamps = [], turn = [], done = true, x = m.x, z = m.y, far = ROAD_R + 400.}
 			else: _start(key, 1, L, {x = m.x, z = m.y, far = ROAD_R + 400.})
+		z = w.slow(z, "road pieces")
 		for key: String in up: # the nearest towns are peopled; three at most
 			var u: Dictionary = up[key]; if not u.has("town") or not u.done or not w.folk: continue
 			var d := Vector2(u.x - tx, u.z - tz).length()
 			if d < 520. and u.people < 0: var S := souls(u.town, u.plan); u.people = u.slot; w.folk.guests(u.slot, S[0], S[1], Vector3(u.x - land.org.x, 0, u.z - land.org.y))
 			elif d > 700. and u.people >= 0: w.folk.guests(u.slot, [], [], Vector3.ZERO); u.people = -1
-	var t0 := Time.get_ticks_usec()
+	var t0 := w.slow(z, "town people")
 	while todo.size() and (all or Time.get_ticks_usec() - t0 < 600): if _step(todo[0]): todo.pop_front()
+	w.slow(t0, "town steps")
 func _process(d: float) -> void:
-	for k in up: for h: Node3D in up[k].turn: var m: Node3D = h.get_child(0); m.rotate_object_local(Vector3.UP if m.get_meta("axis") == "y" else Vector3.BACK, d * float(m.get_meta("rate")))
+	for k in up: for h: Node3D in up[k].turn: var m: Node3D = h.get_child(0); m.rotate_object_local({x = Vector3.RIGHT, y = Vector3.UP, z = Vector3.BACK}[m.get_meta("axis")], d * float(m.get_meta("rate")))
 
 func moved(by: Vector3) -> void: # after land.org has changed; w.col_live has been emptied by then
 	for k in up:

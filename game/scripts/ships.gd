@@ -35,11 +35,13 @@ func at(q: Array) -> Array:
 			var a: Array = q[1]; var d := Vector2(a[2] - a[0], a[3] - a[1]); var L := d.length(); d /= L; var s := fposmod(clock * SPEED[2] + q[2] * GAP, ceilf(L * 2. / GAP) * GAP); if s > L * 2.: return []
 			var back := s > L; var u := s if not back else L * 2. - s; var v := u / L * 16.; var i := mini(int(v), 15); var h := lerpf(a[4][i], a[4][i + 1], v - i) - 60. * (1. - smoothstep(0., 700., minf(u, L - u))); var side := 130. if not back else -130.
 			return [a[0] + d.x * u - d.y * side, h, a[1] + d.y * u + d.x * side, -d.x if back else d.x, -d.y if back else d.y]
+		5, 6: var b: Array = q[1]; var s := sin(b[4]); var c := cos(b[4]); var out_: float = 24. + b[6] * 8. + (6. if q[0] == 5 else -4.); var sd: float = q[2] * (9.6 if q[0] == 5 else 4.6); return [b[2] + s * out_ + c * sd, 0., b[3] + c * out_ - s * sd, -s if q[0] == 5 else s, -c if q[0] == 5 else c]
 		3: var t: Dictionary = q[1]; var s := sin(t.a); var c := cos(t.a); var off: float = t.r + 24.; return [t.x + c * off, t.y + 40., t.q - s * off, s, c]
 	var h: Array = q[1]; var an: float = clock * SPEED[2] * .8 / h[2]; return [h[0] + cos(an) * h[2], h[3], h[1] + sin(an) * h[2], -sin(an), cos(an)]
 func _look(tx: float, tz: float) -> void: # who could be seen from here
 	want.clear(); var g := Vector2i(floori(tx / 4096.), floori(tz / 4096.))
 	for i in range(-1, 2): for j in range(-1, 2): for s in sea.get(g + Vector2i(i, j), []): if Vector2(s[0] - tx, s[1] - tz).length() < SEE[int(s[3])] + s[2]: want["s%d,%d" % [s[0], s[1]]] = [int(s[3]), s]
+	for i: int in Finds.near(tx, tz, 3400.): var b: Array = Finds.all[i]; if b[0] == "harbour": want["q%d" % i] = [5 if int(b[6]) > 4 else 6, b, 1. if i % 2 else -1.] # one lies alongside
 	for t in moor: if absf(t.x - tx) < 7000. and absf(t.q - tz) < 7000.: want["m" + String(t.n)] = [3, t]
 	for k in air.size():
 		var a: Array = air[k]; if minf(a[0], a[2]) - tx > 7000. or tx - maxf(a[0], a[2]) > 7000. or minf(a[1], a[3]) - tz > 7000. or tz - maxf(a[1], a[3]) > 7000.: continue
@@ -51,7 +53,7 @@ func update(d: float, eye: Vector3) -> void:
 	if next < 0.:
 		next = .7; _look(eye.x + o.x, eye.z + o.y)
 		for k in up.keys(): if not want.has(k): var u: Array = up[k]; u[0].visible = false; idle[u[2]].append(u); up.erase(k)
-		for k in want: if not up.has(k): up[k] = _make(mini(int(want[k][0]), 2)); next = .05; break # one at a time
+		for k in want: if not up.has(k): up[k] = _make([0, 1, 2, 2, 2, 1, 0][int(want[k][0])]); next = .05; break # one at a time
 	for k in up:
 		var p := at(want[k]) if want.has(k) else []; var u: Array = up[k]; if p.is_empty(): u[0].visible = false; continue
 		var n: Node3D = u[0]; n.visible = true; var ph := float(hash(k) & 1023); var kind: int = u[2]; var t: float = clock * [.9, .55, .32][kind] + ph; var amp: float = [.05, .035, .018][kind]

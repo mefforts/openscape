@@ -332,12 +332,20 @@ func _body(id: int, space: RID) -> RID:
 		t.basis = t.basis.orthonormalized()
 	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, t); PhysicsServer3D.body_set_collision_layer(b, 1); PhysicsServer3D.body_set_space(b, space); return b
 
-func _terrain_body(c: Vector2i) -> RID:
+var ter_ask := {} # cell: task
+var ter_done: Array = []
+var ter_mx := Mutex.new()
+func _ground_ask(c: Vector2i, org: Vector2, got: Dictionary) -> void:
+	var d := _ground_of(c, org, got); ter_mx.lock(); ter_done.append([c, d, org]); ter_mx.unlock()
+func _ground_of(c: Vector2i, org: Vector2, got: Dictionary) -> PackedFloat32Array: # safe on any thread
 	var d := PackedFloat32Array(); d.resize(33 * 33); var bx := c.x * 32 + 3072 + GAP / 2; var bz := c.y * 32 + 1024
 	if land and land.away(c.x * 64 + 33., c.y * 64 + 33.):
-		for j in 33: for i in 33: d[j * 33 + i] = land.height(c.x * 64 + 1. + i * 2., c.y * 64 + 1. + j * 2.) * .5
+		for j in 33: for i in 33:
+			var tx := c.x * 64 + 1. + i * 2. + org.x; var tz := c.y * 64 + 1. + j * 2. + org.y; var y := Land.hat(got, tx, tz); d[j * 33 + i] = (y if not is_nan(y) else land.broad(tx, tz)[0]) * .5
 	else: for j in 33:
 		for i in 33: d[j * 33 + i] = hdata[clampi(bz + j, 0, N - 1) * NW + clampi(bx + i, 0, NW - 1)] * .5
+	return d
+func _terrain_body(c: Vector2i, d: PackedFloat32Array) -> RID:
 	var s := HeightMapShape3D.new(); s.map_width = 33; s.map_depth = 33; s.map_data = d; _refs.append(s)
 	var b := PhysicsServer3D.body_create(); PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC); PhysicsServer3D.body_add_shape(b, s.get_rid(), Transform3D(Basis.from_scale(Vector3.ONE * 2), Vector3.ZERO))
 	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis(), Vector3(c.x * 64 + 33, 0, c.y * 64 + 33))); PhysicsServer3D.body_set_collision_layer(b, 1); PhysicsServer3D.body_set_space(b, get_world_3d().space)
@@ -380,10 +388,18 @@ func stream(force := false) -> void:
 		for k in col_live.keys(): if not want.has(k): for r in col_live[k]: PhysicsServer3D.free_rid(r)
 		for k in col_live.keys(): if not want.has(k): col_live.erase(k)
 		for k in want:
-			if want[k] <= 1 and not ter_live.has(k): var z2 := Time.get_ticks_usec(); ter_live[k] = _terrain_body(k); slow(z2, "ground body")
+			if want[k] <= 1 and not ter_live.has(k):
+				if want[k] == 0 or force: var z2 := Time.get_ticks_usec(); ter_live[k] = _terrain_body(k, _ground_of(k, land.org, land.got)); slow(z2, "ground body")
+				elif not ter_ask.has(k): ter_ask[k] = WorkerThreadPool.add_task(_ground_ask.bind(k, land.org, land.got.duplicate()))
 			if col_cells.has(k) and not col_live.has(k) and not queued.has(k): queued[k] = true; stream_q.append([want[k], 0, k])
 		for k in ter_live.keys(): if maxi(absi(k.x - c.x), absi(k.y - c.y)) > 3: PhysicsServer3D.free_rid(ter_live[k]); ter_live.erase(k)
 		stream_q.sort_custom(func(a, b): return a[0] < b[0])
+	if ter_ask.size(): # one a frame; the row that is asked for lies 64 m ahead
+		ter_mx.lock(); var td: Array = ter_done.pop_front() if ter_done.size() else []; ter_mx.unlock()
+		if td.size():
+			WorkerThreadPool.wait_for_task_completion(ter_ask[td[0]]); ter_ask.erase(td[0])
+			if td[2] != land.org: last_cell = Vector2i(99999, 9)
+			elif not ter_live.has(td[0]) and maxi(absi(td[0].x - c.x), absi(td[0].y - c.y)) <= 3: ter_live[td[0]] = _terrain_body(td[0], td[1])
 	var sc := Vector2i(floori(focus.x / SC), floori(focus.z / SC))
 	if sc != scan_c or force: scan_c = sc; scan_i = 0; scan_w = {}; scan_a = [] # what should exist only changes with the larger cell
 	if scan_i >= 0: # looked up a cell at a time, then compared with what is there, never more than half a millisecond a frame: all at once is a visible stutter
@@ -411,7 +427,7 @@ func stream(force := false) -> void:
 				for id in col_cells[q[2]]:
 					if not hidden.has(id): arr.append(_body(id, get_world_3d().space)); z1 = slow(z1, "body " + str(assets[inst_asset[id]].name))
 				col_live[q[2]] = arr
-		else: _show(q[2])
+		elif force or Vector2(inst[int(groups[q[2]][1]) * 8] - focus.x, inst[int(groups[q[2]][1]) * 8 + 2] - focus.z).length() < reach_[q[2]] + SC + 1.5 * float(assets[int(groups[q[2]][0])].cell): _show(q[2])
 		z0 = slow(z0, ("bodies of cell %s" % q[2]) if q[1] == 0 else "show " + str(assets[int(groups[q[2]][0])].name))
 
 func refresh_cell(id: int) -> void:
@@ -450,10 +466,14 @@ const HC := 64 # height bounds, 64 m to a cell
 const HX := NW / 32
 var hmin := PackedFloat32Array()
 var hmax := PackedFloat32Array()
+var hmin4 := PackedFloat32Array() # the same, 256 m to a cell
+var hmax4 := PackedFloat32Array()
 func _clipmaps() -> void:
 	hmin.resize(HX * HC); hmin.fill(1e9); hmax.resize(HX * HC); hmax.fill(-1e9); var q := N / HC
 	for j in range(0, N, 4):
 		for i in range(0, NW, 4): var c := (j / q) * HX + i / q; var h := hdata[j * NW + i]; hmin[c] = minf(hmin[c], h); hmax[c] = maxf(hmax[c], h)
+	hmin4.resize(HX * HC / 16); hmin4.fill(1e9); hmax4.resize(HX * HC / 16); hmax4.fill(-1e9)
+	for j in HC: for i in HX: var c := (j / 4) * (HX / 4) + i / 4; hmin4[c] = minf(hmin4[c], hmin[j * HX + i]); hmax4[c] = maxf(hmax4[c], hmax[j * HX + i])
 	for l in 11:
 		var T := []; var W := []
 		for k in 16:
@@ -464,18 +484,29 @@ func _clipmaps() -> void:
 		clip.append(T); wclip.append(W); cpos.append(Vector3.INF)
 
 var cpos: Array[Vector3] = []
-func _move_ring(l: int, p: Vector3) -> void: # tight bounds for culling; water tiles with no low ground under them are switched off
-	cpos[l] = p; var cs := pow(2, l); var sz := cs * 48.
+var ring_f := -1
+var rlo: Array = [] # per ring: where its heights were last measured, land.org then, lowest and highest of each tile with some way round it
+func _ring_heights(p: Vector3, cs: float, sz: float, e: float) -> PackedVector2Array:
+	var out := PackedVector2Array(); var wide_: bool = cs >= 16.; var cell := SIZE / HC * (4. if wide_ else 1.); var hc := HC / 4 if wide_ else HC; var hx := HX / 4 if wide_ else HX; var A := hmin4 if wide_ else hmin; var B := hmax4 if wide_ else hmax
 	for k in 16:
-		var o := Vector3((k % 4 - 2) * sz, 0, (k / 4 - 2) * sz); var lo := 1e9; var hi := -1e9; var cell := SIZE / HC; var e := cs * 2.
-		for z in range(clampi(floori((p.z + o.z - e + SIZE * .5) / cell), 0, HC - 1), clampi(floori((p.z + o.z + sz + e + SIZE * .5) / cell), 0, HC - 1) + 1):
-			for x in range(clampi(floori((p.x + o.x - e - X0) / cell), 0, HX - 1), clampi(floori((p.x + o.x + sz + e - X0) / cell), 0, HX - 1) + 1): lo = minf(lo, hmin[z * HX + x]); hi = maxf(hi, hmax[z * HX + x])
+		var o := Vector3((k % 4 - 2) * sz, 0, (k / 4 - 2) * sz); var lo := 1e9; var hi := -1e9
+		for z in range(clampi(floori((p.z + o.z - e + SIZE * .5) / cell), 0, hc - 1), clampi(floori((p.z + o.z + sz + e + SIZE * .5) / cell), 0, hc - 1) + 1):
+			for x in range(clampi(floori((p.x + o.x - e - X0) / cell), 0, hx - 1), clampi(floori((p.x + o.x + sz + e - X0) / cell), 0, hx - 1) + 1): lo = minf(lo, A[z * hx + x]); hi = maxf(hi, B[z * hx + x])
 		if land and (land.org != Vector2.ZERO or p.x + o.x - e < X0 or p.x + o.x + sz + e > 2048. or p.z + o.z - e < -2048. or p.z + o.z + sz + e > 2048.): # some of it is wide world
 			if cs > 8.: lo = -70.; hi = maxf(hi, 3600.)
 			else:
 				if land.org != Vector2.ZERO: lo = 1e9; hi = -1e9
-				for q in 25: var y := land.height(p.x + o.x + (q % 5) * sz * .25, p.z + o.z + (q / 5) * sz * .25); lo = minf(lo, y); hi = maxf(hi, y)
+				for q in 25: var y := land.height(p.x + o.x + (q % 5) * (sz + e * 2.) * .25 - e, p.z + o.z + (q / 5) * (sz + e * 2.) * .25 - e); lo = minf(lo, y); hi = maxf(hi, y)
 				var pad := (hi - lo) * .4 + cs * 8. + 4.; lo -= pad; hi += pad
+		out.append(Vector2(lo, hi))
+	return out
+func _move_ring(l: int, p: Vector3) -> void: # tight bounds for culling; water tiles with no low ground under them are switched off
+	cpos[l] = p; var cs := pow(2, l); var sz := cs * 48.; var og := land.org if land else Vector2.ZERO; var m := cs * 12.
+	while rlo.size() <= l: rlo.append([Vector3.INF, og, PackedVector2Array()])
+	var gone := INF if rlo[l][1] != og else maxf(absf(rlo[l][0].x - p.x), absf(rlo[l][0].z - p.z)) # one ring a frame ahead of time, or at once when it can wait no longer
+	if gone > m or gone > m * .6 and ring_f != Engine.get_process_frames(): ring_f = Engine.get_process_frames(); rlo[l] = [p, og, _ring_heights(p, cs, sz, m + cs * 2.)]
+	for k in 16:
+		var o := Vector3((k % 4 - 2) * sz, 0, (k / 4 - 2) * sz); var e := cs * 2.; var b: Vector2 = rlo[l][2][k]; var lo := b.x; var hi := b.y
 		if l < clip.size() and not clip[l].is_empty(): var t: MeshInstance3D = clip[l][k]; t.position = p; t.custom_aabb = AABB(Vector3(o.x - e, lo - 14., o.z - e), Vector3(sz + e * 2., hi - lo + 28., sz + e * 2.))
 		var w: MeshInstance3D = wclip[l][k]; w.position = p; w.custom_aabb = AABB(Vector3(o.x - e, -8., o.z - e), Vector3(sz + e * 2., 16., sz + e * 2.)); w.visible = lo < 3.
 
@@ -537,7 +568,7 @@ func set_grass(on: int) -> void:
 
 var eye := Vector3.ZERO
 func update(cam: Vector3, delta: float) -> void:
-	eye = cam; land.update(delta, cam); _canopies()
+	var z := Time.get_ticks_usec(); eye = cam; land.update(delta, cam); z = slow(z, "land"); _canopies(); z = slow(z, "canopies")
 	for l in cpos.size(): var s := pow(2, l + 1); var cp := Vector3(snappedf(cam.x, s), 0, snappedf(cam.z, s)); if cp != cpos[l]: _move_ring(l, cp)
 	for q in [grass_n, grass_f]:
 		for g in q:
@@ -546,9 +577,9 @@ func update(cam: Vector3, delta: float) -> void:
 	for g in stones:
 		var T: float = PT[g.get_meta("lv")]; var c: Vector2i = Vector2i(floori(cam.x / T), floori(cam.z / T)) + (g.get_meta("o") as Vector2i)
 		if g.get_meta("c", Vector2i(9999, 0)) != c: g.set_meta("c", c); var p := Vector3(c.x * T, 0, c.y * T); g.position = p; var h := height(p.x + T * .5, p.z + T * .5); g.custom_aabb = AABB(Vector3(-1, h - T * .8 - 3, -1), Vector3(T + 2, T * 1.6 + 6, T + 2)); g.visible = grass_on > 0 and h > -8.
-	stream()
+	z = slow(z, "rings"); stream(); z = slow(z, "stream")
 	time_acc -= delta
-	if time_acc < 0: time_acc = .2; _lights()
+	if time_acc < 0: time_acc = .2; _lights(); z = slow(z, "lights")
 	var t := Time.get_ticks_msec() * .001
 	for l in pool:
 		var tg: float = l.get_meta("t", 0.0); var e: float = move_toward(l.get_meta("e", 0.0), tg, delta * 3.0); l.set_meta("e", e); l.visible = e > .01

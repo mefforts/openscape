@@ -75,6 +75,7 @@ func _ready() -> void:
 		var ic := Ornament.icon(s[1]); ic.set_anchors_preset(Control.PRESET_FULL_RECT); ic.offset_left = 13; ic.offset_top = 13; ic.offset_right = -13; ic.offset_bottom = -13; b.add_child(ic); var k := big(Label.new(), 13, Color(.95, .82, .56)); k.text = s[0]; k.position = Vector2(6, 1); b.add_child(k); bar.add_child(b); slots[s[1]] = b
 		if s[1] in ["horse", "griffin"]: var pc := lab(Label.new(), 12, Color(.95, .86, .62)); pc.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); pc.offset_top = -17; pc.offset_bottom = -1; b.add_child(pc); paces[s[1]] = pc
 		b.pressed.connect(_slot.bind(s[1]))
+	post = lab(Label.new(), 17, Color(.96, .90, .76, .92), HORIZONTAL_ALIGNMENT_RIGHT); post.set_anchors_preset(Control.PRESET_TOP_RIGHT); post.grow_horizontal = Control.GROW_DIRECTION_BEGIN; post.offset_top = 40; post.offset_right = -18; root.add_child(post); Letters.quiet = "--selftest" in OS.get_cmdline_user_args() or "--shots" in OS.get_cmdline_user_args(); Letters.load_()
 	hint = lab(Label.new(), 15, Color(.95, .90, .79, .8), HORIZONTAL_ALIGNMENT_RIGHT); hint.text = "T tour   M map   Tab weather, time & graphics   I satchel   F1 controls"; hint.set_anchors_preset(Control.PRESET_TOP_RIGHT); hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN; hint.offset_right = -16; hint.offset_top = 12; root.add_child(hint)
 	ga.prompt.connect(func(t): prompt.text = t); ga.loot.connect(say); ga.equipped.connect(func(k, n): slots[k].tooltip_text = n; say(n)); pl.msg.connect(say); var cf := ConfigFile.new()
 	if not "--selftest" in OS.get_cmdline_user_args() and cf.load("user://settings.cfg") == OK: for n in cf.get_value("g", "found", []): found[n] = true
@@ -120,6 +121,8 @@ func _wide() -> void: # the chart of everything
 	ov.draw.connect(func():
 		if web.size(): ov.draw_multiline(web, Color(.33, .10, .04, .72), 1.1, true)
 		for q in W.towns: var c: Vector2 = at.call(q.x, q.q); var r := 3.2 if q.main else 1.9; ov.draw_circle(c, r + 1.2, Color(.95, .88, .70)); ov.draw_circle(c, r, Color(.55, .08, .04) if q.main else Color(.16, .09, .05))
+		for i: int in Letters.stamps: var c: Vector2 = at.call(W.towns[i].x, W.towns[i].q); ov.draw_circle(c, 2.1, Color(.98, .74, .22))
+		for l in Letters.held: var c: Vector2 = at.call(W.towns[int(l.to)].x, W.towns[int(l.to)].q); ov.draw_arc(c, 8., 0., TAU, 24, Color(.10, .22, .55), 2.4, true)
 		for i: int in Finds.seen: if i < Finds.all.size(): var c: Vector2 = at.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_colored_polygon([c + Vector2(0, -6), c + Vector2(4.4, 0), c + Vector2(0, 6), c + Vector2(-4.4, 0)], Color(.95, .88, .70)); ov.draw_colored_polygon([c + Vector2(0, -4.4), c + Vector2(3.1, 0), c + Vector2(0, 4.4), c + Vector2(-3.1, 0)], Color(.05, .38, .42)))
 	t.gui_input.connect(func(e):
 		if not e is InputEventMouse: return
@@ -129,7 +132,7 @@ func _wide() -> void: # the chart of everything
 		for i: int in Finds.seen: if i < Finds.all.size(): var l: float = (at.call(Finds.all[i][2], Finds.all[i][3]) as Vector2).distance_to(e.position); if l < bd: bd = l; won = i
 		fo.text = Finds.title(won) if won >= 0 else wide_line() if best == null else "%s,  %s" % [best.n, Talk.greeting(best, world.land.zones[int(best.z)])]
 		if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
-		open("wide"); if won >= 0: var w: Array = Finds.all[won]; get_parent().journey(w[2] + sin(w[4]) * 48., w[3] + cos(w[4]) * 48., w[4])
+		open("wide"); if won >= 0: var w: Array = Finds.all[won]; var off := 48. if w[0] != "harbour" else -34.; get_parent().journey(w[2] + sin(w[4]) * off, w[3] + cos(w[4]) * off, w[4])
 		elif best != null: var s: float = (best.r + 26.) * (1. if int(best.ends) & 1 else -1.); get_parent().journey(best.x + sin(best.a) * s, best.q + cos(best.a) * s, best.a + (0. if s > 0. else PI))
 		else: var p: Vector2 = e.position / MS * 2. * Land.HALF - Vector2.ONE * Land.HALF; get_parent().journey(p.x, p.y))
 var chart_o: Control
@@ -172,10 +175,23 @@ func _help() -> void:
 	var e := lab(Label.new(), 17, Color(.74, .69, .58)); e.text = "Press F1 or Esc to close"; v.add_child(e)
 var bagl := VBoxContainer.new()
 func _bag() -> void: var v := panel("bag", "Satchel", 460); v.add_child(bagl)
+var post: Label
+var post_t := 0.
+func posted(line: String) -> void: # a letter handed over, or taken
+	post_t = 0.; if line != "": announce("Delivered", line, 58); look_t = 7.
+	if chart_o: chart_o.queue_redraw()
+func _post(d: float) -> void: # the line under the hints: where the nearest letter wants to go
+	post_t -= d; if post_t > 0.: return
+	post_t = .5; var p := pl.global_position; var o := world.land.org; var n := Letters.nearest(world.land, p.x + o.x, p.z + o.y); post.visible = not n.is_empty(); if n.is_empty(): return
+	var t: Dictionary = n[1]; var here: bool = n[2] < t.r + 20.
+	post.text = "Letter for %s: you are here, ask anyone" % n[0].who if here else "Letter for %s, %s:  %s %s" % [n[0].who, t.n, "%.1f km" % (n[2] * .001) if n[2] > 950. else "%d m" % (roundi(n[2] / 10.) * 10), Talk.bearing(Vector3(p.x + o.x, 0, p.z + o.y), Vector2(t.x, t.q)).to_lower()]
+	if Letters.held.size() > 1: post.text += "\nand %d more" % (Letters.held.size() - 1)
 func _fill() -> void:
 	for c in bagl.get_children(): c.queue_free()
 	head(bagl, "Charms: click to enable or disable")
 	for n in pl.charms: var b := CheckButton.new(); b.text = "%s   -   %s" % [n, {"Skyhop Boots": "a second jump in mid-air", "Featherfall Mantle": "fall slowly", "Blink Stone": "step fifteen metres through the world"}[n]]; b.button_pressed = pl.charms[n]; b.focus_mode = Control.FOCUS_NONE; bagl.add_child(b); b.pressed.connect(func(): pl.toggle(n))
+	if Letters.done or Letters.held.size():
+		head(bagl, "Letters"); var pl_ := lab(Label.new(), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); pl_.text = "\n".join(Letters.held.map(func(q): return "for %s, in %s" % [q.who, world.land.ways.towns[int(q.to)].n])) + ("\n" if Letters.held.size() else "") + "%d carried, to %d of %d towns. They call you %s." % [Letters.done, Letters.stamps.size(), world.land.ways.towns.size(), Letters.rank()]; bagl.add_child(pl_)
 	head(bagl, "Gathered"); var l := lab(Label.new(), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); l.text = "Nothing yet." if ga.bag.is_empty() else "\n".join(ga.bag.keys().map(func(k): return "%d   %s" % [ga.bag[k], k])); bagl.add_child(l)
 func read(tale := "") -> void:
 	var b: Array = TALES[tale] if tale != "" else BOOKS.pick_random()
@@ -192,6 +208,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE: open("")
 			KEY_E: if panels.has("book") and panels.book.visible: open("book"); get_viewport().set_input_as_handled()
 func update(d: float) -> void:
+	_post(d)
 	hush = maxf(hush - d, 0.); talk.visible = hush > 0.; talk.modulate.a = minf(hush * 2., 1.)
 	if env.region != seen:
 		seen = env.region; announce(seen, SUBT.get(seen, world.land.zone.get("sub", "nothing but weather between here and there"))); look_t = 4.

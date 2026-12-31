@@ -12,6 +12,7 @@ const OF := {
 	whale = [["The Inland Whale", "The Patient Breach", "What the Tide Forgot", "The House of Barnacles"], "a whale coming up out of dry land", ["The sea left without telling him.", "There are windows in his side, and a kettle on one of the sills."]],
 	library = [["The Overdue", "The Stair of Unread Books", "The Reader's Rest", "The Last Chapter"], "a stair of books going up to nothing", ["The pages turned to stone at the best part.", "Every book here is the second volume."]],
 	hands = [["The Held Breath", "The Cupbearer", "What the Earth Kept", "The Gentle Quarry"], "two stone hands holding up a pond", ["They have never spilled any.", "The tree was planted by someone very tall, or very patient."]],
+	harbour = [["Lantern Stair", "Kettle Quay", "The Late Tide", "Widow's Landing"], "a pier with its lamps lit, and a ship in", ["The ship has been leaving tomorrow for as long as anyone can remember.", "They keep the light on for boats that are not due."]],
 	spindle = [["The Unwinding", "The Engine of Yesterdays", "The Three Who Turn", "The Quiet Machine"], "an engine that has forgotten to stop", ["It is winding something. The rope goes down.", "One ring fell a long time ago. The other two pretend not to have noticed."]]}
 static var all: Array = [] # [kind, name, x, z, turned, height]
 static var by := {} # square of 16 km -> which

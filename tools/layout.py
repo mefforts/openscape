@@ -491,6 +491,7 @@ for n,V in CAST.items():
     for k,v in enumerate(V):
         if v!=n: A[v]=dict(A[n])
         I[v]=[a[W_==k]] if (W_==k).any() else []
+for n in [k for k in I if k[:4]=='car_']: I[n]=[np.column_stack([a_[:,:3],-a_[:,5],a_[:,6],a_[:,3],-a_[:,4],a_[:,7:]]) for a_ in I[n]] # the cars of tools/cars.py face +z, the way they were parked was for ones that faced -z
 _ft={}
 def foot(n): # how far out a tower's wall stands at street level, along each of its four sides: {side: [(middle of an 8 m stretch, distance)]}
     if n in _ft: return _ft[n]

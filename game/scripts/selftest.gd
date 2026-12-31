@@ -230,6 +230,10 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var T: Dictionary = L.ways.towns.filter(func(q): return q.n == "Haywain")[0]; var al := Vector2(sin(T.a), cos(T.a)); m.journey(T.x + al.x * 60., T.q + al.y * 60., T.a); await secs(2.5); var tw: Towns = L.wilds.towns; var key := "t%d" % T.i
 	check("a town stands where the chart says", tw.up.has(key) and tw.up[key].done and tw.up[key].n > 80 and L.town.get("n", "") == "Haywain", "%d things in Haywain" % (tw.up[key].n if tw.up.has(key) else 0))
 	check("and people live in it", tw.up.has(key) and tw.up[key].people >= 0 and tw.souls(T, tw.up[key].plan)[1].size() > 20, "%d of them" % (tw.souls(T, tw.up[key].plan)[1].size() if tw.up.has(key) else 0))
+	Letters.held.clear(); Letters.done = 0; Letters.stamps.clear(); var said := ""; for i in 40: if said == "": said = Letters.give(L, T)
+	var let: Dictionary = Letters.held[0] if Letters.held.size() else {}; check("people ask you to carry letters", said.length() > 40 and let.size() == 4 and Letters.give(L, T) == "", said)
+	var bk: Dictionary = L.ways.towns[int(let.to)]; m.journey(bk.x, bk.q + 15.); await secs(2.5); var ans: Array = m._abroad_talk("goodwife"); check("and somebody is glad to have them", ans[0] == let.who and Letters.done == 1 and Letters.held.is_empty() and m.ga.bag.size() > 0, "%s in %s: %s" % [ans[0], bk.n, ans[1]])
+	m.journey(T.x + al.x * 60., T.q + al.y * 60., T.a); await secs(1.5)
 	P.set_mount(""); var s0 := Vector2(P.global_position.x + L.org.x, P.global_position.z + L.org.y); P.yaw = T.a + PI; P.auto_in = Vector2(0, 1); await secs(4.); P.auto_in = Vector2.ZERO; var s1 := Vector2(P.global_position.x + L.org.x, P.global_position.z + L.org.y); check("the street is clear to walk", s0.distance_to(s1) > 17., "%.1f m in 4 s" % s0.distance_to(s1))
 	check("ships are about", m.ships.air.size() > 200 and m.ships.up.size() > 0, "%d lines in the air, %d in sight" % [m.ships.air.size(), m.ships.up.size()])
 	# a bridge holds you up over water

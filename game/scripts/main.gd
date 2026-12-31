@@ -55,7 +55,9 @@ func _cars() -> void: # traffic on the north-south avenues; drivers brake for th
 		var kd: String = "car_" + "abcdefghij"[r.randi() % 10]; if i % 9 == 4: kd = "ck_tram"
 		elif i % 6 == 1: kd = "ck_courier"
 		var a: Dictionary = world.load_asset(kd); var n := MeshInstance3D.new(); n.mesh = a.mesh; add_child(n); var dn := 1. if i % 2 else -1.
-		var ln := 880. + 100. * float(r.randi_range(0, 6)); cars.append([n, ln + 2.6 * dn, dn, r.randf() * 900., r.randf_range(8., 13.), 0., 7. if kd == "ck_tram" else 2.6]); n.rotation.y = PI if (dn > 0.) != kd.begins_with("ck_") else 0.
+		var ln := 880. + 100. * float(r.randi_range(0, 6)); cars.append([n, ln + 2.6 * dn, dn, r.randf() * 900., r.randf_range(8., 13.), 0., 7. if kd == "ck_tram" else 2.6]); n.rotation.y = 0. if dn > 0. else PI
+		if a.far: n.visibility_range_end = 85.; var fr := MeshInstance3D.new(); fr.mesh = a.far; fr.visibility_range_begin = 85.; n.add_child(fr)
+		if a.det: var dt := MeshInstance3D.new(); dt.mesh = a.det; dt.visibility_range_end = 45.; dt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(dt)
 func _drive(d: float, p: Vector3) -> void:
 	for i in cars.size():
 		var c: Array = cars[i]; var z: float = c[3]; var go: float = c[4]
@@ -222,9 +224,20 @@ func _input(e: InputEvent) -> void:
 	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open:
 		if tale == "~": mending.act()
 		elif tale == "#": arcade.play()
-		elif tale == "@": var l := Talk.line(people.names[int(people.folk[who])], env.region, pl.global_position, ui.LAND, ui.found, world.night, env.cur[2]) if world.land.town.is_empty() or not world.land.away(pl.global_position.x, pl.global_position.z) else Talk.country(people.names[int(people.folk[who])], world.land, world.night, env.cur[2]); var fg := people.names[int(people.folk[who])]; ui.speak(l[0], l[1], (1.32 if fg in ["dress", "curl", "goodwife", "maid", "coat"] else .84) * (.93 + .14 * people.folk[who + 14]))
+		elif tale == "@":
+			var fg := people.names[int(people.folk[who])]; var there: bool = not world.land.town.is_empty() and world.land.away(pl.global_position.x, pl.global_position.z); var l: Array
+			if there: l = _abroad_talk(fg)
+			else: l = Talk.line(fg, env.region, pl.global_position, ui.LAND, ui.found, world.night, env.cur[2])
+			ui.speak(l[0], l[1], (1.32 if fg in ["dress", "curl", "goodwife", "maid", "coat"] else .84) * (.93 + .14 * people.folk[who + 14]))
 		else: ui.read(tale)
 		get_viewport().set_input_as_handled()
+
+func _abroad_talk(fg: String) -> Array: # in a town of the wide world: a letter delivered, or one to carry, or only talk
+	var t: Dictionary = world.land.town; var l = Letters.to_town(int(t.i))
+	if l != null:
+		var r := Letters.take(l, t); ga.bag[r[2]] = ga.bag.get(r[2], 0) + 1; Fx.sound(self, "discover", -7., 1.12); ui.posted("%d letter%s carried. They call you %s." % [Letters.done, "" if Letters.done == 1 else "s", Letters.rank()]); return [r[0], r[1]]
+	if randf() < (.75 if Letters.done == 0 and Letters.held.is_empty() else .30): var s := Letters.give(world.land, t); if s != "": Fx.sound(self, "page", -4.); ui.posted(""); return [Talk.WHO.get(fg, "Stranger"), s]
+	return Talk.country(fg, world.land, world.night, env.cur[2])
 
 func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; rain turns the fire to steam
 	var g := world.height(q.x, q.z)

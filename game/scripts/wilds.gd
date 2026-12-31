@@ -117,7 +117,9 @@ func _take(c: Vector2i, by: Dictionary) -> void:
 			if a.col != "": _solid(id, true)
 		w.groups[gi + kinds] = [k, at + used, n]; w.reach_[gi + kinds] = (a.imp * 1.5 if a.imp > 0 else a.view) + 190.; w.leaves_[gi + kinds] = 1; gs.append(gi + kinds); used += n; kinds += 1
 	tiles[c] = [s, gs, at, used]; if not w.stream_cells.has(lc): w.stream_cells[lc] = []
-	(w.stream_cells[lc] as Array).append_array(gs); w.scan_i = 0; w.scan_w = {}; w.scan_a = []; w.scan_c = Vector2i(floori(w.focus.x / World.SC), floori(w.focus.z / World.SC))
+	(w.stream_cells[lc] as Array).append_array(gs)
+	for q: int in gs: # only the newcomers are looked at; the big comparison need not start again for them
+		w.scan_w[q] = true; if not w.live.has(q) and not w.queued.has(q): w.queued[q] = true; w.stream_q.append([2, 1, q])
 func _solid(id: int, on: bool) -> void:
 	var cc := Vector2i(floori(w.inst[id * 8] / World.CC), floori(w.inst[id * 8 + 2] / World.CC))
 	if on:
@@ -173,15 +175,15 @@ func update(eye: Vector3, speed: float, all := false) -> void:
 			var k := fc + Vector2i(x, y); if woods.has(k) or asked_w.has(k) or not _dry(k, FT) or asked_w.size() > (999 if all else 8): continue
 			if land.reads(k.x * FT + 256., k.y * FT + 256., 262.): asked_w[k] = WorkerThreadPool.add_task(wood.bind(k, g.duplicate()))
 	if all: for q in asked.values() + asked_w.values(): WorkerThreadPool.wait_for_task_completion(q)
-	var t0 := Time.get_ticks_usec()
+	var t0 := w.slow(tb, "squares")
 	while true:
 		mx.lock(); var q: Array = done.pop_front() if done.size() else []; mx.unlock(); if q.is_empty(): break
 		if q[0] == 0: _take(q[1], q[2])
 		else: _plant(q[1], q[2])
 		if not all and Time.get_ticks_usec() - t0 > 700: break
-	var t1 := Time.get_ticks_usec(); if tick % 31 == 0 or all: _marks(tx, tz)
-	var t2 := Time.get_ticks_usec(); if tick % 17 == 0 or all: _sites(tx, tz)
-	towns.update(tx, tz, all)
+	var t1 := w.slow(t0, "taken in"); if tick % 31 == 0 or all: _marks(tx, tz)
+	var t2 := w.slow(t1, "landmarks"); if tick % 17 == 0 or all: _sites(tx, tz)
+	w.slow(t2, "sites"); towns.update(tx, tz, all)
 	why = "squares %.1f  taken in %.1f  landmarks %.1f  sites %.1f" % [(t0 - tb) * .001, (t1 - t0) * .001, (t2 - t1) * .001, (Time.get_ticks_usec() - t2) * .001]
 	if all and OS.has_environment("WILDS"):
 		var n := 0; var m := 0
