@@ -16,6 +16,9 @@ var hero: Rig
 var horse: Rig
 var grif: Rig
 var mount := ""
+var steed := "" # what comes when you call: nobody = the horse, else one of Beasts.STEEDS
+var sride := [0., 0.] # its stride, and how fast its legs go
+var perch := [] # on a hillwalker's back: [square, which, x, z, how it was turned]
 var yaw := 0.0
 var cyaw := 0.0
 var cpitch := -.20
@@ -96,15 +99,17 @@ func shift_stage(n: int) -> void:
 func set_mount(m: String) -> void:
 	if busy or m == mount: return
 	if m == "horse" and swim: msg.emit("The horse will not swim here"); return
-	mount = m; horse.visible = m == "horse"; grif.visible = m == "griffin"; var cs: CapsuleShape3D = shape.shape; cs.radius = .34 if m == "" else .62; cs.height = 1.8 if m == "" else 2.5; shape.position.y = .92 if m == "" else 1.27
+	if m == "horse": steed = Letters.steed
+	perch = []; mount = m; horse.visible = m == "horse" and steed == ""; grif.visible = m == "griffin"; var cs: CapsuleShape3D = shape.shape; cs.radius = .34 if m == "" else .62; cs.height = 1.8 if m == "" else 2.5; shape.position.y = .92 if m == "" else 1.27
 	Fx.burst(get_parent(), global_position + Vector3.UP, {n = 30, col = Color(2.4, 1.7, .8, .8), col2 = Color(1.2, .8, .4, .3), size = .13, glow = true, speed = 3.5, spread = 180., grav = Vector3(0, .6, 0), life = .8, box = Vector3(.6, .6, 1), grow = 1.4}); Fx.sound(self, "whoosh", -8)
 	if m != "": zoom_t = maxf(zoom_t, 8.5 if m == "horse" else 11.)
 	else: zoom_t = minf(zoom_t, 6.)
 
 func jump() -> void:
+	if perch.size(): perch = []; velocity = Vector3(-sin(yaw) * 5., 9., -cos(yaw) * 5.); on_g = false; Fx.sound(self, "whoosh", -10); return
 	if busy or mount == "griffin": return
 	if swim: velocity.y = 5. if not diving else velocity.y; return
-	if on_g or coyote > 0.: velocity.y = 8.2 if mount == "" else 9.2; jumps = 1; coyote = 0.; on_g = false; Fx.sound(self, "whoosh", -18, 1.3)
+	if on_g or coyote > 0.: velocity.y = 8.2 if mount == "" else (9.2 if steed != "frostelk" else 13.5); jumps = 1; coyote = 0.; on_g = false; Fx.sound(self, "whoosh", -18, 1.3)
 	elif jumps < 2 and charms["Skyhop Boots"] and mount == "":
 		jumps = 2; velocity.y = 9.4; Fx.ring(get_parent(), global_position + Vector3.UP * .1, Color(.6, .95, 1, .9), 1.7, .45); Fx.burst(get_parent(), global_position, {n = 18, col = Color(1.4, 2.4, 3, .9), size = .16, speed = 3., spread = 90., dir = Vector3.DOWN, grav = Vector3.ZERO, life = .5, glow = true}); Fx.sound(self, "whoosh", -8, 1.5)
 
@@ -132,7 +137,9 @@ func _process(d: float) -> void:
 	if not rmb and not lmb and not cam_free and (inp.length() > .1 or tn != 0): cyaw = lerp_angle(cyaw, yaw, 1. - exp(-d * 4.5))
 	var mv := inp.limit_length(1.); var f := Vector3(-sin(yaw), 0, -cos(yaw)); var rt := Vector3(cos(yaw), 0, -sin(yaw)); var dir := f * mv.y + rt * mv.x; var gy := world.height(global_position.x, global_position.z); var wy := 0.
 	_carry(); swim = gy < -1.0 and global_position.y < wy - .75 and mount != "griffin"
+	if swim and mount == "horse" and steed == "lanternback": swim = false; gy = -.75; wy = 0. # it swims, and does not see what the fuss is about
 	if swim and mount == "horse": set_mount("")
+	if perch.size(): _aloft(d, mv, dir); return
 	var sp := WALK * (1.35 if k.call(KEY_SHIFT) and mount == "" else 1.) * (.7 if mv.y < 0 else 1.); gliding = false
 	if mount != "griffin": road = 0.
 	if mount == "griffin":
@@ -153,7 +160,7 @@ func _process(d: float) -> void:
 		if on_g: fly = dir * WALK + Vector3.DOWN * 2.
 		velocity = velocity.lerp(fly, 1. - exp(-d * (3.2 if not on_g else 10.))); if global_position.y < .9 and gy < 0: velocity.y = maxf(velocity.y, 1.2)
 	else:
-		if mount == "horse": sp = pace("horse") if mv.y >= 0 else HORSE * .5
+		if mount == "horse": sp = (pace("horse") if mv.y >= 0 else HORSE * .5) * (Beasts.STEEDS[steed][3] if steed != "" else 1.)
 		var acc := 14. if on_g else 4.5; if swim: sp = WALK * .62
 		var h := Vector3(velocity.x, 0, velocity.z).lerp(dir * sp, 1. - exp(-d * acc)); var vy := velocity.y
 		if swim: # look down and swim, or hold Ctrl, to dive; weightless until you surface
@@ -200,12 +207,29 @@ func _process(d: float) -> void:
 	step_off = clampf(lerpf(step_off, 0., 1. - exp(-d * 14.)), -.8, 0.); body.position.y = step_off
 	body.rotation.x = lerpf(body.rotation.x, asin(clampf(velocity.y / air_sp, -.9, .9)) * .85 if fl else slope, 1. - exp(-d * 5.))
 	var lv := body.global_basis.inverse() * velocity; var s := {speed = hv, vel = lv, vy = velocity.y, ground = on_g or coyote > .04, mount = mount, glide = gliding, swim = swim, dive = clampf(-velocity.y / 3.7, -1, 1) if diving else 0., turn = turn, tool = tool_state, tp = tool_phase}
-	if mount == "horse": horse.horse(d, s); _ride(horse); s.bob = sin(horse.phase + .6) * minf(horse.spd / 8., 1.); s.lean = minf(horse.spd / 10., 1.) * .5
+	var bs_: Beasts = get_parent().beasts
+	if mount == "horse" and steed != "" and bs_ and bs_.kinds.has(steed):
+		var S: Array = Beasts.STEEDS[steed]; var K: Dictionary = bs_.kinds[steed]; var w1: float = Beasts.WALK[steed]; var run := clampf((hv - w1) / maxf(Beasts.RUN[steed] - w1, 1.), 0., 1.); sride[1] = lerpf(sride[1], minf(hv / w1, 1.) + run, 1. - exp(-d * 8.)); sride[0] = fposmod(sride[0] + minf(hv, 16.) * d * TAU / (K.legs * S[2] * lerpf(1.5, 3.7, run)), TAU)
+		horse.phase = sride[0]; horse.spd = hv; var bob: float = K.legs * (sin(sride[0] * 2. + .6) * .012 * minf(sride[1], 1.) * (1. - run) + .07 * maxf(sin(sride[0] + .3), -.2) * run); hero.position = Vector3(0, S[0] * S[2] + bob - .94, S[1]); hero.rotation = Vector3(cos(sride[0] + .3) * .06 * run, 0, 0)
+		s.bob = sin(sride[0] + .6) * run; s.lean = run * .5; bs_.mine = [steed, body.global_transform.scaled_local(Vector3.ONE * S[2]), sride[0], sride[1], Letters.friends.get(steed, 0.), S[2]]
+		if steed == "cinderhog" and hv > 8. and on_g and randf() < d * 22.: Fx.burst(get_parent(), global_position + Vector3.UP * .15 + f * -.8, {n = 3, col = Color(4., 1.6, .4), size = .05, speed = 2.4, spread = 60., life = .7, glow = true})
+	elif mount == "horse": horse.horse(d, s); _ride(horse); s.bob = sin(horse.phase + .6) * minf(horse.spd / 8., 1.); s.lean = minf(horse.spd / 10., 1.) * .5
 	elif mount == "griffin": grif.griffin(d, s); _ride(grif); s.bob = -sin(grif.flap) * grif.act.get("eff", 0.) * grif.air; s.lean = grif.air * .8
 	else: hero.position = Vector3(0, .0, 0); hero.rotation = Vector3.ZERO
+	if bs_ and (mount != "horse" or steed == ""): bs_.mine = []
 	hero.hero(d, s); lantern.light_energy = lerpf(lantern.light_energy, 1.5 * maxf(world.night, .0 if shape.disabled else 0.), 1. - exp(-d * 2.)); lantern.visible = lantern.light_energy > .02
 	if not cam_free: _camera(d)
 	_wake(fl and velocity.length() > 27.)
+
+func _aloft(d: float, mv: Vector2, dir: Vector3) -> void: # walking about on something that is walking
+	var b: Beasts = get_parent().beasts; var tf := b.walker(perch[0], perch[1]); var a := wrapf(tf.basis.get_euler().y - perch[4], -PI, PI); perch[4] += a; yaw += a; cyaw += a
+	var go := tf.basis.inverse() * dir * WALK * .6 * d; if b.back(perch[2] + go.x, perch[3] + go.z) > 0.: perch[2] += go.x; perch[3] += go.z
+	else: go = Vector3.ZERO
+	velocity = Vector3.ZERO; global_position = tf * Vector3(perch[2], b.back(perch[2], perch[3]), perch[3]); on_g = true; swim = false; jumps = 0; var hv := go.length() / maxf(d, .001)
+	if hv > .5: step_acc += hv * d; body.rotation.y = lerp_angle(body.rotation.y, atan2(-dir.x, -dir.z), 1. - exp(-d * 10.)); if step_acc > 2.2: step_acc = 0.; Fx.sound(self, "step", -19)
+	else: body.rotation.y += a
+	body.rotation.x = 0.; body.rotation.z = 0.; hero.position = Vector3.ZERO; hero.hero(d, {speed = hv, vel = Vector3(0, 0, -hv), vy = 0., ground = true, mount = "", glide = false, swim = false, dive = 0., turn = 0., tool = "", tp = 0.})
+	eye.y = global_position.y + 1.62; if not cam_free: _camera(d)
 
 func _carry() -> void: # standing on a sky-whale, or just above one: go where it goes. Our own speed is then speed across its back.
 	var mo: Motion = get_parent().motion; if mo == null or mo.whales.is_empty(): return

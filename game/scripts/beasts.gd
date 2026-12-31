@@ -36,6 +36,36 @@ func setup(world: World, e) -> void:
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.visible = false; mi.top_level = true; add_child(mi); mm.append(mi)
 		kinds[h[0]] = {mm = mm, legs = float(h[4][4][1]), tall = float(h[5]), who = []}
 
+## the ones that will carry somebody: where they sit (up, back), how big, how fast beside the horse, what is said of them
+const STEEDS := {frostelk = [1.86, .05, 1.16, 1.2, "leaps like a thrown stone", "Frostelk"], dunehump = [2.34, .0, 1.0, 1.1, "has never once hurried, and is always early", "Dunehump"], moorback = [1.98, .1, 1.05, .9, "goes through things", "Moorback"], cinderhog = [1.22, .0, 1.5, 1.3, "leaves small fires", "Cinderhog"], lanternback = [1.42, .1, 1.3, .7, "swims, and brings its own light", "Lanternback"]}
+var calm := 0. # how long you have stood still
+var mine := [] # what you are riding: [kind, where, stride, go, coat, size]
+func friend(p: Vector3) -> Array: # somebody who has come to look at you: [herd, animal]
+	for c in herds:
+		var H = herds[c]; if H == null or H.get("trust", 0.) <= 0.: continue
+		for a in H.all: if a.st == 3 and Vector2(a.x - land.org.x - p.x, a.z - land.org.y - p.z).length() < 3.6: return [H, a]
+	return []
+func leave(H: Dictionary, a: Dictionary) -> void: H.all.erase(a); kinds[H.kind].who.erase(a)
+var top := [] # the hillwalker's back, metre by metre: 13 x 17 heights
+const TX := 6
+const TZ := 8
+func _top() -> void:
+	var tm: TriangleMesh = (kinds.hillwalker.mm[0].multimesh as MultiMesh).mesh.generate_triangle_mesh()
+	for j in range(-TZ, TZ + 1): for i in range(-TX, TX + 1): var h := tm.intersect_ray(Vector3(i * .8 + .01, 18.9, j * .8 + .01), Vector3.DOWN); top.append(h.position.y if not h.is_empty() else 0.)
+func back(x: float, z: float) -> float: # how high its back is there; 0 = over the edge
+	if top.is_empty(): _top()
+	var u := x / .8 + TX; var v := z / .8 + TZ; if u < 0. or v < 0. or u >= TX * 2. or v >= TZ * 2.: return 0.
+	var i := int(u); var j := int(v); var f := u - i; var g := v - j; var k := j * 13 + i; var lo: float = minf(minf(top[k], top[k + 1]), minf(top[k + 13], top[k + 14])); var hi: float = maxf(maxf(top[k], top[k + 1]), maxf(top[k + 13], top[k + 14])) # its hide, not the trees that grow there
+	return 0. if lo < 14. or hi > 18.8 else lerpf(lerpf(top[k], top[k + 1], f), lerpf(top[k + 13], top[k + 14], f), g)
+func walker(q: Vector2i, g: int) -> Transform3D: # where one is just now, its middle on the ground
+	var s: Array = stride(q, g); var p := Vector3(s[0] - land.org.x, 0, s[1] - land.org.y); var h := 0.; for k in [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]: h += land.height(p.x + k[0], p.z + k[1]) * .2
+	var K: Dictionary = kinds.hillwalker; var ph: float = s[3] * TAU / (K.legs * 1.5); p.y = h - .5 + K.legs * sin(ph * 2. + .6) * .012; return Transform3D(Basis(Vector3.UP, s[2]) * Basis(Vector3.BACK, sin(ph) * .022), p)
+func underfoot(p: Vector3) -> Array: # a hillwalker near enough to climb: [square, which]
+	if not kinds.has("hillwalker"): return []
+	var c := Vector2i(floori((p.x + land.org.x) / 6144.), floori((p.z + land.org.y) / 6144.))
+	for i in range(-1, 2): for j in range(-1, 2): var q := c + Vector2i(i, j); for g in mini(int(giants.get(q, 0)), 2): if Vector2(stride(q, g)[0] - land.org.x - p.x, stride(q, g)[1] - land.org.y - p.z).length() < 13.: return [q, g]
+	return []
+
 func _kind(z: int, h: int) -> String: var L: PackedStringArray = String(HOMES.get(land.zones[z].name, "")).split(" ", false); return "" if L.is_empty() else L[h % L.size()]
 func _herd(c: Vector2i) -> void:
 	var h := Wilds.hs(c.x, c.y, 41); herds[c] = null
@@ -69,14 +99,19 @@ func _find(tx: float, tz: float) -> void:
 const VOICE := {puff = "bleat", moorback = "low", fleet = "bark", frostelk = "bugle", dunehump = "groan", cinderhog = "grunt", lanternback = "chime"}
 var quiet := 4.
 func _say(k: String, a: Dictionary, db: float) -> void: Fx.sound(self, VOICE[k], db + (6. if k in ["moorback", "frostelk"] else 0.), randf_range(.88, 1.12) / lerpf(1., a.size, .6), Vector3(a.x - land.org.x, a.y + 1., a.z - land.org.y))
-func update(d: float, eye: Vector3, who: Vector3, fast: float) -> void:
+func update(d: float, eye: Vector3, who: Vector3, fast: float, afoot := true) -> void:
 	if kinds.is_empty() or land.wilds == null: return # nothing is planted, or grazes, until the wide world is near
 	clock += d; look -= d; tick += 1; var o := land.org; var tx := eye.x + o.x; var tz := eye.z + o.y; alarm = maxf(alarm - d, 0.)
 	if look < 0.: look = .25; _find(tx, tz)
+	calm = calm + d if fast < .7 and afoot and who.y < 9000. else maxf(calm - d * 4., 0.)
 	var px := who.x + o.x; var pz := who.z + o.y; var best := 1e9
 	for c in herds:
 		var H = herds[c]; if H == null: continue
-		var k: String = H.kind; var dist := Vector2(H.x - px, H.z - pz).length(); H.fear = maxf(H.fear - d, 0.); H.next -= d
+		var k: String = H.kind; var dist := Vector2(H.x - px, H.z - pz).length(); H.fear = maxf(H.fear - d, 0.); H.next -= d; H.trust = maxf(H.get("trust", 0.) - d, 0.)
+		if calm > 3. and dist < 75. and H.fear <= 0. and H.all.size(): # you have stood quite still; the boldest comes to look
+			H.trust = 14.; if not H.all.any(func(a): return a.st == 3):
+				var b = null; for a in H.all: if a.size > .8 and not a.get("shy", false) and (b == null or Vector2(a.x - px, a.z - pz).length() < Vector2(b.x - px, b.z - pz).length()): b = a
+				if b != null: b.st = 3; b.t = 26.; _say(k, b, 0.)
 		if H.next < 0.: # they drift on together
 			H.next = randf_range(25., 70.); var an := randf() * TAU; var nx: float = H.x + cos(an) * 30.; var nz: float = H.z + sin(an) * 30.
 			if _good(nx, nz) and absf(nx - (c.x + .5) * CELL) < CELL * .5 and absf(nz - (c.y + .5) * CELL) < CELL * .5: H.x = nx; H.z = nz
@@ -84,7 +119,7 @@ func update(d: float, eye: Vector3, who: Vector3, fast: float) -> void:
 		for a in H.all:
 			i += 1; var away := Vector2(a.x - tx, a.z - tz).length(); a.late += d; if away > 90. and (tick + i) % (3 if away < 220. else 7): continue
 			var dt: float = minf(a.late, .25); a.late = 0.; var to := Vector2(a.x - px, a.z - pz); var near := to.length(); if near < best: best = near; heard = k
-			if near < out and who.y < a.y + 25. and RUN[k] > 2. and a.st != 2:
+			if near < out and H.trust <= 0. and who.y < a.y + 25. and RUN[k] > 2. and a.st != 2:
 				if H.fear <= 0.: H.fear = 6.; alarm = 1.; _say(k, a, 4.); Fx.sound(self, "hoof", 2., .8, Vector3(a.x - o.x, a.y, a.z - o.y)); for b in H.all: b.t = minf(b.t, randf() * .7)
 			if H.fear > 0. and a.st != 2 and a.t <= .7 and RUN[k] > 2.: a.st = 2; a.t = randf_range(3.5, 7.); var v := (to / maxf(near, .1) + Vector2(randf() - .5, randf() - .5) * .8).normalized(); a.tx = v.x; a.tz = v.y
 			a.t -= dt; var want := 0.; var wy: float = a.yaw
@@ -93,11 +128,19 @@ func update(d: float, eye: Vector3, who: Vector3, fast: float) -> void:
 					if randf() < .45: a.st = 1; var an := randf() * TAU; var q: float = sqrt(randf()) * (6. + H.all.size() * 1.3); a.tx = H.x + cos(an) * q; a.tz = H.z + sin(an) * q; a.t = 24.; a.gr = 0.
 					else: a.t = randf_range(5., 16.); a.graze = randf() < .72
 				1: var v := Vector2(a.tx - a.x, a.tz - a.z); want = WALK[k]; wy = atan2(-v.x, -v.y); if v.length() < 1.2 or a.t < 0.: a.st = 0; a.t = randf_range(4., 14.); a.graze = randf() < .8
+				3:
+					var v := Vector2(px - a.x, pz - a.z); wy = atan2(-v.x, -v.y); if v.length() > 2.3 + size_of(k): want = maxf(WALK[k] * 1.6, 2.)
+					else: a.yaw = lerp_angle(a.yaw, wy, 1. - exp(-dt * 2.))
+					if a.get("dodge", 0.) > 0.: a.dodge -= dt; wy += 1.25 if i & 1 else -1.25
+					if H.trust <= 0.: a.st = 0; a.t = 1.
+					elif a.t < 0. and want > 0.: a.st = 0; a.t = 4.; a.shy = true # no way over; let another try
 				2: want = RUN[k] * a.size; wy = atan2(-a.tx, -a.tz); if a.t < 0.: a.st = 0; a.t = randf_range(2., 5.); a.graze = false; H.x = lerpf(H.x, a.x, .5); H.z = lerpf(H.z, a.z, .5)
 			a.gr = move_toward(a.gr, 1. if a.st == 0 and a.get("graze", true) else 0., dt * (.7 if a.st == 0 else 3.)); a.sp = move_toward(a.sp, want, dt * (3. if a.st != 2 else 9.))
 			if a.sp > .02:
 				a.yaw = lerp_angle(a.yaw, wy, 1. - exp(-dt * (2.2 if a.st == 1 else 4.))); var nx: float = a.x - sin(a.yaw) * a.sp * dt; var nz: float = a.z - cos(a.yaw) * a.sp * dt; var y := land.height(nx - o.x, nz - o.y); var f := land.height(nx - sin(a.yaw) * 1.5 - o.x, nz - cos(a.yaw) * 1.5 - o.y)
-				if f < 1.3 or absf(f - y) > 1.7: a.yaw += (2.6 if i & 1 else -2.6) * dt; if a.st == 2: a.tx = -sin(a.yaw); a.tz = -cos(a.yaw) # water or a drop: round it
+				if f < 1.3 or absf(f - y) > 1.7: # water or a drop: round it
+					a.yaw += (2.6 if i & 1 else -2.6) * dt; a.dodge = 1.4
+					if a.st == 2: a.tx = -sin(a.yaw); a.tz = -cos(a.yaw)
 				else: a.x = nx; a.z = nz
 				a.y = land.height(a.x - o.x, a.z - o.y); a.tilt = lerpf(a.tilt, clampf(atan2(f - y, 1.5), -.6, .6), 1. - exp(-dt * 5.))
 				var run := clampf((a.sp - WALK[k]) / (RUN[k] - WALK[k]), 0., 1.); a.go = minf(a.sp / WALK[k], 1.) + run; a.ph = fposmod(a.ph + a.sp * dt * TAU / (kinds[k].legs * a.size * lerpf(1.5, 3.7, run)), TAU)
@@ -108,6 +151,7 @@ func update(d: float, eye: Vector3, who: Vector3, fast: float) -> void:
 	for k in kinds:
 		if k == "hillwalker": continue
 		var K: Dictionary = kinds[k]; var n := [0, 0]; var box := AABB(); var any := false
+		if mine.size() and mine[0] == k: K.mm[0].multimesh.set_instance_transform(0, mine[1]); K.mm[0].multimesh.set_instance_custom_data(0, Color(mine[2], mine[3], 0., mine[4])); n[0] = 1; box = AABB(mine[1].origin, Vector3.ZERO); any = true
 		for a in K.who:
 			var p := Vector3(a.x - o.x, a.y, a.z - o.y); var e := p.distance_to(eye); if e > 620.: continue
 			var l := 0 if e < NEAR else 1; if n[l] >= CAP: continue
@@ -115,6 +159,7 @@ func update(d: float, eye: Vector3, who: Vector3, fast: float) -> void:
 			box = AABB(p, Vector3.ZERO) if not any else box.expand(p); any = true
 		for l in 2: K.mm[l].visible = n[l] > 0; K.mm[l].multimesh.visible_instance_count = n[l]; K.mm[l].custom_aabb = box.grow(6.)
 	_giants(eye)
+func size_of(k: String) -> float: return {frostelk = .7, dunehump = .8, moorback = .9, lanternback = 1., cinderhog = .4}.get(k, .1)
 
 ## hillwalkers: a square of 6 km has two or three or none, going round and round it
 func stride(c: Vector2i, i: int) -> Array: # true place, heading

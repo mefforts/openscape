@@ -190,6 +190,9 @@ func _fill() -> void:
 	for c in bagl.get_children(): c.queue_free()
 	head(bagl, "Charms: click to enable or disable")
 	for n in pl.charms: var b := CheckButton.new(); b.text = "%s   -   %s" % [n, {"Skyhop Boots": "a second jump in mid-air", "Featherfall Mantle": "fall slowly", "Blink Stone": "step fifteen metres through the world"}[n]]; b.button_pressed = pl.charms[n]; b.focus_mode = Control.FOCUS_NONE; bagl.add_child(b); b.pressed.connect(func(): pl.toggle(n))
+	if Letters.friends.size():
+		head(bagl, "Friends: who comes when you press H"); var row := HFlowContainer.new(); bagl.add_child(row)
+		for k in [""] + Letters.friends.keys(): var b := Button.new(); b.toggle_mode = true; b.button_pressed = Letters.steed == k; b.text = "Horse" if k == "" else Beasts.STEEDS[k][5]; b.focus_mode = Control.FOCUS_NONE; b.pressed.connect(func(): Letters.steed = k; Letters.save_(); (pl.set_mount("") if pl.mount == "horse" else null); _fill()); row.add_child(b)
 	if Letters.done or Letters.held.size():
 		head(bagl, "Letters"); var pl_ := lab(Label.new(), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); pl_.text = "\n".join(Letters.held.map(func(q): return "for %s, in %s" % [q.who, world.land.ways.towns[int(q.to)].n])) + ("\n" if Letters.held.size() else "") + "%d carried, to %d of %d towns. They call you %s." % [Letters.done, Letters.stamps.size(), world.land.ways.towns.size(), Letters.rank()]; bagl.add_child(pl_)
 	head(bagl, "Gathered"); var l := lab(Label.new(), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); l.text = "Nothing yet." if ga.bag.is_empty() else "\n".join(ga.bag.keys().map(func(k): return "%d   %s" % [ga.bag[k], k])); bagl.add_child(l)

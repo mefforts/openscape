@@ -34,12 +34,14 @@ static var done := 0
 static var told := {} # tales already carried
 static var stamps := {} # towns delivered to
 static var quiet := false
+static var friends := {} # animals that have let you ride them: kind -> coat
+static var steed := "" # and the one that comes when called; nobody = the horse
 static func load_() -> void:
 	var c := ConfigFile.new(); if quiet or c.load("user://letters.cfg") != OK: return
-	held = c.get_value("l", "held", []); done = c.get_value("l", "done", 0); told = c.get_value("l", "told", {}); stamps = c.get_value("l", "stamps", {})
+	held = c.get_value("l", "held", []); done = c.get_value("l", "done", 0); told = c.get_value("l", "told", {}); stamps = c.get_value("l", "stamps", {}); friends = c.get_value("l", "friends", {}); steed = c.get_value("l", "steed", "")
 static func save_() -> void:
 	if quiet: return
-	var c := ConfigFile.new(); c.set_value("l", "held", held); c.set_value("l", "done", done); c.set_value("l", "told", told); c.set_value("l", "stamps", stamps); c.save("user://letters.cfg")
+	var c := ConfigFile.new(); c.set_value("l", "held", held); c.set_value("l", "done", done); c.set_value("l", "told", told); c.set_value("l", "stamps", stamps); c.set_value("l", "friends", friends); c.set_value("l", "steed", steed); c.save("user://letters.cfg")
 static func rank() -> String:
 	var s := ""; for q in RANK: if done >= q[0]: s = q[1]
 	return s

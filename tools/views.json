@@ -942,5 +942,21 @@
 "gt1":{"town": ["Octobermarket", -52, -6, 7], "yaw": 180, "pitch": 6, "h": 10},
 "gt2":{"town": ["Hrimgard", -60, -8, 9], "yaw": 180, "pitch": 6, "h": 16},
 "gt3":{"town": ["Listening", -52, 5, 7], "yaw": 180, "pitch": 7, "h": 21},
-"ha4":{"wonder": ["harbour", 10, -30, 8], "yaw": 0, "h": 18}
+"ha4":{"wonder": ["harbour", 10, -30, 8], "yaw": 0, "h": 18},
+"ha5":{"wonder": ["harbour", 3, -14, 4], "yaw": 180, "h": 11},
+"ha6":{"wonder": ["harbour", 3, 60, 5], "yaw": 8, "h": 18.6},
+"ha7":{"wonder": ["harbour", 8, 34, 4], "yaw": 0, "h": 8},
+"ha8":{"wonder": ["harbour", 21, 40, 6], "yaw": 14, "h": 20.8},
+"hb1":{"wonder": ["harbour", 3, 2, 4], "yaw": 0, "h": 11},
+"hb2":{"town": ["Octobermarket", 0, -30, 2.4], "yaw": -90, "h": 10},
+"hb3":{"town": ["Quiet Petal", 0, 8, 3], "yaw": -90, "pitch": 14, "h": 20.5},
+"hb4":{"spot": ["car_a", 40, 9, 3], "yaw": 40, "h": 13},
+"hb5":{"spot": ["car_c", 12, 8, 2.4], "yaw": -140, "h": 21},
+"hb6":{"road": 1, "h": 18.4},
+"ca1":{"pos": [1080, 1.7, 262], "yaw": 14, "pitch": -4, "h": 12},
+"ca2":{"pos": [1072.6, 1.4, 250], "yaw": -150, "pitch": -3, "h": 17.4},
+"ca3":{"pos": [1180, 2.4, 300], "yaw": 170, "pitch": -5, "h": 21},
+"ca4":{"pos": [1130, 1.7, 223], "yaw": 90, "pitch": -3, "h": 9, "w": "rain"},
+"ca5":{"pos": [1235, 1.6, 328], "yaw": 80, "pitch": -4, "h": 14},
+"ca6":{"pos": [1280, 5, 420], "yaw": 30, "pitch": -12, "h": 11}
 }

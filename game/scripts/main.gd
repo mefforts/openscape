@@ -55,7 +55,7 @@ func _cars() -> void: # traffic on the north-south avenues; drivers brake for th
 		var kd: String = "car_" + "abcdefghij"[r.randi() % 10]; if i % 9 == 4: kd = "ck_tram"
 		elif i % 6 == 1: kd = "ck_courier"
 		var a: Dictionary = world.load_asset(kd); var n := MeshInstance3D.new(); n.mesh = a.mesh; add_child(n); var dn := 1. if i % 2 else -1.
-		var ln := 880. + 100. * float(r.randi_range(0, 6)); cars.append([n, ln + 2.6 * dn, dn, r.randf() * 900., r.randf_range(8., 13.), 0., 7. if kd == "ck_tram" else 2.6]); n.rotation.y = 0. if dn > 0. else PI
+		var ln := 880. + 100. * float(r.randi_range(0, 6)); cars.append([n, ln - 2.6 * dn, dn, r.randf() * 900., r.randf_range(8., 13.), 0., 7. if kd == "ck_tram" else 2.6]); n.rotation.y = 0. if dn > 0. else PI
 		if a.far: n.visibility_range_end = 85.; var fr := MeshInstance3D.new(); fr.mesh = a.far; fr.visibility_range_begin = 85.; n.add_child(fr)
 		if a.det: var dt := MeshInstance3D.new(); dt.mesh = a.det; dt.visibility_range_end = 45.; dt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(dt)
 func _drive(d: float, p: Vector3) -> void:
@@ -197,7 +197,7 @@ func _process(d: float) -> void:
 	arcade.update(d); _graze(d, pl.cam.global_position); z = world.slow(z, "all grazing")
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
 	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
-	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length()); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
+	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -208,7 +208,12 @@ func _process(d: float) -> void:
 		var todo := mending.seek(p); if todo != "": near_book = true; tale = "~"; ui.prompt.text = todo
 		elif not arcade.playing and arcade.seek(p, pl.yaw): near_book = true; tale = "#"; ui.prompt.text = "E   Play  " + Arcade.NAMES[arcade.spots[arcade.near][1]]
 		if not near_book and ga.target < 0 and not pl.ui_open:
-			who = people.beside(p, pl.yaw); if who >= 0 and ui.hush < .2: near_book = true; tale = "@"; ui.prompt.text = "E   Speak"
+			var pal := beasts.friend(p); var up_ := beasts.underfoot(p) if pal.is_empty() and pl.perch.is_empty() else []
+			if pl.perch.size(): near_book = true; tale = "_"; ui.prompt.text = "Space   Jump down"
+			elif pal.size(): near_book = true; tale = "%"; ui.prompt.text = "E   " + ("Ride the " + pal[0].kind if Beasts.STEEDS.has(pal[0].kind) else "Say hello")
+			elif up_.size(): near_book = true; tale = "^"; ui.prompt.text = "E   Climb the hillwalker"
+			else:
+				who = people.beside(p, pl.yaw); if who >= 0 and ui.hush < .2: near_book = true; tale = "@"; ui.prompt.text = "E   Speak"
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
 	for c in cars: (c[0] as Node3D).visible = city
 	if city:
@@ -224,6 +229,9 @@ func _input(e: InputEvent) -> void:
 	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open:
 		if tale == "~": mending.act()
 		elif tale == "#": arcade.play()
+		elif tale == "%": befriend()
+		elif tale == "^": climb()
+		elif tale == "_": pl.jump()
 		elif tale == "@":
 			var fg := people.names[int(people.folk[who])]; var there: bool = not world.land.town.is_empty() and world.land.away(pl.global_position.x, pl.global_position.z); var l: Array
 			if there: l = _abroad_talk(fg)
@@ -234,10 +242,20 @@ func _input(e: InputEvent) -> void:
 
 func _abroad_talk(fg: String) -> Array: # in a town of the wide world: a letter delivered, or one to carry, or only talk
 	var t: Dictionary = world.land.town; var l = Letters.to_town(int(t.i))
-	if l != null:
+	if l != null and Vector2(t.x - pl.global_position.x - world.land.org.x, t.q - pl.global_position.z - world.land.org.y).length() < t.r + 60.:
 		var r := Letters.take(l, t); ga.bag[r[2]] = ga.bag.get(r[2], 0) + 1; Fx.sound(self, "discover", -7., 1.12); ui.posted("%d letter%s carried. They call you %s." % [Letters.done, "" if Letters.done == 1 else "s", Letters.rank()]); return [r[0], r[1]]
 	if randf() < (.75 if Letters.done == 0 and Letters.held.is_empty() else .30): var s := Letters.give(world.land, t); if s != "": Fx.sound(self, "page", -4.); ui.posted(""); return [Talk.WHO.get(fg, "Stranger"), s]
 	return Talk.country(fg, world.land, world.night, env.cur[2])
+
+func befriend() -> void:
+	var q := beasts.friend(pl.global_position); if q.is_empty(): return
+	var k: String = q[0].kind; var a: Dictionary = q[1]; beasts._say(k, a, 4.); Fx.burst(self, Vector3(a.x - world.land.org.x, a.y + 1.4, a.z - world.land.org.y), {n = 16, col = Color(3., 1.7, .8, .9), size = .12, glow = true, speed = 1.6, spread = 180., grav = Vector3(0, .9, 0), life = 1.2, grow = 1.3})
+	if not Beasts.STEEDS.has(k): a.st = 0; a.t = 3.; q[0].trust = 6.; ui.say({puff = "It is as soft as it looks", fleet = "It breathes on your hand, and is gone"}.get(k, "It thinks about you for a while")); return
+	var first: bool = not Letters.friends.has(k); Letters.friends[k] = a.coat; Letters.steed = k; Letters.save_(); beasts.leave(q[0], a); pl.yaw = a.yaw; pl.set_mount("horse")
+	if first: ui.announce(Beasts.STEEDS[k][5], "It %s. Press H and it will come." % Beasts.STEEDS[k][4], 58); ui.look_t = 7.; Fx.sound(self, "discover", -8., .9)
+func climb() -> void:
+	var q := beasts.underfoot(pl.global_position); if q.is_empty(): return
+	pl.set_mount(""); pl.perch = [q[0], q[1], 0., -5.2, beasts.walker(q[0], q[1]).basis.get_euler().y]; Fx.sound(self, "whoosh", -8., .7); Fx.sound(self, "giant", -4.); ui.announce("The Hillwalker", "it has noticed, and does not mind", 58); ui.look_t = 7.
 
 func _struck(q: Vector3) -> void: # lightning burns the ground, sets it alight; rain turns the fire to steam
 	var g := world.height(q.x, q.z)

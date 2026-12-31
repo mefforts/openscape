@@ -16,6 +16,7 @@ func run(main) -> void:
 	if "--span" in OS.get_cmdline_user_args(): await bridge(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--places" in OS.get_cmdline_user_args(): await places(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--rides" in OS.get_cmdline_user_args(): await rides(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	P.warp(Vector3(700, 30, 330)); P.global_position.y = W.height(700, 330) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
 	P.auto_in = Vector2.ZERO; P.warp(Vector3(700, W.height(700, 330) + .1, 330), -PI / 2); P.set_mount("horse"); await secs(.4); P.auto_in = Vector2(0, 1); await secs(1.2); var h: float = await speed_of(1.); check("horse is 1.8x", absf(h / 6. - 1.8) < .1, "%.2fx" % (h / 6.))
@@ -248,3 +249,28 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	# herds
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
+	await rides(P, W)
+func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
+	if OS.has_environment("PICS"): await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png(OS.get_environment("PICS") + "/" + n + ".png")
+func rides(P: Player, W: World) -> void: # animals that come to look at you, and one that does not notice
+	var L: Land = W.land; var B: Beasts = m.beasts; var got_ := ""; m.env.hour = 16.; m.env.speed = 0.; Letters.friends.clear(); Letters.steed = ""; m.ui.open("")
+	for i in range(L.zones.size()): # until something rideable grazes near
+		m.journey(L.zones[i].at[0] + 700., L.zones[i].at[1] + 900.); await secs(2.5)
+		if OS.has_environment("HERDS"): print(L.zones[i].name, " ", B.herds.values().filter(func(q): return q != null).map(func(q): return q.kind))
+		for c in B.herds: if B.herds[c] != null and Beasts.STEEDS.has(B.herds[c].kind) and got_ == "" and range(9).all(func(q): return absf(L.height(B.herds[c].x - L.org.x + q * 4., B.herds[c].z - L.org.y + q) - L.height(B.herds[c].x - L.org.x, B.herds[c].z - L.org.y)) < 3.):
+			var H: Dictionary = B.herds[c]; got_ = H.kind; m.journey(H.x + 34., H.z + 8.); P.set_mount("")
+		if got_ != "": break
+	await secs(2.); var t := 0.
+	while t < 40. and B.friend(P.global_position).is_empty(): await secs(.5); t += .5
+	var pal := B.friend(P.global_position); check("stand still and one comes to look", pal.size() == 2, "a %s, after %.0f s" % [got_, t]); if pal.size(): P.yaw = atan2(-(pal[1].x - L.org.x - P.global_position.x), -(pal[1].z - L.org.y - P.global_position.z)) + .5; P.cyaw = P.yaw + .4
+	await secs(1.); await pic("ride0"); m.befriend(); await secs(.6); var p0 := P.global_position; P.auto_in = Vector2(0, 1); await secs(2.2); P.cyaw = P.yaw + 1.1; await secs(.4); await pic("ride1"); check("and carries you", P.mount == "horse" and P.steed == got_ and B.mine.size() == 6 and P.global_position.distance_to(p0) > 12., "%.0f m" % P.global_position.distance_to(p0)); P.auto_in = Vector2.ZERO; await secs(.5)
+	P.set_mount(""); await secs(.3); check("and goes when you get down", B.mine.is_empty()); P.set_mount("horse"); await secs(.3); check("and comes when called", P.steed == got_); P.set_mount("")
+	var at := []
+	for i in [0, 9, 14, 2, 5]:
+		m.journey(L.zones[i].at[0], L.zones[i].at[1]); await secs(1.)
+		for q in B.giants: if int(B.giants[q]) >= 2: var s := B.stride(q, 0); if L.reads(s[0], s[1], 60.) or true: var y := L.broad(s[0], s[1]); if y[0] > 6.: at = [q, 0]; break
+		if at.size(): break
+	if at.is_empty(): check("a hillwalker can be climbed", false, "none about"); return
+	var s := B.stride(at[0], 0); m.journey(s[0], s[1] + 6.); await secs(1.5); m.climb(); await secs(1.); var a := P.global_position + Vector3(L.org.x, 0, L.org.y); P.cyaw = P.yaw + .7; P.cpitch = -.16; P.zoom_t = 9.; await secs(2.); await pic("climb0"); var b := P.global_position + Vector3(L.org.x, 0, L.org.y)
+	check("a hillwalker can be climbed", P.perch.size() == 5 and P.global_position.y - W.height(P.global_position.x, P.global_position.z) > 11., "%.1f m up" % (P.global_position.y - W.height(P.global_position.x, P.global_position.z))); check("and takes you with it", a.distance_to(b) > 2.5, "%.1f m in 2 s" % a.distance_to(b))
+	P.zoom_t = 26.; P.cpitch = -.3; await secs(2.); await pic("climb1"); P.jump(); await secs(1.); check("and lets you jump down", P.perch.is_empty() and not P.on_g); P.zoom_t = 6.
