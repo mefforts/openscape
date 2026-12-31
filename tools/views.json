@@ -919,5 +919,21 @@
 "wo_spindle":{"wonder": ["spindle", 2, 50, 3], "yaw": 20, "pitch": 14, "h": 21.5, "w": "Clear", "fov": 60},
 "wo_airship":{"wonder": ["airship", 4, 50, 5], "yaw": -60, "pitch": 8, "h": 15, "w": "Clear", "fov": 60},
 "wo_dragon":{"wonder": ["dragon", 1, 46, 5], "yaw": 30, "pitch": 3, "h": 20, "w": "Clear", "fov": 60},
-"wo_b2":{"wide": [0, 0, 3], "wonder": ["orrery", 7, 20, 2], "yaw": -10, "pitch": 22, "h": 16.5, "fov": 70}
+"wo_b2":{"wide": [0, 0, 3], "wonder": ["orrery", 7, 20, 2], "yaw": -10, "pitch": 22, "h": 16.5, "fov": 70},
+"nf_walkers0":{"pos": [0, 0, 0], "tour": "walkers", "at": 0.22},
+"nf_walkers1":{"pos": [0, 0, 0], "tour": "walkers", "at": 0.8},
+"nf_haywain0":{"pos": [0, 0, 0], "tour": "haywain", "at": 0.22},
+"nf_haywain1":{"pos": [0, 0, 0], "tour": "haywain", "at": 0.8},
+"nf_lamps0":{"pos": [0, 0, 0], "tour": "lamps", "at": 0.22},
+"nf_lamps1":{"pos": [0, 0, 0], "tour": "lamps", "at": 0.8},
+"nf_glow0":{"pos": [0, 0, 0], "tour": "glow", "at": 0.22},
+"nf_glow1":{"pos": [0, 0, 0], "tour": "glow", "at": 0.8},
+"nf_f_giant0":{"pos": [0, 0, 0], "tour": "f_giant", "at": 0.22},
+"nf_f_giant1":{"pos": [0, 0, 0], "tour": "f_giant", "at": 0.8},
+"nf_f_orrery0":{"pos": [0, 0, 0], "tour": "f_orrery", "at": 0.22},
+"nf_f_orrery1":{"pos": [0, 0, 0], "tour": "f_orrery", "at": 0.8},
+"nf_f_dragon0":{"pos": [0, 0, 0], "tour": "f_dragon", "at": 0.22},
+"nf_f_dragon1":{"pos": [0, 0, 0], "tour": "f_dragon", "at": 0.8},
+"nf_f_door0":{"pos": [0, 0, 0], "tour": "f_door", "at": 0.22},
+"nf_f_door1":{"pos": [0, 0, 0], "tour": "f_door", "at": 0.8}
 }

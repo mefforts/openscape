@@ -48,7 +48,7 @@ func run(main) -> void:
 		while m.ga.wait > 0 and tm < 12.: await m.get_tree().process_frame; tm += minf(m.get_process_delta_time(), .05)
 		var n0: int = m.ga.bag.values().reduce(func(a, b): return a + b, 0); m.ga.use(); await secs(2.6); check("rod variant %d lands a fish" % v, m.ga.bag.values().reduce(func(a, b): return a + b, 0) == n0 + 1)
 	# the film hands the player back exactly where it found them
-	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.size() == 20); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
+	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.size() == 28); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
 	# interiors: floors hold, stairs climb
 	var C := Vector3(-480, 104, -800)
 	for q in [["tomb of the last king", Vector3(1074.68, 105.9, -900.02), 105.25], ["great hall", C + Vector3(0, 15., -20), 118.4], ["library", C + Vector3(30.1, 15., -20), 118.4], ["library side bay", C + Vector3(23.1, 15., -16.), 118.4], ["kitchen", C + Vector3(-27, 15., -9), 118.4], ["library gallery", C + Vector3(39, 20.2, -20), 123.6], ["bedchamber", C + Vector3(-33, 21., -12), 124.4], ["grocery", Vector3(828, 7, 350), 6.36]]: P.warp(q[1]); await secs(.7); check("stand in " + q[0], absf(P.global_position.y - q[2]) < .5, "y %.2f want %.2f" % [P.global_position.y, q[2]])
@@ -208,6 +208,24 @@ func wide(P: Player, W: World) -> void: # the land made as you travel; wants a g
 	var tree := -1; for c in L.wilds.tiles: for id in range(L.wilds.tiles[c][2], L.wilds.tiles[c][2] + L.wilds.tiles[c][3]): if tree < 0 and W.assets[W.inst_asset[id]].imp > 0 and absf(W.inst[id * 8] - P.global_position.x) < 200.: tree = id
 	var tp := Vector3(W.inst[tree * 8], 0, W.inst[tree * 8 + 2]); P.warp(Vector3(tp.x, W.height(tp.x, tp.z + 5.) + .2, tp.z + 5.), 0.); await secs(.8); P.auto_in = Vector2(0, 1); await secs(1.6); P.auto_in = Vector2.ZERO
 	check("trees stand in the way", P.global_position.z > tp.z + .2 or absf(P.global_position.x - tp.x) > .3, "%s, %.1f m short" % [W.assets[W.inst_asset[tree]].name, P.global_position.z - tp.z])
+	# a town: built, lived in, on level ground, with a way through it
+	var T: Dictionary = L.ways.towns.filter(func(q): return q.n == "Haywain")[0]; var al := Vector2(sin(T.a), cos(T.a)); m.journey(T.x + al.x * 60., T.q + al.y * 60., T.a); await secs(2.5); var tw: Towns = L.wilds.towns; var key := "t%d" % T.i
+	check("a town stands where the chart says", tw.up.has(key) and tw.up[key].done and tw.up[key].n > 80 and L.town.get("n", "") == "Haywain", "%d things in Haywain" % (tw.up[key].n if tw.up.has(key) else 0))
+	check("and people live in it", tw.up.has(key) and tw.up[key].people >= 0 and tw.souls(T, tw.up[key].plan)[1].size() > 20, "%d of them" % (tw.souls(T, tw.up[key].plan)[1].size() if tw.up.has(key) else 0))
+	P.set_mount(""); var s0 := Vector2(P.global_position.x + L.org.x, P.global_position.z + L.org.y); P.yaw = T.a + PI; P.auto_in = Vector2(0, 1); await secs(4.); P.auto_in = Vector2.ZERO; var s1 := Vector2(P.global_position.x + L.org.x, P.global_position.z + L.org.y); check("the street is clear to walk", s0.distance_to(s1) > 17., "%.1f m in 4 s" % s0.distance_to(s1))
+	check("ships are about", m.ships.air.size() > 200 and m.ships.up.size() > 0, "%d lines in the air, %d in sight" % [m.ships.air.size(), m.ships.up.size()])
+	# a bridge holds you up over water
+	var br := -1; for i in L.ways.pts.size() / 4 - 3: if L.ways.pts[i * 4 + 3] < 0. and L.ways.pts[i * 4 + 7] < 0. and L.ways.pts[i * 4 + 1] > 6. and absf(L.ways.pts[i * 4 + 5] - L.ways.pts[i * 4 + 1]) < 1.: br = i; break
+	var bx: float = (L.ways.pts[br * 4] + L.ways.pts[br * 4 + 4]) * .5; var bz: float = (L.ways.pts[br * 4 + 2] + L.ways.pts[br * 4 + 6]) * .5; var by_: float = (L.ways.pts[br * 4 + 1] + L.ways.pts[br * 4 + 5]) * .5; m.journey(bx, bz); await secs(1.); P.warp(Vector3(bx - L.org.x, by_ + 1.5, bz - L.org.y)); await secs(1.5)
+	check("a bridge holds you up", absf(P.global_position.y - by_) < 1.2 and P.global_position.y > W.height(P.global_position.x, P.global_position.z) + 1., "deck at %.1f, feet at %.1f, ground %.1f" % [by_, P.global_position.y, W.height(P.global_position.x, P.global_position.z)])
+	# a wonder is found once, and remembered
+	Finds.seen.clear(); var wi := 0; for i in Finds.all.size(): if Finds.all[i][0] == "giant": wi = i; break
+	var wq: Array = Finds.all[wi]; m.journey(wq[2] + sin(wq[4]) * 34., wq[3] + cos(wq[4]) * 34.); await secs(5.5); check("wonders announce themselves", Finds.seen.has(wi) and m.ui.region.text == Finds.title(wi) and tw.up.has("w%d" % wi), m.ui.region.text)
+	check("and stand on level ground", absf(W.height(wq[2] - L.org.x, wq[3] - L.org.y) - wq[5]) < .8, "%.2f m off" % absf(W.height(wq[2] - L.org.x, wq[3] - L.org.y) - wq[5])); Finds.seen.clear()
+	var ru := Finds.rumour(T.x, T.q); check("rumour knows of one", ru.size() == 3 and ru[2] < 60000., "%s, %.0f km" % [ru[0], ru[2] / 1000.] if ru.size() else "")
+	# herds
+	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
+	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	# the windroad, and the ground sliding back under it
 	m.journey(-22000., -100000.); P.set_mount("griffin"); P.warp(P.global_position + Vector3.UP * 700., 0.); P.auto_in = Vector2(0, 1); hold(KEY_SHIFT, true); var o0 := L.org; var jump := 0.; var last := P.global_position + Vector3(L.org.x, 0, L.org.y); var top := 0.; var low := 1e9; var cost := 0.; var costs := []; var t := 0.; var shifts := 0; var o1 := L.org
 	while t < 34.:

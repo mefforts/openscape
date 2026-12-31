@@ -124,16 +124,24 @@ Asked for by the owner: a first target of Oklahoma's size (about 181,000 km2), a
 - `wilds.gd` sows 128 m squares on worker threads from integer hashes and hands them to `World`'s own streaming, so trees get their levels of detail, shadows and collision for nothing. Trees further off are `imp` models by the 512 m square. `wooded()` repeats the sums in `terrain.gdshader`: change both.
 - Landmarks stand on the flattest ground within 540 m of the zone's middle (`Wilds.seat`). Views: `wide: [km, km, m up]`, `zone: [index, metres off, metres up]`.
 - `--selftest --wide` needs a graphics card, so it runs without `--headless`.
-- Not there yet: towns, roads, people, creatures, sound of its own, models of its own; rivers run at sea level only; nothing marks one zone's edge but colour.
+- Not there yet: quests, trade, interiors, enemies; rivers run at sea level only; nothing marks one zone's edge but colour.
 
-### Settlements: half built, start here
-`tools/hamlet.py` makes seven ways of building (down, north, sand, lamp, kiln, glow, steppe), five pieces each: `hm_<way>_00` small house, `01` shop, `02` the big one, `03` what stands in the square, `04` stall. Fronts face +z. They are built and imported but **nothing in the game places them yet**; look at them with the views `hm_down` ... `hm_steppe` (the first of a run comes out empty: things shown before the islands are put away are put away too). The plan:
+### Towns and roads
+- **`tools/ways.py`** chooses the places, routes the roads and writes `ways.json` (towns, fields, the way of building of each zone) and `ways.bin` (points of road). It asks the game's own ground for heights through `game/tools/ground_query.gd`; `path.c` finds the cheapest road, and later roads fall in with earlier ones. A point is x, height, z, half width: width 0 ends a run, below 0 is a bridge from there to the next point.
+- **`land.glsl`** cuts them in (`graded`): roads, fields (short, wide, level roads), towns (width 1000 + radius) and wonders (3000 + radius, level but not painted).
+- **`ways.gd`** answers questions about roads and says what stands beside each piece of one (`spots`). **`towns.gd`** lays a town out (`plan`: a street through a square, `s` along and `c` across), peoples it (`souls`), farms round it (`fields`) and does the putting up and taking down for towns, road pieces and wonders alike. `POOL` is how many of each at once.
+- Pieces by first letters: `hm_`, `hs_` houses by way of building; `tk_` gates, stalls and square furniture; `fa_` farm; `br_<way>` one 32 m bridge span each, `br_end`; `wy_` roadside; `wo_` wonders. A new piece needs only its model and a line where it is chosen. Fronts face +z, 4 m of foundation below y = 0.
+- **People** in towns are guests in the city's crowd (`people.gd`, `guests`): rows of paths and people for up to three towns at once.
+- **Wonders**: `tools/finds.py` picks level ground that shows them, never two of a kind close together. `finds.gd` has their names and what is said of them. Those seen are kept in `user://settings.cfg` and marked on the chart.
+- **Ships** (`ships.gd`, `tools/lanes.py`): rings round the coast, lines between towns in the air, one moored over each zone's first town. **Animals** (`beasts.gd`, `tools/beasts.py`, `beasts.gdshader`): herds by the 512 m square, by zone (`HOMES`); they graze, wander and run from you. Hillwalkers (`GIANTS`) move by the clock.
+- **Sound** by zone: `env.gd` chooses the tune by the zone's way of building, the town tune in a square.
+- Order after a change to the land: `zones.py`, `ways.py`, `finds.py`, `lanes.py`, import.
 
-1. `land.glsl`: a list of level pads, so that a settlement stands on flat ground. Inside a pad the height eases towards the height of its own middle, so nothing has to be known beforehand.
-2. Three places to a zone, chosen by the game itself (flat, dry, near level 2 heights) and written to `world/towns.json`, with names, and marked on the wide chart.
-3. `wilds.gd`: streets through the middle, houses along both sides, stalls in the square; `sow` keeps trees out; trodden earth in `terrain.gdshader` and `grass.gdshader`.
-4. `people.gd`: townsfolk added for the nearest settlement, walking on extra rows of the paths texture; `main._abroad` must then leave `people` alone.
-5. After that: herds, sounds of the zones, roads.
+### Working with Astra
+Some models are made by a second agent through the Codex command line, outside this repository: a job folder holds a copy of the kit, a guide, a brief and a Blender it may use, and it looks at its own pictures. What comes back is a generator module and `.glb` files, copied into `tools/` and `game/models/` once looked at in the game. What works: one theme a job, ten to fourteen pieces, exact sizes and triangle limits, what each piece is for, and what it must not touch. Check in the game at once for things sunk in the ground, floors hidden by grass and pieces that do not meet the wall.
+
+### Views
+`tools/views.json` places a camera with one of: `pos`, `wide` [km, km, m up], `zone`, `find`, `town` [name, m along the street, m across, m up], `road` [point number, m along, m sideways, m up], `spot` [model, start piece, distance, height], `ship` ["sea", "air" or "moor", number, distance, height], `herd` [kind, zone, number, distance, height], `wonder` [kind, number, distance, height]. `w` is a weather by name.
 
 Landmarks of single zones are in `tools/wide.py`; parts that turn have an axis and a speed in `MARK` in `zones.py`. Things to come across are `SITES` and `FIND` there. When `land.org` is not nought, `main._abroad` and `World.abroad` take the islands' things out of the picture.
 
@@ -152,7 +160,7 @@ Landmarks of single zones are in `tools/wide.py`; parts that turn have an axis a
 
 ## Known problems, in order
 1. Speed, above. The largest lever left is geometry: fewer draws, and shadow casters.
-2. Houses still repeat a little, at 12 models for 65.
+2. Towns of one way of building share five or so house models.
 3. Produce in the grocery and some street props are plainly low-poly close up.
 4. `tools/impostors.py` and `game/tools/bake_impostors.gd` have never been run. The far tree models do the job for now.
 
@@ -166,6 +174,8 @@ Landmarks of single zones are in `tools/wide.py`; parts that turn have an axis a
 - The eruption's curve `blast()` exists three times: `motion.gd`, `ash.gdshader`, `fountain.gdshader`. So does its 40 s beat.
 - Never blend two sets of texture coordinates (as with a triplanar choice): blend two samples. The green channel of `noise_tex` is cellular and shows as ovals.
 - In GDScript, `if a: if b: x` on one line followed by `elif` attaches the `elif` to the inner `if`. That once stopped the world loading, and the benchmark looked wonderful.
+- `layout.py` swaps in tower variants (`CAST`) after placing them. Anything fixed to a tower's wall must be placed after that, against the wall that is really there (`foot`).
+- A new `class_name` is unknown to other scripts until the project has been imported once.
 - Comments in `env.gd` one-liners swallow the rest of the line.
 
 ## Engine question

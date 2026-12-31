@@ -1,11 +1,47 @@
 class_name Tour extends CanvasLayer
-## The guided film and the benchmark are the same flight: sixteen chapters baked by tools/flight.py, which proves the camera never touches geometry, and one that swims with the sky-whales and is worked out from them.
+## The guided film and the benchmark are the same flight: sixteen chapters baked by tools/flight.py, which proves the camera never touches geometry; one that swims with the sky-whales; three that race over the wide world; and eight worked out from the places they show.
 var m: Node
 ## and three over the wide world: from [km east, km south], heading, then speed and height at the start and at the end
 const WIDE := [
 	{id = "road", title = "The Windroad", sub = "a day's walk, every ten seconds", hour = 16.8, weather = "Clear", drift = .01, secs = 26, path = [], wide = [-22., -122.], yaw = 0., pitch = -.15, rush = [260., 260., 900., 620.], ride = true},
 	{id = "steppe", title = "The Violet Steppe", sub = "the wind combs it all one way", hour = 17.3, weather = "Clear", drift = .02, secs = 16, path = [], wide = [-134., -101.], yaw = 50., pitch = -.05, rush = [22., 9., 34., 16.]},
 	{id = "vale", title = "Blossom Vale", sub = "it never quite finishes being spring", hour = 9.6, weather = "Clear", drift = .02, secs = 16, path = [], wide = [116., -10.], yaw = -30., pitch = -.06, rush = [20., 16., 36., 26.]}]
+## and eight beside something out there: a town, a hillwalker, a wonder. keys: metres in front of it, to its side, up; then the same for what to look at
+const STREET := [[152, 0, 2.5, 70, 0, 6], [112, 0, 2.7, 20, 0, 6], [74, -.6, 2.9, 0, 0, 6], [42, -2.2, 3.4, -4, 3, 6], [22, -4.5, 7.5, -8, 6, 6], [4, -19, 17, -4, 8, 4], [-20, -44, 30, 6, 14, 2]]
+const ROUND := [[80, -24, 2.6, 0, 0, 10], [62, -13, 3.4, 0, 0, 12], [47, 3, 6, 0, 0, 13], [40, 21, 11, 0, 0, 12], [35, 37, 19, 0, 0, 10]]
+const NEAR := [
+	{id = "walkers", title = "The Hillwalkers", sub = "they were hills first", hour = 8.2, weather = "Clear", drift = .01, secs = 19, path = [], site = ["giant", "Goldenmere Downs"], keys = [[78, -34, 3, 0, 0, 17], [56, -27, 4, 0, 0, 18], [34, -24, 7, 0, 0, 19], [6, -31, 17, 0, 0, 22], [-28, -38, 33, 4, 0, 20], [-70, -44, 44, 30, 0, 12]]},
+	{id = "haywain", title = "Haywain", sub = "market day, every day", hour = 10.3, weather = "Clear", drift = .01, secs = 21, path = [], site = ["town", "Haywain"], keys = STREET},
+	{id = "lamps", title = "Paper Bark", sub = "nobody here has ever put a lamp out", hour = 18.75, weather = "Clear", drift = .012, secs = 18, path = [], site = ["town", "Paper Bark"], keys = STREET},
+	{id = "glow", title = "Listening", sub = "it is not the trees who are", hour = 21., weather = "Clear", drift = .01, secs = 16, path = [], site = ["town", "Listening"], keys = STREET},
+	{id = "f_giant", title = "", sub = "", hour = 17.4, weather = "Clear", drift = .01, secs = 11, path = [], site = ["giant_", 0], keys = ROUND},
+	{id = "f_orrery", title = "", sub = "", hour = 16.4, weather = "Clear", drift = .01, secs = 11, path = [], site = ["orrery", 7], keys = ROUND},
+	{id = "f_dragon", title = "", sub = "", hour = 19.7, weather = "Clear", drift = .01, secs = 11, path = [], site = ["dragon", 1], keys = ROUND},
+	{id = "f_door", title = "", sub = "", hour = 20.9, weather = "Clear", drift = .01, secs = 11, path = [], site = ["door", 6], keys = ROUND}]
+var ground: Callable # where the thing of this chapter is, so many seconds in: true x, height, true z, which way it faces
+func _site(c: Dictionary) -> void:
+	var land: Land = m.world.land; var q: Array = c.site
+	if q[0] == "town":
+		var t: Dictionary = land.ways.towns.filter(func(o): return o.n == q[1])[0]; ground = func(_s: float) -> Array: return [t.x, t.y, t.q, t.a]
+	elif q[0] == "giant":
+		var Z: Dictionary = land.zones.filter(func(o): return o.name == q[1])[0]; var b: Beasts = m.beasts; var best := Vector2i.ZERO; var bd := 1e9; var c0 := Vector2i(floori(Z.at[0] / 6144.), floori(Z.at[1] / 6144.))
+		for j in range(-5, 6): for i in range(-5, 6):
+			var k := c0 + Vector2i(i, j); if Wilds.hs(k.x, k.y, 77) % 10 > 5 or Vector2(i, j).length() > bd: continue
+			b.clock = 300.; var s: Array = b.stride(k, 0); if land.zones[maxi(land.zone_at(s[0] - land.org.x, s[1] - land.org.y), 0)].name == q[1]: bd = Vector2(i, j).length(); best = k
+		ground = func(s: float) -> Array: b.clock = 300. + s; var g: Array = b.stride(best, 0); return [g[0], NAN, g[1], g[2]]
+	else:
+		var i: int = range(Finds.all.size()).filter(func(o): return Finds.all[o][0] == String(q[0]).rstrip("_"))[q[1]]; var w: Array = Finds.all[i]; c.title = Finds.title(i); c.sub = Finds.lore(i).to_lower().trim_suffix("."); ground = func(_s: float) -> Array: return [w[2], w[5], w[3], w[4]]
+	var a: Array = ground.call(0.); c.wide = [a[0] / 1000., a[2] / 1000.]
+func _keyed(c: Dictionary) -> Array:
+	var out := []; var K: Array = c.keys; var n := int(c.secs * 20.); var o: Vector2 = m.world.land.org; var last := 0.; var low := -1e9; var gy := NAN
+	for i in n + 1:
+		var u := float(i) / n * (K.size() - 1); var k := mini(int(u), K.size() - 2); u -= k; var v := []
+		for j in 6: v.append(cubic_interpolate(K[k][j], K[k + 1][j], K[maxi(k - 1, 0)][j], K[mini(k + 2, K.size() - 1)][j], u))
+		var g: Array = ground.call(i / 20.); var f := Vector3(sin(g[3]), 0, cos(g[3])); var x := Vector3(f.z, 0, -f.x); var at := Vector3(g[0] - o.x, 0, g[2] - o.y); var h: float = m.world.height(at.x, at.z) if is_nan(g[1]) else g[1]; gy = h if is_nan(gy) else lerpf(gy, h, .03); at.y = gy
+		var p: Vector3 = at + f * v[0] + x * v[1] + Vector3.UP * v[2]; low = maxf(lerpf(low, m.world.height(p.x, p.z) + 1.7, .12), m.world.height(p.x, p.z) + 1.5) if i else m.world.height(p.x, p.z) + 1.7; p.y = maxf(p.y, low); var l: Vector3 = (at + f * v[3] + x * v[4] + Vector3.UP * v[5] - p).normalized()
+		var yaw := atan2(-l.x, -l.z); yaw = last + wrapf(yaw - last, -PI, PI) if i else yaw; out.append([p.x, p.y, p.z, yaw, asin(l.y), clampf((yaw - last) * -3., -.08, .08) if i else 0.]); last = yaw
+	if c.site[0] == "giant": m.beasts.clock = 300.
+	return out
 var fly_t := -1.; var fly_y := 0.
 var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://world/tour.json"))
 var black := ColorRect.new()
@@ -27,7 +63,7 @@ func _ready() -> void:
 		q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; add_child(q[0])
 	sub.add_theme_color_override("font_color", Color(.86, .82, .72)); note.add_theme_color_override("font_color", Color(1, 1, 1, .35)); note.text = "Space: next     Esc: leave the tour"
 	data.insert(data.find_custom(func(c): return c.id == "frost") + 1, {id = "pod", title = "The Pod", sub = "they were here before it broke", hour = 16.2, weather = "Clear", drift = .012, secs = 27, path = []})
-	for c in WIDE: data.insert(data.size() - 1, c.duplicate())
+	for c in WIDE + NEAR: data.insert(data.size() - 1, c.duplicate())
 	black.color = Color(0, 0, 0, 0); black.set_anchors_preset(Control.PRESET_FULL_RECT); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(black); visible = false
 
 func _input(e: InputEvent) -> void:
@@ -48,10 +84,12 @@ func finish() -> void:
 const CUE := {wake = 160., king = 40., pod = 150., sea = 24.2, elder = 526.} # where the great moving things should be when a chapter opens: the pod in the arch, the sea-whale about to leap
 func enter(c: Dictionary) -> void: # cut to a chapter: load its surroundings behind black
 	m.motion.walker.quiet = true; m.motion.walker.ahead = 0.
+	if c.has("site"): _site(c)
 	fly_t = -1.; _griffin(c.has("ride")); var to: Vector2 = m.world.land.want(c.wide[0] * 1000., c.wide[1] * 1000.) if c.has("wide") else Vector2.ZERO
 	if m.world.land.org != to or c.has("wide"): m.world.land.shift(to); m.world.land.update(0., Vector3(c.wide[0] * 1000. - to.x, 0, c.wide[1] * 1000. - to.y) if c.has("wide") else Vector3.ZERO, true)
 	if CUE.has(c.id): m.motion.clock = CUE[c.id]; m.motion.leapt = -1.
 	if c.id == "pod": c.path = _beside(c.secs)
+	if c.has("keys"): c.path = _keyed(c)
 	m.env.weather = c.weather; m.env.hour = c.hour; pose(c, 0.); m.world.focus = m.pl.cam.global_position; m.world.stream(true); m.world.last_cell = Vector2i(99999, 9); m.env.snap(m.pl.cam, m.pl.cam.global_position)
 	for i in 12: m.world.update(m.pl.cam.global_position, .3)
 ## up from behind the big one, over the stones on its back, and out ahead as it comes through the arch: right, up and ahead of it in metres, then what to look at
@@ -86,7 +124,7 @@ func pose(c: Dictionary, t: float) -> void:
 func play() -> void:
 	begin(true)
 	for c in data:
-		black.color.a = 1.; title.text = c.title; sub.text = c.sub; title.modulate.a = 0.; sub.modulate.a = 0.; enter(c); skip = false
+		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 0.; enter(c); title.text = c.title; sub.text = c.sub; skip = false
 		for i in 3: await get_tree().process_frame
 		var t := 0.; var T: float = c.secs
 		while t < T and not skip and not stop:

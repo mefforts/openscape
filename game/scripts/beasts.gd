@@ -70,7 +70,7 @@ const VOICE := {puff = "bleat", moorback = "low", fleet = "bark", frostelk = "bu
 var quiet := 4.
 func _say(k: String, a: Dictionary, db: float) -> void: Fx.sound(self, VOICE[k], db + (6. if k in ["moorback", "frostelk"] else 0.), randf_range(.88, 1.12) / lerpf(1., a.size, .6), Vector3(a.x - land.org.x, a.y + 1., a.z - land.org.y))
 func update(d: float, eye: Vector3, who: Vector3, fast: float) -> void:
-	if kinds.is_empty(): return
+	if kinds.is_empty() or land.wilds == null: return # nothing is planted, or grazes, until the wide world is near
 	clock += d; look -= d; tick += 1; var o := land.org; var tx := eye.x + o.x; var tz := eye.z + o.y; alarm = maxf(alarm - d, 0.)
 	if look < 0.: look = .25; _find(tx, tz)
 	var px := who.x + o.x; var pz := who.z + o.y; var best := 1e9
