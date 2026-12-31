@@ -16,19 +16,23 @@ Press **J** for the lamplight book. It keeps count of all of this, and gives hin
 
 - **Listen.** The great ring stopped on a note. Something hums in the long grass near where you start, and it is not the only one.
 - **Light the lamps.** Two in five of the places in the wide world have the Unlit standing round a dead waylamp. Put them out and the lamp burns again for good, with a pillar of light that can be seen from the next country. Three kinds of blade (key 4), a roll (Ctrl), a flask (R) and Daybreak (Q).
-- **Go down.** Three places under the ground, five chambers each, with a master at the end.
-- **Go west.** Demons, elementals and two lords.
+- **Go down.** Six places under the ground, five chambers each, with a master at the end.
+- **Stand up to the four lords** of the Unlit, each round a great lamp in a country of its own.
+- **Go in.** Every house in the towns of the wide world has a way in and somebody's home behind the door, fourteen kinds in all. Sleep in the bed until morning, and look at what is kept on the shelf.
+- **Go west.** Demons, elementals and the two lords of the second island.
 - **Meet the last lamplighter.** He walks the longest roads by night, fifteen metres tall, still on his rounds.
 - **Carry letters** between towns, for people who have something to say about it.
 - **Learn.** Fourteen skills grow by being used. Wood, stone and fish can be had anywhere. Smiths temper tools and blades, cooks make meals that do something, merchants sell dyes and maps.
 - **Find.** 479 wonders stand off the roads; forty of them are doors on their own in a field, and lead somewhere. Rock crags can be climbed.
 - **Befriend.** Stand still near a herd and one of them may come to look at you. Eleven of the sixteen kinds will then carry you. The largest, thirty metres tall with a wood on its back, can be climbed.
-- **Collect.** Hats, cloaks and shoulders, twenty companions, ten mounts and fifteen weapons, nearly all of them earned rather than bought. **O** opens the wardrobe.
+- **Collect.** Hats, cloaks and shoulders, twenty-seven companions, eleven mounts and nineteen weapons, nearly all of them earned rather than bought. **O** opens the wardrobe.
 - **Finish it.** When everything in the book is done, something has moved in the sea between the islands.
 
 Press **T** for a guided flight.
 
 ## Run it
+
+The game opens full screen; F11 or the World panel (Tab) switches to a window. On a laptop with two graphics chips a window can be about half as fast.
 
 Install [Godot 4.8](https://godotengine.org/download), import `game/project.godot`, press F5. The first import takes several minutes. It needs a Vulkan or Direct3D 12 capable graphics card. There is no current packaged build.
 
@@ -54,7 +58,7 @@ Install [Godot 4.8](https://godotengine.org/download), import `game/project.godo
 | Swimming | look down and swim, or hold Ctrl, to dive; Space to surface |
 | J, K, O, I | lamplight book, skills, wardrobe, satchel |
 | M, Tab, T | map with click-to-travel; weather, time and graphics; guided tour (Space skips, Esc ends) |
-| F1, F3, F10 | controls; performance overlay; hide interface |
+| F1, F3, F10, F11 | controls; performance overlay; hide interface; full screen or window |
 
 ## Test it
 
@@ -64,7 +68,7 @@ On Windows, in Git Bash. `KIT` names a folder that holds `godot/` and `blender-5
 |---|---|
 | `tools/win/parse.sh` | compiles every script in seconds and prints only the fault itself |
 | `tools/win/check.sh` | every standing check, in processes side by side: speeds, collision, tools, diving, interiors, the bridge, the west, and the wide world's towns, roads, harbours, wonders, trades, letters, lamps and wardrobe |
-| `tools/win/rides.sh NAME` | one long check with pictures: `rides`, `doors`, `reap`, `fight`, `duel`, `deep`, `dawn` (the ending). `T=800` sets the time allowed |
+| `tools/win/rides.sh NAME` | one long check with pictures: `rides`, `doors`, `reap`, `fight`, `duel`, `deep`, `dawn` (the ending), `homes`, `lords`. `T=800` sets the time allowed (110 s if not given); `--at=kiln` picks one of the deeps, `--who=toll` one lord |
 | `tools/win/look.sh OUT view view` | named views from `tools/views.json` at 1920x1080 with their GPU cost, tiled into one picture |
 | `tools/win/film.sh OUT id,id` | plays chapters of the film and keeps a frame every two seconds |
 | `tools/clip.py out.gif m_storm seconds=6` | records a view as a moving picture |
@@ -92,6 +96,6 @@ The checks neither read nor change a player's own progress.
 
 - **300 fps is not reached.** On an RTX 4050 Laptop GPU at 1920x1080 on High, most views cost 5 to 10 ms, which is 100 to 200 fps. `HANDOFF.md` has the tables.
 - There is no packaged build of the current state.
-- Most houses in the towns cannot be entered; the great halls, some city shops, the deeps and the places behind the lone doors can. Shops in the city sell nothing.
+- Behind the thousands of doors in the towns there are fourteen homes, two for each way of building. In the city and Larkspur only some shops can be entered, and they sell nothing.
 - The people have remarks, trades, letters and directions, but no longer conversations or stories of their own.
 - Towns of one way of building share the same few dozen pieces.

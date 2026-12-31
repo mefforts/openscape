@@ -179,6 +179,7 @@ func _cliff(y: float, z0: float) -> float:
 
 var behind: Elsewhere
 var home: Home
+var errand: Errand
 var deep: Deep
 var skills: Skills
 var trade: Trade
@@ -218,7 +219,7 @@ func _process(d: float) -> void:
 	life.update(p if not pl.cam_free else pl.cam.global_position); small.update(d, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
 	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); z = world.slow(z, "motion"); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); z = world.slow(z, "beasts and ships"); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
-	if home == null: home = Home.new(); add_child(home); home.setup(self)
+	if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self)
 	if deep == null: deep = Deep.new(); add_child(deep); deep.setup(self)
 	if skills == null:
 		skills = Skills.new(); add_child(skills); skills.setup(self)
@@ -231,7 +232,7 @@ func _process(d: float) -> void:
 	if armoury == null: armoury = Armoury.new(); add_child(armoury); armoury.setup(self)
 	if lamp == null: lamp = FirstLamp.new(); add_child(lamp); lamp.setup(self)
 	if pl.stable == null: pl.stable = Stable.new(); pl.body.add_child(pl.stable); pl.stable.setup(self); pl.stable.visible = false
-	behind.update(d); home.update(d); deep.update(d); skills.update(d); trade.update(d); z = world.slow(z, "all doors and trades"); fray.update(d); z = world.slow(z, "all fighting"); wear.update(d); book.update(d); pets.update(d); lamp.update(d); armoury.update(d); pl.stable.update(d); z = world.slow(z, "all belongings")
+	behind.update(d); home.update(d); errand.update(d); deep.update(d); skills.update(d); trade.update(d); z = world.slow(z, "all doors and trades"); fray.update(d); z = world.slow(z, "all fighting"); wear.update(d); book.update(d); pets.update(d); lamp.update(d); armoury.update(d); pl.stable.update(d); z = world.slow(z, "all belongings")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -241,6 +242,7 @@ func _process(d: float) -> void:
 		for r in tales: if Vector2(p.x - r[1], p.z - r[2]).length_squared() < 12.: near_book = true; tale = r[0]; ui.prompt.text = "E   Read the stone"; break
 		var thr: String = behind.seek(p); if thr == "": thr = deep.seek(p)
 		if thr == "" : thr = home.seek(p)
+		if thr == "": thr = errand.seek(p)
 		if thr != "": near_book = true; tale = "|"; ui.prompt.text = "E   " + thr
 		var todo := mending.seek(p) if thr == "" else ""; if todo != "": near_book = true; tale = "~"; ui.prompt.text = todo
 		elif not arcade.playing and arcade.seek(p, pl.yaw): near_book = true; tale = "#"; ui.prompt.text = "E   Play  " + Arcade.NAMES[arcade.spots[arcade.near][1]]
@@ -268,7 +270,8 @@ func _input(e: InputEvent) -> void:
 		if tale == "~": mending.act()
 		elif tale == "|" and behind.seek(pl.global_position) != "": behind.act()
 		elif tale == "|" and deep.seek(pl.global_position) != "": deep.act()
-		elif tale == "|": home.act()
+		elif tale == "|" and home.seek(pl.global_position) != "": home.act()
+		elif tale == "|": errand.act()
 		elif tale == "#": arcade.play()
 		elif tale == "%": befriend()
 		elif tale == "^": climb()
@@ -285,7 +288,8 @@ func _input(e: InputEvent) -> void:
 
 var posted_ := false # a letter changed hands
 func _abroad_talk(fg: String) -> Array: # in a town of the wide world: a letter delivered, or one to carry, or only talk
-	var t: Dictionary = world.land.town; var l = Letters.to_town(int(t.i))
+	var t: Dictionary = world.land.town; var ea := errand.asked(t); if ea.size(): posted_ = true; return ea
+	var l = Letters.to_town(int(t.i))
 	if l != null and Vector2(t.x - pl.global_position.x - world.land.org.x, t.q - pl.global_position.z - world.land.org.y).length() < t.r + 60.:
 		posted_ = true; Trade.coin += 15; var r := Letters.take(l, t); Skills.gain("post", 80.); ga.bag[r[2]] = ga.bag.get(r[2], 0) + (2 if Letters.gifts.has("library") else 1); Fx.sound(self, "discover", -7., 1.12); ui.posted("%d letter%s carried. They call you %s." % [Letters.done, "" if Letters.done == 1 else "s", Letters.rank()]); return [r[0], r[1]]
 	if randf() < (.75 if Letters.done == 0 and Letters.held.is_empty() else .30): var s := Letters.give(world.land, t); if s != "": posted_ = true; Fx.sound(self, "page", -4.); ui.posted(""); return [Talk.WHO.get(fg, "Stranger"), s]
@@ -334,7 +338,7 @@ func place(o: Dictionary) -> void:
 		if ch: deep.chamber(ch)
 		var dm := deep.mid(ch); o = o.duplicate(); o.pos = [dm.x + float(d0[3]), Deep.UP + dm.y + float(d0[4]), dm.z + float(d0[2])]; o.rel = false; pl.global_position = Vector3(o.pos[0], o.pos[1], o.pos[2])
 	if o.has("home"): # [which, x, z, up, seed]: inside a house; pos is not used
-		if home == null: home = Home.new(); add_child(home); home.setup(self)
+		if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self)
 		var h0: Array = o.home; env.hour = o.get("h", 14.); home.build(h0[0], Vector3(0, Home.HIGH, 0), int(h0[4]) if h0.size() > 4 else 1); o = o.duplicate(); o.pos = [h0[1], Home.HIGH + float(h0[3]), h0[2]]; o.rel = false
 	if o.has("beyond"): # [which place, x, z, up]: behind a door
 		if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)

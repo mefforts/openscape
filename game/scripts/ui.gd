@@ -127,6 +127,7 @@ func _wide() -> void: # the chart of everything
 		for q in W.towns: var c: Vector2 = at.call(q.x, q.q); var r := 3.2 if q.main else 1.9; ov.draw_circle(c, r + 1.2, Color(.95, .88, .70)); ov.draw_circle(c, r, Color(.55, .08, .04) if q.main else Color(.16, .09, .05))
 		for i: int in Letters.stamps: var c: Vector2 = at.call(W.towns[i].x, W.towns[i].q); ov.draw_circle(c, 2.1, Color(.98, .74, .22))
 		for l in Letters.held: var c: Vector2 = at.call(W.towns[int(l.to)].x, W.towns[int(l.to)].q); ov.draw_arc(c, 8., 0., TAU, 24, Color(.10, .22, .55), 2.4, true)
+		for i: int in Errand.got: if Errand.got[i][0] != Errand.END: var g: Vector2 = get_parent().errand.goal(i); var c: Vector2 = at.call(g.x, g.y); ov.draw_arc(c, 11., 0., TAU, 24, Color(.72, .26, .06), 2.6, true); ov.draw_circle(c, 2.4, Color(.72, .26, .06))
 		for i: int in Trade.maps: if not Finds.seen.has(i): var c: Vector2 = at.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_arc(c, 6.5, .3, TAU - .5, 20, Color(.62, .06, .04), 2.2, true); ov.draw_line(c + Vector2(-2.4, -2.4), c + Vector2(2.4, 2.4), Color(.62, .06, .04), 1.8, true); ov.draw_line(c + Vector2(-2.4, 2.4), c + Vector2(2.4, -2.4), Color(.62, .06, .04), 1.8, true)
 		for i: int in Finds.seen: if i < Finds.all.size(): var c: Vector2 = at.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_colored_polygon([c + Vector2(0, -6), c + Vector2(4.4, 0), c + Vector2(0, 6), c + Vector2(-4.4, 0)], Color(.95, .88, .70)); ov.draw_colored_polygon([c + Vector2(0, -4.4), c + Vector2(3.1, 0), c + Vector2(0, 4.4), c + Vector2(-3.1, 0)], Color(.05, .38, .42)))
 	t.gui_input.connect(func(e):
@@ -187,7 +188,8 @@ func posted(line: String) -> void: # a letter handed over, or taken
 	if chart_o: chart_o.queue_redraw()
 func _post(d: float) -> void: # the line under the hints: where the nearest letter wants to go
 	post_t -= d; if post_t > 0.: return
-	post_t = .5; var p := pl.global_position; var o := world.land.org; var n := Letters.nearest(world.land, p.x + o.x, p.z + o.y); var ate := "%s: %s, %d min" % [Trade.MEALS[Trade.meal][0], Trade.MEALS[Trade.meal][3], ceili(Trade.left / 60.)] if Trade.meal != "" else ""; post.text = ate; post.visible = not n.is_empty() or ate != ""; if n.is_empty(): return
+	post_t = .5; var p := pl.global_position; var o := world.land.org; var n := Letters.nearest(world.land, p.x + o.x, p.z + o.y); var ate := "%s: %s, %d min" % [Trade.MEALS[Trade.meal][0], Trade.MEALS[Trade.meal][3], ceili(Trade.left / 60.)] if Trade.meal != "" else ""; var er: String = get_parent().errand.line() if get_parent().errand else ""; if er != "": ate = er + ("\n" + ate if ate != "" else "")
+	post.text = ate; post.visible = not n.is_empty() or ate != ""; if n.is_empty(): return
 	var t: Dictionary = n[1]; var here: bool = n[2] < t.r + 20.
 	post.text = "Letter for %s: you are here, ask anyone" % n[0].who if here else "Letter for %s, %s:  %s %s" % [n[0].who, t.n, "%.1f km" % (n[2] * .001) if n[2] > 950. else "%d m" % (roundi(n[2] / 10.) * 10), Talk.bearing(Vector3(p.x + o.x, 0, p.z + o.y), Vector2(t.x, t.q)).to_lower()]
 	if ate != "": post.text += "\n" + ate

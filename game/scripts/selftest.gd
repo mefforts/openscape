@@ -22,6 +22,7 @@ func run(main) -> void:
 	if "--duel" in OS.get_cmdline_user_args(): await duel(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--seats" in OS.get_cmdline_user_args(): await perch_all(P, W); m.get_tree().quit(); return
 	if "--lords" in OS.get_cmdline_user_args(): await lords(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--errands" in OS.get_cmdline_user_args(): await errands(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--homes" in OS.get_cmdline_user_args(): await homes(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--dawn" in OS.get_cmdline_user_args(): await dawn(P); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--fight" in OS.get_cmdline_user_args(): await brawl(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -474,6 +475,37 @@ func homes(P: Player, W: World) -> void: # in at a door in one town of each way 
 	check("the doors of houses open, and lead home again", lost.is_empty() and inside >= 2 * seen.size(), "%d houses in %d ways of building%s" % [inside, seen.size(), "" if lost.is_empty() else "; " + str(lost)])
 	if Home.any(): # a night's sleep
 		P.warp(Vector3(0, Home.HIGH + 1., 0)); H.build("down_a", Vector3(0, Home.HIGH, 0)); P.warp(H.room.position + H.marks.bed[0] + Vector3(0, .3, 0)); m.env.hour = 23.; await secs(.3); var s1 := H.seek(P.global_position); H.act(); await secs(4.); check("sleep until morning", s1.begins_with("Sleep") and absf(m.env.hour - 6.9) < .3 and Skills.rested > 500., "%s, hour %.1f, rested %.0f; %s %s %.1v" % [s1, m.env.hour, Skills.rested, H.at, H.busy, P.global_position - H.room.position if H.room else P.global_position]); H._clear()
+func errands(P: Player, W: World) -> void: # every one of the thirty-two, from the first word to the last
+	var E: Errand = m.errand; Letters.quiet = true; m.ui.open(""); m.env.speed = 0; var lost := []; var whole := 0; var far_ := 0.; var ab := ""; var bag_ := Trade.bag.duplicate()
+	for a_ in OS.get_cmdline_user_args(): if a_.begins_with("--who="): ab = a_.substr(6)
+	for i in Errand.ALL.size():
+		if ab != "" and not str(i) in ab.split(","): continue
+		Errand.got = {}; m.env.hour = 15.; var c := E.seat(i); var name_: String = W.land.zones[i].name; m.journey(c[0] + 7., c[1] + E.front(i) + 13.); await secs(2.6); var s := 0.
+		while s < 12. and (E.stand != i or E.spot == Vector3.ZERO): await secs(.2); s += .2
+		if E.stand != i: lost.append(name_ + ": nobody there"); continue
+		P.set_mount(""); P.warp(E.spot + Vector3(1.5, .6, 1.7), 0.); P.cyaw = -.3; await secs(1.2); m.ui.hush = 0.; if E.seek(P.global_position) == "": lost.append("%s: cannot be spoken to (%.1v, %s)" % [name_, P.global_position - E.spot, P.on_g]); continue
+		pic("errand_%02d" % i); E.act(); await secs(.3); var n := 0; var ok_ := Errand.got.has(i)
+		while ok_ and Errand.got[i][0] != Errand.END and n < 6:
+			n += 1; var st := E.step(i); var was: int = Errand.got[i][0]; if st.is_empty(): was = -1
+			else: var g := E.goal(i); far_ = maxf(far_, g.distance_to(Vector2(c[0], c[1]))); if E.line() == "" or "%" in E.asks(i): lost.append(name_ + ": no word of what to do")
+			match st[0] if st.size() else "back":
+				"find": var g := E.goal(i); m.journey(g.x + 20., g.y); await secs(2.2)
+				"town": E.asked(E.town_of(i))
+				"lamp": Fray.lit[Vector2i(1 << 21, i)] = [c[0], c[1], c[2]]; await secs(.8)
+				"night":
+					if E.stand != i: m.journey(c[0] + 7., c[1] + E.front(i) + 13.); await secs(2.6)
+					m.env.hour = 22.; await secs(.8)
+				"high": P.warp(Vector3(c[0] - W.land.org.x, c[2] + st[1] + 20., c[1] - W.land.org.y)); await secs(.7)
+				_:
+					if st.size(): Trade.bag = {"Oak log": 40, "Iron ore": 40, "Perch": 40}; for k in Trade.ORE: Trade.bag[k] = 40
+					if st.size(): for k in Trade.FISH: Trade.bag[k] = 40
+					if P.global_position.distance_to(E.spot) > 4.: m.journey(c[0] + 7., c[1] + E.front(i) + 13.); await secs(2.6); s = 0.; while s < 10. and (E.stand != i or E.spot == Vector3.ZERO): await secs(.2); s += .2
+					P.set_mount(""); P.warp(E.spot + Vector3(0, .6, 1.9), 0.); await secs(.8); m.ui.hush = 0.; E.act(); await secs(.3 if st.is_empty() or n < Errand.ALL[i].steps.size() else 3.8)
+			Fray.lit.erase(Vector2i(1 << 21, i)); if was >= 0 and Errand.got[i][0] == was: lost.append("%s: stuck at '%s'" % [name_, E.asks(i)]); break
+		var fine: bool = ok_ and Errand.got[i][0] == Errand.END; whole += int(fine)
+		if fine and i in [1, 16, 22, 26]: m.env.hour = 21.4; P.warp(E.spot + Vector3(0, .6, 45.), 0.); await secs(5.); m.ui.hush = 0.; pic("errand_done_%02d" % i); await secs(.6)
+		if not fine: lost.append(name_ + ": not finished")
+	check("the errands of the countries can be done", lost.is_empty() and whole > 0, "%d of 32, the furthest step %.0f km off%s" % [whole, far_ / 1000., "" if lost.is_empty() else "; " + str(lost)]); Errand.got = {}; Trade.bag = bag_
 func lords(P: Player, W: World) -> void: # the four lords of the wide world, each fought at its own lamp
 	var R: Fray = m.fray; Letters.quiet = true; m.ui.open(""); m.env.speed = 0; m.env.hour = 15.; var had: Dictionary = Skills.xp.duplicate(); var was: Dictionary = Fray.lit.duplicate(); R.hard = true
 	for i in range(12, Fray.OLD.size()):

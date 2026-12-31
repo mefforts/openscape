@@ -8,6 +8,14 @@ CHECKSTATE
 - Work happens on `claude/optimistic-goodall-juxxge`. No pull request has been opened.
 - Developed on Windows with the graphics card since 2026-12-30. `tools/win/` holds the scripts in daily use; the Linux ones (`tools/check.sh`, `test.sh`, `export.sh`) have not been run since.
 
+## The night to 2026-12-31
+- **The four lords** (`Fray`, `Foe`; lamps 12 to 15) and their trophies; **homes** (`home.gd`, `tools/homes.py`): every house in the wide world's towns opens onto one of fourteen homes, two for each way of building; `rides.sh homes` tries 28 doors. Window panes follow the hour (`surface.gdshader`).
+- **Three more deeps**: the hall that froze mid-song, the court of buried hours, the greenhouse that kept going. At most two foes strike at once down there (`fray.gd`).
+- **Landmarks**: Astra's `marks3.py` gives the last eight countries one of their own. Moving parts are rows in `LM` in `zones.py`: pivot, axis, then degrees a second, or seconds and degrees for a swing.
+- **In the air**: petals, leaves, seeds, straw and ash by country in dry weather (`FALL` in `env.gd`).
+- **Full screen** (`fill_screen()` in `main.gd`): in a window on the 4050 laptop The Verdance ran at 46-52 fps although the card needed 8.6 ms; full screen at 2560x1080 it ran at 81-88. The window's picture is copied between the two graphics chips, which costs 2.4-4.4 ms even for an empty Godot window. Direct3D 12 was 78-83 in a window and 79 full screen, so Vulkan stays. These were taken while Blender was busy on the same machine.
+- `cpu:1` on a view prints where the processor's time goes, part by part.
+
 ## Goals
 - "Feels like Elden Ring", not "feels like Roblox": muted, weathered, heavy, composed landmarks, moody haze. The neon city stays vivid.
 - Look right **from every distance**, not only near the player.
@@ -125,7 +133,7 @@ Asked for by the owner: a first target of Oklahoma's size (about 181,000 km2), a
 - `wilds.gd` sows 128 m squares on worker threads from integer hashes and hands them to `World`'s own streaming, so trees get their levels of detail, shadows and collision for nothing. Trees further off are `imp` models by the 512 m square. `wooded()` repeats the sums in `terrain.gdshader`: change both.
 - Landmarks stand on the flattest ground within 540 m of the zone's middle (`Wilds.seat`). Views: `wide: [km, km, m up]`, `zone: [index, metres off, metres up]`.
 - `--selftest --wide` needs a graphics card, so it runs without `--headless`.
-- Not there yet: rivers run at sea level only; most houses cannot be entered.
+- Not there yet: rivers run at sea level only.
 
 ### Towns and roads
 - **`tools/ways.py`** chooses the places, routes the roads and writes `ways.json` (towns, fields, the way of building of each zone) and `ways.bin` (points of road). It asks the game's own ground for heights through `game/tools/ground_query.gd`; `path.c` finds the cheapest road, and later roads fall in with earlier ones. A point is x, height, z, half width: width 0 ends a run, below 0 is a bridge from there to the next point.
@@ -153,19 +161,19 @@ Each system is one script with its tables at the top, so that adding to it is ad
 |---|---|---|
 | `fray.gd`, `foe.gd` | Fighting. `Foe.KIND` is one line a foe: health, pace, reach, parts and moves (how, warning, blow, recovery, reach, width, harm); `fam` says which of five bodies it moves like. `Fray.LIVES` says who stands in which country and how hard they are, `OLD` the lamps on the two islands and their lords | `lamps.cfg` |
 | `keeper.gd` | the last lamplighter, on the longest road near you by night | |
-| `deep.gd`, `tools/deeps.py`, `tools/stairs.py` | three places under the ground: five rooms in a row, hung 3 km up in the air above their stair | `wear.cfg` |
+| `deep.gd`, `tools/deeps.py`, `tools/stairs.py` | six places under the ground (`PLACES`; the later three in `tools/deeps2.py`, masters in `tools/bosses2.py`): five rooms in a row, hung 3 km up in the air above their stair | `wear.cfg` |
 | `elsewhere.gd`, `tools/hidden.py` | eight places behind the forty lone doors, each with a sky and a gift of its own | `letters.cfg` |
 | `letters.gd` | letters between towns; also friends among the animals and gifts | `letters.cfg` |
 | `trade.gd` | smiths, cooks and merchants; the satchel | `trade.cfg` |
 | `skills.gd` | fourteen skills to level 60 and what each is good for | `skills.cfg` |
 | `wear.gd`, `tools/wear.py` | hats, backs, shoulders, and the wardrobe itself (O) with four tabs | `wear.cfg` |
-| `pets.gd`, `stable.gd`, `armoury.gd` | twenty companions, ten mounts, fifteen weapons (`tools/pets.py`, `mounts.py`, `arms.py`) | `pets.cfg`, `stable.cfg`, `arms.cfg` |
+| `pets.gd`, `stable.gd`, `armoury.gd` | 27 companions, 11 mounts, 19 weapons (`tools/pets.py`, `bosses2.py`, `mounts.py`, `arms.py`, `trophies.py`) | `pets.cfg`, `stable.cfg`, `arms.cfg` |
 | `book.gd` | the lamplight book (J), pillars of light over lit lamps, and when everything is done | `book.cfg` |
 | `lamp.gd`, `tools/firstlamp.py` | the ending: the First Lamp rises between the islands. Its film is the `z_*` chapters in `tour.gd` | `book.cfg` |
 | `beasts.gd`, `tools/beasts.py` | sixteen kinds of herds in one file, `beasts.bin`; `HOMES` by country, `STEEDS` are those that carry you | |
 | `small.gd`, `tools/small.py`, `small.gdshader` | twenty-eight kinds of small life by 34 m squares; the shader does all the moving, the script only says who was startled and when | |
 
-Other things made in the same night: every country's own rock (`tools/stones.py`, `Wilds.STONE`; crags can be climbed), plants (`tools/flora.py`) and sky (`env.gd`); 32 landmarks with names (`tools/marks.py`, `marks2.py`, `wide.py`, places in `world/seats.json`); great buildings with furnished halls (`tools/great.py`, `roomkit.py`, `halls.py`); harbours; a new hero (`tools/hero.py`; the `hero()` in `creatures.py` is the old one, do not run it).
+Other things made in the same night: every country's own rock (`tools/stones.py`, `Wilds.STONE`; crags can be climbed), plants (`tools/flora.py`) and sky (`env.gd`); 32 landmarks with names (`tools/marks.py`, `marks2.py`, `marks3.py`, `wide.py`, places in `world/seats.json`); great buildings with furnished halls (`tools/great.py`, `roomkit.py`, `halls.py`); harbours; a new hero (`tools/hero.py`; the `hero()` in `creatures.py` is the old one, do not run it).
 
 **New models: three things to check at once.**
 1. `tools/paint.py PREFIX` if a module was written outside this project: texture layer 0 means *grass* here, and a model that names no layer comes out hairy and green.
@@ -187,7 +195,7 @@ Other things made in the same night: every country's own rock (`tools/stones.py`
 
 ## Known problems, in order
 1. Speed, above. The largest lever left is geometry: fewer draws, and shadow casters.
-2. Towns of one way of building share a few dozen pieces, and most of their houses are shut.
+2. Towns of one way of building share a few dozen pieces, and fourteen homes stand behind all their doors.
 3. City lots that can be entered are the same four rooms; the shops sell nothing.
 4. `hm_kiln_00` and `_01` have doors and windows hidden in their walls.
 5. Nights in the west and Emberfall's ground at dusk are rather dark.
