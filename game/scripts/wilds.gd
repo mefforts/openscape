@@ -19,19 +19,29 @@ var nz: PackedByteArray; var nn := 0; var nc := 4
 var marks := [] # [zone, state, groups]
 var mark_i := 0; var mark_g := 0
 const MS := 96
+const CS := 4096 # one place to come across in every square of this size
+const PM := 12 # pieces of one, at most
+const SL := 9 # of them at a time
+var site_i := 0; var site_g := 0; var sites := {}; var free_s: Array[int] = [] # square -> [slot, [[id, group, body]...], [lamps], [flames]]; empty where nothing will stand
+var fires := MultiMesh.new(); var fire_n := MultiMeshInstance3D.new()
 
 func setup(world: World, l: Land) -> void:
 	w = world; land = l
+	for q in land.own_models: w.load_asset(q); w.assets.append({name = q, cell = 4096 if not q.begins_with("wd_shard") else 96, view = 5200 if not q.begins_with("wd_shard") else 900, far = 0, imp = 0, r = 0, col = "mesh" if w.lib[q].shapes.size() else "", g = "", shadow = 1})
 	for i in w.assets.size(): idx[w.assets[i].name] = i
 	var im: Image = (load("res://textures/noise.png") as Texture2D).get_image()
 	if im.is_compressed(): im.decompress()
 	im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8); nz = im.get_data(); nn = im.get_width()
 	var many := (2 * R + 3) * (2 * R + 3); base_i = w.inst_asset.size(); base_g = w.groups.size(); mark_i = base_i + many * TS; mark_g = base_g + many * GS
-	var ni := mark_i + MS; w.inst.resize(ni * 8); w.inst_asset.resize(ni); w.inst_group.resize(ni)
+	site_i = mark_i + MS; var ni := site_i + SL * PM; w.inst.resize(ni * 8); w.inst_asset.resize(ni); w.inst_group.resize(ni)
 	for s in many: free_.append(s)
 	for g in many * GS: w.groups.append([0, base_i, 0])
 	for z in land.zones.size():
 		for q in land.zones[z].mark: if idx.has(q[0]): marks.append([z, q, w.groups.size(), mark_i + marks.size(), false]); w.groups.append([idx[q[0]], mark_i + marks.size() - 1, 0])
+	site_g = w.groups.size()
+	for q in SL * PM: w.groups.append([0, base_i, 0])
+	for q in SL: free_s.append(q)
+	fires.transform_format = MultiMesh.TRANSFORM_3D; fires.use_custom_data = true; var qm := QuadMesh.new(); qm.center_offset = Vector3(0, .5, 0); fires.mesh = qm; fires.instance_count = 32; fires.visible_instance_count = 0; fire_n.multimesh = fires; fire_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; fire_n.custom_aabb = AABB(Vector3(-30000, -500, -30000), Vector3(60000, 5000, 60000)); add_child(fire_n)
 	if not w.reach_.is_empty(): w.reach_.resize(w.groups.size()); w.leaves_.resize(w.groups.size())
 
 static func hs(x: int, y: int, s: int) -> int:
@@ -133,19 +143,25 @@ func _fell(c: Vector2i) -> void:
 
 var tick := 0; var last := Vector2i(1 << 28, 0); var lastw := Vector2i(1 << 28, 0); var due := false
 func update(eye: Vector3, speed: float, all := false) -> void:
-	var tx := eye.x + land.org.x; var tz := eye.z + land.org.y; tick += 1; var up := eye.y - land.height(eye.x, eye.z)
+	var tb := Time.get_ticks_usec(); var tx := eye.x + land.org.x; var tz := eye.z + land.org.y; tick += 1; var up := eye.y - land.height(eye.x, eye.z)
 	if land.org == Vector2.ZERO and eye.x > World.X0 + 3200. and eye.x < -1100. + 2048. and absf(eye.z) < 1.: return
 	var c := Vector2i(floori(tx / T), floori(tz / T)); var fc := Vector2i(floori(tx / FT), floori(tz / FT)); var g := land.got; if not g.has(2): return
 	if c != last or due or all or tick % 20 == 0:
 		last = c; due = false
-		for k in tiles.keys(): if maxi(absi(k.x - c.x), absi(k.y - c.y)) > R + 1: _drop(k)
+		var let := 0
+		for k in tiles.keys(): if maxi(absi(k.x - c.x), absi(k.y - c.y)) > R + 1:
+			if let > 2 and not all: due = true; break
+			let += 1; _drop(k)
 		if speed < 140. and up < 700.: for r in range(0, R + 1): for y in range(-r, r + 1): for x in range(-r, r + 1):
 			if maxi(absi(x), absi(y)) != r: continue
 			var k := c + Vector2i(x, y); if tiles.has(k) or asked.has(k) or not _dry(k, T) or asked.size() > (999 if all else 24): continue
 			if land.reads(k.x * T + 64., k.y * T + 64., 72.): asked[k] = WorkerThreadPool.add_task(sow.bind(k, g.duplicate()))
 	if fc != lastw or all or tick % 23 == 0:
 		lastw = fc
-		for k in woods.keys(): if maxi(absi(k.x - fc.x), absi(k.y - fc.y)) > FR + 1: _fell(k)
+		var cut := 0
+		for k in woods.keys(): if maxi(absi(k.x - fc.x), absi(k.y - fc.y)) > FR + 1:
+			if cut > 5 and not all: lastw = Vector2i(1 << 28, 0); break
+			cut += 1; _fell(k)
 		if speed < 400.: for r in range(0, FR + 1): for y in range(-r, r + 1): for x in range(-r, r + 1):
 			if maxi(absi(x), absi(y)) != r: continue
 			var k := fc + Vector2i(x, y); if woods.has(k) or asked_w.has(k) or not _dry(k, FT) or asked_w.size() > (999 if all else 8): continue
@@ -157,7 +173,9 @@ func update(eye: Vector3, speed: float, all := false) -> void:
 		if q[0] == 0: _take(q[1], q[2])
 		else: _plant(q[1], q[2])
 		if not all and Time.get_ticks_usec() - t0 > 700: break
-	if tick % 31 == 0 or all: _marks(tx, tz)
+	var t1 := Time.get_ticks_usec(); if tick % 31 == 0 or all: _marks(tx, tz)
+	var t2 := Time.get_ticks_usec(); if tick % 17 == 0 or all: _sites(tx, tz)
+	why = "squares %.1f  taken in %.1f  landmarks %.1f  sites %.1f" % [(t0 - tb) * .001, (t1 - t0) * .001, (t2 - t1) * .001, (Time.get_ticks_usec() - t2) * .001]
 	if all and OS.has_environment("WILDS"):
 		var n := 0; var m := 0
 		for q in tiles: n += tiles[q][3]
@@ -172,14 +190,92 @@ func _marks(tx: float, tz: float) -> void: # what stands in the middle of each z
 	for m in marks:
 		var a: Array = land.zones[m[0]].at; var q: Array = m[1]; var d := maxf(absf(a[0] - tx), absf(a[1] - tz)); var gi: int = m[2]; var id: int = m[3]
 		if d < 3300. and not m[4] and land.got.has(2) and land.reads(a[0], a[1], 700.):
-			var c := seat(a[0], a[1]); var x: float = c.x + q[2]; var z: float = c.y + q[3]; var y := 1e9; var s: float = q[1]; var bb: AABB = w.lib[q[0]].mesh.get_aabb(); var f := minf(maxf(bb.size.x, bb.size.z) * .35 * s, 40.)
+			if not seats.has(m[0]): seats[m[0]] = seat(a[0], a[1])
+			var c: Vector2 = seats[m[0]]; var x: float = c.x + q[2]; var z: float = c.y + q[3]; var y := 1e9; var s: float = q[1]; var bb: AABB = w.lib[q[0]].mesh.get_aabb(); var f := minf(maxf(bb.size.x, bb.size.z) * .35 * s, 40.)
 			for i in 9: y = minf(y, land.height(x + (i % 3 - 1) * f - land.org.x, z + (i / 3 - 1) * f - land.org.y))
+			if q.size() < 9: last_y = y - q[5]
 			var v := id * 8; var yw := deg_to_rad(q[4]) * .5; w.inst[v] = x - land.org.x; w.inst[v + 1] = y - q[5]; w.inst[v + 2] = z - land.org.y; w.inst[v + 3] = 0.; w.inst[v + 4] = sin(yw); w.inst[v + 5] = 0.; w.inst[v + 6] = cos(yw); w.inst[v + 7] = s
-			var k: int = idx[q[0]]; w.inst_asset[id] = k; w.inst_group[id] = gi; w.groups[gi] = [k, id, 1]; w.reach_[gi] = 99999.; w.leaves_[gi] = 0; w._show(gi); if w.assets[k].col != "": m.append(w._body(id, get_world_3d().space))
+			var k: int = idx[q[0]]; w.inst_asset[id] = k; w.inst_group[id] = gi; w.groups[gi] = [k, id, 1]; w.reach_[gi] = 99999.; w.leaves_[gi] = 0
+			if q.size() > 8: # it turns, so it is a thing of its own
+				var n := MeshInstance3D.new(); n.mesh = w.lib[q[0]].mesh; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if q[0] == "wd_beam" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; if q[0] == "wd_beam": n.material_override = ShaderMaterial.new(); n.material_override.shader = load("res://shaders/beam.gdshader")
+				add_child(n); n.position = Vector3(x - land.org.x, last_y + q[8], z - land.org.y); n.scale = Vector3.ONE * s; turners.append([n, q[6], q[7], m])
+			else:
+				w._show(gi); if w.assets[k].col != "": m.append(w._body(id, get_world_3d().space))
+				var L := []; var tf := w.xform(id)
+				for an in w.lib[q[0]].anchors: if World.LK.has(an[0]): L.append([tf * an[1], an[0]])
+				_lamps(L, true); lit[id] = L
 			m[4] = true
 		elif d > 5200. and m[4]:
-			m[4] = false; w._hide(gi); w.can_ids.erase(gi); w.groups[gi] = [0, base_i, 0]
+			m[4] = false; _lamps(lit.get(id, []), false); lit.erase(id)
+			for q_ in turners.duplicate(): if q_[3] == m: q_[0].queue_free(); turners.erase(q_)
+			if w.live.has(gi): w._hide(gi)
+			w.can_ids.erase(gi); w.groups[gi] = [0, base_i, 0]
 			if m.size() > 5: PhysicsServer3D.free_rid(m.pop_back())
+func _stand(id: int, gi: int, q: Array, x: float, y: float, z: float) -> Array: # one piece on the ground at a local place; [id, group, body or nothing]
+	var v := id * 8; var yw := deg_to_rad(q[4]) * .5; w.inst[v] = x; w.inst[v + 1] = y - q[5]; w.inst[v + 2] = z; w.inst[v + 3] = 0.; w.inst[v + 4] = sin(yw); w.inst[v + 5] = 0.; w.inst[v + 6] = cos(yw); w.inst[v + 7] = q[1]
+	var k: int = idx[q[0]]; w.inst_asset[id] = k; w.inst_group[id] = gi; w.groups[gi] = [k, id, 1]; w.reach_[gi] = 99999.; w.leaves_[gi] = 0; w._show(gi); return [id, gi, w._body(id, get_world_3d().space)] if w.assets[k].col != "" else [id, gi]
+func _sites(tx: float, tz: float) -> void:
+	var c := Vector2i(floori(tx / CS), floori(tz / CS)); var dirty := false
+	for k: Vector2i in sites.keys():
+		if maxi(absi(k.x - c.x), absi(k.y - c.y)) <= 1 and (sites[k].is_empty() or sites[k][4].distance_to(Vector2(tx, tz)) < 3900.): continue
+		if maxi(absi(k.x - c.x), absi(k.y - c.y)) <= 1 and sites[k].is_empty(): continue
+		if sites[k].size():
+			for p in sites[k][1]:
+				w._hide(p[1]); w.can_ids.erase(p[1]); w.groups[p[1]] = [0, base_i, 0]
+				if p.size() > 2: PhysicsServer3D.free_rid(p[2])
+			_lamps(sites[k][2], false); free_s.append(sites[k][0]); dirty = true
+		sites.erase(k)
+	for j in range(-1, 2): for i in range(-1, 2):
+		var k := c + Vector2i(i, j); if sites.has(k) or free_s.is_empty(): continue
+		var h := hs(k.x, k.y, 71); var mx := (k.x + .2 + .6 * (h & 255) / 255.) * CS; var mz := (k.y + .2 + .6 * (h >> 8 & 255) / 255.) * CS
+		if Vector2(mx - tx, mz - tz).length() > 3300. or not land.reads(mx, mz, 420.): continue
+		if absf(mx + 3072.) < 5700. and absf(mz) < 2600. or land.broad(mx, mz)[0] < -8.: sites[k] = []; continue
+		var at := _flat(mx, mz, h); if at == Vector2.INF: sites[k] = []; continue
+		var zi := zone_of(at.x, at.y); var Q: Array = land.zones[zi].finds; var kind: Array = land.sites[Q[(h >> 16 & 255) % Q.size()]]; var s: int = free_s.pop_back(); var P := []; var L := []; var F := []; var ya := (h >> 24 & 255) / 255. * TAU; var ca := cos(ya); var sa := sin(ya)
+		for n in mini(kind.size(), PM):
+			var q: Array = kind[n].duplicate(); var x: float = at.x + q[2] * ca + q[3] * sa - land.org.x; var z: float = at.y - q[2] * sa + q[3] * ca - land.org.y; q[4] += rad_to_deg(ya); var y := 1e9; var bb: AABB = w.lib[q[0]].mesh.get_aabb(); var f := clampf(maxf(bb.size.x, bb.size.z) * .3 * q[1], .3, 16.)
+			for e in 5: y = minf(y, land.height(x + [0., f, -f, 0., 0.][e], z + [0., 0., 0., f, -f][e]))
+			var id := site_i + s * PM + n; P.append(_stand(id, site_g + s * PM + n, q, x, y, z)); var tf := w.xform(id)
+			for an in w.lib[q[0]].anchors:
+				var nm: String = an[0]
+				if nm.ends_with("e") and nm.substr(1, 1).is_valid_int(): var wh := nm.trim_prefix("f").trim_suffix("e").split("x"); F.append([tf * an[1], float(wh[0]) * .01 * q[1], float(wh[1]) * .01 * q[1]])
+				elif World.LK.has(nm): L.append([tf * an[1], nm])
+		_lamps(L, true); sites[k] = [s, P, L, F, at, Q[(h >> 16 & 255) % Q.size()]]; dirty = true
+	if dirty: _burn()
+func _flat(x: float, z: float, h: int) -> Vector2: # somewhere near here level enough to build on
+	var best := Vector2.INF; var bs := 11.
+	for i in 24:
+		var g := hs(h, i, 5); var px := x + ((g & 1023) / 1023. - .5) * 700.; var pz := z + ((g >> 10 & 1023) / 1023. - .5) * 700.; var lo := 1e9; var hi := -1e9
+		for q in 9: var y := land.height(px + (q % 3 - 1) * 16. - land.org.x, pz + (q / 3 - 1) * 16. - land.org.y); lo = minf(lo, y); hi = maxf(hi, y)
+		if lo > 3. and hi - lo < bs: bs = hi - lo; best = Vector2(px, pz)
+	return best
+func _lamps(L: Array, on: bool) -> void:
+	for q in L:
+		var c := Vector2i(floori(q[0].x / 32.), floori(q[0].z / 32.))
+		if on: w.lights_cells.get_or_add(c, []).append(q)
+		elif w.lights_cells.has(c): w.lights_cells[c].erase(q)
+func _burn() -> void:
+	var n := 0; fire_n.material_override = w.flame_mat
+	for k in sites: if sites[k].size(): for f in sites[k][3]: if n < 32: fires.set_instance_transform(n, Transform3D(Basis.IDENTITY, f[0])); fires.set_instance_custom_data(n, Color(f[1], f[2], fposmod(f[0].x * .37 + f[0].z * .71, 1.), 0.)); n += 1
+	fires.visible_instance_count = n
+var seats := {}
+var why := "" # what the last frame here went on, for the tests
+var turners := [] # [node, axis, radians a second, its mark]
+var lit := {} # landmark -> its lamps
+var last_y := 0. # where the piece before stands: what turns is fixed to it
+var turn_t := 0.
+func _process(d: float) -> void:
+	turn_t += d; var t := turn_t
+	for q in turners:
+		var n: Node3D = q[0]; var s := n.scale; var a: float = t * q[2]
+		match q[1]:
+			"z": n.basis = Basis(Vector3.BACK, a)
+			"y": n.basis = Basis(Vector3.UP, a)
+			"o": n.basis = Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, .4) # the brass rings, each on an axis of its own
+			"p": n.basis = Basis(Vector3(1, .5, .2).normalized(), -a) * Basis(Vector3.RIGHT, 1.2)
+			"q": n.basis = Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 1.32 + .1 * sin(a * 2.))
+		n.scale = s
+		if n.mesh == w.lib.wd_beam.mesh: n.visible = w.night > .05
 func seat(x: float, z: float) -> Vector2: # true positions
 	var best := Vector2(x, z); var bs := 1e9
 	for j in range(-6, 7): for i in range(-6, 7):
@@ -189,10 +285,24 @@ func seat(x: float, z: float) -> Vector2: # true positions
 	return best
 
 func moved(by: Vector3) -> void: # called after land.org has changed
-	var dc := Vector2i(int(by.x) / T, int(by.z) / T); var gs := {}
+	var gs := {}
+	for c in tiles: for id in range(tiles[c][2], tiles[c][2] + tiles[c][3]): w.col_cells.erase(Vector2i(floori(w.inst[id * 8] / World.CC), floori(w.inst[id * 8 + 2] / World.CC)))
+	for k in sites: if sites[k].size():
+		_lamps(sites[k][2], false)
+		for p in sites[k][1]:
+			w.inst[p[0] * 8] -= by.x; w.inst[p[0] * 8 + 2] -= by.z; gs[p[1]] = true
+			if p.size() > 2: PhysicsServer3D.free_rid(p[2]); p[2] = w._body(p[0], get_world_3d().space)
+		for q in sites[k][2] + sites[k][3]: q[0] -= by
+		_lamps(sites[k][2], true)
+	_burn()
 	for c in tiles:
 		for id in range(tiles[c][2], tiles[c][2] + tiles[c][3]): w.inst[id * 8] -= by.x; w.inst[id * 8 + 2] -= by.z
 		for gi in tiles[c][1]: gs[gi] = true
+	for q in turners: q[0].position -= by
+	for id in lit:
+		_lamps(lit[id], false)
+		for q in lit[id]: q[0] -= by
+		_lamps(lit[id], true)
 	for m in marks: if m[4]:
 		w.inst[m[3] * 8] -= by.x; w.inst[m[3] * 8 + 2] -= by.z; gs[m[2]] = true
 		if m.size() > 5: PhysicsServer3D.free_rid(m[5]); m[5] = w._body(m[3], get_world_3d().space)
@@ -204,14 +314,11 @@ func moved(by: Vector3) -> void: # called after land.org has changed
 			for r in w.live[gi]: RenderingServer.instance_set_transform(r, Transform3D(Basis(), o))
 		if w.canopy.has(gi): var k: Dictionary = w.canopy[gi]; k.o -= by; k.c -= by; k.at -= by
 	for q in w.col_live.keys(): for r in w.col_live[q]: PhysicsServer3D.free_rid(r)
-	w.col_live.clear(); w.col_cells = w.col_cells.duplicate()
+	w.col_live.clear()
 	for q in w.ter_live.keys(): PhysicsServer3D.free_rid(w.ter_live[q])
 	w.ter_live.clear()
-	for k in own_cells: w.col_cells.erase(k)
-	own_cells.clear()
 	for c in tiles: for id in range(tiles[c][2], tiles[c][2] + tiles[c][3]): if w.assets[w.inst_asset[id]].col != "":
 		var cc := Vector2i(floori(w.inst[id * 8] / World.CC), floori(w.inst[id * 8 + 2] / World.CC)); if not w.col_cells.has(cc): w.col_cells[cc] = PackedInt32Array()
-		w.col_cells[cc].append(id); own_cells[cc] = true
+		w.col_cells[cc].append(id)
 	for c in woods: woods[c][1] -= by; for q in woods[c][0]: RenderingServer.instance_set_transform(q[1], Transform3D(Basis(), woods[c][1]))
 	w.last_cell = Vector2i(99999, 9); w.scan_c = Vector2i(99999, 9)
-var own_cells := {}

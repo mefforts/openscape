@@ -11,7 +11,7 @@ float churn(vec2 p,vec4 l,float cell){vec2 v=p-l.xy;float d=length(v);if(d>190.)
  float r=12.+11.*l.w;f+=smoothstep(3.+l.w,0.,abs(d-r))*exp(-l.w*.42)*smoothstep(.1,.7,cell+.3)*.8;return f;}
 varying vec3 wp; varying float crest; varying float sea;
 void gw(vec2 d,float L,float A,float Q,vec2 p,float t,inout vec3 o,inout float j){float k=6.2831/L;float w=sqrt(9.8*k);float f=k*dot(d,p)-w*t;float s=sin(f),c=cos(f);o+=vec3(Q*A*d.x*c,A*s,Q*A*d.y*c);j+=Q*A*k*s;}
-void vertex(){vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;bool aw=away(w.xz);float dp=aw?-lh(w.xz):-textureLod(height_tex,muv(w.xz),5.).r;float e=max(abs(w.x+3072.)-3072.,abs(w.z));sea=max(smoothstep(9.,24.,dp),(aw?0.:smoothstep(1980.,2040.,e)));float loc=max(clamp(-gh(w.xz)*.25,0.,1.),sea);
+void vertex(){vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;bool aw=away(w.xz);float dp=aw?max(-lh(w.xz),0.):-textureLod(height_tex,muv(w.xz),5.).r;float e=max(abs(w.x+3072.)-3072.,abs(w.z));sea=max(smoothstep(9.,24.,dp),(aw?0.:smoothstep(1980.,2040.,e)));float loc=max(clamp(-gh(w.xz)*.25,0.,1.),sea);
  float fd=1.-smoothstep(250.,1100.,distance(w,CAMERA_POSITION_WORLD));float a=(.10+sea*(.9+1.5*clamp(length(wind)-.7,0.,2.)))*loc*fd;vec3 o=vec3(0.);float j=0.;float t=TIME;
  gw(normalize(vec2(1.,.35)),47.,.62*a*sea,.75,w.xz,t,o,j);gw(normalize(vec2(.7,.9)),29.,.36*a*sea,.8,w.xz,t,o,j);gw(normalize(vec2(1.,-.4)),17.,.22*a,.8,w.xz,t,o,j);gw(normalize(vec2(-.3,1.)),9.3,.13*a,.9,w.xz,t,o,j);gw(normalize(vec2(.9,.6)),5.1,.08*a,.9,w.xz,t,o,j);
  crest=j;w+=o;VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;wp=w;}

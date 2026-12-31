@@ -107,7 +107,7 @@ func _fountain() -> void: # still water in the basin, and a stream from every pa
 func _flames() -> void: # every hearth, brazier and torch burns: one camera-facing sheet each, all in one draw
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var qm := QuadMesh.new(); qm.size = Vector2(1, 1); qm.center_offset = Vector3(0, .5, 0); mm.mesh = qm; mm.instance_count = world.flames.size()
 	for i in world.flames.size(): var f: Array = world.flames[i]; mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, f[0])); mm.set_instance_custom_data(i, Color(f[1], f[2], fposmod(f[0].x * .37 + f[0].z * .71, 1.), 0.))
-	var h := MultiMeshInstance3D.new(); h.multimesh = mm; h.material_override = ShaderMaterial.new(); h.material_override.shader = load("res://shaders/flame.gdshader"); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.custom_aabb = AABB(Vector3(-8750, -300, -2600), Vector3(11350, 2200, 5200)); add_child(h)
+	var h := MultiMeshInstance3D.new(); h.multimesh = mm; h.material_override = ShaderMaterial.new(); h.material_override.shader = load("res://shaders/flame.gdshader"); world.flame_mat = h.material_override; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.custom_aabb = AABB(Vector3(-8750, -300, -2600), Vector3(11350, 2200, 5200)); add_child(h)
 
 func _halo() -> void: # the ring as a beacon: air glowing round every span, embers falling from the broken end
 	var at := []; var tip := Vector3.ZERO; var n := 0
@@ -209,11 +209,20 @@ func _settle() -> void: # far from the middle, everything near the traveller is 
 	var by: Vector3 = world.land.settle(pl.global_position)
 	if by != Vector3.ZERO: pl.global_position -= by; pl.cam.global_position -= by; pl.moved(by)
 
+func journey(tx: float, tz: float) -> void: # straight to a place given by its true position
+	world.land.shift(world.land.want(tx, tz)); var x: float = tx - world.land.org.x; var z: float = tz - world.land.org.y; world.land.update(0., Vector3(x, 0, z), true); var y := world.height(x, z)
+	pl.warp(Vector3(x, maxf(y, -1.) + .4, z)); world.last_cell = Vector2i(99999, 9); world.update(pl.global_position, .1); env.snap(pl.cam, pl.global_position)
+
 func place(o: Dictionary) -> void:
 	if o.has("wide"): # [km east, km south, metres up]: somewhere in the wide world
-		var tx: float = o.wide[0] * 1000.; var tz: float = o.wide[1] * 1000.; var g: Vector2 = world.land.want(tx, tz); world.land.org = g; o = o.duplicate(); o.pos = [tx - g.x, o.wide[2], tz - g.y]
-	elif world.land.org != Vector2.ZERO: world.land.org = Vector2.ZERO
+		var tx: float = o.wide[0] * 1000.; var tz: float = o.wide[1] * 1000.; var g: Vector2 = world.land.want(tx, tz); world.land.shift(g); o = o.duplicate(); o.pos = [tx - g.x, o.wide[2], tz - g.y]
+	else: world.land.shift(Vector2.ZERO)
 	world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
+	if o.has("find"): # [zone, which of the places near its middle, how far off, how high]
+		var zf: Dictionary = world.land.zones[int(o.find[0])]; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(zf.at[0], zf.at[1])); var lf := world.land.org; world.land.update(0., Vector3(zf.at[0] - lf.x, 0, zf.at[1] - lf.y), true); var S: Array = world.land.wilds.sites.values().filter(func(q): return q.size() > 0); print("prof places: ", S.map(func(q): return q[5]))
+		if S.size(): var q: Vector2 = S[int(o.find[1]) % S.size()][4]; var yf := deg_to_rad(o.get("yaw", 0.)); o.pos = [q.x - lf.x + sin(yf) * o.find[2], o.find[3], q.y - lf.y + cos(yf) * o.find[2]]; world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
+	if o.has("zone"): # [which, how far off, how high]: looking at the landmark of a zone
+		var zz: Dictionary = world.land.zones[int(o.zone[0])]; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(zz.at[0], zz.at[1])); var lo := world.land.org; world.land.update(0., Vector3(zz.at[0] - lo.x, 0, zz.at[1] - lo.y), true); var st: Vector2 = world.land.wilds.seat(zz.at[0], zz.at[1]); var yw := deg_to_rad(o.get("yaw", 0.)); o.pos = [st.x - lo.x + sin(yw) * o.zone[1], o.zone[2], st.y - lo.y + cos(yw) * o.zone[1]]; world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
 	var p: Array = o.pos; pl.set_process(false); pl.cam_free = true; var v := Vector3(p[0], p[1], p[2]); if o.get("rel", true): v.y += maxf(world.height(v.x, v.z), 0.)
 	env.auto_weather = false; env.weather = o.get("w", "Clear"); env.hour = o.get("h", 17.); env.speed = 0; pl.cam.global_position = v; pl.cam.rotation = Vector3(deg_to_rad(o.get("pitch", 0.)), deg_to_rad(o.get("yaw", 0.)), 0); pl.cam.fov = o.get("fov", 58.)
 	if o.has("hero"): var h: Array = o.hero; pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)

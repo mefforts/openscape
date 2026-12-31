@@ -45,7 +45,7 @@ ZONES=[
  Z('Duskmire','lanterns, but no hands',(46,142),(22,60,.05,.35,0,0),('504868','342c38','54505c','7a5c9c',.92,.55,9999),['gnarltree','blossom'],['mushrooms','reeds'],('8878a4',.00040,1.0,['Mist','Clouds','Clear']),[('mourner_d',4.,0,0,0,1),('lamp',2.,16,8,0,0)]),
  Z('Emberfall','still falling',(134,130),(520,1500,.75,.80,0,0),('4c4440','3c3432','443c3c','6a4a34',.12,.04,9999),['kn_tree_0','kn_tree_1','kn_tree_2'],['kn_shard_0','kn_shard_1'],('7c6058',.00030,.94,['Clouds','Clear','Mist']),[('kn_column_1',3.,0,0,0,0),('kn_gate',2.4,0,140,0,0)]),
  Z('Cinder Barrens','warm underfoot, at least',(204,96),(150,160,.10,.55,.20,0),('6c5444','54443c','544440','6c5838',.22,.03,9999),['deadtree','kn_tree_1'],['kn_shard_2','rock_red'],('b08870',.00024,.94,['Clear','Clouds','Sandstorm']),[('kn_circle',2.6,0,0,0,0)]),
- Z('Glimmerdeep','the ground hums if you lie on it',(84,196),(210,520,.40,.55,.35,0),('3c7874','2e4448','405c68','48a89c',.80,.24,9999),['vl_crystal_0','pine_d'],['vl_crystal_1','vl_crystal_2'],('78b4bc',.00026,1.08,['Clear','Mist','Clouds']),[('vl_crystal_2',7.,0,0,0,1)]),
+ Z('Glimmerdeep','the ground hums if you lie on it',(84,196),(210,520,.40,.55,.35,0),('3c7874','2e4448','405c68','48a89c',.80,.24,9999),['wd_shard_00','pine_d','pine_f'],['wd_shard_02','mushrooms','wd_shard_00'],('78b4bc',.00026,1.08,['Clear','Mist','Clouds']),[('vl_crystal_2',7.,0,0,0,1)]),
  Z('Wraithwood','it is only the wind, says the wind',(188,176),(130,240,.12,.50,0,0),('787c74','4c4844','646664','9ca49c',.80,.62,9999),DEAD,['stump','bones','log'],('b4bcbc',.00040,.62,['Mist','Mist','Clouds']),[('graves_b',2.,0,0,0,0),('mourner_e',4.6,0,-60,0,1)]),
  Z('Windmother Plateau','she leans on everything',(-40,184),(860,240,.05,.40,.6,0),('94a050','78644c','847c70','70883c',.95,.05,9999),OAK[:2],['flowers_a','rock_f'],('c8d4dc',.00015,1.0,['Clear','Clear','Clouds']),[('watch_a',3.,0,0,0,0),('watch_b',2.4,160,30,0,0)]),
  Z('The Hollow Hills','knock first',(-212,148),(160,520,.02,.35,0,0),('5c8c3c','70543c','7c7c74','4c7434',.98,.22,9999),OAK,['mushrooms','flowers_c'],('b4c8a4',.00022,1.06,['Clear','Soft rain','Clouds']),[('kingtomb',2.4,0,0,0,0)]),
@@ -53,6 +53,46 @@ ZONES=[
  Z('Kingsfold','hedges older than the castle',(8,-96),(80,130,.03,.30,0,0),('7e9440','7c6040','88847c','60802e',.96,.22,9999),OAK,['hedge','bush','flowers_a'],('d0d4b4',.00020,1.02,['Clear','Clouds','Soft rain']),[('rn_tower',2.,0,0,0,0)]),
  Z('Last Light','you can see tomorrow from here',(190,-112),(300,980,.60,.65,0,0),('8a7c48','70584c','74686c','a87c38',.70,.24,1300),PINE,CRAG,('f0b490',.00018,1.08,['Clear','Clear','Clouds']),[('watch_d',4.,0,0,0,0)]),
 ]
+# ---- landmarks made for these zones (wide.py), in place of the one in the table. A part that turns goes on: axis, radians a second, height of its middle
+def windmill(k,x,z,rate): return [['wd_mill',k,x,z,0,0],['wd_sails',k,x,z-13.6*k,0,0,'z',rate,49.5*k]]
+MARK={'Windmother Plateau':windmill(1.5,0,0,.32)+windmill(.9,170,60,.50)+windmill(.75,-140,110,.58),
+ 'Goldenmere Downs':windmill(.62,0,0,.6)+[['rn_chapel',1.4,150,60,20,0]],
+ 'Last Light':[['wd_beacon',1.25,0,0,0,0],['wd_beam',1.6,0,0,0,0,'y',.35,90.]],
+ 'Halcyon Shore':[['wd_beacon',.7,0,0,0,0],['wd_beam',1.,0,0,0,0,'y',.42,50.4],['seagate',1.6,220,0,0,0]],
+ 'Bellwether Coast':[['wd_bell',1.3,0,0,20,1]],
+ 'Silverbirk':[['wd_orrery',1.2,0,0,0,0],['wd_ring_00',1.2,0,0,0,0,'o',.30,36.],['wd_ring_01',1.2,0,0,0,0,'p',.21,36.],['wd_ring_02',1.2,0,0,0,0,'q',.14,36.]],
+ 'The Crownlands':[['wd_crown',1.5,0,0,0,0],['rn_gate',1.8,0,150,0,0]],
+ "Titan's Steps":[['wd_hand',2.2,0,0,0,0]],
+ 'Saltglass Flats':[['wd_hulk',1.4,0,0,30,1.5],['greatsword',5.,190,-60,15,3]],
+ 'Duskmire':[['wd_lanterns',1.2,0,0,0,0]],'Glimmerdeep':[['wd_geode',1.5,0,0,0,1],['wd_shard_01',2.,60,30,0,.5],['wd_shard_01',1.5,-52,44,70,.5]],'Wraithwood':[['wd_pale',1.3,0,0,0,0],['graves_b',2.,30,24,0,0]]}
+OWN=['wd_mill','wd_sails','wd_beacon','wd_beam','wd_bell','wd_orrery','wd_ring_00','wd_ring_01','wd_ring_02','wd_crown','wd_hulk','wd_hand','wd_lanterns','wd_geode','wd_pale','wd_shard_00','wd_shard_01','wd_shard_02'] # models that only the wide world uses
+# ---- things to come across: one place in every 4 km square, of a kind that suits the zone. [model, size, metres east, metres south, turned, sunk]
+import math
+def ring(m,n,r,s=1.,sink=0.): return [[m[i%len(m)] if isinstance(m,list) else m,s*(.85+.3*((i*7)%5)/5),round(r*math.sin(i*2*math.pi/n),1),round(r*math.cos(i*2*math.pi/n),1),round(i*360/n),sink] for i in range(n)]
+SITES={
+ 'camp':[['camp',1.,0,0,0,0],['drywall',1.,-9,4,70,0],['drywall_b',1.,8,7,-30,0],['log',1.,5,-6,20,0]],
+ 'tower':[['rn_tower',1.,0,0,0,0],['ruin_wall',1.,18,6,40,.4],['camp',1.,-15,14,150,0]],
+ 'ring':[['ruin_ring',1.2,0,0,0,0],['wayshrine_b',1.4,0,0,0,0]],
+ 'stones':ring('kn_stele',7,11.,2.1,.4),
+ 'graves':[['graves_a',1.1,-7,0,0,0],['graves_b',1.1,7,1,10,0],['mourner_b',1.5,0,-10,0,0],['wayshrine_c',1.2,0,9,180,0]],
+ 'chapel':[['rn_chapel',1.,0,0,0,.3],['graves_a',1.,19,4,90,0]],
+ 'arcade':[['rn_arcade',1.2,0,0,0,.6],['rn_arcade',1.2,40,3,4,1.6],['ruin_wall',1.,-28,3,10,.8]],
+ 'gate':[['rn_gate',1.3,0,0,0,.6],['oldpave_a',1.6,0,14,0,.05],['oldpave_a',1.6,1,22,30,.05],['wayshrine',1.2,-11,14,0,0]],
+ 'piers':[['aq_pier',1.,0,0,0,0],['aq_stub',1.,-46,4,0,2],['aq_pier',.9,44,-3,180,3]],
+ 'battle':[['battlefield',1.3,0,0,0,0],['battlefield',1.1,14,8,120,0],['greatsword',1.,-10,-12,30,1.5]],
+ 'fall':[['ringfall',1.5,0,0,0,1.5],['waking',1.2,14,12,0,0]],
+ 'bones':[['vl_bones_0',1.3,0,0,0,.6],['vl_bones_3',1.4,26,14,60,.4],['bones',1.5,-8,12,0,0]],
+ 'ribs':[['vl_bones_2',1.4,0,0,0,1.5],['vl_bones_3',1.2,-18,9,20,.4]],
+ 'crystals':[['wd_shard_01',1.9,0,0,0,.6],['wd_shard_00',1.7,11,5,40,.3],['wd_shard_02',2.4,-9,7,80,.2],['wd_shard_01',1.1,3,-14,200,.3]],
+ 'watchers':[['watch_a',1.8,0,0,0,.4],['watch_c',1.8,14,3,10,.6],['watch_d',1.8,-14,2,-8,.6]],
+ 'keeper':[['mourner_e',2.6,0,0,0,.2],['waking',1.2,0,7,0,0]],
+ 'mourners':ring(['mourner','mourner_b','mourner_c','mourner_e'],6,9.,1.3)+[['wayshrine',1.5,0,0,0,0]],
+ 'columns':[['kn_column_1',.8,0,0,0,1],['kn_column_3',.55,24,10,40,1],['kn_bowl',1.6,6,20,0,.1]],
+ 'elder':[['elder',1.1,0,0,0,.5],['waking',1.2,0,14,0,0]],
+ 'giant':[['colossus',1.3,0,0,0,2]],
+ 'wreck':[['wreck',1.2,0,0,0,1.5],['barrel',1.,14,8,0,0]],
+ 'ice':[['ice_a',2.4,0,0,0,.6],['ice_b',2.4,9,6,50,.4],['ice_a',1.6,-9,5,130,.4],['wayshrine_c',1.4,0,12,180,0]]}
+FIND={'Goldenmere Downs':'camp chapel stones ring gate','Thornwick':'elder mourners keeper graves','Bellwether Coast':'watchers camp tower wreck','Saltglass Flats':'bones battle wreck fall','Highwinter':'ice watchers mourners','Frostmarch':'ice camp ribs watchers','Stormcrown':'tower watchers keeper','Skerrow Fjords':'watchers camp gate wreck','Silverbirk':'ring camp elder chapel','Violet Steppe':'stones camp mourners giant','Ochre Reach':'camp fall arcade bones','Copperfall Canyons':'arcade gate camp','Bonewhite':'ribs bones battle fall','Suncradle':'camp stones gate','Amberwood':'elder camp graves ring','Blossom Vale':'keeper ring gate elder','The Crownlands':'tower chapel gate arcade','Titan\'s Steps':'giant watchers piers','Ironmoor':'battle stones tower graves','Mossgrave Fen':'graves mourners camp piers','Jadewater':'arcade ring giant','Halcyon Shore':'wreck camp piers','Duskmire':'mourners elder keeper','Emberfall':'columns battle','Cinder Barrens':'columns battle bones camp','Glimmerdeep':'crystals crystals ring','Wraithwood':'graves chapel mourners tower','Windmother Plateau':'watchers stones camp fall','The Hollow Hills':'stones elder keeper graves','Greywater':'piers camp keeper','Kingsfold':'chapel tower gate arcade camp','Last Light':'watchers gate camp'}
 def lin(h): c=np.array([int(h[i:i+2],16) for i in(0,2,4)])/255.;return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 # ---- noise on the kilometre grid
 def grad(u,v,seed):
@@ -87,18 +127,20 @@ def bake():
     near=sm(13,18,np.hypot(np.maximum(np.abs(X+3.07)-5.1,0),np.maximum(np.abs(Y)-2.05,0))+8.);base=-38+(base+38)*near;amp*=near # open sea round the islands
     hills=np.where(sd>0,.10*amp,0)*fbm(X,Y,18,101,3);base=base+hills
     col=lambda k:np.tensordot(np.stack([lin(z['look'][k]) for z in ZONES]).T,W,1);sc=lambda k:np.tensordot(np.array([float(z['look'][k]) for z in ZONES]),W,1)
+    heart=[] # where each zone's landmark stands: dry ground well inside it, as near as may be to the place named above
+    for i,z in enumerate(ZONES): s=np.where((own==i)&(sd>5),np.hypot(X-z['at'][0],Y-z['at'][1])-1.2*np.minimum(sd,14)-.9*np.minimum(reach(own!=i)*PX,12),1e9);k=int(s.argmin());heart.append([float(X.flat[k]*1000),float(Y.flat[k]*1000)])
     q=lambda rgb,a:np.concatenate([np.sqrt(np.clip(rgb,0,1)),a[None]],0).transpose(1,2,0)
     snow=np.tensordot(np.array([min(z['look'][6],3000)/3000. for z in ZONES]),W,1)
     C=[q(col(0),sc(4)),q(col(1),sc(5)),q(col(2),snow),q(col(3),np.clip(np.where(own==0,0,own)/255.,0,1))]
     A=np.stack([base,amp,rid,rough],-1).astype('<f2');A2=np.stack([step,dune,sm(18,0,sd)*0+np.clip(sd/40,-1,1),sm(150,40,base)*sm(1.,5.,sd)],-1).astype('<f2') # how near the coast; whether rivers run
     C8=[(np.clip(x,0,1)*255+.5).astype('u1') for x in C];O=own.astype('u1')
     raw=A.tobytes()+A2.tobytes()+b''.join(x.tobytes() for x in C8)+O.tobytes();open(GAME+'/world/land.bin','wb').write(zlib.compress(raw,9))
-    out=[dict(name=z['name'],sub=z['sub'],at=[a*1000. for a in z['at']],trees=z['trees'],low=z['low'],leaf=z['look'][3],fog=z['air'][0],dens=z['air'][1],sat=z['air'][2],sky=z['air'][3],mark=[list(m) for m in z['mark']],dune=z['land'][5]) for z in ZONES]
-    area=land.sum()*PX*PX;json.dump(dict(size=KM*1000,n=N,land=round(float(area)),zones=out),open(GAME+'/world/land.json','w'),indent=0)
+    out=[dict(name=z['name'],sub=z['sub'],at=heart[i],trees=z['trees'],low=z['low'],leaf=z['look'][3],fog=z['air'][0],dens=z['air'][1],sat=z['air'][2],sky=z['air'][3],mark=[list(m) for m in MARK.get(z['name'],z['mark'])],finds=FIND[z['name']].split(),dune=z['land'][5]) for i,z in enumerate(ZONES)]
+    area=land.sum()*PX*PX;json.dump(dict(size=KM*1000,n=N,land=round(float(area)),own=OWN,sites=SITES,zones=out),open(GAME+'/world/land.json','w'),indent=0)
     # a chart: shaded by height, for the map in the game
     b=np.where(sd>0,base+amp*.35*np.clip(fbm(X,Y,9,131,4),-1,1),-9);gy,gx=np.gradient(b/1000*6);sh=np.clip(.78+(-gx-gy)*.55,.35,1.35);cov=np.sqrt(np.clip(col(0),0,1))*sc(4)[None]+np.sqrt(np.clip(col(1),0,1))*(1-sc(4))[None];wood=sc(5)[None]*.55;cov=cov*(1-wood)+np.sqrt(np.clip(col(3),0,1))*.8*wood
     im=np.clip(cov*sh,0,1).transpose(1,2,0);im=np.where((b>snow*3000)[...,None],np.clip(np.array([.90,.93,.97])*sh[...,None],0,1),im);wa=np.array([.17,.33,.40])*(1-.45*sm(0,30,-sd))[...,None]+np.array([.10,.10,.08])*sm(3,0,-sd)[...,None];im=np.where((sd>0)[...,None],im,wa);edge=(own!=np.roll(own,1,0))|(own!=np.roll(own,1,1));im=np.where((edge&(sd>0))[...,None],im*.72,im)
-    Image.fromarray((im*255).astype('u1')).resize((1024,1024),Image.LANCZOS).save(GAME+'/world/land_map.png');n=[(own[land]==i).sum()*PX*PX for i in range(len(ZONES))]
+    im=np.concatenate([im,(sd>0)[...,None]*1.],2);Image.fromarray((im*255).astype('u1'),'RGBA').resize((1024,1024),Image.LANCZOS).save(GAME+'/world/land_map.png');n=[(own[land]==i).sum()*PX*PX for i in range(len(ZONES))]
     print('%d zones, %d km2 of dry land in a map of %d km2; smallest zone %s %d km2, largest %s %d km2; %d KB'%(len(ZONES),area,KM*KM,ZONES[int(np.argmin(n))]['name'],min(n),ZONES[int(np.argmax(n))]['name'],max(n),os.path.getsize(GAME+'/world/land.bin')//1024))
-    have={a['name'] for a in json.load(open(GAME+'/world/world.json'))['assets']};lost={m for z in ZONES for m in [*z['trees'],*z['low'],*[q[0] for q in z['mark']]]}-have;print('not in the asset table:',sorted(lost) or 'nothing')
+    have={a['name'] for a in json.load(open(GAME+'/world/world.json'))['assets']};lost={m for z in ZONES for m in [*z['trees'],*z['low'],*[q[0] for q in z['mark']]]}|{q[0] for s in SITES.values() for q in s};lost-=have|set(OWN);print('not in the asset table:',sorted(lost) or 'nothing')
 if __name__=='__main__': bake()

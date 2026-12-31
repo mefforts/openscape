@@ -1,6 +1,12 @@
 class_name Tour extends CanvasLayer
 ## The guided film and the benchmark are the same flight: sixteen chapters baked by tools/flight.py, which proves the camera never touches geometry, and one that swims with the sky-whales and is worked out from them.
 var m: Node
+## and three over the wide world: from [km east, km south], heading, then speed and height at the start and at the end
+const WIDE := [
+	{id = "road", title = "The Windroad", sub = "a day's walk, every ten seconds", hour = 16.8, weather = "Clear", drift = .01, secs = 26, path = [], wide = [-22., -122.], yaw = 0., pitch = -.15, rush = [260., 260., 900., 620.], ride = true},
+	{id = "steppe", title = "The Violet Steppe", sub = "the wind combs it all one way", hour = 17.3, weather = "Clear", drift = .02, secs = 16, path = [], wide = [-134., -101.], yaw = 50., pitch = -.05, rush = [22., 9., 34., 16.]},
+	{id = "vale", title = "Blossom Vale", sub = "it never quite finishes being spring", hour = 9.6, weather = "Clear", drift = .02, secs = 16, path = [], wide = [116., -10.], yaw = -30., pitch = -.06, rush = [20., 16., 36., 26.]}]
+var fly_t := -1.; var fly_y := 0.
 var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://world/tour.json"))
 var black := ColorRect.new()
 var bars: Array[ColorRect] = []
@@ -21,6 +27,7 @@ func _ready() -> void:
 		q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; add_child(q[0])
 	sub.add_theme_color_override("font_color", Color(.86, .82, .72)); note.add_theme_color_override("font_color", Color(1, 1, 1, .35)); note.text = "Space: next     Esc: leave the tour"
 	data.insert(data.find_custom(func(c): return c.id == "frost") + 1, {id = "pod", title = "The Pod", sub = "they were here before it broke", hour = 16.2, weather = "Clear", drift = .012, secs = 27, path = []})
+	for c in WIDE: data.insert(data.size() - 1, c.duplicate())
 	black.color = Color(0, 0, 0, 0); black.set_anchors_preset(Control.PRESET_FULL_RECT); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(black); visible = false
 
 func _input(e: InputEvent) -> void:
@@ -32,15 +39,17 @@ func _input(e: InputEvent) -> void:
 
 func begin(cinema: bool) -> void:
 	on = true; stop = false; visible = true; m.benching = true; m.ui.open(""); m.ui.visible = false; m.pl.set_process(false); m.pl.cam_free = true
-	saved = {pos = m.pl.global_position, hour = m.env.hour, speed = m.env.speed, auto = m.env.auto_weather, weather = m.env.weather, fov = m.pl.cam.fov, vs = DisplayServer.window_get_vsync_mode()}
+	saved = {org = m.world.land.org, mount = m.pl.mount, pos = m.pl.global_position, hour = m.env.hour, speed = m.env.speed, auto = m.env.auto_weather, weather = m.env.weather, fov = m.pl.cam.fov, vs = DisplayServer.window_get_vsync_mode()}
 	m.env.auto_weather = false; m.env.speed = 0.; m.pl.cam.fov = 56.; note.visible = cinema
 	for b in bars: b.visible = cinema
 func finish() -> void:
-	m.env.auto_weather = saved.auto; m.env.weather = saved.weather; m.env.hour = saved.hour; m.env.speed = saved.speed; m.pl.cam.fov = saved.fov; m.pl.cam_free = false; m.pl.warp(saved.pos); m.env.snap(m.pl.cam, saved.pos); m.pl.set_process(true); m.ui.visible = true; m.benching = false; m.motion.walker.quiet = false; visible = false; on = false
+	m.env.auto_weather = saved.auto; m.env.weather = saved.weather; m.env.hour = saved.hour; m.env.speed = saved.speed; m.pl.cam.fov = saved.fov; m.pl.cam_free = false; _griffin(false); m.world.land.shift(saved.org); m.world.land.update(0., saved.pos, true); m.pl.warp(saved.pos); m.env.snap(m.pl.cam, saved.pos); m.pl.set_process(true); m.ui.visible = true; m.benching = false; m.motion.walker.quiet = false; visible = false; on = false
 
 const CUE := {wake = 160., king = 40., pod = 150., sea = 24.2, elder = 526.} # where the great moving things should be when a chapter opens: the pod in the arch, the sea-whale about to leap
 func enter(c: Dictionary) -> void: # cut to a chapter: load its surroundings behind black
 	m.motion.walker.quiet = true; m.motion.walker.ahead = 0.
+	fly_t = -1.; _griffin(c.has("ride")); var to: Vector2 = m.world.land.want(c.wide[0] * 1000., c.wide[1] * 1000.) if c.has("wide") else Vector2.ZERO
+	if m.world.land.org != to or c.has("wide"): m.world.land.shift(to); m.world.land.update(0., Vector3(c.wide[0] * 1000. - to.x, 0, c.wide[1] * 1000. - to.y) if c.has("wide") else Vector3.ZERO, true)
 	if CUE.has(c.id): m.motion.clock = CUE[c.id]; m.motion.leapt = -1.
 	if c.id == "pod": c.path = _beside(c.secs)
 	m.env.weather = c.weather; m.env.hour = c.hour; pose(c, 0.); m.world.focus = m.pl.cam.global_position; m.world.stream(true); m.world.last_cell = Vector2i(99999, 9); m.env.snap(m.pl.cam, m.pl.cam.global_position)
@@ -55,7 +64,22 @@ func _beside(secs: float) -> Array:
 		var tf: Transform3D = m.motion.place(0, CUE.pod + float(i) / 20.); var f := -tf.basis.z; f.y *= .5; f = f.normalized(); var x := f.cross(Vector3.UP).normalized(); var p: Vector3 = tf.origin + x * v[0] + Vector3.UP * v[1] + f * v[2]; var l: Vector3 = (tf.origin + x * v[3] + Vector3.UP * v[4] + f * v[5] - p).normalized()
 		var yaw := atan2(-l.x, -l.z); yaw = last + wrapf(yaw - last, -PI, PI) if i else yaw; out.append([p.x, p.y, p.z, yaw, asin(l.y), clampf((yaw - last) * -4., -.12, .12) if i else 0.]); last = yaw
 	return out
+var rode := false
+func _griffin(on_: bool) -> void:
+	if on_ == rode: return
+	rode = on_; m.pl.body.visible = true; m.pl.grif.visible = on_ or m.pl.mount == "griffin"; m.pl.horse.visible = not on_ and m.pl.mount == "horse"
+func _rush(c: Dictionary, t: float) -> void: # over the wide world: a straight line, at a height that follows whatever is coming
+	var R: Array = c.rush; var u: float = t / c.secs; var ya := deg_to_rad(c.yaw); var f := Vector3(-sin(ya), 0, -cos(ya)); var gone: float = R[0] * t + (R[2] - R[0]) * t * t / (2. * c.secs); var v: float = lerpf(R[0], R[2], u); var land: Land = m.world.land
+	var tx: float = c.wide[0] * 1000. + f.x * gone; var tz: float = c.wide[1] * 1000. + f.z * gone; var by := land.settle(Vector3(tx - land.org.x, 0, tz - land.org.y)); if by != Vector3.ZERO: m.pl.cam.global_position -= by
+	var p := Vector3(tx - land.org.x, 0, tz - land.org.y); var hi := 0.; var reach := maxf(v * 2.4, 40.)
+	for i in 7: hi = maxf(hi, m.world.height(p.x + f.x * reach * i / 6., p.z + f.z * reach * i / 6.))
+	var want: float = hi + lerpf(R[1], R[3], u); fly_y = want if fly_t < 0. or t < fly_t or t - fly_t > 1. else lerpf(fly_y, want, 1. - exp(-(t - fly_t) * 1.3)); var dt := clampf(t - fly_t, 0., .1); fly_t = t; p.y = maxf(fly_y, m.world.height(p.x, p.z) + 3.)
+	m.pl.cam.global_position = p; m.pl.cam.rotation = Vector3(c.pitch, ya + .05 * sin(t * .3), .03 * sin(t * .4)); m.pl.global_position = p + Vector3.DOWN * 400.
+	if c.has("ride"):
+		var g := .16 * sin(t * .55 + 1.); m.pl.global_position = p + Basis(Vector3.UP, ya) * Vector3(2.2 * sin(t * .4), -3.6 + .5 * sin(t * .9), -12.5); m.pl.body.rotation = Vector3(-.04 + .05 * sin(t * .7), ya + .12 * sin(t * .55), g)
+		var S := {speed = 40., vel = Vector3(0, 0, -40.), vy = 0., ground = false, mount = "griffin", glide = false, swim = false, turn = 0., tool = "", tp = 0., bob = 0., lean = .6}; m.pl.grif.griffin(dt, S); m.pl._ride(m.pl.grif); m.pl.hero.hero(dt, S)
 func pose(c: Dictionary, t: float) -> void:
+	if c.has("rush"): _rush(c, t); return
 	var P: Array = c.path; var f := clampf(t / c.secs, 0., 1.) * (P.size() - 1); var i := mini(int(f), P.size() - 2); var u := f - i; var a: Array = P[i]; var b: Array = P[i + 1]
 	m.pl.cam.global_position = Vector3(lerpf(a[0], b[0], u), lerpf(a[1], b[1], u), lerpf(a[2], b[2], u)); m.pl.cam.rotation = Vector3(lerpf(a[4], b[4], u), lerpf(a[3], b[3], u), lerpf(a[5], b[5], u)); m.pl.global_position = m.pl.cam.global_position + Vector3.DOWN * 400.
 

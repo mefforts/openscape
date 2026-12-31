@@ -11,7 +11,7 @@ def main():
     v=dict(json.load(open(R+'/tools/views.json'))[name]);v.update({k:float(x) for k,x in o.items()});os.makedirs(R+'/.cache/clip',exist_ok=True);b=f'{R}/.cache/clip/{name}'
     for f in glob.glob(b+'.*'): os.remove(f)
     v.update(out=b,clip=n);json.dump([v],open(b+'.json','w'))
-    q=subprocess.Popen([godot(),'--path',R+'/game','--audio-driver','Dummy','--resolution',size,'--fixed-fps',str(fps),'--','--shots='+b+'.json'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
+    q=subprocess.Popen([godot(),'--path',R+'/game','--position','6000,3000','--audio-driver','Dummy','--resolution',size,'--fixed-fps',str(fps),'--','--shots='+b+'.json'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
     try: log=q.communicate(timeout=150)[0]
     except subprocess.TimeoutExpired: subprocess.run(['taskkill','/F','/T','/PID',str(q.pid)],capture_output=True) if os.name=='nt' else q.kill();log=q.communicate()[0]
     print('\n'.join(l for l in log.splitlines() if 'SCRIPT' in l or 'SHADER' in l)[:900]);F=[Image.open(f).convert('RGB') for f in sorted(glob.glob(b+'.*.jpg'))]

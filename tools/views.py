@@ -12,7 +12,7 @@ def godot():
     return g
 def shoot(j,size):
     if os.name!='nt': return subprocess.run([R+'/tools/shoot.sh',j,size],capture_output=True,text=True).stdout
-    q=subprocess.Popen([godot(),'--path',R+'/game','--audio-driver','Dummy','--resolution',size,'--','--shots='+j],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
+    q=subprocess.Popen([godot(),'--path',R+'/game','--position','6000,3000','--audio-driver','Dummy','--resolution',size,'--','--shots='+j],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
     try: out,_=q.communicate(timeout=int(os.environ.get('LIMIT','140')))
     except subprocess.TimeoutExpired: subprocess.run(['taskkill','/F','/T','/PID',str(q.pid)],capture_output=True);out,_=q.communicate();out+='\nNOT RENDERED: stopped after the time limit' # a script error leaves the game waiting for ever
     p=subprocess.CompletedProcess(q.args,q.returncode,out,'')

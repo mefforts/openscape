@@ -14,6 +14,7 @@ func speed_of(t: float) -> float:
 func run(main) -> void:
 	m = main; main.add_child(self); m.ui.open(""); m.env.auto_weather = false; var P: Player = m.pl; var W: World = m.world; await frames(5)
 	if "--span" in OS.get_cmdline_user_args(): await bridge(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	P.warp(Vector3(700, 30, 330)); P.global_position.y = W.height(700, 330) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
 	P.auto_in = Vector2.ZERO; P.warp(Vector3(700, W.height(700, 330) + .1, 330), -PI / 2); P.set_mount("horse"); await secs(.4); P.auto_in = Vector2(0, 1); await secs(1.2); var h: float = await speed_of(1.); check("horse is 1.8x", absf(h / 6. - 1.8) < .1, "%.2fx" % (h / 6.))
@@ -25,8 +26,6 @@ func run(main) -> void:
 	while a2 < 45. and P.global_position.x < 1500.:
 		await m.get_tree().process_frame; a2 += minf(m.get_process_delta_time(), .05); fr += 1; deep = maxi(deep, W.stream_q.size()); var cc := Vector2i(floori(P.global_position.x / W.CC), floori(P.global_position.z / W.CC)); if W.col_cells.has(cc) and not W.col_live.has(cc): late += 1
 	check("world keeps up at +900%", late == 0 and P.global_position.x - far0 > 2500., "%d m in %.0f s, %d of %d frames without collision, queue peak %d" % [P.global_position.x - far0, a2, late, fr, deep])
-	P.auto_in = Vector2.ZERO; P.warp(Vector3(1980, 200, 0), -PI / 2); P.auto_in = Vector2(0, 1); await secs(9.); check("the wind turns you back at the edge", P.global_position.x < 2260., "x %.0f" % P.global_position.x)
-	P.auto_in = Vector2.ZERO; P.warp(Vector3(-8128, 200, 0), PI / 2); P.auto_in = Vector2(0, 1); await secs(9.); check("and at the far edge", P.global_position.x > -8408. and P.global_position.x < -8148., "x %.0f" % P.global_position.x)
 	P.auto_in = Vector2.ZERO; P.stage.griffin = 0; P.set_mount("horse"); P.warp(Vector3(600, W.height(600, 330) + .1, 330), -PI / 2); P.auto_in = Vector2(0, 1)
 	for i in 3: P.shift_stage(1); P.warp(Vector3(600, W.height(600, 330) + .1, 330), -PI / 2); await secs(1.3); var hs: float = await speed_of(.8); check("horse +%d%%" % roundi(P.STAGES.horse[i + 1] * 100), absf(hs / 6. - 1. - P.STAGES.horse[i + 1]) < .2, "%.1f m/s" % hs)
 	P.stage.horse = 0; P.auto_in = Vector2.ZERO; P.set_mount("griffin"); P.warp(Vector3(0, 220, 300), 0.); P.auto_in = Vector2(0, 1); await secs(2.)
@@ -49,7 +48,7 @@ func run(main) -> void:
 		while m.ga.wait > 0 and tm < 12.: await m.get_tree().process_frame; tm += minf(m.get_process_delta_time(), .05)
 		var n0: int = m.ga.bag.values().reduce(func(a, b): return a + b, 0); m.ga.use(); await secs(2.6); check("rod variant %d lands a fish" % v, m.ga.bag.values().reduce(func(a, b): return a + b, 0) == n0 + 1)
 	# the film hands the player back exactly where it found them
-	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.size() == 17); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
+	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.size() == 20); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
 	# interiors: floors hold, stairs climb
 	var C := Vector3(-480, 104, -800)
 	for q in [["tomb of the last king", Vector3(1074.68, 105.9, -900.02), 105.25], ["great hall", C + Vector3(0, 15., -20), 118.4], ["library", C + Vector3(30.1, 15., -20), 118.4], ["library side bay", C + Vector3(23.1, 15., -16.), 118.4], ["kitchen", C + Vector3(-27, 15., -9), 118.4], ["library gallery", C + Vector3(39, 20.2, -20), 123.6], ["bedchamber", C + Vector3(-33, 21., -12), 124.4], ["grocery", Vector3(828, 7, 350), 6.36]]: P.warp(q[1]); await secs(.7); check("stand in " + q[0], absf(P.global_position.y - q[2]) < .5, "y %.2f want %.2f" % [P.global_position.y, q[2]])
@@ -187,3 +186,40 @@ func bridge(P: Player, _W: World) -> void: # from end to end on a horse at its f
 	P.auto_in = Vector2.ZERO; P.stage.horse = 0; P.set_mount(""); check("cross the Forsworn Span", at >= L.size() - 3 and worst < 9., "%.0f s, %d of %d points, lowest %.1f m under the line, widest %.1f m off it" % [tb, at, L.size(), worst, off])
 	# and off it: the steps at the middle bring a swimmer back up
 	P.warp(Vector3(-2588, -.5, -746)); await secs(1.); P.yaw = 0.; P.cyaw = 0.; P.auto_in = Vector2(0, 1); await secs(6.); P.auto_in = Vector2.ZERO; check("steps out of the sea at the Turning", P.global_position.y > 7.4, "y %.1f, z %.0f" % [P.global_position.y, P.global_position.z])
+
+func hold(k: Key, down: bool) -> void: var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = down; Input.parse_input_event(e)
+func wide(P: Player, W: World) -> void: # the land made as you travel; wants a graphics card, so tools run it without --headless
+	var L: Land = W.land; check("the wide world is there", L != null and L.ok and L.zones.size() >= 32)
+	if not L.ok: return
+	var dry := 0; for i in 512 * 512: if L.form[i * 4] > 0.: dry += 1
+	check("as much dry land as Oklahoma (181,037 km2)", dry * 1.024 * 1.024 > 180000., "%d km2 above the sea" % (dry * 1.024 * 1.024))
+	var sp := W.get_world_3d().direct_space_state; var worst := 0.; var n := 0
+	for i in [0, 13, 6, 24]: # ground underfoot is the ground in the picture
+		var z: Dictionary = L.zones[i]; m.journey(z.at[0], z.at[1]); await secs(1.2); var p := P.global_position
+		for k in 25:
+			var x := p.x + (k % 5 - 2) * 9.; var zz := p.z + (k / 5 - 2) * 9.; var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, W.height(x, zz) + 60., zz), Vector3(x, W.height(x, zz) - 60., zz), 1)); if hit and hit.collider is not Node: pass
+			if hit: var q: float = hit.position.y - W.height(x, zz); if q < 1.2 and absf(W.height(x + 1., zz) - W.height(x - 1., zz)) + absf(W.height(x, zz + 1.) - W.height(x, zz - 1.)) < 2.5: worst = maxf(worst, absf(q)); n += 1
+	check("feet and eyes agree about the ground", n > 60 and worst < .9, "%d places, worst %.2f m" % [n, worst])
+	var a: Dictionary = L.zones[0]; m.journey(a.at[0], a.at[1]); P.set_mount(""); await secs(1.); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(2.); P.auto_in = Vector2.ZERO
+	check("walking there is walking", absf(wk - 6.) < .9 and absf(P.global_position.y - W.height(P.global_position.x, P.global_position.z)) < 1.2 and m.env.region == a.name, "%.2f m/s in %s" % [wk, m.env.region])
+	await secs(1.); var things := 0; for c in L.wilds.tiles: things += L.wilds.tiles[c][3]
+	check("something grows", things > 2000 and L.wilds.woods.size() > 100, "%d things, %d squares of far trees" % [things, L.wilds.woods.size()])
+	# a tree is as solid as it looks
+	var tree := -1; for c in L.wilds.tiles: for id in range(L.wilds.tiles[c][2], L.wilds.tiles[c][2] + L.wilds.tiles[c][3]): if tree < 0 and W.assets[W.inst_asset[id]].imp > 0 and absf(W.inst[id * 8] - P.global_position.x) < 200.: tree = id
+	var tp := Vector3(W.inst[tree * 8], 0, W.inst[tree * 8 + 2]); P.warp(Vector3(tp.x, W.height(tp.x, tp.z + 5.) + .2, tp.z + 5.), 0.); await secs(.8); P.auto_in = Vector2(0, 1); await secs(1.6); P.auto_in = Vector2.ZERO
+	check("trees stand in the way", P.global_position.z > tp.z + .2 or absf(P.global_position.x - tp.x) > .3, "%s, %.1f m short" % [W.assets[W.inst_asset[tree]].name, P.global_position.z - tp.z])
+	# the windroad, and the ground sliding back under it
+	m.journey(-22000., -100000.); P.set_mount("griffin"); P.warp(P.global_position + Vector3.UP * 700., 0.); P.auto_in = Vector2(0, 1); hold(KEY_SHIFT, true); var o0 := L.org; var jump := 0.; var last := P.global_position + Vector3(L.org.x, 0, L.org.y); var top := 0.; var low := 1e9; var cost := 0.; var costs := []; var t := 0.; var shifts := 0; var o1 := L.org
+	while t < 34.:
+		await m.get_tree().process_frame; var d: float = minf(m.get_process_delta_time(), .05); t += d; var now := P.global_position + Vector3(L.org.x, 0, L.org.y); jump = maxf(jump, (now - last).length() - P.velocity.length() * d * 1.5); last = now; top = maxf(top, P.velocity.length()); low = minf(low, P.global_position.y - W.height(P.global_position.x, P.global_position.z)); costs.append(L.spent); if L.spent > 4.: print("   slow frame %.1f ms: %s%s" % [L.spent, L.wilds.why, ", shifted" if L.org != o1 else ""])
+		if L.org != o1: shifts += 1; o1 = L.org
+	hold(KEY_SHIFT, false); costs.sort()
+	check("the windroad carries at 900 m/s", top > 850., "%.0f m/s; edge to edge in %.0f minutes" % [top, 512000. / top / 60.])
+	check("the middle of the world moves and nobody notices", shifts >= 1 and jump < 25., "%d shifts, worst jump %.1f m, %d km gone" % [shifts, jump, (last - Vector3(-22000, last.y, -100000)).length() / 1000.])
+	check("it keeps off the mountains", low > 20., "%.0f m at the lowest" % low)
+	check("making land costs little", costs[int(costs.size() * .99)] < 3., "script %.2f ms on average, 99%% %.2f ms, worst %.2f ms" % [costs.reduce(func(x, y): return x + y) / costs.size(), costs[int(costs.size() * .99)], costs[-1]])
+	P.auto_in = Vector2.ZERO; await secs(4.); check("and lets go", P.velocity.length() < 5. and P.road < 1.)
+	var ends := true
+	for q in [Vector2(1, 0), Vector2(0, -1)]: m.journey(q.x * 250000., q.y * 250000.); P.set_mount("griffin"); P.warp(P.global_position + Vector3.UP * 500., -PI / 2 if q.x else 0.); P.auto_in = Vector2(0, 1); hold(KEY_SHIFT, true); await secs(16.); hold(KEY_SHIFT, false); P.auto_in = Vector2.ZERO; var g: float = absf(P.global_position.x + L.org.x if q.x else P.global_position.z + L.org.y); if g > Land.HALF - 1500.: ends = false; print("   edge ", g)
+	check("the world has an edge, 256 km out", ends)
+	P.set_mount(""); m.ui.go(Vector2(-60, 160)); await secs(1.5); check("and home again", L.org == Vector2.ZERO and m.env.region == "Hearthwood" and absf(P.global_position.y - W.height(P.global_position.x, P.global_position.z)) < 2., m.env.region)

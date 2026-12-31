@@ -7,6 +7,9 @@ var stage := {"horse": 0, "griffin": 0}
 var air_sp := GRIFFIN
 var wake: MeshInstance3D
 var tips := [[], []]
+var riding := false
+var road := 0. # the windroad: how fast it is carrying the griffin, m/s
+const ROAD := 900.
 var world: World
 var cam := Camera3D.new()
 var hero: Rig
@@ -131,12 +134,21 @@ func _process(d: float) -> void:
 	_carry(); swim = gy < -1.0 and global_position.y < wy - .75 and mount != "griffin"
 	if swim and mount == "horse": set_mount("")
 	var sp := WALK * (1.35 if k.call(KEY_SHIFT) and mount == "" else 1.) * (.7 if mv.y < 0 else 1.); gliding = false
+	if mount != "griffin": road = 0.
 	if mount == "griffin":
 		sp = pace("griffin"); air_sp = sp; var up := float(k.call(KEY_SPACE)) - float(k.call(KEY_CTRL) or k.call(KEY_V)); if ui_open or busy: up = 0.
 		on_g = (is_on_floor() or on_deck) and up <= 0
 		var pit := cpitch if rmb and not on_g else 0.
 		if rmb and mv.y > 0 and on_g and cpitch > .16: on_g = false; pit = cpitch # look up and go: take off
 		fpitch = lerpf(fpitch, pit * (1. if mv.y > .1 else 0.), 1. - exp(-d * 6.))
+		var up_h := global_position.y - maxf(gy, 0.); var want_ := clampf((up_h - 110.) * 1.5, 0., ROAD) if k.call(KEY_SHIFT) and mv.y > .1 and not on_g else 0. # high up with Shift held the wind does the work, the higher the faster
+		if road < 40. and want_ > 60. and air_sp > 0. and not riding: riding = true; msg.emit("The windroad takes you"); Fx.sound(self, "whoosh", -4, .5)
+		if want_ <= 0. and road < 30.: riding = false
+		road = move_toward(road, want_, d * (170. if want_ > road else 420.)); sp = maxf(sp, road)
+		if road > 60.: # and it lifts over what is coming
+			var hi := 0.
+			for a in 5: var q := global_position + f * road * (.7 + a * .9); hi = maxf(hi, world.height(q.x, q.z))
+			up = clampf((hi + 260. - global_position.y) / (road * 1.6), 0., .8) if up == 0. and hi + 260. > global_position.y else up
 		var fly := (f * cos(fpitch) + Vector3.UP * sin(fpitch)) * mv.y + rt * mv.x; fly += Vector3.UP * up; fly = fly.limit_length(1.) * sp # flight speed is exact in every direction
 		if on_g: fly = dir * WALK + Vector3.DOWN * 2.
 		velocity = velocity.lerp(fly, 1. - exp(-d * (3.2 if not on_g else 10.))); if global_position.y < .9 and gy < 0: velocity.y = maxf(velocity.y, 1.2)
@@ -252,7 +264,7 @@ func _camera(d: float) -> void:
 	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); p.y = maxf(p.y, world.height(p.x, p.z) + .28)
 	if deck >= 0: var dq: Array = get_parent().motion.deck(p); if dq.size(): p.y = maxf(p.y, dq[1] + .5)
 	shake = maxf(0., shake - d * 2.2); var sv := Vector3(randf() - .5, randf() - .5, 0) * shake * .12
-	var hs := velocity.length() if mount == "griffin" else Vector2(velocity.x, velocity.z).length(); cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 58. + clampf(hs - 7., 0, 10) * .9 + clampf((hs - 17.) / 43., 0, 1) * 13., 1. - exp(-d * 3.)); hero.visible = cdist > .9
+	var hs := velocity.length() if mount == "griffin" else Vector2(velocity.x, velocity.z).length(); cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 58. + clampf(hs - 7., 0, 10) * .9 + clampf((hs - 17.) / 43., 0, 1) * 13. + clampf(hs / 900., 0., 1.) * 14., 1. - exp(-d * 3.)); hero.visible = cdist > .9
 
 func moved(by: Vector3) -> void: # the whole world has just been moved by this much; nothing may show
 	eye -= by

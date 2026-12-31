@@ -23,6 +23,8 @@ var lit_at: Array[float] = [] # when each level was last lit
 var got := {} # level -> [middle, heights]
 var asked := {}
 var sun := Vector3(.4, .6, .3)
+var sites := {}
+var own_models := []
 var zone := {}; var zone_i := -1
 var ok := false
 var was := Vector3.ZERO
@@ -31,7 +33,7 @@ var wilds: Wilds
 var spent := 0. # for the tests: what the last frame cost here, ms
 
 func setup(w: World) -> void:
-	world = w; w.land = self; var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/land.json")); zones = js.zones; var n := int(js.n); var q := n * n
+	world = w; w.land = self; var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/land.json")); zones = js.zones; sites = js.sites; own_models = js.own; var n := int(js.n); var q := n * n
 	var raw := FileAccess.get_file_as_bytes("res://world/land.bin").decompress(q * 33, FileAccess.COMPRESSION_DEFLATE); var im: Array[Image] = []
 	for i in 2: im.append(Image.create_from_data(n, n, false, Image.FORMAT_RGBAH, raw.slice(q * 8 * i, q * 8 * (i + 1))))
 	for i in 4: cols.append(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, raw.slice(q * 16 + q * 4 * i, q * 16 + q * 4 * (i + 1))))
@@ -139,5 +141,8 @@ func settle(p: Vector3) -> Vector3:
 		if big < 21000.: return Vector3.ZERO
 	elif maxf(absf(t.x), absf(t.y)) > 20000. and big > 11800. and big < 21500. and small < 6500.: return Vector3.ZERO
 	var n := want(t.x, t.y); if n == org: return Vector3.ZERO
-	var by := Vector3(n.x - org.x, 0, n.y - org.y); org = n; was -= by; if wilds: wilds.moved(by)
+	return shift(n)
+func shift(n: Vector2) -> Vector3:
+	var by := Vector3(n.x - org.x, 0, n.y - org.y); org = n; was -= by
+	if by != Vector3.ZERO and wilds: wilds.moved(by)
 	return by

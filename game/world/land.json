@@ -2,13 +2,639 @@
 "size": 512000.0,
 "n": 512,
 "land": 181037,
+"own": [
+"wd_mill",
+"wd_sails",
+"wd_beacon",
+"wd_beam",
+"wd_bell",
+"wd_orrery",
+"wd_ring_00",
+"wd_ring_01",
+"wd_ring_02",
+"wd_crown",
+"wd_hulk",
+"wd_hand",
+"wd_lanterns",
+"wd_geode",
+"wd_pale",
+"wd_shard_00",
+"wd_shard_01",
+"wd_shard_02"
+],
+"sites": {
+"camp": [
+[
+"camp",
+1.0,
+0,
+0,
+0,
+0
+],
+[
+"drywall",
+1.0,
+-9,
+4,
+70,
+0
+],
+[
+"drywall_b",
+1.0,
+8,
+7,
+-30,
+0
+],
+[
+"log",
+1.0,
+5,
+-6,
+20,
+0
+]
+],
+"tower": [
+[
+"rn_tower",
+1.0,
+0,
+0,
+0,
+0
+],
+[
+"ruin_wall",
+1.0,
+18,
+6,
+40,
+0.4
+],
+[
+"camp",
+1.0,
+-15,
+14,
+150,
+0
+]
+],
+"ring": [
+[
+"ruin_ring",
+1.2,
+0,
+0,
+0,
+0
+],
+[
+"wayshrine_b",
+1.4,
+0,
+0,
+0,
+0
+]
+],
+"stones": [
+[
+"kn_stele",
+1.785,
+0.0,
+11.0,
+0,
+0.4
+],
+[
+"kn_stele",
+2.037,
+8.6,
+6.9,
+51,
+0.4
+],
+[
+"kn_stele",
+2.2889999999999997,
+10.7,
+-2.4,
+103,
+0.4
+],
+[
+"kn_stele",
+1.9109999999999998,
+4.8,
+-9.9,
+154,
+0.4
+],
+[
+"kn_stele",
+2.1630000000000003,
+-4.8,
+-9.9,
+206,
+0.4
+],
+[
+"kn_stele",
+1.785,
+-10.7,
+-2.4,
+257,
+0.4
+],
+[
+"kn_stele",
+2.037,
+-8.6,
+6.9,
+309,
+0.4
+]
+],
+"graves": [
+[
+"graves_a",
+1.1,
+-7,
+0,
+0,
+0
+],
+[
+"graves_b",
+1.1,
+7,
+1,
+10,
+0
+],
+[
+"mourner_b",
+1.5,
+0,
+-10,
+0,
+0
+],
+[
+"wayshrine_c",
+1.2,
+0,
+9,
+180,
+0
+]
+],
+"chapel": [
+[
+"rn_chapel",
+1.0,
+0,
+0,
+0,
+0.3
+],
+[
+"graves_a",
+1.0,
+19,
+4,
+90,
+0
+]
+],
+"arcade": [
+[
+"rn_arcade",
+1.2,
+0,
+0,
+0,
+0.6
+],
+[
+"rn_arcade",
+1.2,
+40,
+3,
+4,
+1.6
+],
+[
+"ruin_wall",
+1.0,
+-28,
+3,
+10,
+0.8
+]
+],
+"gate": [
+[
+"rn_gate",
+1.3,
+0,
+0,
+0,
+0.6
+],
+[
+"oldpave_a",
+1.6,
+0,
+14,
+0,
+0.05
+],
+[
+"oldpave_a",
+1.6,
+1,
+22,
+30,
+0.05
+],
+[
+"wayshrine",
+1.2,
+-11,
+14,
+0,
+0
+]
+],
+"piers": [
+[
+"aq_pier",
+1.0,
+0,
+0,
+0,
+0
+],
+[
+"aq_stub",
+1.0,
+-46,
+4,
+0,
+2
+],
+[
+"aq_pier",
+0.9,
+44,
+-3,
+180,
+3
+]
+],
+"battle": [
+[
+"battlefield",
+1.3,
+0,
+0,
+0,
+0
+],
+[
+"battlefield",
+1.1,
+14,
+8,
+120,
+0
+],
+[
+"greatsword",
+1.0,
+-10,
+-12,
+30,
+1.5
+]
+],
+"fall": [
+[
+"ringfall",
+1.5,
+0,
+0,
+0,
+1.5
+],
+[
+"waking",
+1.2,
+14,
+12,
+0,
+0
+]
+],
+"bones": [
+[
+"vl_bones_0",
+1.3,
+0,
+0,
+0,
+0.6
+],
+[
+"vl_bones_3",
+1.4,
+26,
+14,
+60,
+0.4
+],
+[
+"bones",
+1.5,
+-8,
+12,
+0,
+0
+]
+],
+"ribs": [
+[
+"vl_bones_2",
+1.4,
+0,
+0,
+0,
+1.5
+],
+[
+"vl_bones_3",
+1.2,
+-18,
+9,
+20,
+0.4
+]
+],
+"crystals": [
+[
+"wd_shard_01",
+1.9,
+0,
+0,
+0,
+0.6
+],
+[
+"wd_shard_00",
+1.7,
+11,
+5,
+40,
+0.3
+],
+[
+"wd_shard_02",
+2.4,
+-9,
+7,
+80,
+0.2
+],
+[
+"wd_shard_01",
+1.1,
+3,
+-14,
+200,
+0.3
+]
+],
+"watchers": [
+[
+"watch_a",
+1.8,
+0,
+0,
+0,
+0.4
+],
+[
+"watch_c",
+1.8,
+14,
+3,
+10,
+0.6
+],
+[
+"watch_d",
+1.8,
+-14,
+2,
+-8,
+0.6
+]
+],
+"keeper": [
+[
+"mourner_e",
+2.6,
+0,
+0,
+0,
+0.2
+],
+[
+"waking",
+1.2,
+0,
+7,
+0,
+0
+]
+],
+"mourners": [
+[
+"mourner",
+1.105,
+0.0,
+9.0,
+0,
+0.0
+],
+[
+"mourner_b",
+1.261,
+7.8,
+4.5,
+60,
+0.0
+],
+[
+"mourner_c",
+1.4169999999999998,
+7.8,
+-4.5,
+120,
+0.0
+],
+[
+"mourner_e",
+1.1829999999999998,
+0.0,
+-9.0,
+180,
+0.0
+],
+[
+"mourner",
+1.3390000000000002,
+-7.8,
+-4.5,
+240,
+0.0
+],
+[
+"mourner_b",
+1.105,
+-7.8,
+4.5,
+300,
+0.0
+],
+[
+"wayshrine",
+1.5,
+0,
+0,
+0,
+0
+]
+],
+"columns": [
+[
+"kn_column_1",
+0.8,
+0,
+0,
+0,
+1
+],
+[
+"kn_column_3",
+0.55,
+24,
+10,
+40,
+1
+],
+[
+"kn_bowl",
+1.6,
+6,
+20,
+0,
+0.1
+]
+],
+"elder": [
+[
+"elder",
+1.1,
+0,
+0,
+0,
+0.5
+],
+[
+"waking",
+1.2,
+0,
+14,
+0,
+0
+]
+],
+"giant": [
+[
+"colossus",
+1.3,
+0,
+0,
+0,
+2
+]
+],
+"wreck": [
+[
+"wreck",
+1.2,
+0,
+0,
+0,
+1.5
+],
+[
+"barrel",
+1.0,
+14,
+8,
+0,
+0
+]
+],
+"ice": [
+[
+"ice_a",
+2.4,
+0,
+0,
+0,
+0.6
+],
+[
+"ice_b",
+2.4,
+9,
+6,
+50,
+0.4
+],
+[
+"ice_a",
+1.6,
+-9,
+5,
+130,
+0.4
+],
+[
+"wayshrine_c",
+1.4,
+0,
+12,
+180,
+0
+]
+]
+},
 "zones": [
 {
 "name": "Goldenmere Downs",
 "sub": "long grass, and nobody in a hurry",
 "at": [
-52000.0,
-26000.0
+51500.0,
+25500.0
 ],
 "trees": [
 "oak_a",
@@ -34,21 +660,39 @@
 ],
 "mark": [
 [
-"rn_chapel",
-1.6,
+"wd_mill",
+0.62,
 0,
 0,
-20,
+0,
 0
 ],
 [
-"oak_e",
-2.6,
-60,
--30,
+"wd_sails",
+0.62,
 0,
+-8.432,
+0,
+0,
+"z",
+0.6,
+30.69
+],
+[
+"rn_chapel",
+1.4,
+150,
+60,
+20,
 0
 ]
+],
+"finds": [
+"camp",
+"chapel",
+"stones",
+"ring",
+"gate"
 ],
 "dune": 0
 },
@@ -56,8 +700,8 @@
 "name": "Thornwick",
 "sub": "the trees have been listening for some time",
 "at": [
--48000.0,
--52000.0
+-48500.0,
+-56500.0
 ],
 "trees": [
 "pine_a",
@@ -102,14 +746,20 @@
 1
 ]
 ],
+"finds": [
+"elder",
+"mourners",
+"keeper",
+"graves"
+],
 "dune": 0
 },
 {
 "name": "Bellwether Coast",
 "sub": "bells under the water, on some evenings",
 "at": [
-38000.0,
--58000.0
+37500.0,
+-58500.0
 ],
 "trees": [
 "birch",
@@ -131,13 +781,19 @@
 ],
 "mark": [
 [
-"watch_c",
-2.4,
+"wd_bell",
+1.3,
 0,
 0,
-0,
-0
+20,
+1
 ]
+],
+"finds": [
+"watchers",
+"camp",
+"tower",
+"wreck"
 ],
 "dune": 0
 },
@@ -145,8 +801,8 @@
 "name": "Saltglass Flats",
 "sub": "a floor of sky",
 "at": [
--66000.0,
-40000.0
+-66500.0,
+39500.0
 ],
 "trees": [
 "deadtree",
@@ -167,13 +823,27 @@
 ],
 "mark": [
 [
+"wd_hulk",
+1.4,
+0,
+0,
+30,
+1.5
+],
+[
 "greatsword",
-6.0,
-0,
-0,
+5.0,
+190,
+-60,
 15,
 3
 ]
+],
+"finds": [
+"bones",
+"battle",
+"wreck",
+"fall"
 ],
 "dune": 0
 },
@@ -181,8 +851,8 @@
 "name": "Highwinter",
 "sub": "the roof of the world, and it leaks",
 "at": [
--20000.0,
--178000.0
+-20500.0,
+-178500.0
 ],
 "trees": [
 "pine_a",
@@ -225,14 +895,19 @@
 0
 ]
 ],
+"finds": [
+"ice",
+"watchers",
+"mourners"
+],
 "dune": 0
 },
 {
 "name": "Frostmarch",
 "sub": "walk on the blue, not on the white",
 "at": [
-92000.0,
--196000.0
+91500.0,
+-196500.0
 ],
 "trees": [
 "pine_a",
@@ -262,14 +937,20 @@
 2
 ]
 ],
+"finds": [
+"ice",
+"camp",
+"ribs",
+"watchers"
+],
 "dune": 0
 },
 {
 "name": "Stormcrown",
 "sub": "every road here is a ladder",
 "at": [
--128000.0,
--168000.0
+-131500.0,
+-162500.0
 ],
 "trees": [
 "pine_a",
@@ -305,14 +986,19 @@
 0
 ]
 ],
+"finds": [
+"tower",
+"watchers",
+"keeper"
+],
 "dune": 0
 },
 {
 "name": "Skerrow Fjords",
 "sub": "the sea has fingers",
 "at": [
--206000.0,
--132000.0
+-194500.0,
+-132500.0
 ],
 "trees": [
 "pine_a",
@@ -348,14 +1034,20 @@
 0
 ]
 ],
+"finds": [
+"watchers",
+"camp",
+"gate",
+"wreck"
+],
 "dune": 0
 },
 {
 "name": "Silverbirk",
 "sub": "paper bark and long light",
 "at": [
-154000.0,
--150000.0
+153500.0,
+-143500.0
 ],
 "trees": [
 "birch",
@@ -377,13 +1069,52 @@
 ],
 "mark": [
 [
-"ruin_ring",
-2.2,
+"wd_orrery",
+1.2,
 0,
 0,
 0,
 0
+],
+[
+"wd_ring_00",
+1.2,
+0,
+0,
+0,
+0,
+"o",
+0.3,
+36.0
+],
+[
+"wd_ring_01",
+1.2,
+0,
+0,
+0,
+0,
+"p",
+0.21,
+36.0
+],
+[
+"wd_ring_02",
+1.2,
+0,
+0,
+0,
+0,
+"q",
+0.14,
+36.0
 ]
+],
+"finds": [
+"ring",
+"camp",
+"elder",
+"chapel"
 ],
 "dune": 0
 },
@@ -391,8 +1122,8 @@
 "name": "Violet Steppe",
 "sub": "the wind combs it all one way",
 "at": [
--134000.0,
--78000.0
+-148500.0,
+-66500.0
 ],
 "trees": [
 "birch",
@@ -438,14 +1169,20 @@
 0
 ]
 ],
+"finds": [
+"stones",
+"camp",
+"mourners",
+"giant"
+],
 "dune": 0
 },
 {
 "name": "Ochre Reach",
 "sub": "steps for something with longer legs",
 "at": [
--138000.0,
-14000.0
+-138500.0,
+13500.0
 ],
 "trees": [
 "ocotillo",
@@ -483,14 +1220,20 @@
 0
 ]
 ],
+"finds": [
+"camp",
+"fall",
+"arcade",
+"bones"
+],
 "dune": 0
 },
 {
 "name": "Copperfall Canyons",
 "sub": "the river left, and took its time about it",
 "at": [
--214000.0,
--28000.0
+-214500.0,
+-27500.0
 ],
 "trees": [
 "ocotillo",
@@ -519,14 +1262,19 @@
 0
 ]
 ],
+"finds": [
+"arcade",
+"gate",
+"camp"
+],
 "dune": 0
 },
 {
 "name": "Bonewhite",
 "sub": "the dunes remember being mountains",
 "at": [
--206000.0,
-72000.0
+-203500.0,
+71500.0
 ],
 "trees": [
 "palm_a",
@@ -563,14 +1311,20 @@
 6
 ]
 ],
+"finds": [
+"ribs",
+"bones",
+"battle",
+"fall"
+],
 "dune": 1.0
 },
 {
 "name": "Suncradle",
 "sub": "a tree for every lion",
 "at": [
--128000.0,
-86000.0
+-128500.0,
+85500.0
 ],
 "trees": [
 "oak_c",
@@ -599,14 +1353,19 @@
 0
 ]
 ],
+"finds": [
+"camp",
+"stones",
+"gate"
+],
 "dune": 0
 },
 {
 "name": "Amberwood",
 "sub": "it has been October here for years",
 "at": [
-118000.0,
--88000.0
+117500.0,
+-88500.0
 ],
 "trees": [
 "maple",
@@ -646,14 +1405,20 @@
 0
 ]
 ],
+"finds": [
+"elder",
+"camp",
+"graves",
+"ring"
+],
 "dune": 0
 },
 {
 "name": "Blossom Vale",
 "sub": "everybody comes back from here quieter",
 "at": [
-116000.0,
--14000.0
+115500.0,
+-14500.0
 ],
 "trees": [
 "blossom"
@@ -682,14 +1447,20 @@
 0
 ]
 ],
+"finds": [
+"keeper",
+"ring",
+"gate",
+"elder"
+],
 "dune": 0
 },
 {
 "name": "The Crownlands",
 "sub": "three kings, one hill",
 "at": [
-180000.0,
--44000.0
+179500.0,
+-44500.0
 ],
 "trees": [
 "oak_a",
@@ -713,8 +1484,8 @@
 ],
 "mark": [
 [
-"castle_tower",
-1.0,
+"wd_crown",
+1.5,
 0,
 0,
 0,
@@ -724,10 +1495,16 @@
 "rn_gate",
 1.8,
 0,
-110,
+150,
 0,
 0
 ]
+],
+"finds": [
+"tower",
+"chapel",
+"gate",
+"arcade"
 ],
 "dune": 0
 },
@@ -735,8 +1512,8 @@
 "name": "Titan's Steps",
 "sub": "somebody was going somewhere",
 "at": [
-212000.0,
-8000.0
+211500.0,
+7500.0
 ],
 "trees": [
 "pine_a",
@@ -763,13 +1540,18 @@
 ],
 "mark": [
 [
-"colossus",
-4.0,
+"wd_hand",
+2.2,
 0,
 0,
 0,
-3
+0
 ]
+],
+"finds": [
+"giant",
+"watchers",
+"piers"
 ],
 "dune": 0
 },
@@ -777,8 +1559,8 @@
 "name": "Ironmoor",
 "sub": "heather, iron, rain",
 "at": [
-128000.0,
-50000.0
+127500.0,
+49500.0
 ],
 "trees": [
 "deadtree",
@@ -816,14 +1598,20 @@
 1
 ]
 ],
+"finds": [
+"battle",
+"stones",
+"tower",
+"graves"
+],
 "dune": 0
 },
 {
 "name": "Mossgrave Fen",
 "sub": "the path is a suggestion",
 "at": [
-24000.0,
-78000.0
+23500.0,
+77500.0
 ],
 "trees": [
 "gnarltree",
@@ -863,14 +1651,20 @@
 0
 ]
 ],
+"finds": [
+"graves",
+"mourners",
+"camp",
+"piers"
+],
 "dune": 0
 },
 {
 "name": "Jadewater",
 "sub": "green on green on green",
 "at": [
--54000.0,
-118000.0
+-54500.0,
+117500.0
 ],
 "trees": [
 "kapok",
@@ -911,14 +1705,19 @@
 4
 ]
 ],
+"finds": [
+"arcade",
+"ring",
+"giant"
+],
 "dune": 0
 },
 {
 "name": "Halcyon Shore",
 "sub": "the good towel weather",
 "at": [
--134000.0,
-164000.0
+-134500.0,
+163500.0
 ],
 "trees": [
 "palm_a",
@@ -940,13 +1739,37 @@
 ],
 "mark": [
 [
-"seagate",
-1.6,
+"wd_beacon",
+0.7,
 0,
 0,
 0,
 0
+],
+[
+"wd_beam",
+1.0,
+0,
+0,
+0,
+0,
+"y",
+0.42,
+50.4
+],
+[
+"seagate",
+1.6,
+220,
+0,
+0,
+0
 ]
+],
+"finds": [
+"wreck",
+"camp",
+"piers"
 ],
 "dune": 0.25
 },
@@ -954,8 +1777,8 @@
 "name": "Duskmire",
 "sub": "lanterns, but no hands",
 "at": [
-46000.0,
-142000.0
+45500.0,
+141500.0
 ],
 "trees": [
 "gnarltree",
@@ -976,21 +1799,18 @@
 ],
 "mark": [
 [
-"mourner_d",
-4.0,
+"wd_lanterns",
+1.2,
 0,
 0,
-0,
-1
-],
-[
-"lamp",
-2.0,
-16,
-8,
 0,
 0
 ]
+],
+"finds": [
+"mourners",
+"elder",
+"keeper"
 ],
 "dune": 0
 },
@@ -998,8 +1818,8 @@
 "name": "Emberfall",
 "sub": "still falling",
 "at": [
-134000.0,
-130000.0
+133500.0,
+129500.0
 ],
 "trees": [
 "kn_tree_0",
@@ -1037,14 +1857,18 @@
 0
 ]
 ],
+"finds": [
+"columns",
+"battle"
+],
 "dune": 0
 },
 {
 "name": "Cinder Barrens",
 "sub": "warm underfoot, at least",
 "at": [
-204000.0,
-96000.0
+184500.0,
+110500.0
 ],
 "trees": [
 "deadtree",
@@ -1073,22 +1897,30 @@
 0
 ]
 ],
+"finds": [
+"columns",
+"battle",
+"bones",
+"camp"
+],
 "dune": 0
 },
 {
 "name": "Glimmerdeep",
 "sub": "the ground hums if you lie on it",
 "at": [
-84000.0,
-196000.0
+83500.0,
+195500.0
 ],
 "trees": [
-"vl_crystal_0",
-"pine_d"
+"wd_shard_00",
+"pine_d",
+"pine_f"
 ],
 "low": [
-"vl_crystal_1",
-"vl_crystal_2"
+"wd_shard_02",
+"mushrooms",
+"wd_shard_00"
 ],
 "leaf": "48a89c",
 "fog": "78b4bc",
@@ -1101,13 +1933,34 @@
 ],
 "mark": [
 [
-"vl_crystal_2",
-7.0,
+"wd_geode",
+1.5,
 0,
 0,
 0,
 1
+],
+[
+"wd_shard_01",
+2.0,
+60,
+30,
+0,
+0.5
+],
+[
+"wd_shard_01",
+1.5,
+-52,
+44,
+70,
+0.5
 ]
+],
+"finds": [
+"crystals",
+"crystals",
+"ring"
 ],
 "dune": 0
 },
@@ -1115,8 +1968,8 @@
 "name": "Wraithwood",
 "sub": "it is only the wind, says the wind",
 "at": [
-188000.0,
-176000.0
+194500.0,
+166500.0
 ],
 "trees": [
 "deadtree",
@@ -1138,21 +1991,27 @@
 ],
 "mark": [
 [
-"graves_b",
-2.0,
+"wd_pale",
+1.3,
 0,
 0,
 0,
 0
 ],
 [
-"mourner_e",
-4.6,
+"graves_b",
+2.0,
+30,
+24,
 0,
--60,
-0,
-1
+0
 ]
+],
+"finds": [
+"graves",
+"chapel",
+"mourners",
+"tower"
 ],
 "dune": 0
 },
@@ -1160,8 +2019,8 @@
 "name": "Windmother Plateau",
 "sub": "she leans on everything",
 "at": [
--40000.0,
-184000.0
+-40500.0,
+183500.0
 ],
 "trees": [
 "oak_a",
@@ -1182,21 +2041,68 @@
 ],
 "mark": [
 [
-"watch_a",
-3.0,
+"wd_mill",
+1.5,
 0,
 0,
 0,
 0
 ],
 [
-"watch_b",
-2.4,
-160,
-30,
+"wd_sails",
+1.5,
+0,
+-20.4,
+0,
+0,
+"z",
+0.32,
+74.25
+],
+[
+"wd_mill",
+0.9,
+170,
+60,
 0,
 0
+],
+[
+"wd_sails",
+0.9,
+170,
+47.76,
+0,
+0,
+"z",
+0.5,
+44.550000000000004
+],
+[
+"wd_mill",
+0.75,
+-140,
+110,
+0,
+0
+],
+[
+"wd_sails",
+0.75,
+-140,
+99.8,
+0,
+0,
+"z",
+0.58,
+37.125
 ]
+],
+"finds": [
+"watchers",
+"stones",
+"camp",
+"fall"
 ],
 "dune": 0
 },
@@ -1204,8 +2110,8 @@
 "name": "The Hollow Hills",
 "sub": "knock first",
 "at": [
--212000.0,
-148000.0
+-206500.0,
+146500.0
 ],
 "trees": [
 "oak_a",
@@ -1237,14 +2143,20 @@
 0
 ]
 ],
+"finds": [
+"stones",
+"elder",
+"keeper",
+"graves"
+],
 "dune": 0
 },
 {
 "name": "Greywater",
 "sub": "more lake than land, and more sky than lake",
 "at": [
-66000.0,
--138000.0
+65500.0,
+-138500.0
 ],
 "trees": [
 "pine_a",
@@ -1279,14 +2191,19 @@
 0
 ]
 ],
+"finds": [
+"piers",
+"camp",
+"keeper"
+],
 "dune": 0
 },
 {
 "name": "Kingsfold",
 "sub": "hedges older than the castle",
 "at": [
-8000.0,
--96000.0
+7500.0,
+-96500.0
 ],
 "trees": [
 "oak_a",
@@ -1319,14 +2236,21 @@
 0
 ]
 ],
+"finds": [
+"chapel",
+"tower",
+"gate",
+"arcade",
+"camp"
+],
 "dune": 0
 },
 {
 "name": "Last Light",
 "sub": "you can see tomorrow from here",
 "at": [
-190000.0,
--112000.0
+173500.0,
+-99500.0
 ],
 "trees": [
 "pine_a",
@@ -1353,13 +2277,29 @@
 ],
 "mark": [
 [
-"watch_d",
-4.0,
+"wd_beacon",
+1.25,
 0,
 0,
 0,
 0
+],
+[
+"wd_beam",
+1.6,
+0,
+0,
+0,
+0,
+"y",
+0.35,
+90.0
 ]
+],
+"finds": [
+"watchers",
+"gate",
+"camp"
 ],
 "dune": 0
 }

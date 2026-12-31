@@ -97,11 +97,20 @@ func open(n: String) -> void:
 func _map() -> void:
 	var v := panel("map", "The Known World", 1220); var t := TextureRect.new(); t.texture = load("res://world/map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(1200, 480); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); t.material = cm; v.add_child(t); t.set_meta("map", true); panels.map.set_meta("t", t); var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = "Click anywhere to travel there"; v.add_child(fo); t.set_meta("foot", fo); t.mouse_filter = Control.MOUSE_FILTER_STOP
 	for n in world.places: var a: Array = world.places[n]; var l := big(Label.new(), 20, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(.84, .74, .55, .85)); l.text = "◆ " + n; l.position = _chart(a[0], a[1]) - Vector2(7, 30 if n == "Frostspine" else 14); t.add_child(l)
-	map_t = t
+	map_t = t; var wb := Button.new(); wb.text = "The wide world"; wb.focus_mode = Control.FOCUS_NONE; wb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(wb); wb.pressed.connect(func(): open("wide")); _wide()
 	for n in found: _ink(n)
 	var me := lab(Label.new(), 24, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 6); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; me.name = "me"; t.add_child(me); me.set_meta("t", t); t.set_meta("me", me); t.draw.connect(func(): me.position = _chart(pl.global_position.x, pl.global_position.z) - Vector2(11, 18))
 	t.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: var p: Vector2 = e.position / 480. * 4096. + Vector2(World.X0, -2048.); go(p); open("map"))
 var map_t: TextureRect
+const MS := 640.
+func _wide() -> void: # the chart of everything
+	var v := panel("wide", "The Wide World", 680); var t := TextureRect.new(); t.texture = load("res://world/land_map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(MS, MS); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); cm.set_shader_parameter("wide", true); t.material = cm; v.add_child(t); panels.wide.set_meta("t", t); t.mouse_filter = Control.MOUSE_FILTER_STOP
+	var at := func(x: float, z: float) -> Vector2: return Vector2(x + Land.HALF, z + Land.HALF) / (2. * Land.HALF) * MS
+	for z in world.land.zones + [{name = "The Islands", at = [-3072., 0.], sub = "home"}]:
+		var l := big(Label.new(), 15, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Color(.88, .79, .60, .9)); l.text = z.name.replace(" ", "\n"); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_constant_override("line_spacing", -5); l.size = Vector2(120, 40); l.position = at.call(z.at[0], z.at[1]) - Vector2(60, 20); t.add_child(l)
+	var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = "512 km from edge to edge.  Click anywhere to travel there"; v.add_child(fo); var b := Button.new(); b.text = "The islands"; b.focus_mode = Control.FOCUS_NONE; b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(b); b.pressed.connect(func(): open("map"))
+	var me := lab(Label.new(), 26, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 7); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; t.add_child(me); t.draw.connect(func(): me.position = at.call(pl.global_position.x + world.land.org.x, pl.global_position.z + world.land.org.y) - Vector2(11, 18)); t.set_meta("me", me)
+	t.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: var p: Vector2 = e.position / MS * 2. * Land.HALF - Vector2.ONE * Land.HALF; open("wide"); get_parent().journey(p.x, p.y))
 func _chart(x: float, z: float) -> Vector2: return Vector2(x - World.X0, z + 2048.) / 4096. * 480.
 func _ink(n: String) -> void: # a found place, drawn on the chart in the mapmaker's red
 	for q in LAND:
@@ -116,6 +125,7 @@ func announce(t: String, line: String, size := 72) -> void:
 	for q in [region, rule_r, sub]: title_tw.tween_property(q, "modulate:a", 1., 1.5).set_delay(w); title_tw.tween_property(q, "modulate:a", 0., 1.8).set_delay(5.2); w += .35
 var look_t := 0.
 func go(p: Vector2) -> void:
+	world.land.shift(Vector2.ZERO); world.land.update(0., Vector3(p.x, 0, p.y), true)
 	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 700, p.y), Vector3(p.x, -50, p.y), 1); var y := maxf(world.height(p.x, p.y), -1.); world.focus = Vector3(p.x, y, p.y); world.stream(true); await get_tree().physics_frame; await get_tree().physics_frame; pl.warp(Vector3(p.x, y + .3, p.y))
 func row(v: Control, items: Array, cb: Callable, cur: Callable) -> void:
 	var g := HFlowContainer.new(); g.add_theme_constant_override("h_separation", 5); g.add_theme_constant_override("v_separation", 5); v.add_child(g)
@@ -132,7 +142,7 @@ func _save() -> void:
 func _help() -> void:
 	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
 	var cols := [[["Mouse", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Wheel", "zoom"], ["On foot", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],
-		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "put tool away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Menus", ""], ["T", "watch the guided tour"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["I", "satchel"], ["F3   F10", "performance, hide interface"]]]
+		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "put tool away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["I", "satchel"], ["F3   F10", "performance, hide interface"]]]
 	for c in cols:
 		var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 18); gr.add_theme_constant_override("v_separation", 3); g.add_child(gr)
 		for r in c: var hd: bool = r[1] == ""; for i in 2: var l := big(Label.new(), 19, Color(.84, .72, .48)) if hd else lab(Label.new(), 18, Color(.95, .84, .60) if i == 0 else Color(.86, .82, .74)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.text = r[i]; l.custom_minimum_size.x = [96, 270][i]; gr.add_child(l)
@@ -151,7 +161,7 @@ func read(tale := "") -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
-			KEY_M: open("map")
+			KEY_M: open("wide" if panels.wide.visible or not panels.map.visible and world.land.away(pl.global_position.x, pl.global_position.z) else "map")
 			KEY_TAB: open("world")
 			KEY_I, KEY_B: open("bag")
 			KEY_F1: open("help")

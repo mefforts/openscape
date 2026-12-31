@@ -25,6 +25,7 @@ var inst_group: PackedInt32Array
 var gather_cells := {}
 var lights_cells := {}
 var flames := []
+var flame_mat: ShaderMaterial
 var waters := []
 var pool: Array[OmniLight3D] = []
 var hidden := {}
