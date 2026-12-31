@@ -15,7 +15,7 @@ const KIND := {
 	foreman = {name = "The Foreman", fam = "mason", big = 1.95, boss = true, hp = 440., walk = 1.6, run = 3.6, r = 1.9, h = 7., poise = 330., xp = 700., coins = 90, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
 		moves = [["slam", 1.35, .18, 1.25, 8.4, TAU, 34.], ["sweep", 1.05, .28, 1.05, 7.4, 2.5, 27.], ["sweep", .70, .24, .55, 7.0, 2.3, 20.]]},
 	digger = {name = "Old Digger", fam = "hound", big = 3.4, boss = true, hp = 540., walk = 2.6, run = 9.5, r = 2.1, h = 5.2, poise = 280., xp = 800., coins = 100, keep = 0., jump = 11., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
-		moves = [["leap", .85, .60, 1.15, 13., 1.0, 30.], ["leap", .62, .55, .65, 12., 1.0, 24.], ["slam", 1.05, .16, 1.10, 7.6, TAU, 28.]]},
+		moves = [["leap", .85, .60, 1.45, 13., 1.0, 28.], ["leap", .66, .55, .95, 12., 1.0, 22.], ["slam", 1.05, .16, 1.10, 7.6, TAU, 28.]]},
 	first = {name = "The First One Fired", fam = "husk", big = 3.5, boss = true, hp = 620., walk = 1.9, run = 4.4, r = 1.6, h = 8., poise = 340., xp = 1000., coins = 130, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
 		moves = [["over", 1.05, .20, 1.05, 8.6, 1.0, 38.], ["sweep", .95, .26, .85, 8.2, 2.6, 28.], ["slam", 1.45, .18, 1.35, 9.8, TAU, 36.]]},
 	# the western island (tools/fiends.py): the Vilemarch, then the Everkiln
@@ -91,6 +91,9 @@ static func model(w: World, n: String, size: Vector3) -> Array: # [near, details
 	if ResourceLoader.exists("res://models/%s.glb" % n): var e := w.load_asset(n); if not skinned.has(n): skinned[n] = true; for q in [e.mesh, e.det, e.far]: if q: w.skin_mesh(q)
 	if ResourceLoader.exists("res://models/%s.glb" % n): var e: Dictionary = w.lib[n]; return [e.mesh, e.det, e.far]
 	var b := BoxMesh.new(); b.size = size; var m := StandardMaterial3D.new(); m.albedo_color = Color(.25, .27, .32); b.material = m; return [b, null, b]
+var chill := 0. # how long it will go slowly, and how long it will burn (armoury.gd)
+var burn := 0.
+var leap := 6. # how far a lord jumps: to where you stood, not through you
 func setup(f, k: String, p: Vector3, seed_: int, tier: float) -> void:
 	fray = f; kind = k; D = KIND[k]; fam = D.get("fam", k); J = AT.get(k, AT[fam]); var own := ResourceLoader.exists("res://models/fo_%s_body.glb" % k) or fam == k; var mk := k if own else fam
 	if not own: J = AT[fam]; scale = Vector3.ONE * float(D.big)

@@ -85,9 +85,10 @@ func dress() -> void:
 func fill() -> void:
 	for c in box.get_children(): c.queue_free()
 	var tabs := HBoxContainer.new(); tabs.alignment = BoxContainer.ALIGNMENT_CENTER; box.add_child(tabs)
-	for i in 3: var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.toggle_mode = true; b.button_pressed = page == i; b.text = ["To wear", "Companions", "Mounts"][i]; b.custom_minimum_size.x = 180; tabs.add_child(b); b.pressed.connect(func(): page = i; fill.call_deferred())
+	for i in 4: var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.toggle_mode = true; b.button_pressed = page == i; b.text = ["To wear", "Companions", "Mounts", "Arms"][i]; b.custom_minimum_size.x = 180; tabs.add_child(b); b.pressed.connect(func(): page = i; fill.call_deferred())
 	if page == 1: _pets(); return
 	if page == 2: _mounts(); return
+	if page == 3: _arms(); return
 	var said: Label = main.ui.lab(Label.new(), 16, Color(.84, .79, .69)); said.text = "%d of %d found" % [own.size(), ALL.size()]
 	for k in ["h", "b", "s"]:
 		var hd: Label = main.ui.lab(Label.new(), 17, Color(1., .88, .62), HORIZONTAL_ALIGNMENT_LEFT); hd.text = {h = "Head", b = "Back", s = "Shoulders"}[k]; box.add_child(hd); var g := GridContainer.new(); g.columns = 8; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); box.add_child(g)
@@ -125,6 +126,13 @@ func _mounts() -> void:
 		for id: String in Stable.ALL:
 			var M: Array = Stable.ALL[id]; if M[2] != call_: continue
 			var mine := Stable.own.has(id); _card(g, "res://textures/skills/mount_%s.png" % id, M[0], "%s.  %s" % [M[0], M[3]] if mine else Stable.how_(id), mine, now == id, said, func(): S.choose(id, call_))
+	box.add_child(said)
+func _arms() -> void:
+	var said: Label = main.ui.lab(Label.new(), 16, Color(.84, .79, .69)); said.text = "%d of %d won.   4 draws, and goes round the three" % [Armoury.own.size(), Armoury.ALL.size()]; said.custom_minimum_size.y = 26
+	for k in 3:
+		var hd: Label = main.ui.lab(Label.new(), 17, Color(1., .88, .62), HORIZONTAL_ALIGNMENT_LEFT); hd.text = ["Swords", "Long arms", "Hammers"][k]; box.add_child(hd); var g := GridContainer.new(); g.columns = 6; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); box.add_child(g); var B: Dictionary = Fray.ARMS[k]
+		_card(g, "res://textures/skills/arm_%s.png" % String(B.id).substr(3), B.name, "What you set out with", true, Armoury.pick[k] == "", said, func(): main.armoury.choose("", k))
+		for id: String in Armoury.ALL: if Armoury.ALL[id][2] == k: var A: Array = Armoury.ALL[id]; var mine: bool = Armoury.own.has(id); _card(g, "res://textures/skills/arm_%s.png" % id, A[0], "%s.  %s  It %s" % [A[0], A[1], A[6]] if mine else Armoury.how_(id), mine, Armoury.pick[k] == id, said, func(): main.armoury.choose(id, k))
 	box.add_child(said)
 func _press(id: String) -> void:
 	if own.has(id): put(id); Fx.sound(main, "pick", -10., 1.1)

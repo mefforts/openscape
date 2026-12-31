@@ -150,14 +150,14 @@ func _live(c: Dictionary, f: Foe, d: float, p: Vector3) -> void:
 		"wind":
 			busy_ += 1; if f.t < f.mv[1] * .78: face = atan2(dir.x, dir.z); f.aim = p + Vector3.UP * 1.1 + pl.velocity * (dist / 27. if f.fam == "reed" else 0.)
 			if f.fam == "glare": _line(f, .012 + .02 * f.t, Color(1., .25, .18, .55))
-			if f.t >= f.mv[1]: f.state = "blow"; f.t = 0.; f.from = f.at; Fx.sound(self, "whoosh", -7., .8 if f.fam == "mason" else 1.15, me); _loose(c, f, me)
+			if f.t >= f.mv[1]: f.state = "blow"; f.t = 0.; f.from = f.at; f.leap = clampf(Vector2(f.aim.x - me.x, f.aim.z - me.z).length(), 4., f.D.get("jump", 5.2)); Fx.sound(self, "whoosh", -7., .8 if f.fam == "mason" else 1.15, me); _loose(c, f, me)
 		"blow":
 			busy_ += 1; var u: float = f.t / f.mv[2]
 			if f.mv[0] == "leap":
-				var fw := Vector3(sin(f.yaw), 0, cos(f.yaw)); var jp: float = f.D.get("jump", 5.2); var to_ := f.from + fw * minf(jp, jp * u); if pit == null or not pit.wall(me, spot(c.mid, to_.x, to_.z) + Vector3.UP * me.y, f.D.r): f.at = Vector3(to_.x, f.at.y, to_.z)
+				var fw := Vector3(sin(f.yaw), 0, cos(f.yaw)); var jp: float = f.leap if f.D.has("boss") else 5.2; var to_ := f.from + fw * minf(jp, jp * u); if pit == null or not pit.wall(me, spot(c.mid, to_.x, to_.z) + Vector3.UP * me.y, f.D.r): f.at = Vector3(to_.x, f.at.y, to_.z)
 				f.lift = sin(clampf(u, 0., 1.) * PI) * (1. if jp < 6. else 2.4)
-			if not f.hit and f.mv[0] in ["over", "sweep", "slam", "leap"] and (u > .45 if f.mv[0] != "leap" else true):
-				var re: float = f.mv[4] if f.mv[0] != "leap" else 1.5 * float(f.D.get("big", 1.)); var off := absf(wrapf(atan2(to.x, to.z) - f.yaw, -PI, PI))
+			if not f.hit and f.mv[0] in ["over", "sweep", "slam", "leap"] and (u > .45 if f.mv[0] != "leap" else u > .12 and u < .68):
+				var re: float = f.mv[4] if f.mv[0] != "leap" else 1.5 * minf(f.D.get("big", 1.), 2.7); var off := absf(wrapf(atan2(to.x, to.z) - f.yaw, -PI, PI))
 				if dist < re + .35 and off < f.mv[5] * .5 + .15 or dist < f.D.r + .4: if absf(to.y) < ((2.4 if f.mv[0] != "slam" else .8) if not f.D.has("boss") else 2.8 if f.mv[0] != "slam" else 1.): f.hit = true; hurt(f.mv[6] * f.hard, dir * (7. if f.fam == "mason" else 4.), f)
 			if f.t >= f.mv[2]:
 				if f.mv[0] == "slam": var q := me + Vector3(sin(f.yaw), 0, cos(f.yaw)) * 1.6; Fx.ring(self, q + Vector3.UP * .15, Color(1., .75, .4, .9), 5.4 if not f.D.has("boss") else f.mv[4], .5); Fx.burst(self, q, {n = 34 if not f.D.has("boss") else 70, col = Color(.55, .49, .40, .5), size = 1.5, speed = 6., spread = 85., grav = Vector3(0, .3, 0), life = 1., grow = 1.7}); Fx.sound(self, "stomp", -3., 1., q); pl.shake = maxf(pl.shake, .9 - dist * .04)
@@ -237,7 +237,7 @@ func draw_arm(n: int) -> void:
 	if pl.mount != "" or pl.swim or down > 0.: return
 	arm = n; act = []; pl.hold = 1.; if held: held.queue_free(); held = null
 	if n < 0: Fx.sound(self, "whoosh", -16., .9); pl.blade = false; return
-	last_arm = n; main.ga.holster(); pl.blade = true; held = MeshInstance3D.new(); held.mesh = Foe.model(w, ARMS[n].id, Vector3(.08, ARMS[n].tip, .05))[0]; main.ga.hand.add_child(held); held.position = Vector3(0, -.07, -.01); held.basis = Basis(Vector3.RIGHT, -PI / 2); Fx.sound(self, "draw", -8., 1.1 - n * .12); main.ui.say(ARMS[n].name)
+	last_arm = n; main.ga.holster(); pl.blade = true; held = MeshInstance3D.new(); held.mesh = Foe.model(w, Armoury.of(n).id, Vector3(.08, Armoury.of(n).tip, .05))[0]; main.ga.hand.add_child(held); main.armoury.drawn(held, Armoury.of(n).id); held.position = Vector3(0, -.07, -.01); held.basis = Basis(Vector3.RIGHT, -PI / 2); Fx.sound(self, "draw", -8., 1.1 - n * .12); main.ui.say(Armoury.of(n).name)
 func _unhandled_input(e: InputEvent) -> void:
 	if pl == null or pl.ui_open or down > 0. or barred(): return
 	if e is InputEventMouseMotion: moved += e.relative.length()
@@ -257,9 +257,9 @@ func swing() -> void:
 	if act.size(): next = next or act_t > act[1] * .35
 	elif wind > 4.: _go()
 func _go() -> void:
-	var M: Array = ARMS[arm].moves; act_n = act_n % M.size() if since < .5 else 0; act = M[act_n]; act_n += 1; act_t = 0.; landed = false; next = false; wind = maxf(wind - (10. + 5. * arm), 0.); lull = .7
+	var M: Array = Armoury.of(arm).moves; act_n = act_n % M.size() if since < .5 else 0; act = M[act_n]; act_n += 1; act_t = 0.; landed = false; next = false; wind = maxf(wind - (10. + 5. * arm), 0.); lull = .7
 	var f = nearest(6.5, 2.4)
-	if f: var v: Vector3 = f.global_position - pl.global_position; pl.yaw = atan2(-v.x, -v.z); var l: float = Vector2(v.x, v.z).length() - f.D.r; pl.push += Vector3(v.x, 0, v.z).normalized() * clampf(l - 1.6, 0., 3.4) * 4.2
+	if f: var v: Vector3 = f.global_position - pl.global_position; pl.yaw = atan2(-v.x, -v.z); var l: float = Vector2(v.x, v.z).length() - f.D.r; pl.push += Vector3(v.x, 0, v.z).normalized() * clampf(l - 1.6, 0., 3.4) * (4.2 if Armoury.pick[arm] != "kite" else 7.6)
 	else: pl.push += Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)) * 3.
 	Fx.sound(self, "swing", -7., [1.15, .95, .72][arm] * randf_range(.94, 1.06))
 var since := 9.
@@ -292,8 +292,12 @@ func burst() -> void: # everything you have gathered, let go at once
 func _land(k, f, harm: float, force: float, dir: Vector3) -> void:
 	var c: Dictionary = camps[k] if k != null else {woke = true}; harm *= 1. + .02 * Skills.up("blade"); f.strike(harm, Vector3(dir.x, 0, dir.z), force); var at: Vector3 = f.middle(); if k == null: at = pl.global_position + Vector3.UP * 1.6 + dir * 1.8
 	words.append([at + Vector3(randf() - .5, .5, 0), str(roundi(harm)), .9, Color(1., .92, .72)]); glow = minf(glow + (12. if Keeper.freed else 6.), 100.); if not c.woke: _wake(c)
-	Fx.burst(self, at, {n = 20, col = ARMS[maxi(arm, 0)].col, size = .075, speed = 7., spread = 70., dir = dir + Vector3.UP * .4, life = .45, glow = true}); Fx.burst(self, at, {n = 7, kind = "chip", col = Color(.30, .30, .34), size = .10, speed = 4.5, spread = 60., dir = dir + Vector3.UP * .6, life = .9, grow = .7}); Fx.flash(self, at, Color(1., .8, .5), 3., 5., .16); Fx.sound(self, "clang", -5., randf_range(.9, 1.1) * [1.12, 1.25, .7][maxi(arm, 0)], at)
+	Fx.burst(self, at, {n = 20, col = Armoury.of(maxi(arm, 0)).col, size = .075, speed = 7., spread = 70., dir = dir + Vector3.UP * .4, life = .45, glow = true}); Fx.burst(self, at, {n = 7, kind = "chip", col = Color(.30, .30, .34), size = .10, speed = 4.5, spread = 60., dir = dir + Vector3.UP * .6, life = .9, grow = .7}); Fx.flash(self, at, Color(1., .8, .5), 3., 5., .16); Fx.sound(self, "clang", -5., randf_range(.9, 1.1) * [1.12, 1.25, .7][maxi(arm, 0)], at)
 	if f.state == "dead": _out(c, f, at)
+	if act.size() and act[5] > 0.: main.armoury.bite(k, f, harm, act_n >= 3)
+func _scorch(k, c: Dictionary, f: Foe, d: float) -> void: # it goes on burning
+	var b0 := f.burn; f.burn -= d; if int(b0 * 2.5) == int(f.burn * 2.5): return
+	f.strike(4.5, Vector3.ZERO, 0.); Fx.burst(self, f.middle(), {n = 12, col = Color(4., 1.5, .3), size = .12, speed = 1.6, spread = 50., grav = Vector3(0, 3., 0), life = .7, glow = true, box = Vector3(.3, .5, .3)}); if f.state == "dead": _out(c, f, f.middle())
 func _out(c: Dictionary, f: Foe, at: Vector3) -> void: # what held it together goes free
 	felled += 1; hp = minf(hp + 10., 100.); Trade.coin += int(f.D.coins * (1. + f.hard)); Skills.gain("blade", f.D.xp * (.6 + .5 * f.hard)); glow = minf(glow + 12., 100.); Fx.sound(self, "crumble", -3., .8 if f.fam == "mason" else 1.1, at); Fx.sound(self, "chime", -10., 1.3, at); Fx.flash(self, at, Color(.7, .9, 1.), 7., 11., .7)
 	Fx.burst(self, at, {n = 46, col = Color(1.3, 2.2, 3.2), size = .11, speed = 2.6, spread = 40., grav = Vector3(0, 2.6, 0), life = 2.2, glow = true, box = Vector3(.4, .6, .4), grow = .3})
@@ -346,7 +350,10 @@ func update(d: float) -> void:
 			if f.state == "dead":
 				if f._tumble(d): c.foes.erase(f); f.queue_free()
 			else:
-				_live(c, f, d, p); near = near or f.state not in ["idle", "walk"]
+				if f.chill > 0.: f.chill -= d
+				if f.burn > 0.: _scorch(k, c, f, d)
+				if f.state == "dead": continue
+				_live(c, f, d * (.5 if f.chill > 0. else 1.), p); near = near or f.state not in ["idle", "walk"]
 				if f.D.has("boss") and f.state not in ["idle", "walk", "dead"]: great = f
 	_night(d, p); near = near or keeper != null and keeper.state not in ["rounds", "peace"]
 	var boss := keeper != null and keeper.state != "rounds" or great != null; main.env.strife = [1. if near else 0., 1. if boss else 0.]
@@ -367,7 +374,7 @@ func update(d: float) -> void:
 	elif act.size():
 		act_t += d; pl.hold = .22; pl.tool_state = act[0]; pl.tool_phase = clampf(act_t / act[1], 0., 1.); since = 0.; var u := act_t / float(act[1]); var h: float = act[2] / act[1]
 		if not landed and act_t >= act[2]: _blow()
-		if held and u > h - .22 and u < h + .28: var t := held.global_transform; trail.append([t * Vector3(0, ARMS[arm].tip, 0), t * Vector3(0, ARMS[arm].tip * .45, 0), .16])
+		if held and u > h - .22 and u < h + .28: var t := held.global_transform; trail.append([t * Vector3(0, Armoury.of(arm).tip, 0), t * Vector3(0, Armoury.of(arm).tip * .45, 0), .16])
 		_over()
 	elif arm >= 0 and pl.mount == "" and not pl.swim: pl.tool_state = "ready"
 	_ribbon(d); if show_ > 0. or words.size() or red > 0.: hud.queue_redraw()
@@ -380,7 +387,7 @@ func _over() -> void:
 	if next and wind > 4.: _go()
 func draw_arm_away() -> void: arm = -1; act = []; pl.hold = 1.; pl.blade = false; if held: held.queue_free(); held = null
 func _blow() -> void:
-	landed = true; var p := pl.global_position; var got := 0; var A: Dictionary = ARMS[arm]
+	landed = true; var p := pl.global_position; var got := 0; var A: Dictionary = Armoury.of(arm)
 	if act[0] in ["quake", "smash"]: var q := p + Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)) * (1.9 if act[0] == "smash" else .2); q.y = w.height(q.x, q.z) if absf(w.height(q.x, q.z) - p.y) < 2. else p.y; pl.shake = 1.; Fx.ring(self, q + Vector3.UP * .1, Color(3., 1.7, .7, .8), 2.4 if act[0] == "smash" else 5., .4); Fx.burst(self, q, {n = 22, col = Color(.58, .52, .42, .5), size = 1., speed = 4., spread = 80., grav = Vector3(0, .3, 0), life = .8, grow = 1.7}); Fx.sound(self, "chime", -6., .5)
 	for q in all():
 		var k = q[0]; var f = q[1]; var v: Vector3 = f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > act[4] or off > act[3] * .5 + .1 and l > .5 or absf(v.y) > 4.4: continue
@@ -389,7 +396,7 @@ func _blow() -> void:
 func _ribbon(d: float) -> void:
 	var im := ribbon.mesh as ImmediateMesh; im.clear_surfaces(); for q in trail: q[2] -= d
 	trail = trail.filter(func(q): return q[2] > 0.); if trail.size() < 3 or arm < 0: return
-	ribbon.global_transform = Transform3D(); var c: Color = ARMS[arm].col; im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	ribbon.global_transform = Transform3D(); var c: Color = Armoury.of(arm).col; im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in trail.size(): var a: float = trail[i][2] / .16 * float(i) / trail.size(); im.surface_set_color(Color(c.r, c.g, c.b, a * .8)); im.surface_add_vertex(trail[i][0]); im.surface_set_color(Color(c.r, c.g, c.b, 0.)); im.surface_add_vertex(trail[i][1])
 	im.surface_end()
 

@@ -307,6 +307,7 @@ func duel(P: Player, W: World) -> void: # the last lamplighter, met on the road 
 func delve(P: Player, W: World) -> void: # down the stairs, through five chambers, and out with something on your head
 	var R: Fray = m.fray; var X: Deep = m.deep; var had: Dictionary = Wear.deeps.duplicate(); var own_: Dictionary = Wear.own.duplicate(); var was: Dictionary = Wear.on.duplicate(); m.ui.open("")
 	for k in 3:
+		if OS.get_cmdline_user_args().has("--pit") and k != 1: continue # only the cellar
 		var i := -1; for q in Finds.all.size(): if Finds.all[q][0] == "deep" and int(Finds.all[q][1]) == k and i < 0: i = q
 		var D: Array = Finds.all[i]; var P_: Dictionary = Deep.PLACES[k]; var f := Vector2(0, 14.).rotated(-D[4]); m.journey(D[2] + f.x, D[3] + f.y, D[4]); await secs(3.); P.auto_in = Vector2(0, 1); P.yaw = D[4]; P.cyaw = P.yaw; var t := 0.
 		while X.seek(P.global_position) != "Go down" and t < 6.: await secs(.1); t += .1
@@ -416,6 +417,16 @@ func shelf(P: Player, W: World) -> void:
 	for id: String in Wear.ALL:
 		Wear.on = {h = "", b = "", s = ""}; Wear.on[id[0]] = id; m.wear.dress(); if not Wear.has(id) or m.wear.nodes.size() < (2 if id[0] == "s" else 1) or m.wear.nodes[0].get_child_count() == 0: bad_.append(id)
 	Wear.on = was; m.wear.dress(); check("every hat, back and shoulder can be worn", bad_.is_empty(), "%d of them%s" % [Wear.ALL.size(), "" if bad_.is_empty() else ": not " + str(bad_)])
+	var lost := []
+	for n: String in Pets.ALL: if not Pets.has(n) or not ResourceLoader.exists("res://textures/skills/pet_%s.png" % n): lost.append(n)
+	for n: String in Armoury.ALL: if not Armoury.has(n) or not ResourceLoader.exists("res://textures/skills/arm_%s.png" % n): lost.append(n)
+	for n: String in Stable.ALL: if not Stable.has(n) or not Stable.AT.has(n) or not ResourceLoader.exists("res://textures/skills/mount_%s.png" % n): lost.append(n)
+	check("every companion, weapon and mount has a body and a picture", lost.is_empty(), str(lost) if lost.size() else "%d, %d and %d" % [Pets.ALL.size(), Armoury.ALL.size(), Stable.ALL.size()])
+	var rode := []
+	for n: String in Stable.ALL: # each is called, sat on, and goes
+		var c_: String = Stable.ALL[n][2]; var o_: String = Stable.on.get(c_, ""); Stable.on[c_] = n; P.set_mount(""); await frames(2); P.set_mount(c_); await secs(.3); if P.mount != c_ or P.stable.id != n: rode.append(n)
+		P.set_mount(""); Stable.on[c_] = o_
+	check("every mount can be ridden", rode.is_empty(), str(rode))
 	m.ui.open("wear"); await frames(3); var a: int = m.wear.box.get_child_count(); m.ui.open("book_"); await frames(3); var b: int = m.book.box.get_child_count(); check("the wardrobe and the book open", a > 5 and b > 15 and m.ui.panels.book_.visible, "%d and %d lines" % [a, b]); m.ui.open("")
 	var l := Fray.lit; Fray.lit = {Vector2i(1, 1): [500., 300., 20.], Vector2i(1, 2): [9000., 300., 20.]}; await frames(3); var n: int = m.book.pil.multimesh.instance_count; var x: float = m.book.pil.multimesh.get_instance_transform(0).origin.x + W.land.org.x; Fray.lit = l; await frames(2)
 	check("a lit lamp shows as a pillar of light", n == 2 and absf(x - 500.) < 1.)

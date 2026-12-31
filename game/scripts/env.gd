@@ -20,6 +20,7 @@ var wet := 0.0
 var snow := 0.0
 var flash := 0.0
 var bolt_t := 6.0
+var hush := 0. # how far the light of the First Lamp has driven off the burning skies (lamp.gd)
 var rain: MultiMeshInstance3D
 var snowp: MultiMeshInstance3D
 var eye := 1.25
@@ -162,7 +163,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	if md.y > -.05: moonl.look_at_from_position(md * 10., Vector3.ZERO)
 	sun.visible = sd.y > -.07; moonl.visible = sd.y <= -.07 and md.y > 0
 	sun.light_color = Color(1., .905, .755).lerp(Color(1., .69, .43), gold); sun.light_energy = 3.1 * sm(-.07, .12, sd.y) * maxf(occ, .10); moonl.light_energy = .85 * sm(0, .2, md.y) * maxf(occ, .2) * sm(-.07, -.16, sd.y)
-	var vl := sm(-2050., -3700., p.x) * (0. if world.land and world.land.away(p.x, p.z) else 1.); var fi := sm(-6204., -6704., p.x + .22 * p.z) * vl; var fe := vl - fi # under the fel sky, and under the burning one
+	var vl := (1. - hush) * sm(-2050., -3700., p.x) * (0. if world.land and world.land.away(p.x, p.z) else 1.); var fi := sm(-6204., -6704., p.x + .22 * p.z) * vl; var fe := vl - fi # under the fel sky, and under the burning one
 	sun.light_color = sun.light_color.lerp(Color(1., .97, .78), fe * .65).lerp(Color(1., .66, .40), fi * .7); sun.light_energy *= 1. - .22 * fe - .16 * fi; moonl.light_color = Color(.55, .68, 1.).lerp(Color(.62, 1., .50), fe * .8).lerp(Color(1., .60, .42), fi * .8)
 	var ec := cam.global_position; var og: Vector2 = world.land.org if world.land else Vector2.ZERO; var rf := Vector3(-5844. - ec.x - og.x, 1650. - ec.y, 150. - ec.z - og.y) # the storm stays over its own island
 	sky_mat.set_shader_parameter("vile", Vector4(fe, fi, 1. - sm(16000., 30000., Vector2(rf.x, rf.z).length()), 0.)); sky_mat.set_shader_parameter("rift", rf)

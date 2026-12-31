@@ -14,15 +14,15 @@ def lamp(kind,e,col,rot=(0,0,0),at=(0,0,0),size=1.):
 w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.30,.34,.52,1);w.node_tree.nodes['Background'].inputs[1].default_value=.8
 lamp('SUN',4.2,(1,.86,.66),(46,0,-36));lamp('SUN',2.4,(.45,.70,1.),(-62,0,20));cam=bpy.data.cameras.new('c');cam.lens=70;co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co
 import re
-AT={m[1]:{q[1]:[float(x) for x in q[2].split(',')] for q in re.finditer(r'(\w+) = \[([^\]]*)\]',m[2])} for m in re.finditer(r'^\t(\w+) = \{(body = .*?|leg.*?|wing.*?|arm.*?|head.*?|tail.*?)\}',open(G+'/scripts/pets.gd',encoding='utf8').read(),re.M)}
+AT={m[1]:{q[1]:[float(x) for x in q[2].split(',')] for q in re.finditer(r'(\w+) = \[([^\]]*)\]',m[2])} for m in re.finditer(r'^\t(\w+) = \{(body = .*?|leg.*?|wing.*?|arm.*?|head.*?|tail.*?)\}',open(G+'/scripts/pets.gd',encoding='utf8').read()+open(G+'/scripts/stable.gd',encoding='utf8').read(),re.M)}
 for f in sorted(os.listdir(G+'/models')):
-    pet=f.startswith('pt_') and f.endswith('_body.glb')
-    if f[:3] not in('sk_','kp_','wr_') and not pet or not f.endswith('.glb') or len(sys.argv)>1 and '--' in sys.argv and f[:2] not in sys.argv: continue
+    pet=f[:3] in('pt_','mt_') and f.endswith('_body.glb');own=f in('horse.glb','griffin.glb')
+    if f[:3] not in('sk_','kp_','wr_','we_') and not pet and not own or not f.endswith('.glb') or len(sys.argv)>1 and '--' in sys.argv and ('mt' if own else f[:2]) not in sys.argv: continue
     old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=G+'/models/'+f);
     if pet: # its parts, each where it hangs
         n=f[3:-9]
         for q,at in AT[n].items():
-            if q!='body': bpy.ops.import_scene.gltf(filepath='%s/models/pt_%s_%s.glb'%(G,n,q))
+            if q!='body': bpy.ops.import_scene.gltf(filepath='%s/models/%s_%s_%s.glb'%(G,f[:2],n,q))
             for o in list(bpy.data.objects):
                 if o not in old and o.parent is None and not o.get('done'): o['done']=1;o.location=(o.location[0]+at[0],o.location[1]-at[2],o.location[2]+at[1])
         bpy.context.view_layer.update()
@@ -32,6 +32,12 @@ for f in sorted(os.listdir(G+'/models')):
             keep.append(o);cs=o.data.color_attributes;m=material(cs[0].name)
             for s in o.material_slots: s.material=m
         else: o.hide_render=True
-    P=[o.matrix_world@v.co for o in keep for v in o.data.vertices];lo,hi=[mathutils.Vector([fn(p[i] for p in P) for i in range(3)]) for fn in(min,max)];c=(lo+hi)/2;d=mathutils.Vector((.42,-.86,.36) if f[:5]!='wr_b_' else(.42,.86,.30));d=(mathutils.Vector((.40,-.9,.20)) if pet else d).normalized();co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();R=max((p-c).length for p in P);co.location=c+d*R*4.4
-    S.render.filepath=os.path.join(OUT,('gift_' if f[0]=='k' else 'wear_' if f[0]=='w' else '')+f[3:-4]+'.png') if not pet else os.path.join(OUT,'pet_'+f[3:-9]+'.png');bpy.ops.render.render(write_still=True);[bpy.data.objects.remove(o) for o in new]
+    P=[o.matrix_world@v.co for o in keep for v in o.data.vertices]
+    if f[:3]=='we_': # a weapon lies across its picture, point up
+        r=mathutils.Matrix.Rotation(math.radians(42),4,'Y')@mathutils.Matrix.Rotation(math.radians(-114 if 'clock' in f else 66),4,'Z');tall=max(p[2] for p in P)-min(p[2] for p in P)
+        for o in keep: o.matrix_world=r@o.matrix_world
+        bpy.context.view_layer.update();P=[o.matrix_world@v.co for o in keep for v in o.data.vertices]
+        if tall>1.4: m=max(p[2] for p in P);P=[p for p in P if p[2]>m-(.70 if tall>1.9 else .95)]
+    lo,hi=[mathutils.Vector([fn(p[i] for p in P) for i in range(3)]) for fn in(min,max)];c=(lo+hi)/2;d=mathutils.Vector((.25,-.95,.12) if f[:3]=='we_' else (.42,-.86,.36) if f[:5]!='wr_b_' else(.42,.86,.30));ride=f[:3]=='mt_' or own;air=ride and hi[0]-lo[0]>4;d=(mathutils.Vector((.62,-.62,.95) if air else (.62,-.80,.22) if ride else (.40,-.9,.20)) if pet or own else d).normalized();d=mathutils.Vector((-d[0],-d[1],d[2])) if own else d;co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler();R=max((p-c).length for p in P);co.location=c+d*R*(3.4 if f[:3]=='we_' else 2.9 if air else 3.7 if ride else 4.4)
+    S.render.filepath=os.path.join(OUT,'mount_'+f[:-4]+'.png') if own else os.path.join(OUT,('arm_' if f[:3]=='we_' else 'gift_' if f[0]=='k' else 'wear_' if f[0]=='w' else '')+f[3:-4]+'.png') if not pet else os.path.join(OUT,{'p':'pet_','m':'mount_'}[f[0]]+f[3:-9]+'.png');bpy.ops.render.render(write_still=True);[bpy.data.objects.remove(o) for o in new]
 print('icons in',OUT)

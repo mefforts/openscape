@@ -177,6 +177,8 @@ var skills: Skills
 var trade: Trade
 var fray: Fray
 var book: Book
+var lamp: FirstLamp
+var armoury: Armoury
 var pets: Pets
 var wear: Wear
 var abroad := false
@@ -217,8 +219,10 @@ func _process(d: float) -> void:
 	if wear == null: wear = Wear.new(); add_child(wear); wear.setup(self)
 	if book == null: book = Book.new(); add_child(book); book.setup(self)
 	if pets == null: pets = Pets.new(); add_child(pets); pets.setup(self)
+	if armoury == null: armoury = Armoury.new(); add_child(armoury); armoury.setup(self)
+	if lamp == null: lamp = FirstLamp.new(); add_child(lamp); lamp.setup(self)
 	if pl.stable == null: pl.stable = Stable.new(); pl.body.add_child(pl.stable); pl.stable.setup(self); pl.stable.visible = false
-	behind.update(d); deep.update(d); skills.update(d); trade.update(d); fray.update(d); wear.update(d); book.update(d); pets.update(d); pl.stable.update(d)
+	behind.update(d); deep.update(d); skills.update(d); trade.update(d); fray.update(d); wear.update(d); book.update(d); pets.update(d); lamp.update(d); armoury.update(d); pl.stable.update(d)
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -408,7 +412,7 @@ func place(o: Dictionary) -> void:
 		for q: String in o.wear: Wear.on[q[0]] = q
 		wear.dress()
 	Stable.on = {horse = o.get("mt", ""), griffin = o.get("mt", "")}
-	if o.has("hero"): var h: Array = o.hero; pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)
+	if o.has("hero"): var h: Array = o.hero; pl.set_mount(""); pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)
 	else: pl.global_position = v + Vector3(0, -400, 0)
 	if o.has("all"): for q in UI.LAND: if not ui.found.has(q[0]): ui.found[q[0]] = true; ui._ink(q[0])
 	ui.visible = o.get("ui", false); if o.get("ui", false): ui.open(""); ui.region.text = o.get("title", ""); ui.sub.text = UI.SUBT.get(ui.region.text, ""); ui.region.modulate.a = 1; ui.sub.modulate.a = 1; ui.seen = env.region_at(v)
@@ -426,6 +430,7 @@ func place(o: Dictionary) -> void:
 	if o.has("hero"):
 		var S := {speed = o.get("spd", 0.), vel = Vector3(0, 0, -o.get("spd", 0.)), vy = 0., ground = not o.get("fly", false), mount = pl.mount, glide = o.get("glide", false), swim = false, turn = 0., tool = o.get("tool", ""), tp = o.get("tp", 0.), bob = 0., lean = .3}
 		if o.has("eq"): ga.kind = o.eq; ga.variant[o.eq] = o.get("var", 0); ga._show_tool()
+		if o.has("arm"): var sl: int = Armoury.ALL[o.arm][2]; Armoury.pick[sl] = o.arm; fray.draw_arm(sl)
 		for i in 50:
 			if pl.mount == "horse": pl.horse.horse(.03, S); pl._seat(pl.horse, .03, S)
 			elif pl.mount == "griffin": pl.grif.griffin(.03, S); pl._seat(pl.grif, .03, S)
@@ -516,7 +521,7 @@ func _shots(path: String) -> void:
 		if o.has("giant"): # where the camera is from the Sleepwalker, right, up and ahead of him, and how high on him it looks
 			var gw := motion.walker; var gb := Basis(gw.dir(gw.s).cross(Vector3.UP), Vector3.UP, gw.dir(gw.s)); pl.cam.global_position = gw.at(gw.s) + gb * Vector3(o.giant[0], o.giant[1], o.giant[2]); pl.cam.look_at(gw.at(gw.s) + Vector3.UP * o.giant[3]); world.focus = pl.cam.global_position; world.stream(true); env.snap(pl.cam, pl.cam.global_position); motion.update(0., pl.cam.global_position); print("giant at ", gw.at(gw.s), " of ", gw.length)
 		if o.has("lord"): fiends.lord_a = o.lord; fiends._lord(0., pl.cam.global_position, pl.cam.global_position)
-		if o.has("fly"): # [which drake, x, height above ground, z, face]
+		if o.get("fly") is Array: # [which drake, x, height above ground, z, face]
 			for c in get_tree().get_nodes_in_group("cast"): c.free()
 			for c in o.fly:
 				var r := Rig.make("drake_%d" % c[0], world); add_child(r); r.add_to_group("cast"); r.scale = Vector3.ONE * 2.4; r.position = Vector3(c[1], world.height(c[1], c[3]) + c[2], c[3]); r.rotation = Vector3(0, deg_to_rad(c[4]), .25); r.flap = c[1]

@@ -20,6 +20,11 @@ const NEAR := [
 	{id = "f_door", title = "", sub = "", hour = 20.9, weather = "Clear", drift = .01, secs = 11, path = [], site = ["door", 6], keys = ROUND}]
 ## and what is alive: the great landmarks, somebody on his rounds, and the hero at work. Not part of the benchmark. arm: which blade; wear: what the hero has on
 const FILM := [
+	{id = "z_stir", title = "The Sea Between", sub = "something under it has been waiting for you to finish", hour = 18.35, weather = "Clear", drift = .012, secs = 15, path = [], rise = true},
+	{id = "z_rise", title = "", sub = "", hour = 18.7, weather = "Clear", drift = .012, secs = 21, path = [], rise = true},
+	{id = "z_open", title = "The First Lamp", sub = "it was lit so that the lands could see one another", hour = 19.4, weather = "Clear", drift = .02, secs = 24, path = [], rise = true},
+	{id = "z_far", title = "", sub = "", hour = 20.8, weather = "Clear", drift = .02, secs = 14, path = [], rise = true},
+	{id = "z_home", title = "The Long Evening Is Over", sub = "there is still a great deal to walk to", hour = 5.72, weather = "Clear", drift = .055, secs = 20, path = [], rise = true},
 	{id = "x_first", title = "The Unlit", sub = "the lamps went out, and what they lit went on walking", hour = 18.1, weather = "Clear", drift = .01, secs = 19, path = [], live = "old", arm = 0, wear = []},
 	{id = "m_storm", title = "", sub = "", hour = 18.6, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 6], keys = []},
 	{id = "m_heron", title = "", sub = "", hour = 19.3, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 29], keys = []},
@@ -138,7 +143,7 @@ func begin(cinema: bool) -> void:
 	m.env.auto_weather = false; m.env.speed = 0.; m.pl.cam.fov = 56.; note.visible = cinema
 	for b in bars: b.visible = cinema
 func finish() -> void:
-	_strike()
+	_strike(); if m.lamp.made and not FirstLamp.risen: m.lamp.up = 0.; m.lamp._wet(false); m.lamp.update(0.)
 	m.env.auto_weather = saved.auto; m.env.weather = saved.weather; m.env.hour = saved.hour; m.env.speed = saved.speed; m.pl.cam.fov = saved.fov; m.pl.cam_free = false; _griffin(false); m.world.land.shift(saved.org); m.world.land.update(0., saved.pos, true); m.pl.warp(saved.pos); m.env.snap(m.pl.cam, saved.pos); m.pl.set_process(true); m.ui.visible = true; m.benching = false; m.motion.walker.quiet = false; visible = false; on = false
 
 const CUE := {wake = 160., king = 40., pod = 150., sea = 24.2, elder = 526.} # where the great moving things should be when a chapter opens: the pod in the arch, the sea-whale about to leap
@@ -182,15 +187,16 @@ func _rush(c: Dictionary, t: float) -> void: # over the wide world: a straight l
 		var S := {speed = 40., vel = Vector3(0, 0, -40.), vy = 0., ground = false, mount = "griffin", glide = false, swim = false, turn = 0., tool = "", tp = 0., bob = 0., lean = .6}; m.pl.grif.griffin(dt, S); m.pl._ride(m.pl.grif); m.pl.hero.hero(dt, S)
 func pose(c: Dictionary, t: float) -> void:
 	if c.has("rush"): _rush(c, t); return
+	if c.has("rise"): m.lamp.act(c.id, t, c.secs); return
 	if c.has("live"): _act(c, t); return
 	var P: Array = c.path; var f := clampf(t / c.secs, 0., 1.) * (P.size() - 1); var i := mini(int(f), P.size() - 2); var u := f - i; var a: Array = P[i]; var b: Array = P[i + 1]
 	m.pl.cam.global_position = Vector3(lerpf(a[0], b[0], u), lerpf(a[1], b[1], u), lerpf(a[2], b[2], u)); m.pl.cam.rotation = Vector3(lerpf(a[4], b[4], u), lerpf(a[3], b[3], u), lerpf(a[5], b[5], u)); m.pl.global_position = m.pl.cam.global_position + Vector3.DOWN * 400.
 
 ## only: just these chapters. With SNAP=folder in the environment a picture is kept every two seconds
-func play(only := PackedStringArray()) -> void:
+func play(only := PackedStringArray(), end := true) -> void:
 	begin(true); var snap := OS.get_environment("SNAP"); var vid := get_viewport().get_viewport_rid(); if snap != "": RenderingServer.viewport_set_measure_render_time(vid, true)
 	for c in data:
-		if only.size() and not c.id in only: continue
+		if only.size() and not c.id in only or only.is_empty() and c.id.begins_with("z_"): continue # nobody is shown the end before they get there
 		var gpu := 0.; var many := 0
 		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 0.; enter(c); title.text = c.title; sub.text = c.sub; skip = false
 		for i in 3: await get_tree().process_frame
@@ -198,12 +204,12 @@ func play(only := PackedStringArray()) -> void:
 		while t < T and not skip and not stop:
 			await get_tree().process_frame; t += minf(get_process_delta_time(), .05); pose(c, t); gpu += RenderingServer.viewport_get_measured_render_time_gpu(vid); many += 1
 			if snap != "" and int(t * .5) > int((t - get_process_delta_time()) * .5): get_viewport().get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [snap, c.id, int(t)], .9)
-			m.env.hour = c.hour + c.drift * t; var last: bool = c == data[-1]
+			m.env.hour = c.hour + c.drift * t; var last: bool = c == data[-1] or c.id == "z_home"
 			black.color.a = maxf(1. - t / .9, smoothstep(T - .8, T, t)); title.modulate.a = smoothstep(.9, 2.4, t) * (1. if last else 1. - smoothstep(5.2, 6.6, t)); sub.modulate.a = smoothstep(1.8, 3.2, t) * (1. if last else 1. - smoothstep(5.2, 6.6, t))
 		if snap != "": print("film %s  gpu %.2f ms  %.0f frames a second" % [c.id, gpu / many, many / t])
 		if stop: break
 	finish()
-	if only.size(): get_tree().quit()
+	if only.size() and end: get_tree().quit()
 
 const COST := [["Grass", "grass"], ["Sun shadows", "sun"], ["Screen reflections", "ssr"], ["Ambient occlusion", "ssao"], ["Volumetric fog", "volumetric_fog"], ["Bloom", "glow"], ["MSAA 2x", "msaa"]]
 func _fx(k: String, v: bool) -> void:
@@ -248,7 +254,7 @@ func bench(rate := 2., probe := true, only := PackedStringArray()) -> void: ## s
 	if only.size(): RenderingServer.frame_pre_draw.connect(func(): draw0 = Time.get_ticks_usec()); RenderingServer.frame_post_draw.connect(func(): draw_ms = (Time.get_ticks_usec() - draw0) / 1000.)
 	var out := "Openscape benchmark 2\nGPU: %s\nResolution: %s   Quality: %d\nCaptured %s\n\n" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size(), m.env.quality, Time.get_datetime_string_from_system(false, true)]
 	for c in data:
-		if only.size() and not c.id in only or only.is_empty() and c.id[1] == "_" and c.id[0] in ["x", "m"]: continue # what was added after the first benchmarks is left out, so that they can be compared
+		if only.size() and not c.id in only or only.is_empty() and c.id[1] == "_" and c.id[0] in ["x", "m", "z"]: continue # what was added after the first benchmarks is left out, so that they can be compared
 		var log_ := []; m.world.slow_log = [] if only.size() else null
 		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 1.; sub.text = c.title; enter(c)
 		for i in 20: await get_tree().process_frame
