@@ -328,6 +328,13 @@ func place(o: Dictionary) -> void:
 	if o.has("find"): # [zone, which of the places near its middle, how far off, how high]
 		var zf: Dictionary = world.land.zones[int(o.find[0])]; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(zf.at[0], zf.at[1])); var lf := world.land.org; world.land.update(0., Vector3(zf.at[0] - lf.x, 0, zf.at[1] - lf.y), true); var S: Array = world.land.wilds.sites.values().filter(func(q): return q.size() > 0); print("prof places: ", S.map(func(q): return q[5]))
 		if S.size(): var q: Vector2 = S[int(o.find[1]) % S.size()][4]; var yf := deg_to_rad(o.get("yaw", 0.)); o.pos = [q.x - lf.x + sin(yf) * o.find[2], o.find[3], q.y - lf.y + cos(yf) * o.find[2]]; world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
+	if o.has("grove"): # [which zone, how far back, how high]: at the edge of the nearest thick wood to its heart
+		var z: Array = world.land.zones[int(o.grove[0])].at; var wl: Wilds = world.land.wilds; var c := Vector2(z[0], z[1]); var hit := c
+		for i in 4000:
+			var q := c + Vector2.from_angle(i * 2.39996) * sqrt(float(i)) * 130.; if wl.zone_of(q.x, q.y) != int(o.grove[0]) or world.land.broad(q.x, q.y)[0] < 6.: continue
+			var thick := 0.; for k in 9: thick += wl.wooded(q.x + (k % 3 - 1) * 45., q.y + (k / 3 - 1) * 45.).x / 9.
+			if thick > float(o.grove[3] if o.grove.size() > 3 else .30): hit = q; break
+		o = o.duplicate(); world.land.shift(world.land.want(hit.x, hit.y)); var by := Vector2(-sin(deg_to_rad(float(o.yaw))), -cos(deg_to_rad(float(o.yaw)))) * float(o.grove[1]); var lp := hit - world.land.org - by; o.pos = [lp.x, float(o.grove[2]), lp.y]; o.erase("rel"); world.land.update(0., Vector3(lp.x, 0, lp.y), true)
 	if o.has("zone"): # [which, how far off, how high]: looking at the landmark of a zone
 		var zz: Dictionary = world.land.zones[int(o.zone[0])]; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(zz.at[0], zz.at[1])); var lo := world.land.org; world.land.update(0., Vector3(zz.at[0] - lo.x, 0, zz.at[1] - lo.y), true); var st: Vector2 = world.land.wilds.seat(zz.at[0], zz.at[1]); var yw := deg_to_rad(o.get("yaw", 0.)); o.pos = [st.x - lo.x + sin(yw) * o.zone[1], o.zone[2], st.y - lo.y + cos(yw) * o.zone[1]]; world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
 	var p: Array = o.pos; pl.set_process(false); pl.cam_free = true; var v := Vector3(p[0], p[1], p[2]); if o.get("rel", true): v.y += maxf(world.height(v.x, v.z), 0.)

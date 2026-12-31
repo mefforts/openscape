@@ -21,6 +21,7 @@ var marks := [] # [zone, state, groups]
 var mark_i := 0; var mark_g := 0
 const MS := 96
 const CS := 4096 # one place to come across in every square of this size
+const GIRTH := {titan = 2.6, fen = .9, ochre = .8, cinder = 1., hollow = .7, dusk = .6, wraith = .5, ember = .5}
 const PM := 12 # pieces of one, at most
 const SL := 9 # of them at a time
 var site_i := 0; var site_g := 0; var sites := {}; var free_s: Array[int] = [] # square -> [slot, [[id, group, body]...], [lamps], [flames]]; empty where nothing will stand
@@ -28,7 +29,11 @@ var fires := MultiMesh.new(); var fire_n := MultiMeshInstance3D.new()
 
 func setup(world: World, l: Land) -> void:
 	w = world; land = l
-	for q in land.own_models: w.load_asset(q); w.assets.append({name = q, cell = 4096 if not q.begins_with("wd_shard") else 96, view = 5200 if not q.begins_with("wd_shard") else 900, far = 0, imp = 0, r = 0, col = "mesh" if w.lib[q].shapes.size() else "", g = "", shadow = 1})
+	for q in land.own_models:
+		w.load_asset(q)
+		if q.begins_with("fl_"):
+			var tree: bool = q.ends_with("_a"); w.assets.append({name = q, cell = 96 if tree else 48, view = 2600 if tree else 95, far = 70 if tree else 34, imp = 240 if tree else 0, r = GIRTH.get(q.get_slice("_", 1), .35) if tree else 0, col = "r" if tree else "", g = "wood" if tree else "", shadow = 1}); continue
+		w.assets.append({name = q, cell = 4096 if not q.begins_with("wd_shard") else 96, view = 5200 if not q.begins_with("wd_shard") else 900, far = 0, imp = 0, r = 0, col = "mesh" if w.lib[q].shapes.size() else "", g = "", shadow = 1})
 	for i in w.assets.size():
 		idx[w.assets[i].name] = i; if (w.assets[i].name as String).begins_with("kapok"): w.assets[i].g = "wood"
 	var im: Image = (load("res://textures/noise.png") as Texture2D).get_image()

@@ -20,7 +20,35 @@
 "wd_pale",
 "wd_shard_00",
 "wd_shard_01",
-"wd_shard_02"
+"wd_shard_02",
+"fl_violet_a",
+"fl_violet_b",
+"fl_ochre_a",
+"fl_ochre_b",
+"fl_salt_a",
+"fl_salt_b",
+"fl_frost_a",
+"fl_frost_b",
+"fl_dusk_a",
+"fl_dusk_b",
+"fl_wraith_a",
+"fl_wraith_b",
+"fl_ember_a",
+"fl_ember_b",
+"fl_cinder_a",
+"fl_cinder_b",
+"fl_glimmer_a",
+"fl_glimmer_b",
+"fl_halcyon_a",
+"fl_halcyon_b",
+"fl_titan_a",
+"fl_titan_b",
+"fl_hollow_a",
+"fl_hollow_b",
+"fl_fen_a",
+"fl_fen_b",
+"fl_mother_a",
+"fl_mother_b"
 ],
 "sites": {
 "camp": [
@@ -805,11 +833,14 @@
 39500.0
 ],
 "trees": [
-"deadtree",
-"gnarltree"
+"fl_salt_a",
+"fl_salt_a",
+"deadtree"
 ],
 "low": [
+"fl_salt_b",
 "rock_b",
+"fl_salt_b",
 "bones"
 ],
 "leaf": "a89c70",
@@ -910,13 +941,17 @@
 -196500.0
 ],
 "trees": [
+"fl_frost_a",
+"fl_frost_a",
+"fl_frost_a",
 "pine_a",
-"pine_b",
 "pine_c"
 ],
 "low": [
+"fl_frost_b",
 "rock_a",
-"ice_b"
+"ice_b",
+"fl_frost_b"
 ],
 "leaf": "4c6050",
 "fog": "c0d0dc",
@@ -1126,13 +1161,17 @@
 -66500.0
 ],
 "trees": [
+"fl_violet_a",
+"fl_violet_a",
+"fl_violet_a",
 "birch",
-"birch_b",
-"birch_c"
+"birch_b"
 ],
 "low": [
+"fl_violet_b",
 "flowers_c",
-"sage"
+"sage",
+"fl_violet_b"
 ],
 "leaf": "8a6ca0",
 "fog": "b8aed0",
@@ -1185,10 +1224,12 @@
 13500.0
 ],
 "trees": [
+"fl_ochre_a",
 "ocotillo",
 "yucca"
 ],
 "low": [
+"fl_ochre_b",
 "cactus",
 "sage",
 "sage_b"
@@ -1516,17 +1557,17 @@
 7500.0
 ],
 "trees": [
+"fl_titan_a",
 "pine_a",
 "pine_b",
 "pine_c",
-"pine_d",
-"pine_e",
-"pine_f",
-"pine_g"
+"pine_d"
 ],
 "low": [
+"fl_titan_b",
 "crag_a",
 "crag_b",
+"fl_titan_b",
 "crag_c"
 ],
 "leaf": "507038",
@@ -1614,11 +1655,13 @@
 77500.0
 ],
 "trees": [
-"gnarltree",
-"maple_c",
-"deadtree"
+"fl_fen_a",
+"fl_fen_a",
+"fl_fen_a",
+"gnarltree"
 ],
 "low": [
+"fl_fen_b",
 "reeds",
 "lily",
 "mushrooms"
@@ -1720,12 +1763,16 @@
 163500.0
 ],
 "trees": [
+"fl_halcyon_a",
+"fl_halcyon_a",
 "palm_a",
 "palm_b"
 ],
 "low": [
+"fl_halcyon_b",
 "bigleaf",
-"orchids"
+"orchids",
+"fl_halcyon_b"
 ],
 "leaf": "6c9c3c",
 "fog": "c4e4ec",
@@ -1781,10 +1828,12 @@
 141500.0
 ],
 "trees": [
-"gnarltree",
-"blossom"
+"fl_dusk_a",
+"fl_dusk_a",
+"gnarltree"
 ],
 "low": [
+"fl_dusk_b",
 "mushrooms",
 "reeds"
 ],
@@ -1822,12 +1871,15 @@
 129500.0
 ],
 "trees": [
+"fl_ember_a",
+"fl_ember_a",
 "kn_tree_0",
-"kn_tree_1",
-"kn_tree_2"
+"kn_tree_1"
 ],
 "low": [
+"fl_ember_b",
 "kn_shard_0",
+"fl_ember_b",
 "kn_shard_1"
 ],
 "leaf": "6a4a34",
@@ -1871,10 +1923,12 @@
 110500.0
 ],
 "trees": [
-"deadtree",
-"kn_tree_1"
+"fl_cinder_a",
+"fl_cinder_a",
+"deadtree"
 ],
 "low": [
+"fl_cinder_b",
 "kn_shard_2",
 "rock_red"
 ],
@@ -1913,11 +1967,13 @@
 195500.0
 ],
 "trees": [
-"wd_shard_00",
-"pine_d",
-"pine_f"
+"fl_glimmer_a",
+"fl_glimmer_a",
+"fl_glimmer_a",
+"pine_d"
 ],
 "low": [
+"fl_glimmer_b",
 "wd_shard_02",
 "mushrooms",
 "wd_shard_00"
@@ -1972,12 +2028,17 @@
 166500.0
 ],
 "trees": [
+"fl_wraith_a",
+"fl_wraith_a",
+"fl_wraith_a",
 "deadtree",
 "gnarltree"
 ],
 "low": [
+"fl_wraith_b",
 "stump",
 "bones",
+"fl_wraith_b",
 "log"
 ],
 "leaf": "9ca49c",
@@ -2023,10 +2084,12 @@
 183500.0
 ],
 "trees": [
-"oak_a",
-"oak_b"
+"fl_mother_a",
+"fl_mother_a",
+"oak_a"
 ],
 "low": [
+"fl_mother_b",
 "flowers_a",
 "rock_f"
 ],
@@ -2114,13 +2177,15 @@
 146500.0
 ],
 "trees": [
+"fl_hollow_a",
+"fl_hollow_a",
+"fl_hollow_a",
 "oak_a",
 "oak_b",
-"oak_c",
-"oak_d",
-"oak_e"
+"oak_c"
 ],
 "low": [
+"fl_hollow_b",
 "mushrooms",
 "flowers_c"
 ],

@@ -246,6 +246,28 @@ def coarse(b,g,src='k',leaf=3):
         m=np.stack([np.bincount(u[:,0],P[ix,i],k.max()+1) for i in range(3)],1)/np.bincount(u[:,0],minlength=k.max()+1)[:,None];k=k.reshape(-1,3);on=((k[:,0]!=k[:,1])&(k[:,1]!=k[:,2])&(k[:,0]!=k[:,2]))|lit
         p=np.where(lit[:,None,None],d['p'],m[k]);d={q:x[on].copy() for q,x in d.items()};d['p']=p[on];out[kind]=[d]
     return out
+def crude(b,n=4,src='farv'):
+    """a tree of solid shapes seen from half a kilometre: what it is made of, gathered into n lumps, each an eight-sided gem of the same size, lie and colour, and a post for the trunk. About forty triangles"""
+    d={q:np.concatenate([np.broadcast_to(x[q],np.shape(x[q])) for x in getattr(b,src)['s']]) for q in('p','c','u2')};P=d['p'];A=np.linalg.norm(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]),axis=1)/2;C=P.mean(1);col=d['c'][...,:3].mean(1);ao=d['c'][...,3].mean(1);em=np.maximum(d['u2'][:,0,1],0);H=P[...,1].max()
+    up=C[:,1]>H*.36;w=A*up;r=np.random.default_rng(3);F=np.c_[C,col*H*.5];K=[F[np.argmax(w)]]
+    for i in range(n-1): D=np.min([((F-k)**2).sum(1) for k in K],0)*w**.5;K.append(F[np.argmax(D)])
+    K=np.array(K)
+    for i in range(12):
+        g=((F[:,None]-K[None])**2).sum(2).argmin(1)
+        for j in range(n):
+            m=(g==j)&up
+            if m.any(): K[j]=(F[m]*A[m,None]).sum(0)/A[m].sum()
+    o=B(1)
+    for j in range(n):
+        m=(g==j)&up
+        if not m.any() or A[m].sum()<1e-3: continue
+        a=A[m]/A[m].sum();c=(C[m]*a[:,None]).sum(0);Q=P[m].reshape(-1,3)-c;S=(Q[:,:,None]*Q[:,None]*np.repeat(a,3)[:,None,None]/3).sum(0);ev,R=np.linalg.eigh(S);t=(col[m]*a[:,None]).sum(0);h=np.maximum(np.sqrt(ev)*1.75,H*.012);V=np.array([s*h[i]*R[:,i] for i in range(3) for s in(-1,1)])+c;V[:,1]=np.clip(V[:,1],0,H)
+        o.poly(V,[(i,k,l) for i in(0,1) for k in(2,3) for l in(4,5)],'paint',t*(.72+.28*(ao[m]*a).sum()),emit=float((em[m]*a).sum()))
+    lo=~up
+    if lo.any():
+        a=A[lo]/A[lo].sum();c=(C[lo]*a[:,None]).sum(0);h=max(np.sqrt((((C[lo]-c)[:,[0,2]]**2).sum(1)*a).sum())*.8,H*.02);t=(col[lo]*a[:,None]).sum(0)*.8;top=C[up].mean(0) if up.any() else c;y=min(H*.5,top[1])
+        o.poly([(c[0]-h*1.2,-.6,c[2]-h),(c[0]+h*1.2,-.6,c[2]-h),(c[0],-.6,c[2]+h*1.3),(top[0]*.4+c[0]*.6,y,top[2]*.4+c[2]*.6)],[(0,1,3),(1,2,3),(2,0,3)],'paint',t)
+    return o.k
 def family(name,n):
     """a generator that makes n different members of one kind: called with 0..n-1, each saves name_00, name_01 ... build.py builds them, layout.py casts them so that twins never stand together"""
     return lambda f:f
