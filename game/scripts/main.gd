@@ -32,6 +32,8 @@ func fill_screen(on: bool, mode := DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREE
 func _ready() -> void:
 	var said := OS.get_cmdline_user_args(); var first := ConfigFile.new()
 	if DisplayServer.get_name() != "headless" and (said.is_empty() or said[0].begins_with("--tour")) and not (first.load("user://settings.cfg") == OK and first.get_value("g", "window", false)): fill_screen(true)
+	if DisplayServer.get_name() != "headless" and said.size() and (said[0] in ["--selftest"] or said[0].begins_with("--shots") or OS.get_environment("SNAP") != ""): DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true); get_window().title = "Openscape, playing by itself" # somebody may be watching, or typing somewhere else
+	if "--selftest" in said and "--screen=3" in said: get_window().set_disable_input.call_deferred(true) # a play-through: clicks into it do nothing
 	for a in said: if a.begins_with("--screen="): fill_screen(true, int(a.substr(9)))
 	var load_l := CanvasLayer.new(); var c := ColorRect.new(); c.color = Color(.03, .04, .07); c.set_anchors_preset(Control.PRESET_FULL_RECT); var l := Label.new(); l.text = "OPENSCAPE\n\nraising the land..."; l.set_anchors_preset(Control.PRESET_FULL_RECT); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size", 30); c.add_child(l); load_l.add_child(c); add_child(load_l)
 	await get_tree().process_frame; await get_tree().process_frame

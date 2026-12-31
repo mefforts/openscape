@@ -2,7 +2,7 @@
 F=$("$(dirname "$0")/parse.sh"); [ -n "$F" ] && { echo "NOT STARTED, script fault: $F"; exit 1; }
 # film.sh NAME ids,ids : plays chapters of the film, keeps a frame every 2 s and tiles them into results/NAME.jpg
 cd "$(dirname "$0")/../.."; K="${KIT:-../_tools}"; mkdir -p ../results; D=$(cygpath -m "$(realpath "$K")")/out/film; mkdir -p "$D"; find "$D" -name '*.jpg' -delete
-SNAP=$D timeout ${T:-170} $K/godot/Godot_v4.8-stable_win64_console.exe --path game --position 6000,3000 --audio-driver Dummy --resolution 1280x720 -- --tour=$2 2>&1 | grep -E "^film|SCRIPT|Parse|res://" | awk "!s[\$0]++" | head -30 
+SNAP=$D timeout ${T:-170} $K/godot/Godot_v4.8-stable_win64_console.exe --path game --audio-driver Dummy --resolution 1280x720 -- --tour=$2 2>&1 | grep -E "^film|SCRIPT|Parse|res://" | awk "!s[\$0]++" | head -30 
 $K/blender-5.3.1-windows-x64/5.3/python/bin/python.exe - "$D" ../results/$1.jpg <<'P'
 import sys,glob
 from PIL import Image
