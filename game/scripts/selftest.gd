@@ -17,6 +17,7 @@ func run(main) -> void:
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--places" in OS.get_cmdline_user_args(): await places(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--doors" in OS.get_cmdline_user_args(): await behind(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--duel" in OS.get_cmdline_user_args(): await duel(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--seats" in OS.get_cmdline_user_args(): await perch_all(P, W); m.get_tree().quit(); return
 	if "--fight" in OS.get_cmdline_user_args(): await brawl(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await deal(P, W); await learn(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -254,7 +255,7 @@ func places(P: Player, W: World) -> void: # what stands in the wide world; wants
 	var hk := {}; for i in [0, 4, 9, 13]: m.journey(L.zones[i].at[0] + 900., L.zones[i].at[1] + 900.); await secs(4.); for c in m.beasts.herds: if m.beasts.herds[c] != null: hk[m.beasts.herds[c].kind] = true
 	check("herds graze", hk.size() >= 2, ", ".join(hk.keys()))
 	await rides(P, W)
-	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await brawl(P, W)
+	await behind(P, W); await reap(P, W); await deal(P, W); await learn(P, W); await brawl(P, W); await duel(P, W)
 func pic(n: String) -> void: # PICS=folder keeps pictures of what the tests see
 	if OS.has_environment("PICS"): await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png(OS.get_environment("PICS") + "/" + n + ".png")
 func reap(P: Player, W: World) -> void: # wood, stone and fish out in the wide world, far from anything laid out by hand
@@ -290,6 +291,17 @@ func learn(P: Player, _W: World) -> void: # doing things makes you better at the
 	var had := Skills.xp; Skills.xp = {}; Skills.still = false; Letters.quiet = true; var a := Skills.lv("ride"); Skills.gain("ride", 700.); var b := Skills.lv("ride"); var up_ := true; for l in range(2, Skills.TOP + 1): up_ = up_ and Skills.need(l) > Skills.need(l - 1)
 	check("skills grow by use", a == 1 and b == 10 and up_ and Skills.line("ride") == "horse and friends 4.5% faster", "riding %d to %d; the top takes %d" % [a, b, int(Skills.need(Skills.TOP))])
 	Skills.xp = {}; m.skills.acc = {}; m.journey(-48000., -52000.); P.set_mount(""); await secs(2.5); P.auto_in = Vector2(0, 1); await secs(12.); P.auto_in = Vector2.ZERO; var got_: float = Skills.xp.get("wander", 0.) + m.skills.acc.get("wander", 0.); check("and walking teaches walking", got_ > 2., "%.1f in 12 s" % got_); Skills.still = true; Skills.xp = had
+func duel(P: Player, W: World) -> void: # the last lamplighter, met on the road and told
+	var R: Fray = m.fray; var X := W.land.ways.pts; var k := 312600 * 4; m.journey(X[k] + 30., X[k + 2]); P.set_mount(""); await secs(2.); var was := Keeper.freed; Keeper.freed = false; R.walk(P.global_position, 34.); await secs(1.5); var K := R.keeper
+	if K == null: check("the lamplighter walks the roads", false, "no road near"); return
+	var a := K.global_position; await secs(2.); check("the lamplighter walks the roads", a.distance_to(K.global_position) > 4. and absf(K.global_position.y - W.height(K.global_position.x, K.global_position.z)) < 1.5, "%.1f m in 2 s" % a.distance_to(K.global_position))
+	var hp0 := R.hp; await secs(1.); check("and leaves you be until you strike him", K.state == "rounds" and R.hp == hp0); R.draw_arm(0); R.taken = 0.; R.bot = .9; K.strike(1., Vector3.ZERO, 0.); var t := 0.; var seen_ := {}; var low := 100.
+	while t < 230. and R.down <= 0. and R.keeper == K and K.state != "peace": await secs(.2); t += .2; seen_[K.mv] = seen_.get(K.mv, 0) + (1 if K.state == "blow" else 0); low = minf(low, R.hp)
+	var won: bool = is_instance_valid(K) and K.state == "peace"; check("he fights, and can be told that it is over", won or R.down > 0. or t > 100., "%s after %.0f s, %d harm taken, lowest %d; his blows %s; %d left of him" % ["told" if won else "the hero fell", t, int(R.taken), int(low), seen_, int(K.hp) if is_instance_valid(K) else 0]); R.bot = 0.; P.auto_in = Vector2.ZERO
+	if won: await secs(17.5); check("and he goes home", R.keeper == null and Keeper.freed)
+	else: await secs(maxf(R.down, 0.) + 2.)
+	if R.keeper: R.keeper.queue_free(); R.keeper = null
+	Keeper.freed = was; R.draw_arm(-1)
 func perch_all(P: Player, W: World) -> void: # not a test: finds where the landmark of every country stands, for world/seats.json. Delete that file first
 	var out := []
 	for i in W.land.zones.size():
@@ -303,7 +315,7 @@ func perch_all(P: Player, W: World) -> void: # not a test: finds where the landm
 		out.append([i, s.x, s.y, snappedf(y, .01), snappedf(room, .1)]); print("    ", z.name, "  ", out[-1])
 	var f := FileAccess.open("res://world/seats.json", FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close(); print("PASS seats for %d countries" % out.size())
 func brawl(P: Player, W: World) -> void: # the Unlit stand round a dead lamp; put them out and it burns
-	var R: Fray = m.fray; R.lit = {}; R.hard = true; var won := 0; var fell := 0; var n := 0; var spent := 0.; var rep := []
+	var R: Fray = m.fray; R.lit = {}; R.hard = true; var won := 0; var fell := 0; var n := 0; var spent := 0.; var hurt_ := 0.
 	for zi in [0, 9, 28, 3, 21]:
 		var z: Dictionary = W.land.zones[zi]; var key := Vector2i(1 << 20, 0); m.journey(z.at[0], z.at[1]); P.set_mount(""); await secs(1.5)
 		for ring_ in 5:
@@ -312,13 +324,13 @@ func brawl(P: Player, W: World) -> void: # the Unlit stand round a dead lamp; pu
 			m.journey(z.at[0] + [5000., -5000., 0., 0., 7000.][ring_], z.at[1] + [0., 0., 5000., -5000., 7000.][ring_]); await secs(1.5)
 		if key.x == 1 << 20: print("    %s: no camp" % z.name); continue
 		n += 1; var s: Array = W.land.wilds.sites[key]; m.journey(s[4].x + 30., s[4].y + 30.); P.set_mount(""); R.look = 0.; await secs(1.); if not R.camps.has(key): print("    %s: not pitched" % z.name); continue
-		var c: Dictionary = R.camps[key]; var out: Vector2 = (c.mid - s[4]).normalized() * 16.; m.journey(c.mid.x + out.x, c.mid.y + out.y); P.set_mount(""); R.hp = 100.; R.glow = 0.; R.draw_arm(n % 3); R.bot = .85; var t := 0.; var many: int = c.foes.size(); var who: Array = c.foes.map(func(f): return f.kind)
+		var c: Dictionary = R.camps[key]; var out: Vector2 = (c.mid - s[4]).normalized() * 16.; m.journey(c.mid.x + out.x, c.mid.y + out.y); P.set_mount(""); R.hp = 100.; R.glow = 0.; R.draw_arm(n % 3); R.bot = .6; R.taken = 0.; var t := 0.; var many: int = c.foes.size(); var who: Array = c.foes.map(func(f): return f.kind)
 		while t < 60. and R.down <= 0. and not c.lit:
 			await secs(.25); t += .25
 		if c.lit: won += 1
 		if R.down > 0.: fell += 1
-		spent += t; print("   ", "%s %s with %s: %s in %.0f s, %d health left" % [z.name, who, Fray.ARMS[n % 3].name, "lit" if c.lit else "fell" if R.down > 0. else "still at it, %d of %d left" % [c.foes.size(), many], t, int(R.hp)]); R.bot = 0.; P.auto_in = Vector2.ZERO; await secs(2.5 if R.down <= 0. else R.down + 1.5)
-	check("the Unlit stand round dead lamps, and can be put out", n >= 4 and won >= 1 and won + fell >= n - 1, "%d camps, %d lit, %d falls, %.0f s each" % [n, won, fell, spent / maxi(n, 1)])
+		spent += t; print("   ", "%s %s with %s: %s in %.0f s, %d harm taken" % [z.name, who, Fray.ARMS[n % 3].name, "lit" if c.lit else "fell" if R.down > 0. else "still at it, %d of %d left" % [c.foes.size(), many], t, int(R.taken)]); hurt_ += R.taken; R.bot = 0.; P.auto_in = Vector2.ZERO; await secs(2.5 if R.down <= 0. else R.down + 1.5)
+	check("the Unlit stand round dead lamps, and can be put out", n >= 4 and won >= 2 and won + fell >= n - 1 and hurt_ > 40., "%d camps, %d lit, %d falls, %.0f s each" % [n, won, fell, spent / maxi(n, 1)])
 	check("and a hero who falls gets up in the next town", R.down <= 0. and not P.busy and P.tool_state != "down" and R.hp > 0., "%d health" % int(R.hp)); R.draw_arm(-1); R.hard = false; R.lit = {}; for k in R.camps.keys(): R.strike_camp(k)
 func behind(P: Player, W: World) -> void: # through a door that stands alone in a field, and what is on the other side
 	var E: Elsewhere = m.behind; var had: Dictionary = Letters.gifts.duplicate(); Letters.gifts.clear(); m.ui.open(""); var i := -1

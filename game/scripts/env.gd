@@ -65,7 +65,7 @@ func _ready() -> void:
 	var lp := AudioEffectLowPassFilter.new(); lp.cutoff_hz = 520.; AudioServer.add_bus_effect(0, lp); AudioServer.set_bus_effect_enabled(0, 0, false)
 	var cl := CanvasLayer.new(); cl.layer = -1; add_child(cl); lens = ColorRect.new(); lens.set_anchors_preset(Control.PRESET_FULL_RECT); lens.mouse_filter = Control.MOUSE_FILTER_IGNORE; lens.visible = false; cl.add_child(lens); var ls := Shader.new(); ls.code = "shader_type canvas_item;uniform sampler2D s:hint_screen_texture,filter_linear;void fragment(){vec2 u=SCREEN_UV;vec2 e=smoothstep(vec2(0.),vec2(.08),u)*smoothstep(vec2(1.),vec2(.92),u);u+=vec2(sin(u.y*17.+TIME*1.3),cos(u.x*13.+TIME*1.1))*.0028*e.x*e.y;vec3 c=texture(s,u).rgb;float v=length(SCREEN_UV-.5);COLOR=vec4(c*vec3(.86,1.02,1.04)*(1.-v*v*.75),1.);}"; var lm := ShaderMaterial.new(); lm.shader = ls; lens.material = lm
 	rain = _precip("rain", 5200, Vector2(.012, .85)); snowp = _precip("snow", 9000, Vector2(.06, .06)); dustp = _precip("dust", 1500, Vector2(.5, .16)); emberp = _precip("ember", 1400, Vector2(.055, .055))
-	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle", "fel", "fire", "holy", "music_fel", "music_fire", "crowd", "music_north", "music_sand", "music_lamp", "music_glow", "music_steppe", "music_town", "music_else"]:
+	for n in ["wind", "rain", "water", "falls", "forest", "jungle", "night", "city", "music_wild", "music_city", "music_castle", "music_fight", "music_keeper", "fel", "fire", "holy", "music_fel", "music_fire", "crowd", "music_north", "music_sand", "music_lamp", "music_glow", "music_steppe", "music_town", "music_else"]:
 		if not ResourceLoader.exists("res://audio/%s.wav" % n): continue
 		var p := AudioStreamPlayer.new(); var st: AudioStreamWAV = load("res://audio/%s.wav" % n); st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = st.data.size() / 2; p.stream = st; p.volume_db = -80; add_child(p); p.play(); players[n] = p
 
@@ -233,8 +233,11 @@ const BIRDS := ["Goldenmere Downs", "Bellwether Coast", "The Crownlands", "Kings
 var OWN_TUNE: Array = []
 var din := 0. # voices nearby, from the townsfolk
 func _vol(n: String, v: float, d: float) -> void:
+	if n.begins_with("music") and n != "music_fight" and n != "music_keeper" and maxf(strife[0], strife[1]) > .5: v = 0.; d *= 2.5 # everything else falls silent for a fight
 	var p: AudioStreamPlayer = players[n]; p.volume_db = linear_to_db(clampf(lerpf(db_to_linear(p.volume_db), v, 1. - exp(-d * 1.2)), .0001, 1.)); p.stream_paused = p.volume_db < -76. # nobody hears it, nobody mixes it
+var strife := [0., 0.] # how much of a fight there is, and whether it is with him (fray.gd)
 func _audio(d: float, p: Vector3) -> void:
+	_vol("music_fight", .30 * strife[0] * (1. - strife[1]), d * 1.4); _vol("music_keeper", .34 * strife[1], d * .8)
 	_vol("music_else", .26 if beyond.size() else 0., d)
 	if beyond.size():
 		for q in players: if q != "music_else": _vol(q, 0., d)

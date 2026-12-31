@@ -3,7 +3,7 @@ class_name Fray extends Node3D
 ## 4 draws a blade (again for the next), a click strikes, Ctrl rolls, Q lets go of the light you have gathered.
 const ARMS := [
 	{id = "we_dawn", name = "Dawnblade", harm = 14., force = 9., col = Color(3.2, 2.3, 1.0), tip = 1.15, moves = [["cut", .46, .17, 2.1, 2.9, 1.], ["back", .44, .16, 2.1, 2.9, 1.], ["stab", .62, .24, 1.0, 3.7, 1.7]]},
-	{id = "we_moon", name = "Moonhook", harm = 17., force = 12., col = Color(1.1, 2.0, 3.4), tip = 1.7, moves = [["cut", .68, .27, 2.7, 3.7, 1.], ["back", .66, .26, 2.7, 3.7, 1.], ["spin", .92, .34, TAU, 4.0, 1.5]]},
+	{id = "we_moon", name = "Moonhook", harm = 13., force = 12., col = Color(1.1, 2.0, 3.4), tip = 1.7, moves = [["cut", .68, .27, 2.7, 3.7, 1.], ["back", .66, .26, 2.7, 3.7, 1.], ["spin", .92, .34, TAU, 4.0, 1.5]]},
 	{id = "we_bell", name = "Cracked Bell", harm = 31., force = 30., col = Color(3.4, 1.5, .5), tip = 1.4, moves = [["smash", .98, .46, 1.4, 3.2, 1.], ["back", .86, .36, 2.0, 3.2, .9], ["quake", 1.25, .60, TAU, 4.6, 1.5]]}]
 const LIVES := { # who stands round the lamps of a country, and how hard they are
 	"Goldenmere Downs": ["husk husk hound", 1.], "Bellwether Coast": ["husk reed husk", 1.], "Blossom Vale": ["reed reed husk", 1.], "Kingsfold": ["husk hound hound", 1.], "The Crownlands": ["husk mason husk", 1.5], "Silverbirk": ["reed hound husk", 1.], "Halcyon Shore": ["husk glare husk", 1.5], "The Hollow Hills": ["hound hound reed", 1.5],
@@ -41,15 +41,17 @@ var show_ := 0.
 var look := 0.
 var words := [] # numbers rising from what was struck: [where, text, seconds, colour]
 var hard := true
+var keeper: Keeper # tonight's lamplighter, if he is anywhere near
+var kt := 0.
 
 func setup(m) -> void:
 	main = m; w = m.world; pl = m.pl; ribbon.mesh = ImmediateMesh.new(); ribbon.top_level = true; ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ribbon.custom_aabb = AABB(Vector3(-1e5, -1e4, -1e5), Vector3(2e5, 2e4, 2e5)); add_child(ribbon)
 	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mt.vertex_color_use_as_albedo = true; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; mt.disable_receive_shadows = true; ribbon.material_override = mt
 	hud = Control.new(); hud.set_anchors_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; m.ui.root.add_child(hud); hud.draw.connect(_draw_hud); hard = not Letters.quiet
-	var c := ConfigFile.new(); if not Letters.quiet and c.load("user://lamps.cfg") == OK: lit = c.get_value("f", "lit", {}); felled = c.get_value("f", "felled", 0); last_arm = c.get_value("f", "arm", 0)
+	var c := ConfigFile.new(); if not Letters.quiet and c.load("user://lamps.cfg") == OK: lit = c.get_value("f", "lit", {}); felled = c.get_value("f", "felled", 0); last_arm = c.get_value("f", "arm", 0); Keeper.freed = c.get_value("f", "freed", false)
 func save_() -> void:
 	if Letters.quiet: return
-	var c := ConfigFile.new(); c.set_value("f", "lit", lit); c.set_value("f", "felled", felled); c.set_value("f", "arm", last_arm); c.save("user://lamps.cfg")
+	var c := ConfigFile.new(); c.set_value("f", "lit", lit); c.set_value("f", "felled", felled); c.set_value("f", "arm", last_arm); c.set_value("f", "freed", Keeper.freed); c.save("user://lamps.cfg")
 
 # ---- the camps
 func spot(mid: Vector2, x: float, z: float) -> Vector3: return Vector3(mid.x - w.land.org.x + x, 0, mid.y - w.land.org.y + z) # from a camp's own measure to where it is drawn
@@ -88,6 +90,28 @@ func _tend(p: Vector3) -> void:
 		var s: Array = w.land.wilds.sites[k]; if s.is_empty() or camps.has(k) or not stands(k) or (s[4] as Vector2).distance_to(Vector2(tx, tz)) > 480.: continue
 		var z := w.land.zone_at(s[4].x - o.x, s[4].y - o.y); pitch(k, s[4], w.land.zones[z].name if z >= 0 else "")
 
+func _night(d: float, p: Vector3) -> void: # the lamplighter comes out when it is dark, on the longest road near you
+	if keeper:
+		keeper.update(d, p); if keeper == null: return
+		var l := keeper.global_position.distance_to(p); if (l > 2600. or main.env.beyond.size() or keeper.state == "rounds" and w.night < .3 and l > 160.): keeper.queue_free(); keeper = null
+		return
+	kt -= d; if kt > 0. or not hard or w.night < .6 or main.env.beyond.size() or not w.land.away(p.x, p.z): return
+	kt = 5.; walk(p, 420.)
+func walk(p: Vector3, off: float) -> void: # sets him walking, about so far from here
+	var P := w.land.ways.pts; var o := w.land.org; var me := Vector2(p.x + o.x, p.z + o.y); var best := PackedVector2Array(); var bh := PackedFloat32Array(); var bl := 1e9; var bs := 0.
+	for q: int in w.land.ways.pieces(me.x, me.y, off + 500.):
+		var a := w.land.ways.piece[q * 2]; var n := w.land.ways.piece[q * 2 + 1]; if n < 20: continue
+		var H := PackedFloat32Array(); var L := PackedVector2Array(); var near := 1e9; var ns := 0.; var acc := 0.
+		for i in n: # points twenty-four metres apart
+			var c := Vector2(P[(a + i) * 4], P[(a + i) * 4 + 2]); if i == 0: L.append(c); H.append(P[(a + i) * 4 + 1]); continue
+			var b := L[L.size() - 1]; while b.distance_to(c) >= 24.: b = b.move_toward(c, 24.); L.append(b); H.append(P[(a + i) * 4 + 1]); var e := absf(b.distance_to(me) - off); if e < near: near = e; ns = (L.size() - 1) * 24.
+		if L.size() > 12 and near < bl: bl = near; best = L; bh = H; bs = ns
+	if best.size() and bl < 400.: keeper = Keeper.new(); add_child(keeper); keeper.setup(self, best, bh, bs)
+func all() -> Array: # everything a blade can find: [its camp or null, it]
+	var out := []; for k in camps: for f in camps[k].foes: if f.state != "dead": out.append([k, f])
+	if keeper and keeper.state != "peace" and not Keeper.freed: out.append([null, keeper])
+	return out
+
 # ---- what they do
 func _live(c: Dictionary, f: Foe, d: float, p: Vector3) -> void:
 	if f.state == "dead": return
@@ -104,7 +128,7 @@ func _live(c: Dictionary, f: Foe, d: float, p: Vector3) -> void:
 				want = f.home - f.at; if want.length() < 1.: f.state = "idle"; f.hp = f.full
 			elif keep > 0. and dist < keep * .55: want = -dir * 5. + Vector3(dir.z, 0, -dir.x) * f.side * 3.; sp = f.D.walk * 1.3
 			elif dist > (keep if keep > 0. else reach * .72) * 1.25: want = dir * 5.
-			elif f.t > f.wait and busy_ < 2 and can: f.mv = f.D.moves[f.rng.randi() % f.D.moves.size()]; f.state = "wind"; f.t = 0.; f.hit = false; busy_ += 1; f.from = f.at; f.aim = p + Vector3.UP; Fx.sound(self, "growl" if f.kind == "hound" else "low", -9., {husk = 1.5, mason = .8, reed = 1.9, hound = 1.3, glare = 2.4}[f.kind], me)
+			elif f.t > f.wait and busy_ < (2 if c.foes.size() < 4 else 3) and can: f.mv = f.D.moves[f.rng.randi() % f.D.moves.size()]; f.state = "wind"; f.t = 0.; f.hit = false; busy_ += 1; f.from = f.at; f.aim = p + Vector3.UP; Fx.sound(self, "growl" if f.kind == "hound" else "low", -9., {husk = 1.5, mason = .8, reed = 1.9, hound = 1.3, glare = 2.4}[f.kind], me)
 			else: want = Vector3(dir.z, 0, -dir.x) * f.side * 4. + dir * ((dist - maxf(keep, reach * .8)) * .8); sp = f.D.walk; if fmod(f.t, 3.1) < d: f.side = -f.side
 		"wind":
 			busy_ += 1; if f.t < f.mv[1] * .78: face = atan2(dir.x, dir.z); f.aim = p + Vector3.UP * 1.1 + pl.velocity * (dist / 27. if f.kind == "reed" else 0.)
@@ -160,16 +184,18 @@ func _fly(d: float, p: Vector3) -> void:
 # ---- the hero
 func hurt(n: float, push: Vector3, f) -> void:
 	if down > 0. or roll > .12 or main.env.beyond.size() or main.tour.on: return
-	hp -= n; calm = 0.; pl.shake = maxf(pl.shake, .5 + n * .02); red = 1.; Fx.sound(self, "grunt", -4., .9); Fx.sound(self, "chop", -5., .7); pl.push += push; stop_t = .05
+	hp -= n; taken += n; calm = 0.; pl.shake = maxf(pl.shake, .5 + n * .02); red = 1.; Fx.sound(self, "grunt", -4., .9); Fx.sound(self, "chop", -5., .7); pl.push += push; stop_t = .05
 	if pl.mount != "": pl.set_mount(""); main.ui.say("Thrown")
 	if n > 20. and act.size(): act = []; pl.hold = 1.
 	if hp <= 0.: _fall()
 var red := 0.
+var taken := 0. # all the harm so far, for the tests
 func _fall() -> void:
 	hp = 0.; down = 6.; act = []; pl.busy = true; pl.tool_state = "down"; Fx.sound(self, "relit", -4., .5); main.ui.announce("Your Lamp Went Out", "sit down a while; somebody will light it again", 66); main.ui.look_t = 6.
 func _rise() -> void:
 	hp = 100.; wind = 100.; glow = 0.; down = 0.; calm = 9.; pl.busy = false; pl.tool_state = ""; bolts = bolts.filter(func(b): b[0].queue_free(); return false)
 	for k in camps.keys(): strike_camp(k)
+	if keeper: keeper.queue_free(); keeper = null; kt = 60.
 	var o := w.land.org; var p := Vector2(pl.global_position.x + o.x, pl.global_position.z + o.y); var best: Dictionary = {}; var bd := INF
 	for q in w.land.ways.towns: var l := Vector2(q.x, q.q).distance_to(p); if l < bd: bd = l; best = q
 	if best.size() and w.land.away(pl.global_position.x, pl.global_position.z): main.journey(best.x + sin(best.a) * 14., best.q + cos(best.a) * 14., best.a)
@@ -197,17 +223,16 @@ func swing() -> void:
 	elif wind > 4.: _go()
 func _go() -> void:
 	var M: Array = ARMS[arm].moves; act_n = act_n % M.size() if since < .5 else 0; act = M[act_n]; act_n += 1; act_t = 0.; landed = false; next = false; wind = maxf(wind - (10. + 5. * arm), 0.); lull = .7
-	var f := nearest(6.5, 2.4)
-	if f: var v := f.global_position - pl.global_position; pl.yaw = atan2(-v.x, -v.z); var l: float = Vector2(v.x, v.z).length() - f.D.r; pl.push += Vector3(v.x, 0, v.z).normalized() * clampf(l - 1.6, 0., 3.4) * 4.2
+	var f = nearest(6.5, 2.4)
+	if f: var v: Vector3 = f.global_position - pl.global_position; pl.yaw = atan2(-v.x, -v.z); var l: float = Vector2(v.x, v.z).length() - f.D.r; pl.push += Vector3(v.x, 0, v.z).normalized() * clampf(l - 1.6, 0., 3.4) * 4.2
 	else: pl.push += Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)) * 3.
 	Fx.sound(self, "swing", -7., [1.15, .95, .72][arm] * randf_range(.94, 1.06))
 var since := 9.
 var lull := 0.
-func nearest(reach: float, wide: float) -> Foe:
-	var best: Foe = null; var bs := 1e9; var p := pl.global_position
-	for k in camps: for f: Foe in camps[k].foes:
-		if f.state == "dead": continue
-		var v := f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > reach or off > wide * .5 + .5 or absf(v.y) > 4.5: continue
+func nearest(reach: float, wide: float): # a Foe, the Keeper, or null
+	var best = null; var bs := 1e9; var p := pl.global_position
+	for q in all():
+		var f = q[1]; var v: Vector3 = f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > reach or off > wide * .5 + .5 or absf(v.y) > 4.5: continue
 		var s: float = l + off * 1.6; if s < bs: bs = s; best = f
 	return best
 func dodge() -> void:
@@ -219,9 +244,10 @@ func burst() -> void: # everything you have gathered, let go at once
 	glow = 0.; hp = minf(hp + 50., 100.); var p := pl.global_position; pl.shake = 1.4; Fx.sound(self, "relit", 0., 1.25); Fx.flash(self, p + Vector3.UP * 2., Color(1., .85, .55), 16., 26., .9)
 	for i in 3: get_tree().create_timer(i * .12).timeout.connect(func(): Fx.ring(self, p + Vector3.UP * (.2 + i * .5), Color(3., 2.1, 1., .9), 10. - i * 2., .6))
 	Fx.burst(self, p, {n = 170, col = Color(4., 2.8, 1.2), size = .16, speed = 13., spread = 60., grav = Vector3(0, 2., 0), life = 1.3, glow = true, box = Vector3(1.4, .2, 1.4)}); act = ["quake", .9, .1, TAU, 9., 0.]; act_t = 0.; landed = true
-	for k in camps: for f: Foe in camps[k].foes: if f.state != "dead" and f.global_position.distance_to(p) < 9.5: _land(k, f, 85., 99., (f.global_position - p).normalized())
-func _land(k: Vector2i, f: Foe, harm: float, force: float, dir: Vector3) -> void:
-	var c: Dictionary = camps[k]; harm *= 1. + .02 * Skills.up("blade"); f.strike(harm, Vector3(dir.x, 0, dir.z), force); var at := f.middle(); words.append([at + Vector3(randf() - .5, .5, 0), str(roundi(harm)), .9, Color(1., .92, .72)]); glow = minf(glow + 6., 100.); if not c.woke: _wake(c)
+	for q in all(): var f = q[1]; if f.global_position.distance_to(p) < 9.5: _land(q[0], f, 85., 99., (f.global_position - p).normalized())
+func _land(k, f, harm: float, force: float, dir: Vector3) -> void:
+	var c: Dictionary = camps[k] if k != null else {woke = true}; harm *= 1. + .02 * Skills.up("blade"); f.strike(harm, Vector3(dir.x, 0, dir.z), force); var at: Vector3 = f.middle(); if k == null: at = pl.global_position + Vector3.UP * 1.6 + dir * 1.8
+	words.append([at + Vector3(randf() - .5, .5, 0), str(roundi(harm)), .9, Color(1., .92, .72)]); glow = minf(glow + (12. if Keeper.freed else 6.), 100.); if not c.woke: _wake(c)
 	Fx.burst(self, at, {n = 20, col = ARMS[maxi(arm, 0)].col, size = .075, speed = 7., spread = 70., dir = dir + Vector3.UP * .4, life = .45, glow = true}); Fx.burst(self, at, {n = 7, kind = "chip", col = Color(.30, .30, .34), size = .10, speed = 4.5, spread = 60., dir = dir + Vector3.UP * .6, life = .9, grow = .7}); Fx.flash(self, at, Color(1., .8, .5), 3., 5., .16); Fx.sound(self, "clang", -5., randf_range(.9, 1.1) * [1.12, 1.25, .7][maxi(arm, 0)], at)
 	if f.state == "dead": _out(c, f, at)
 func _out(c: Dictionary, f: Foe, at: Vector3) -> void: # what held it together goes free
@@ -238,13 +264,20 @@ func _relight(c: Dictionary) -> void:
 var stuck := 0.
 var bot := 0. # fights for itself: how good it is, 0 to 1 (tests and films)
 func _fight(d: float) -> void:
-	var best: Foe = null; var bs := 1e9; var p := pl.global_position; pl.auto_in = Vector2.ZERO
-	for k in camps: for f: Foe in camps[k].foes:
-		var l := f.global_position.distance_to(p); if f.state != "dead" and l < bs: bs = l; best = f
+	var best = null; var bs := 1e9; var p := pl.global_position; pl.auto_in = Vector2.ZERO
+	for q in all(): var l: float = q[1].global_position.distance_to(p); if l < bs: bs = l; best = q[1]
 	if best == null or down > 0.: return
-	var v := best.global_position - p; pl.yaw = lerp_angle(pl.yaw, atan2(-v.x, -v.z), 1. - exp(-d * 9.)); pl.cyaw = lerp_angle(pl.cyaw, pl.yaw + .5, 1. - exp(-d * 2.)); var l: float = Vector2(v.x, v.z).length() - best.D.r
+	var v: Vector3 = best.global_position - p; pl.yaw = lerp_angle(pl.yaw, atan2(-v.x, -v.z), 1. - exp(-d * 9.)); pl.cyaw = lerp_angle(pl.cyaw, pl.yaw + .5, 1. - exp(-d * 2.)); var l: float = Vector2(v.x, v.z).length() - best.D.r
 	for k in camps: for f: Foe in camps[k].foes:
 		if f.state == "wind" and f.mv[1] - f.t < .17 and f.global_position.distance_to(p) < f.mv[4] + 1.5 and fmod(f.ph, 1.) < bot: dodge()
+	if keeper and best == keeper and keeper.state in ["wind", "blow"]: # out of the ring; sideways from the slam; roll through the sweep
+		var u: float = keeper.t / Keeper.MOVES[keeper.mv][0]; var smart := bot > .5
+		if keeper.mv == "snuff" and smart: pl.auto_in = Vector2(0, 1); pl.yaw = atan2(v.x, v.z); if keeper.state == "wind" and u > .3 and l < 11.: dodge()
+		elif keeper.mv == "slam" and u > .75 and smart: pl.auto_in = Vector2(1, 0); dodge()
+		elif keeper.mv == "sweep" and keeper.state == "blow" and smart: dodge()
+		elif l > 2.6: pl.auto_in = Vector2(0, 1)
+		else: swing()
+		return
 	if glow >= 100. and l < 6.: burst()
 	elif l > 3.2: stuck = stuck + d if Vector2(pl.velocity.x, pl.velocity.z).length() < 1. else maxf(stuck - d * .5, 0.); pl.auto_in = Vector2(0 if stuck < .4 else 1, 1 if stuck < .4 else -.3)
 	else: swing()
@@ -256,8 +289,11 @@ func update(d: float) -> void:
 	for k in camps:
 		var c: Dictionary = camps[k]; _put(c)
 		for f: Foe in c.foes.duplicate():
-			if f.state == "dead": if f._tumble(d): c.foes.erase(f); f.queue_free()
+			if f.state == "dead":
+				if f._tumble(d): c.foes.erase(f); f.queue_free()
 			else: _live(c, f, d, p); near = near or f.state not in ["idle", "walk"]
+	_night(d, p); near = near or keeper != null and keeper.state not in ["rounds", "peace"]
+	var boss := keeper != null and keeper.state != "rounds"; main.env.strife = [1. if near else 0., 1. if boss else 0.]
 	_fly(d, p); show_ = move_toward(show_, 1. if near or arm >= 0 or hp < 100. else 0., d * 2.)
 	if calm > 4.5 and down <= 0.: hp = minf(hp + d * 9., 100.)
 	if lull <= 0.: wind = minf(wind + d * 42., 100.)
@@ -286,10 +322,9 @@ func draw_arm_away() -> void: arm = -1; act = []; pl.hold = 1.; pl.blade = false
 func _blow() -> void:
 	landed = true; var p := pl.global_position; var got := 0; var A: Dictionary = ARMS[arm]
 	if act[0] in ["quake", "smash"]: var q := p + Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)) * (1.9 if act[0] == "smash" else .2); q.y = w.height(q.x, q.z) if absf(w.height(q.x, q.z) - p.y) < 2. else p.y; pl.shake = 1.; Fx.ring(self, q + Vector3.UP * .1, Color(3., 1.7, .7, .8), 2.4 if act[0] == "smash" else 5., .4); Fx.burst(self, q, {n = 22, col = Color(.58, .52, .42, .5), size = 1., speed = 4., spread = 80., grav = Vector3(0, .3, 0), life = .8, grow = 1.7}); Fx.sound(self, "chime", -6., .5)
-	for k in camps.keys(): for f: Foe in camps[k].foes:
-		if f.state == "dead": continue
-		var v := f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > act[4] or off > act[3] * .5 + .1 and l > .5 or absf(v.y) > 4.4: continue
-		got += 1; _land(k, f, A.harm * act[5] * randf_range(.92, 1.08) * (1. + .10 * float(Trade.meal == "work")), A.force * act[5], v.normalized())
+	for q in all():
+		var k = q[0]; var f = q[1]; var v: Vector3 = f.global_position - p; var l: float = Vector2(v.x, v.z).length() - f.D.r; var off := absf(wrapf(atan2(-v.x, -v.z) - pl.yaw, -PI, PI)); if l > act[4] or off > act[3] * .5 + .1 and l > .5 or absf(v.y) > 4.4: continue
+		got += 1; _land(k, f, A.harm * act[5] * (1. if got == 1 else .65) * randf_range(.92, 1.08) * (1. + .10 * float(Trade.meal == "work")), A.force * act[5], v.normalized())
 	if got: stop_t = [.055, .06, .11][arm]; pl.shake = maxf(pl.shake, [.35, .4, .8][arm])
 func _ribbon(d: float) -> void:
 	var im := ribbon.mesh as ImmediateMesh; im.clear_surfaces(); for q in trail: q[2] -= d
@@ -309,6 +344,8 @@ func _draw_hud() -> void:
 		if g.state == "dead" or g.seen <= 0. and g.state in ["idle", "walk"]: continue
 		var q: Vector3 = g.global_position + Vector3.UP * (g.D.h + .45 if g.kind != "glare" else 1.2); if cam.is_position_behind(q) or q.distance_to(cam.global_position) > 42.: continue
 		var v := cam.unproject_position(q); var wide := 78. if g.kind != "mason" else 120.; _bar(v - Vector2(wide * .5, 0), wide, 5, g.hp / g.full, Color(.78, .20, .12).lerp(Color(1, 1, 1), g.white), 1.)
+	if keeper and keeper.seen > 0. and keeper.state != "peace": # his name, and how much is left of him
+		var wide := minf(s.x * .5, 760.); var v := Vector2((s.x - wide) * .5, s.y - 118.); hud.draw_string_outline(f, v - Vector2(0, 10), keeper.D.name, HORIZONTAL_ALIGNMENT_CENTER, wide, 24, 5, Color(0, 0, 0, .7)); hud.draw_string(f, v - Vector2(0, 10), keeper.D.name, HORIZONTAL_ALIGNMENT_CENTER, wide, 24, Color(1., .90, .72)); _bar(v, wide, 9, keeper.hp / keeper.full, Color(.80, .34, .10).lerp(Color(1, 1, 1), keeper.white), 1.)
 	for q in words: q[2] -= get_process_delta_time(); q[0].y += get_process_delta_time() * 1.3; if not cam.is_position_behind(q[0]): var v := cam.unproject_position(q[0]); var al := clampf(q[2] * 2.5, 0., 1.); hud.draw_string_outline(f, v, q[1], HORIZONTAL_ALIGNMENT_CENTER, -1, 24, 6, Color(.05, .04, .03, al * .8)); hud.draw_string(f, v, q[1], HORIZONTAL_ALIGNMENT_CENTER, -1, 24, Color(q[3], al))
 	words = words.filter(func(q): return q[2] > 0.)
 	if red > 0.: for i in 5: hud.draw_rect(Rect2(Vector2(i * 14, i * 14), s - Vector2(i * 28, i * 28)), Color(.7, .05, .02, red * .22 * (1. - i * .18)), false, 28.)

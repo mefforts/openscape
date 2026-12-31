@@ -183,7 +183,7 @@ func _abroad() -> void:
 		for q in stowed: if is_instance_valid(q[0]): q[0].layers = q[1]
 		stowed.clear(); return
 	for c in get_children():
-		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind: continue
+		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind or c is Fray: continue
 		var all := c.find_children("*", "VisualInstance3D", true, false); if c is VisualInstance3D: all.append(c)
 		for v in all: if not v is Light3D and v.layers != 0: stowed.append([v, v.layers]); v.layers = 0
 func _process(d: float) -> void:
@@ -335,7 +335,8 @@ func place(o: Dictionary) -> void:
 	if o.has("find"): # [zone, which of the places near its middle, how far off, how high]
 		var zf: Dictionary = world.land.zones[int(o.find[0])]; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(zf.at[0], zf.at[1])); var lf := world.land.org; world.land.update(0., Vector3(zf.at[0] - lf.x, 0, zf.at[1] - lf.y), true); var S: Array = world.land.wilds.sites.values().filter(func(q): return q.size() > 0); print("prof places: ", S.map(func(q): return q[5]))
 		if S.size(): var q: Vector2 = S[int(o.find[1]) % S.size()][4]; var yf := deg_to_rad(o.get("yaw", 0.)); o.pos = [q.x - lf.x + sin(yf) * o.find[2], o.find[3], q.y - lf.y + cos(yf) * o.find[2]]; world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
-	if fray == null and o.has("camp"): fray = Fray.new(); add_child(fray); fray.setup(self)
+	if fray == null and (o.has("camp") or o.has("keeper")): fray = Fray.new(); add_child(fray); fray.setup(self)
+	if fray and fray.keeper: fray.keeper.queue_free(); fray.keeper = null
 	if fray: fray.bot = 0.; fray.hard = o.has("camp"); fray.look = 0.; for k in fray.camps.keys(): fray.strike_camp(k)
 	if o.has("camp"): # [zone, how far off the hero stands, blade, fights for itself, lit]: at the first of its places where the Unlit stand
 		var zc: Dictionary = world.land.zones[int(o.camp[0])]; o = o.duplicate(); var kc := Vector2i(floori(zc.at[0] / Wilds.CS), floori(zc.at[1] / Wilds.CS)); var got := {}
@@ -345,8 +346,11 @@ func place(o: Dictionary) -> void:
 			if s.size() and world.land.zone_at(s[4].x - world.land.org.x, s[4].y - world.land.org.y) == int(o.camp[0]): fray.lit.erase(kk); if o.camp.size() > 4: fray.lit[kk] = true
 			if s.size() and world.land.zone_at(s[4].x - world.land.org.x, s[4].y - world.land.org.y) == int(o.camp[0]): fray.pitch(kk, s[4], zc.name); got = fray.camps[kk]; break
 		if got.size():
-			var yc := deg_to_rad(o.get("yaw", 0.)); var q: Vector2 = got.mid + Vector2(sin(yc), cos(yc)) * float(o.camp[1]); var y := fray.ground(q, 0, 0); o.hero = [q.x - world.land.org.x, y + .2, q.y - world.land.org.y]; o.pos = o.hero.duplicate(); o.pos[1] = y + float(o.get("up", 1.8)); var bk: float = o.get("back", 5.); o.pos[0] += sin(yc) * bk + cos(yc) * bk * .3; o.pos[2] += cos(yc) * bk - sin(yc) * bk * .3; o.rel = false
-			fray.show_ = 1.; fray.hp = 100.; fray.bot = float(o.camp[3]) if o.camp.size() > 3 else 0.
+			var yc := deg_to_rad(o.get("yaw", 0.)); var q: Vector2 = got.mid + Vector2(sin(yc), cos(yc)) * float(o.camp[1]); var y := fray.ground(q, 0, 0); o.hero = [q.x - world.land.org.x, y + .2, q.y - world.land.org.y, 1]; o.n = o.get("n", 90); o.pos = o.hero.duplicate(); o.pos[1] = y + float(o.get("up", 1.8)); var bk: float = o.get("back", 5.); o.pos[0] += sin(yc) * bk + cos(yc) * bk * .3; o.pos[2] += cos(yc) * bk - sin(yc) * bk * .3; o.rel = false
+			fray.draw_arm.call_deferred(int(o.camp[2]) if o.camp.size() > 2 else -1); fray.show_ = 1.; fray.hp = 100.; fray.bot = float(o.camp[3]) if o.camp.size() > 3 else 0.
+	if o.has("keeper"): # [road point, how far in front of him, to the side, up; what he does; how far through it]: the lamplighter
+		var P := world.land.ways.pts; var k := int(o.keeper[0]) * 4; world.land.shift(world.land.want(P[k], P[k + 2])); var lo := world.land.org; var c := Vector3(P[k] - lo.x, 0, P[k + 2] - lo.y); world.land.update(0., c, true); fray.walk(c, 0.); fray.hard = false
+		if fray.keeper: var q := fray.keeper; q._along(.1); q._along(.1); q.told = true; q.yaw = atan2(P[k + 4] - P[k], P[k + 6] - P[k + 2]); o = o.duplicate(); var e := c + Basis(Vector3.UP, q.yaw) * Vector3(o.keeper[2], 0, o.keeper[1]); e.y = world.height(e.x, e.z) + float(o.keeper[3]); o.pos = [e.x, e.y, e.z]; o.rel = false; o.yaw = rad_to_deg(atan2(e.x - c.x, e.z - c.z)); o.n = o.get("n", 60); if o.keeper.size() > 4: q.mv = o.keeper[4]; q.state = o.keeper[5]; q.t = 0.; q.seen = 99.
 	if o.has("grove"): # [which zone, how far back, how high]: at the edge of the nearest thick wood to its heart
 		var z: Array = world.land.zones[int(o.grove[0])].at; var wl: Wilds = world.land.wilds; var c := Vector2(z[0], z[1]); var hit := c
 		for i in 4000:
@@ -356,6 +360,8 @@ func place(o: Dictionary) -> void:
 		o = o.duplicate(); world.land.shift(world.land.want(hit.x, hit.y)); var by := Vector2(-sin(deg_to_rad(float(o.yaw))), -cos(deg_to_rad(float(o.yaw)))) * float(o.grove[1]); var lp := hit - world.land.org - by; o.pos = [lp.x, float(o.grove[2]), lp.y]; o.erase("rel"); world.land.update(0., Vector3(lp.x, 0, lp.y), true)
 	if o.has("zone"): # [which, how far off, how high]: looking at the landmark of a zone
 		var st: Vector2 = world.land.wilds.seats[int(o.zone[0])]; o = o.duplicate(); o.pos = [0, 0, 0]; world.land.shift(world.land.want(st.x, st.y)); var lo := world.land.org; var yw := deg_to_rad(o.get("yaw", 0.)); o.pos = [st.x - lo.x + sin(yw) * o.zone[1], o.zone[2], st.y - lo.y + cos(yw) * o.zone[1]]; world.land.update(0., Vector3(o.pos[0], 0, o.pos[2]), true)
+	if o.has("car"): # [which kind: tram, courier or sweeper; metres in front of it, metres to its side, up]
+		var n: Node3D = cars.filter(func(c): return c[6] > 5.)[1][0] if o.car[0] == "tram" else sweeps[1][0]; _drive(.1, Vector3.ZERO); _sweep(.1, n.position); var q := n.position + n.global_basis * Vector3(o.car[2], o.car[3], o.car[1]); o = o.duplicate(); o.pos = [q.x, q.y, q.z]; o.rel = false; o.yaw = rad_to_deg(n.rotation.y + atan2(float(o.car[2]), float(o.car[1]))); pl.set_meta("car", true)
 	var p: Array = o.pos; pl.set_process(o.has("camp") and fray.bot > 0.); pl.cam_free = true; var v := Vector3(p[0], p[1], p[2]); if o.get("rel", true): v.y += maxf(world.height(v.x, v.z), 0.)
 	env.auto_weather = false; env.weather = o.get("w", "Clear"); env.hour = o.get("h", 17.); env.speed = 0; pl.cam.global_position = v; pl.cam.rotation = Vector3(deg_to_rad(o.get("pitch", 0.)), deg_to_rad(o.get("yaw", 0.)), 0); pl.cam.fov = o.get("fov", 58.)
 	if o.has("hero"): var h: Array = o.hero; pl.set_mount(o.get("mount", "")); pl.on_g = not o.get("fly", false); var y: float = h[1] if h.size() > 3 else world.height(h[0], h[2]) + h[1]; pl.global_position = Vector3(h[0], y, h[2]); pl.body.rotation = Vector3(0, deg_to_rad(o.get("face", 0.)), 0)

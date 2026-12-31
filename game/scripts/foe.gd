@@ -2,23 +2,23 @@ class_name Foe extends Node3D
 ## One of the Unlit. Stiff parts that hover a hand's width apart, held together by a sick little light (models: tools/foes.py): there is no skeleton, every limb is turned here.
 ## moves: how it is done, seconds of warning, seconds until the blow is over, seconds to recover, reach, how wide (radians), harm
 const KIND := {
-	husk = {name = "Husk", hp = 60., walk = 1.7, run = 4.2, r = .5, h = 2.2, poise = 24., xp = 35., coins = 4, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+	husk = {name = "Husk", hp = 60., walk = 1.7, run = 4.2, r = .5, h = 2.2, poise = 30., xp = 35., coins = 4, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
 		moves = [["over", .72, .16, .85, 3.0, .9, 16.], ["sweep", .62, .20, .80, 3.2, 2.2, 12.]]},
-	mason = {name = "Mason", hp = 160., walk = 1.3, run = 2.9, r = .95, h = 3.6, poise = 75., xp = 90., coins = 11, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
+	mason = {name = "Mason", hp = 160., walk = 1.3, run = 2.9, r = .95, h = 3.6, poise = 95., xp = 90., coins = 11, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
 		moves = [["slam", 1.10, .16, 1.30, 5.2, TAU, 30.], ["sweep", .95, .24, 1.05, 4.0, 2.4, 24.]]},
 	reed = {name = "Reed", hp = 44., walk = 2.0, run = 4.0, r = .45, h = 2.6, poise = 14., xp = 45., coins = 6, keep = 15., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
 		moves = [["bow", 1.05, .10, 1.10, 34., .3, 15.]]},
-	hound = {name = "Hound", hp = 38., walk = 2.4, run = 7.6, r = .6, h = 1.4, poise = 10., xp = 30., coins = 3, keep = 0., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
+	hound = {name = "Hound", hp = 38., walk = 2.4, run = 7.6, r = .6, h = 1.4, poise = 16., xp = 30., coins = 3, keep = 0., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
 		moves = [["leap", .50, .42, .90, 5.6, 1.1, 13.]]},
 	glare = {name = "Glare", hp = 34., walk = 2.2, run = 4.6, r = .8, h = 1.6, poise = 12., xp = 45., coins = 7, keep = 11., parts = ["eye", "ring", "veil"],
 		moves = [["beam", 1.25, .16, 1.30, 26., .3, 18.]]}}
 ## where each part turns, in metres from the ground between the feet (Astra's NOTES.md)
 const AT := {
-	husk = {body = [0., 1.05, 0.], head = [0., 1.80, .12], arm_l = [.38, 1.62, 0.], arm_r = [-.38, 1.62, 0.], leg_l = [.17, 1.0, 0.], leg_r = [-.17, 1.0, 0.]},
-	mason = {body = [0., 1.55, 0.], head = [0., 2.95, .35], arm_l = [1.05, 2.75, 0.], arm_r = [-1.05, 2.75, 0.], leg_l = [.45, 1.45, 0.], leg_r = [-.45, 1.45, 0.]},
-	reed = {body = [0., 1.35, 0.], head = [0., 2.20, .05], arm_l = [.32, 2.05, 0.], arm_r = [-.32, 2.05, 0.], leg_l = [.14, 1.3, 0.], leg_r = [-.14, 1.3, 0.]},
-	hound = {body = [0., 1.0, 0.], head = [0., 1.20, .75], leg_fl = [.28, .98, .55], leg_fr = [-.28, .98, .55], leg_bl = [.25, .98, -.60], leg_br = [-.25, .98, -.60], tail = [0., 1.10, -.85]},
-	glare = {eye = [0., 0., 0.], ring = [0., 0., 0.], veil = [0., -.40, 0.]}}
+	husk = {body = [0., 1., 0.], head = [0., 1.719, .222], arm_l = [.42, 1.53, 0.], arm_r = [-.42, 1.53, 0.], leg_l = [.137, .94, 0.], leg_r = [-.137, .94, 0.]},
+	mason = {body = [0., 1.39, 0.], head = [0., 3.017, .29], arm_l = [1.174, 2.93, 0.], arm_r = [-1.174, 2.93, 0.], leg_l = [.336, 1.308, 0.], leg_r = [-.336, 1.308, 0.]},
+	reed = {body = [0., 1.27, 0.], head = [0., 2.071, 0.], arm_l = [.361, 2., 0.], arm_r = [-.361, 2., 0.], leg_l = [.107, 1.235, 0.], leg_r = [-.107, 1.235, 0.]},
+	hound = {body = [0., .961, 0.], head = [0., 1.035, .696], leg_fl = [.436, 1.07, .48], leg_fr = [-.436, 1.07, .48], leg_bl = [.382, .969, -.51], leg_br = [-.382, .969, -.51], tail = [0., 1.008, -.769]},
+	glare = {eye = [0., 0., 0.], ring = [0., 0., 0.], veil = [0., -.361, -.176]}}
 var kind := ""
 var D: Dictionary
 var fray
@@ -47,11 +47,13 @@ var bits := [] # what it falls into
 var beam: MeshInstance3D
 var seen := 0.
 
+static var skinned := {}
 static func model(w: World, n: String, size: Vector3) -> Array: # [near, details, far]; a plain block while there is no model
-	if ResourceLoader.exists("res://models/%s.glb" % n): var e := w.load_asset(n); return [e.mesh, e.det, e.far]
+	if ResourceLoader.exists("res://models/%s.glb" % n): var e := w.load_asset(n); if not skinned.has(n): skinned[n] = true; for q in [e.mesh, e.det, e.far]: if q: w.skin_mesh(q)
+	if ResourceLoader.exists("res://models/%s.glb" % n): var e: Dictionary = w.lib[n]; return [e.mesh, e.det, e.far]
 	var b := BoxMesh.new(); b.size = size; var m := StandardMaterial3D.new(); m.albedo_color = Color(.25, .27, .32); b.material = m; return [b, null, b]
 func setup(f, k: String, p: Vector3, seed_: int, tier: float) -> void:
-	fray = f; kind = k; D = KIND[k]; at = p; home = p; rng.seed = seed_; hard = .7 + .25 * tier; full = D.hp * (.8 + .30 * tier); hp = full; poise = D.poise; yaw = rng.randf() * TAU; t = rng.randf() * 4.; side = 1. if rng.randf() < .5 else -1.; ph = rng.randf() * 6.
+	fray = f; kind = k; D = KIND[k]; at = p; home = p; rng.seed = seed_; hard = .85 + .30 * tier; full = D.hp * (1.45 + .45 * tier); hp = full; poise = D.poise; yaw = rng.randf() * TAU; t = rng.randf() * 4.; side = 1. if rng.randf() < .5 else -1.; ph = rng.randf() * 6.
 	for n in D.parts:
 		var mi := MeshInstance3D.new(); var m := model(f.w, "fo_%s_%s" % [k, n], Vector3(.4, D.h * .3, .3)); mi.mesh = m[0]; add_child(mi); part[n] = mi
 		if m[1]: var de := MeshInstance3D.new(); de.mesh = m[1]; de.visibility_range_end = 18.; de.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.add_child(de)
@@ -99,7 +101,7 @@ func strike(harm: float, push: Vector3, force: float) -> void: # struck by the h
 	if state == "dead": return
 	hp -= harm; white = 1.; poise -= force; seen = 9.; if state in ["idle", "walk"]: state = "hunt"; t = 0.
 	at += push * (.25 if kind == "mason" else .8); if hp <= 0.: fall(push); return
-	if poise <= 0. and state != "reel": poise = D.poise; state = "reel"; t = 0.; mv = []; _dark()
+	if poise <= 0. and state != "reel": poise = D.poise * 2.2; state = "reel"; t = 0.; mv = []; _dark()
 func _dark() -> void: if beam: beam.queue_free(); beam = null
 func fall(push: Vector3) -> void:
 	state = "dead"; t = 0.; _dark(); far.visible = false

@@ -237,7 +237,7 @@ func update(d: float) -> void:
 		for q in LAND:
 			if not found.has(q[0]) and Vector2(p.x - q[2], p.z - q[3]).length() < q[4] and (p.y < world.height(p.x, p.z) + 45. or env.region == "The Forsworn Span"): found[q[0]] = true; _ink(q[0]); _save(); announce(q[0], q[1], 60); Skills.gain("find", 60.); look_t = 7.; break
 	hint.modulate.a = lerpf(hint.modulate.a, 1. if Time.get_ticks_msec() < 90000 or pl.ui_open else 0., 1. - exp(-d * .8)) # gone once you have settled in
-	for k in slots: var on: bool = pl.charms.get(k, false) or pl.mount == k or ga.kind == k; slots[k].modulate = Color(1.2, 1.12, .95) if on else Color(.66, .66, .66, .72)
+	for k in slots: var on: bool = pl.charms.get(k, false) or pl.mount == k or ga.kind == k or k == "blade" and pl.blade; slots[k].modulate = Color(1.2, 1.12, .95) if on else Color(.66, .66, .66, .72)
 	if panels.world.visible: (panels.world.get_meta("s") as HSlider).set_value_no_signal(env.hour)
 	if panels.map.visible: panels.map.get_meta("t").queue_redraw()
 	frames.append(d * 1000.); if frames.size() > 240: frames.remove_at(0)

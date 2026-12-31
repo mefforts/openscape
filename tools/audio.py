@@ -104,6 +104,36 @@ def job(n):
             for d in(-.0035,.0,.003): b+=sum(np.sin(2*np.pi*hz(f*(1+d)*h)*t+r.random()*6+.9*np.sin(2*np.pi*(4+h%2)*t/12*5))/h**2.3 for h in range(1,5))*a*.33*(.75+.25*np.sin(2*np.pi*t*r.integers(1,4)/12+r.random()*6))
         for k in range(7): q=T(4.);f=440*2**((r.choice([81,85,88,93])-69)/12);put(b,(np.sin(2*np.pi*f*q)+.5*np.sin(2*np.pi*f*2.76*q)*np.exp(-q*3))*np.exp(-q*1.4)*np.minimum(q*60,1)*.09,r.random()*12)
         save(n,b,.5)
+    if n in('music_fight','music_keeper'): # struck strings and drums; and a waltz for somebody who has been on his feet too long
+        hz_=lambda m:440*2**((m-69)/12);LL=SR*32;b=np.zeros(LL)
+        def low(q,f): return (np.sin(2*np.pi*f*q)+.6*np.sin(4*np.pi*f*q+.3)+.45*np.sin(6*np.pi*f*q)+.25*np.sin(8*np.pi*f*q+1)+.14*np.sin(10*np.pi*f*q))
+        def drum(f,d,a,g=0.): q=T(1.2);return (np.sin(2*np.pi*(f*q+f*.32*(1-np.exp(-q*26))))*np.exp(-q*d)+g*r.normal(size=len(q))*np.exp(-q*48))*np.minimum(q*400,1)*a
+        def horn(m,l,a): q=T(l);f=hz_(m);v=1+.004*np.sin(2*np.pi*5.2*q)*np.minimum(q/.6,1);return sum(np.sin(2*np.pi*f*h*np.cumsum(v)/SR)/h**1.35*np.minimum(q/(.05+.03*h),1) for h in range(1,8))*np.minimum((l-q)/.25,1)*a
+        if n=='music_fight':
+            C=[(38,50,53,57),(34,46,50,53),(36,48,52,55),(33,45,49,52),(38,50,53,57),(41,48,53,57),(34,46,50,58),(33,45,52,61)]
+            for k,c in enumerate(C): # four seconds each, eight beats
+                for s in range(16):
+                    m=c[(0,0,1,0,2,0,1,3,0,0,1,0,3,2,1,0)[s]]+(12 if s in(4,7,12) else 0);q=T(.34);put(b,low(q,hz_(m))*np.exp(-q*9)*np.minimum(q*220,1)*(.17 if s%4==0 else .11),k*4+s*.25)
+                for bt,f,a in((0,46,.55),(.75,58,.25),(1.5,46,.38),(2,46,.5),(2.75,58,.25),(3.25,52,.3),(3.5,52,.36)): put(b,drum(f,5.5,a,.10),k*4+bt)
+                for s in range(8): put(b,r.normal(size=int(SR*.05))*np.exp(-T(.05)*90)*(.05 if s%2 else .025),k*4+s*.5+.25)
+            for t0,m,l in((8,69,1.4),(9.5,70,.45),(10,69,.95),(11,65,.95),(12,67,1.9),(14,64,1.8),(16,69,1.4),(17.5,72,.45),(18,74,1.9),(20,72,.95),(21,69,.95),(22,65,1.9),(24,70,1.4),(25.5,69,.45),(26,67,.95),(27,65,.95),(28,64,2.4),(30.5,61,1.4)): put(b,horn(m-12,l,.085),t0);put(b,horn(m,l,.035),t0)
+            for k in(3,7): put(b,sum(np.roll(drum(60+4*j,7,.12+.03*j,.1),0) for j in range(1)),k*4+3.0)
+        else:
+            C=[(38,53,57,62),(38,53,58,62),(36,52,55,60),(33,52,57,61),(38,53,57,62),(34,53,58,65),(31,50,55,58),(33,49,52,57)]
+            for k,c in enumerate(C): # two bars of three to a chord, two thirds of a second to a beat
+                for bar in range(2):
+                    t0=k*4+bar*2
+                    q=T(1.9);put(b,low(q,hz_(c[0]))*np.exp(-q*1.5)*np.minimum(q*60,1)*.15,t0);put(b,drum(38,3.2,.62,.06),t0)
+                    for j in(1,2):
+                        put(b,drum(74,9,.13,.05),t0+j*2/3)
+                        for m in c[1:]: q=T(.6);put(b,low(q,hz_(m))*np.exp(-q*7)*np.minimum(q*120,1)*.035,t0+j*2/3)
+                for m in c[1:]: q=T(4.6);e=np.minimum(q/1.4,1)*np.minimum((4.6-q)/1.2,1);put(b,sum(np.sin(2*np.pi*hz_(m)*(1+d)*h*q+r.random()*6)/h**1.7 for h in range(1,7) for d in(-.004,.004))*e*.028,k*4)
+            mel=((0,74,2),(2,77,1),(3,76,2),(5,74,1),(6,72,2),(8,76,1),(9,73,3),(12,74,2),(14,77,1),(15,82,2),(17,81,1),(18,79,2),(20,77,1),(21,76,2),(23,73,1),(24,74,2),(26,69,1),(27,70,2),(29,74,1),(30,72,2),(32,67,1),(33,69,3),(36,62,2),(38,65,1),(39,70,2),(41,69,1),(42,67,2),(44,64,1),(45,69,3))
+            for bt,m,l in mel: # a music box that has lost some of its teeth
+                f=hz_(m+12);q=T(2.8);x=(np.sin(2*np.pi*f*q)+.4*np.sin(2*np.pi*f*2.76*q)*np.exp(-q*7)+.2*np.sin(2*np.pi*f*5.4*q)*np.exp(-q*14))*np.exp(-q*2.2)*np.minimum(q*200,1)*.10
+                put(b,x,bt*2/3);put(b,x*.35,bt*2/3+.44);put(b,x*.14,bt*2/3+.88)
+                if bt>=12: put(b,horn(m-12,l*2/3,.055),bt*2/3)
+        save(n,np.tanh(b*1.1),.62);return
     if n.startswith('music'):
         LL=SR*32;b=np.zeros(LL);ch=dict(music_wild=[(50,57,62,66,69),(47,54,62,66,71),(43,55,62,67,69),(45,57,61,64,71)],music_city=[(41,53,60,63,67),(44,56,60,63,68),(39,51,58,65,67),(46,53,61,65,68)],music_fel=[(33,45,48,52,53),(32,44,47,51,56),(29,41,44,48,54),(31,43,46,50,51)],music_fire=[(38,50,53,57,60),(34,46,50,53,58),(36,48,51,55,62),(33,45,49,52,58)],music_castle=[(45,52,57,60,64),(41,53,57,60,67),(38,50,57,62,65),(40,52,56,59,64)])[n]
         for k,c in enumerate(ch):
@@ -138,4 +168,4 @@ def job(n):
     dur=dict(swing=.4,draw=.8,clang=.7,crumble=1.5,wake=2.4,relit=4.,thunder=5,fall=2.4,splash=.8,whoosh=.5,blink=.45,pick=.8,flap=.5)
     if n in one: save(n,one[n](T(dur.get(n,.35))))
 if __name__=='__main__':
-    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire fork mend chop mine step splash whoosh blink thunder fall pick flap hoof cast growl swing draw clang crumble wake relit snort flare stomp song crowd mumbleA mumbleB mumbleC'.split()))
+    with ProcessPoolExecutor(3) as ex: list(ex.map(job,sys.argv[1:] or 'wind rain water falls forest jungle night city fel fire holy music_wild music_city music_castle music_fel music_fire fork mend chop mine step splash whoosh blink thunder fall pick flap hoof cast growl swing draw clang crumble wake relit music_fight music_keeper snort flare stomp song crowd mumbleA mumbleB mumbleC'.split()))
