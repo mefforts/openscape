@@ -41,6 +41,7 @@ void fragment(){
   float metal=0.;vec3 gs=g;float sn=snowline(wp);if(sn>.01)gs=normalize(vec3(g.x*1.5,g.y,g.z*1.5));weather(wp,gs,1.,A.a,alb,rough,metal,nx,TIME);float sw=max(snowfall,sn)*smoothstep(.55,.85,gs.y);if(sw>.02){vec2 q=p*mat2(vec2(.83,.55),vec2(-.55,.83));alb*=mix(1.,mix(.74,1.10,smoothstep(.36,.62,texture(noise_tex,q*vec2(.0045,.016)).r)),sw);}
   float tide=smoothstep(1.3,.2,wp.y);alb*=mix(1.,.55,tide);rough=mix(rough,.22,tide*.8);float em=0.;if(wp.y<0.){float t=TIME*.045;vec2 c=p*.11;float k=min(texture(noise_tex,c+t).g,texture(noise_tex,c*1.27-t*.8).g);em=pow(clamp(1.-k*1.9,0.,1.),5.)*smoothstep(-9.,-.3,wp.y)*(1.-night)*.5;}
   vec2 lt=llit(p);vec3 wn=normalize(vec3(g.x+nx.x*g.y*.85,g.y,g.z-nx.y*g.y*.85));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
+  {float mx=max(alb.r,max(alb.g,alb.b))*(1.+em);if(mx>.36)alb*=(.36+.16*(1.-exp(-(mx-.36)/.16)))/mx;}
   ALBEDO=alb*(1.+em);EMISSION=alb*em*.4;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8)*mix(1.,lt.g,smoothstep(20.,90.,dist));AO_LIGHT_AFFECT=.2;SPECULAR=.4;fsh=mix(1.,far_shadow(p,0.),far_mix(dist));
  }else
  if(wp.x<-3072.){ // the second island. A = ash, fel rock, sinew, basalt ; B = fel, path, paving, lava. Liquids are ground lying at its own level: this makes them move
@@ -115,6 +116,7 @@ void fragment(){
  // caustics under shallow water
  if(wp.y<0.){float t=TIME*.045;vec2 c=wp.xz*.11;float k=min(texture(noise_tex,c+t).g,texture(noise_tex,c*1.27-t*.8).g);em=pow(clamp(1.-k*1.9,0.,1.),5.)*smoothstep(-9.,-.3,wp.y)*(1.-night)*.5;}
  vec3 wn=normalize(vec3(g.x*1.+nx.x*g.y*.85,g.y+led*.55,g.z-nx.y*g.y*.85));if(road>.5)wn=rdn;NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
+ {float mx=max(alb.r,max(alb.g,alb.b));if(mx>.46)alb*=(.46+.20*(1.-exp(-(mx-.46)/.20)))/mx;} // salt and snow keep their shapes in full sun
  ALBEDO=alb*(1.+em);EMISSION=alb*em*.4+alb*cityglow(wp,wn)*mix(1.2,.8,road)+rdl;ROUGHNESS=max(rough,road*.42);METALLIC=0.;
  AO=mix(1.,N.a,.8)*mix(1.,fl.b,smoothstep(20.,90.,dist));AO_LIGHT_AFFECT=.2;SPECULAR=.4;fsh=mix(1.,far_shadow(wp.xz,0.),far_mix(dist));}}
 void light(){float a=ATTENUATION*(LIGHT_IS_DIRECTIONAL?fsh:1.);float nl=clamp(dot(NORMAL,LIGHT),0.,1.);DIFFUSE_LIGHT+=LIGHT_COLOR*(nl*a/PI);{vec3 h=normalize(LIGHT+VIEW);float r=ROUGHNESS*ROUGHNESS;float nh=clamp(dot(NORMAL,h),0.,1.);float q=nh*nh*(r*r-1.)+1.;float g=r*r/(PI*q*q);float lh=clamp(dot(LIGHT,h),0.,1.);SPECULAR_LIGHT+=LIGHT_COLOR*(a*nl*.04*g*.25/max(lh*lh*(r+.5),.05)*SPECULAR_AMOUNT);}}

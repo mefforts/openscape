@@ -125,6 +125,7 @@ def shell(c,edge,neon,wall1,wall2,door=0,H=3.25):
             plate(x,y,.927,.36,h,.086,.065,c,0,1,M)
         plate(x,1.93,.941,.14,1.85,.02,.068,ink)
         panel(x,2.12,.944,.052,1.32,neon,1.75)
+        panel(x,.338,.94,.187,.066,neon,.78)
         with b.detail():
             for j in range(3): panel(x,1.17+.09*j,.946,.07,.04,edge,.45)
             for y in [.17,.56,H+.15,5.02]: dot(x,y,.94,.031,steel,0,n=6)
@@ -141,8 +142,17 @@ def entry(c,neon):
     plate(0,1.62,.701,1.48,2.68,.025,.14,coal)
     gradient(0,1.61,.705,1.36,2.48,'20334c','bf7752',.38)
     for y in [.58,2.56]: panel(0,y,.71,1.41,.058,ink)
-    for x in [-.4,-.16,.39]: panel(x,1.58,.711,.035,1.93,'ffc881',.25)
-    face([(-.68,1.72),(-.08,2.52),(.23,2.52),(-.68,1.31)],.716,'9eb1b3',.18)
+    cool=neon in (pink,aqua)
+    if cool:
+        gradient(0,1.61,.708,1.36,2.48,'1a2143','365878',.48)
+        for j in range(5):
+            panel(.37,1.582+j*.135,.711,.318,.047,neon,.67)
+        for s in sides: panel(.66*s,1.593,.713,.032,1.96,neon,1.25)
+    else:
+        for x in [-.4,-.16,.39]: panel(x,1.58,.711,.035,1.93,'ffc881',.25)
+    panel(0,.24,.71,1.13,.049,neon,.84)
+    face([(-.68,1.72),(-.08,2.52),(.23,2.52),(-.68,1.31)],.716,'6c899e' if cool else '9e9190',.23)
+    if cool: face([(-.68,1.217),(.297,2.52),(.354,2.52),(-.68,1.133)],.718,'a8eaff',.36)
     box(0,1.26,.747,1.51,.115,.1,ink)
     box(-.53,1.26,.81,.067,.63,.1,silver,.25,.014,M)
     plate(.05,2.18,.76,.73,.35,.04,.06,ink)
@@ -154,6 +164,7 @@ def sill(x,w,h,c,trim):
     box(x,h/2,.505,w,h,.81,c,0,.04,M)
     box(x,h,.57,w+.04,.094,.87,trim,.09,.018,M)
     panel(x,.086,.914,w-.1,.09,ink)
+    panel(x,.121,.918,w-.315,.037,trim,.87)
     for u in np.linspace(-.5,.5,5)[1:-1]: panel(x+w*u,h*.52,.916,.024,h-.1,ink)
 
 def visor(y,c,neon,w=7.6,d=1.44):
@@ -166,7 +177,7 @@ def badge(x,y,z,r,c,neon):
     ring(x,y,z+.007,r*.95,.038,neon,1.8,32)
     dot(x,y,z+.009,r*.853,ink,.04,n=32)
 
-def far(c,edge,neon,wall,door=0,h=3.25,canopy=1.42,sy=4.28):
+def far(c,edge,neon,wall,door=0,h=3.25,canopy=1.42):
     box(0,2.69,.39,8,5.38,.78,c)
     panel(0,h/2,.79,7.25,h,wall,.42)
     for s in sides:
@@ -183,12 +194,24 @@ def far(c,edge,neon,wall,door=0,h=3.25,canopy=1.42,sy=4.28):
     panel(0,5.27,.8,7.94,.14,ink)
 
 def save(name):
-    def count(k): return sum(len(d['p']) for ds in k.values() for d in ds)
-    def extent(k):
-        pts=np.concatenate([d['p'] for ds in k.values() for d in ds]).reshape(-1,3)
-        low=pts[pts[:,1]<2.7999]
-        return np.round([*pts.min(0),*pts.max(0),max(low[:,2])],4)
-    print(name,count(b.k),count(b.detv),count(b.farv),extent(b.k),extent(b.detv) if b.detv else '',flush=True)
+    def check(*groups):
+        triangles=np.concatenate([d['p'] for group in groups for ds in group.values() for d in ds])
+        points=triangles.reshape(-1,3)
+        lo,hi=points.min(0),points.max(0)
+        assert np.allclose(lo,[-4,0,0]) and np.isclose(hi[0],4)
+        assert hi[1]<=5.600001 and hi[2]<=1.800001
+        # Check whole triangles against the envelope, including sloping edges.
+        low=triangles[triangles[:,:,1].min(1)<2.799999]
+        assert low[:,:,2].max()<=1.100001
+        area=np.linalg.norm(np.cross(triangles[:,1]-triangles[:,0],triangles[:,2]-triangles[:,0]),axis=1)
+        if (area<1e-9).any(): print(name,'degenerate',triangles[area<1e-9][:2])
+        return len(triangles),hi
+    near,hi=check(b.k,b.detv)
+    distance,_=check(b.farv)
+    assert near+distance<=5000 and distance<350
+    assert len(b.col)==1 and len(b.col[0])==12 and len(b.anchor)<=4
+    detail=sum(len(d['p']) for ds in b.detv.values() for d in ds)
+    print(f'{name:10} {near-detail:4} + {detail:3} detail, {distance:3} far, 8 x {hi[1]:.4f} x {hi[2]:.4f} m',flush=True)
     if '--check' not in sys.argv:
         b.save('fr_'+name,.85,16)
 
@@ -227,12 +250,13 @@ def fr_ramen():
         for j in range(3):
             face([(x-.121,1.82+j*.074),(x+.121,1.82+j*.074),(x+.077,1.757+j*.074),(x-.077,1.757+j*.074)],.245,ivory,.28)
     box(0,.51,.323,7.14,1,.433,'692c28')
-    for i in range(26): box((i-12.5)*.268,.52,.55,.232,.9,.048,wood,.1)
+    for i in range(26): box((i-12.5)*.268,.52,.55,.232,.9,.048,wood,.193)
     box(0,.95,.54,7.13,.045,.064,sun,1.75)
     box(0,1.04,.391,7.13,.15,.596,'ed9655',.13,.032)
     pole((-3.47,.27,.655),(3.47,.27,.655),.033,brass)
     for i,x in enumerate([-2.65,-1.59,-.53,.53,1.59,2.65]):
-        b.lathe([(.204,0),(.2,.046),(.057,.092),(.048,.61),(.186,.649)],M,steel,8,(x,0,.877))
+        b.lathe([(.204,0),(.2,.046),(.057,.092),(.048,.61),(.186,.649)],M,steel,8,(x,0,.877),emit=.22)
+        pole((x,.583,.877),(x,.622,.877),.079,brass,P,.65,8)
         b.lathe([(.173,.645),(.203,.68),(.182,.765)],'leather',red,10,(x,0,.877),emit=.1)
         if i in (0,2,3,5):
             b.lathe([(.074,0),(.08,.034),(.157,.139),(.16,.165)],P,ivory,9,(x,1.115,.482),emit=.22)
@@ -249,11 +273,14 @@ def fr_ramen():
         b.lathe([(.14,0),(.24,.12),(.26,.56),(.14,.71)],P,'ff5328',12,(x,2.11,.78),emit=1.1)
         for y in [2.1,2.825]: pole((x,y-.04,.78),(x,y+.04,.78),.155,ink,n=10)
         letters(x,2.46,1.048,'2',.3,ink,0)
+    pole((-2.78,3.146,.861),(2.78,3.146,.861),.044,brass,n=8)
     for i in range(6):
         x=(i-2.5)*.903
         with b.at((x,3.14,.88),(-7,0,(i%3-1)*2)):
             box(0,-.34,0,.867,.75,.04,claret,.11,0,F)
             panel(0,-.64,.024,.864,.036,peach,.5)
+            with b.detail():
+                for s in sides: panel(s*.381,-.318,.024,.019,.569,'a53334',.21)
             letters(0,-.32,.026,'543165'[i],.34,ivory,.43)
     with b.far():
         far(claret,ink,sun,'e48444')
@@ -261,7 +288,14 @@ def fr_ramen():
         box(0,.53,.816,7.14,1.06,.13,wood)
         panel(0,1,.89,7.12,.11,sun,1)
         for x in [-3,3]: dot(x,2.46,.94,.24,peach,1,.4)
-        dot(-2.17,4.46,1,1,red,1)
+        dot(-2.17,4.46,1,1,ink)
+        ring(-2.17,4.46,1.012,.948,.071,peach,1.75,16)
+        face([(-2.863,4.46),(-1.478,4.46),(-1.894,3.962),(-2.454,3.962)],1.023,red,1.34)
+        for i in range(3): panel(-2.517+i*.206,4.823,1.037,.076,.426,ivory,1.54)
+        for i in range(6):
+            panel((i-2.5)*.903,2.799,.913,.21,.34,ivory,.44)
+            panel((i-2.5)*1.06,.364,.966,.071,.682,steel)
+        panel(0,1.706,.85,6.84,.081,'672939')
         letters(.88,4.36,.96,'03261',.74,ivory)
         for i in range(6): panel((i-2.5)*1.06,.705,.966,.41,.135,red,.12)
     save('ramen')
@@ -277,7 +311,7 @@ def fr_records():
     # Spectrogram and offset vinyl
     for j in range(42):
         x=-3.4+.166*j
-        panel(x,4.32,.758,.11,.39+1.32*abs(sin(j*.54)*cos(j*.16)),teal,.26)
+        panel(x,4.32,.758,.11,.958+.73*abs(sin(j*.54)*cos(j*.16)),teal,.26)
     plate(-1.14,4.32,.922,4.6,1.25,.19,.32,ink)
     letters(-1.15,4.35,.937,'71843',.715,aqua,1.8,.124,.052)
     panel(-1.16,3.84,.94,3.83,.045,coral,1.6)
@@ -320,12 +354,18 @@ def fr_records():
     for x in [-2.16,.17]: box(x,1.82,.58,.057,2.53,.15,ink)
     for j in range(4):
         x=-2.88+j*1.29
-        box(x,.76,.677,1.22,.35,.547,'80444a',0,.03)
+        box(x,.76,.677,1.22,.35,.547,'80444a',.15,.03)
+        for k in range(2):
+            panel(x,.664+k*.036,.958,1.083,.016,coral,.74)
         for i in range(3):
             for k in range(4):
                 panel(x+(i-1)*.373,.971-k*.04,.58+k*.087,.333,.32,palette[(i+2*k+j)%8],.29)
             dot(x+(i-1)*.373,.952,.854,.11,ink,.19,n=10)
         panel(x,.788,.957,.49,.087,ivory,.67)
+        with b.detail(): letters(x,.786,.965,str(j)+'31',.056,ink,.17)
+        for k in range(11):
+            v=.054+.157*abs(cos(k*.712+j))
+            panel(x+(k-5)*.088,.207+.5*v,.919,.057,v,coral if k>7 else aqua,.91)
     with b.far():
         far('243453',teal,aqua,'9e5659',1,canopy=1.18)
         panel(-.94,.5,.855,5.3,1,teal)
@@ -334,6 +374,8 @@ def fr_records():
         dot(2.05,4.21,1.39,1.31,ink,n=24)
         ring(2.05,4.21,1.4,1.29,.095,coral,1.65)
         dot(2.05,4.21,1.41,.48,sun,.85)
+        stroke([(3.03,4.94),(2.7,4.25),(2.43,3.94)],1.42,.1,ivory,1)
+        for i in range(4): panel(-2.88+i*1.29,.83,.933,1.19,.412,'80444a')
         letters(-1.15,4.35,.9,'71843',.715,aqua)
     save('records')
 
@@ -364,8 +406,15 @@ def fr_arcade():
         c=[pink,aqua,sun,violet,mint][i]
         d=[grape,'19689b','b8413c',grape,'1d6079'][i]
         with b.at((x,.09,.14)):
-            box(0,.45,.345,.945,.9,.65,d,.1,.055)
+            box(0,.45,.345,.945,.9,.65,d,.25,.055)
+            panel(0,.085,.681,.72,.04,c,.96)
             panel(0,.43,.675,.698,.703,ink)
+            if i%2:
+                for s in sides:
+                    stroke([(.196*s,.26),(.31*s,.367),(.31*s,.693)],.686,.027,c,1.13)
+            with b.detail():
+                for j in range(3):
+                    panel(.216,.511+j*.04,.68,.137-.03*j,.019,c,.86)
             plate(0,.55,.719,.343,.3,.05,.038,steel)
             for s in sides: panel(.083*s,.573,.725,.047,.12,c,1)
             for j in range(3): panel(0,.19+j*.062,.68,.36,.027,steel)
@@ -375,7 +424,15 @@ def fr_arcade():
                 panel(s*.446,1.475,.445,.035,1.06,c,1.9)
             with b.at((0,1.439,.46),(-10,0,0)):
                 gradient(0,0,.029,.795,.686,'372789',c,.91)
-                dot(.105-.055*i,.09,.038,.185,'fff69f',1.1,n=12)
+                if i%2:
+                    for j in range(6):
+                        u=(j-2.5)*.108
+                        a=.165+.133*sin(i+j*2)
+                        panel(u,a*.5-.114,.04,.098,a,'282448',.48)
+                        panel(u,a-.114,.042,.098,.027,ivory,1.23)
+                    ray(.07,.19,.043,.093,'fffa93',1.21)
+                else:
+                    dot(.105-.055*i,.09,.038,.185,'fff69f',1.1,n=12)
                 for j in range(5):
                     panel(0,-.318+j*.049,.048,.79,.014,pink,1.3)
                     stroke([(j*.175-.35,-.334),((j-2)*.036,-.119)],.047,.011,aqua,1.6)
@@ -404,6 +461,8 @@ def fr_arcade():
             panel(x,1.53,.86,.76,.68,c,.93)
             panel(x,2.08,.86,.88,.24,c,.92)
             panel(x,1,.86,.9,.06,c,1.5)
+            dot(x,1.67,.87,.161,ivory,1.01,n=8)
+            for j in range(i%3+2): panel(x,2.42+j*.172,.852,.37,.107,c,1.3)
     save('arcade')
 
 
@@ -460,27 +519,32 @@ def fr_flowers():
     for i in range(6): panel(-3.141+i*.871,.271,.496,.06,.48,jade)
     for x in [-3.36,-1.71,-.086,1.37]: panel(x,1.875,.102,.026,2.53,'d98757',.28)
     for x in [-2.47,-.86,.68]:
-        box(x,1.84,.348,.068,2.5,.48,pine)
+        box(x,1.84,.143,.068,2.5,.091,pine)
         pole((x,2.135,.443),(x,3.18,.443),.017,ink,n=4)
         pole((x,2.015,.454),(x,2.317,.454),.111,peach,n=8,r2=.218)
         for j in range(7):
             f=(j-3)*.084
-            for k in range(3+j%3):
+            for k in range(2+(j+int(4*x))%4):
                 dot(x+f+.033*sin(k*3),2.41-.12*k,.711,.071,greens[(k+j)%5],.25,.113,6,20*(-1)**k)
         plant(x,2.28,.535,.577,10,.49,.16)
     for i in range(10):
         x=-3.144+(i%5)*1.003+.176*(i//5)
         y,z=(0,.837) if i<5 else (.628,.35)
         c=[pink,'ff7844','fffadb','ce6aea',sun][(i*3+i//5)%5]
-        b.lathe([(.149,0),(.23,.456),(.244,.51)],M,[jade,'e59354',ivory][i%3],8,(x,y,z))
-        pole((x,y+.44,z),(x,y+.5,z),.249,pine,n=8)
+        b.lathe([(.149,0),(.23,.456),(.244,.51)],M,[jade,'e59354',ivory][i%3],8,(x,y,z),emit=.24)
+        pole((x,y+.44,z),(x,y+.5,z),.249,brass,e=.56,n=8)
         plant(x,y+.43,z,.727 if i<5 else .996,13,.51,.176)
         for j in range(7):
             dx=(j-3)*.119
             v=y+.927+.119*sin(4*j+i)-abs(dx)*.373+(.215 if i>=5 else 0)
+            stroke([(x+.21*dx,y+.5),(x+dx,v)],z+.125,.025,'408358',.23)
             blossom(x+dx,v,z+.14+.013*j,.13 if j%2 else .101,c,petals=6)
     with b.far():
         far(pine,jade,mint,'e4b171',1,canopy=1.628)
+        panel(0,3.298,1.638,7.428,.481,jade,.16)
+        for x in [-2.47,-.86,.68]:
+            panel(x,2.73,.824,.068,.86,pine)
+            dot(x,2.234,.851,.308,'4b9d4f',.21,.397,n=8)
         for i in range(6): panel((i-2.5)*1.142,3.296,1.644,.57,.48,ivory,.16)
         panel(-.96,.57,.84,5.24,1.11,'278154',.23)
         for i in range(5):
@@ -497,7 +561,7 @@ def coat(x,y,style,c,lining):
         pole((0,0,0),(0,.09,0),.338,brass,n=12,r2=.296)
         for s in sides:
             b.loft([((.148*s,.084,.021*s),.069,.106),((.145*s,.18,.021*s),.054,.057),
-                    ((.13*s,.53,0),.077,.074),((.087*s,.961,0),.102,.09)],M,'d8bf9e',7)
+                    ((.13*s,.53,0),.077,.074),((.087*s,.961,0),.102,.09)],M,'d8bf9e',7,emit=.23)
         pole((0,1.52,0),(0,1.79,0),.078,brass)
         b.loft([((0,1.704,.03),.071,.079),((0,1.84,.017),.121,.143),
                 ((0,1.976,0),.11,.108),((0,2.021,0),.068,.072)],P,ivory,9,emit=.31)
@@ -547,15 +611,23 @@ def fr_tailor():
         pole((x,2.92,.507),(x,3.177,.507),.107,brass,n=10,r2=.078)
         pole((x,2.89,.507),(x,2.924,.507),.094,ivory,P,1.16,n=9)
         coat(x,.479,i,c,[ink,'223356',wine][i])
-        plate(x,.267,.929,.68,.177,.023,.035,brass)
+        plate(x,.267,.929,.68,.177,.023,.035,brass,.44)
         letters(x,.269,.94,'37'+str(i),.105,wine,.1)
+        # A prismatic sheen at one edge of each display window
+        stroke([(x+.362,2.712),(x+.565,2.924)],.811,.036,'ffdda9',.65)
+        stroke([(x+.41,2.638),(x+.621,2.861)],.812,.018,'ffdda9',.6)
     for x in [.047,1.784]: box(x,1.814,.825,.054,2.72,.08,brass,.23)
     with b.far():
         far(wine,brass,silk,'c27b6b',-1,canopy=1.32)
         panel(.92,.218,.83,5.27,.435,wine)
         for i,c in enumerate([red,'15afba',sun]):
             x=-.819+1.736*i
+            face(rr(x,1.773,1.61,2.639,.627),.833,'903e47',.44)
+            rim(x,1.773,.844,1.601,2.61,.611,.071,silk,1.27,1)
             dot(x,2.33,.86,.145,ivory,.43)
+            for s in sides:
+                panel(x+s*.133,.808,.867,.14,.754,brass,.38)
+                stroke([(x+s*.187,1.956),(x+s*.353,1.533)],.87,.17,c,.3)
             face([(x-.361,.99),(x+.361,.99),(x+.261,2.034),(x-.261,2.034)],.863,c,.41)
         letters(.825,4.371,1.024,'38246',.693,'ffd391',1.11,.077,.077)
         ray(-2,4.36,1,.59,silk)
@@ -584,7 +656,7 @@ def fr_bakery():
     letters(0,4.35,1.058,'7286',.817,cacao,.22,.14)
     # Twin ears of grain
     for s in sides:
-        with b.at((s*2.853,4.26,1.069),(0,0,s*-25)):
+        with b.at((s*2.853,4.26,.832),(0,0,s*-25)):
             stroke([(0,-.74),(0,.56)],.005,.051,cream,1.55)
             for i in range(4):
                 for side in sides: dot(side*.148,i*.262-.282,.01,.218,sun,1.63,.085,10,44*side)
@@ -610,8 +682,9 @@ def fr_bakery():
                 with b.at((x+.198*(k-2),.752,.536),(0,0,(2-k)*8)):
                     pole((0,0,0),(0,.73+.052*(k%2),0),.102,bun,P,.29,7,.083)
                     for j in range(3): dot(0,.607-.132*j,.093,.075,cream,.48,.024,7,39)
-            b.loft([((x,.788,.559),.521,.23),((x,1.147,.559),.68,.31)],'planks','ffae5c',10,False)
+            b.loft([((x,.788,.559),.521,.23),((x,1.147,.559),.68,.31)],'planks','ffae5c',10,False,emit=.22)
             box(x,1.12,.87,1.266,.05,.049,cacao)
+            for k in range(7): panel(x+(k-3)*.146,.951,.864,.043,.228,bun,.53)
         elif i==0:
             for j in [-1,1]: loaf(x+.352*j,.79,.607,.326,.331,.226,'fcad42')
         else:
@@ -625,7 +698,9 @@ def fr_bakery():
     for x in [-.007,1.757]: box(x,1.885,.901,.063,2.566,.078,brass,.22)
     with b.far():
         far(cacao,bun,sun,'ce7736',-1,canopy=1.22)
-        face(rr(.124,4.342,5.57,1.41,.68),1.034,cream,.63)
+        face(rr(0,4.342,4.951,1.41,.68),1.034,cream,.63)
+        for s in sides: dot(s*2.854,4.426,1.048,.241,sun,1.34,.745,7,-25*s)
+        for i in range(3): face(rr(-.786+1.699*i,1.79,1.575,2.491,.7),.833,cacao,.23)
         letters(0,4.35,1.058,'7286',.817,cacao,.22,.14)
         panel(.92,.373,.88,5.22,.746,cacao)
         for j in range(3):
@@ -656,9 +731,10 @@ def fr_robots():
     for side in sides:
         x=-.954+side*2.116
         box(x,1.698,.203,.88,2.274,.218,ink,0,.054)
+        panel(x,.605,.39,.724,.028,aqua,1.03)
         for j in range(5):
             y=.833+.424*j
-            plate(x,y,.385,.755,.352,.095,.046,steel)
+            plate(x,y,.385,.755,.352,.095,.046,steel,.19)
             panel(x-.13,y,.39,.331,.057,coal)
             for i in range(2): dot(x+.174+i*.093,y,.397,.031,[orange,mint][(j+i)%2],1.24,n=6)
         box(x,2.906,.275,.656,.037,.285,aqua,1.31)
@@ -685,6 +761,8 @@ def fr_robots():
         pole((.94,.54,.047),(1.269,1.049,.048),.088,silver,n=8)
         for s in sides:
             stroke([(1.248,1.027),(1.262+s*.17,1.209),(1.26+s*.104,1.39)],.134,.091,orange,.5)
+            pole((1.248,1.027,.087),(1.262+s*.17,1.209,.087),.054,orange,P,.4,6)
+            pole((1.262+s*.17,1.209,.087),(1.26+s*.104,1.39,.087),.051,orange,P,.36,6)
         pole((-.956,.541,.04),(-1.222,.174,.177),.178,blue,n=9,r2=.119)
         pole((0,1.206,0),(0,1.55,0),.201,ink,n=10)
         with b.at((0,1.798,0),(0,0,6)):
@@ -708,7 +786,7 @@ def fr_robots():
     for j,c in enumerate([orange,aqua]):
         b.loft([((x,y,.645+j*.042),.018,.018) for x,y in [(-1.362,1.24),(-1.607,.793),(-1.69,.77),(-1.93,1.073)]],P,c,5,emit=.52)
     for s in sides:
-        x=-.944+s*1.334
+        x=-.944+s*1.519
         box(x,2.372,.14,.31,1.457,.086,steel)
         panel(x,2.45,.19,.139,1.071,aqua,1.18)
         with b.detail():
@@ -724,6 +802,13 @@ def fr_robots():
                 face(rr(0,0,1.6,1,.38),.02,ink)
                 for s in sides: dot(s*.385,.013,.03,.132,aqua,1.97,.259,n=8)
         panel(-.952,1.36,.952,1.146,.76,ivory)
+        for s in sides:
+            panel(-.954+s*2.116,1.698,.832,.897,2.28,ink)
+            panel(-.944+s*1.334,2.45,.84,.144,1.076,aqua,1.18)
+            panel(-.952+s*.736,1.604,.929,.374,.43,orange,.42)
+            stroke([(-.952+s*.736,1.5),(-.952+s*.947,1.077)],.913,.244,steel,.31)
+            for j in range(5): panel(-.954+s*2.116,.833+j*.424,.85,.731,.284,steel)
+        ring(-.952,1.49,.955,.155,.043,aqua,1.9,9)
     save('robots')
 
 def fr_lobby():
@@ -761,7 +846,7 @@ def fr_lobby():
             box(x,2.564,.717,.068,4.94,.139,green,0,0,M)
             panel(x,2.589,.802,.025,4.861,sand,.36)
         for j in range(4):
-            x=s*(.883+.341*j)
+            x=s*(.981+.312*j)
             y=3.539+j*.205
             pole((x,y,.405),(x,5.056,.405),.016,brass,n=5)
             b.lathe([(.02,-.27),(.108,.016),(.038,.334)],P,glow,7,(x,y+.114,.405),emit=1.14)
@@ -777,7 +862,9 @@ def fr_lobby():
         box(.043*s,1.352,.764,.077,2.551,.122,brass,.29)
         box(x,1.169,.749,1.205,.089,.098,brass,.26)
         panel(x,1.43,.639,.986,.054,sand,.51)
-        for y in [.836,1.691]: pole((s*.244,y,.109),(s*.244,y,.967),.033,brass)
+        for y in [.836,1.691]: pole((s*.244,y,.656),(s*.244,y,.967),.033,brass)
+        box(.244*s,1.26,.691,.097,1.348,.108,green,.18)
+        box(x,2.169,.731,.802,.037,.075,brass,.69)
         pole((s*.244,.725,.966),(s*.244,1.827,.966),.047,sand,e=.27,n=10)
         # Porcelain troughs
         x=s*2.376
@@ -794,11 +881,12 @@ def fr_lobby():
     for j in range(7):
         pole(((j-3)*.742,2.802,1.319),((j-3)*.742,2.831,1.319),.116,glow,P,1.45,9)
     box(0,4.614,.612,.082,.913,.166,brass)
+    pole((0,4.11,.571),(0,4.11,.915),.784,green,n=32)
     with b.at((0,4.11,.922)):
         for s in sides:
             for i in range(3):
                 x=s*(.09+i*.137)
-                h=.716-.164*i
+                h=.672-.164*i
                 face([(x,.69*h),(x+s*.099,h),(x+s*.099,-h*.53),(x,-h*.72)],.024,glow,1.07)
         ray(0,-.352,.04,.284,ivory,1.54)
         ring(0,0,.008,.767,.036,brass,1.2,32)
@@ -811,11 +899,15 @@ def fr_lobby():
             panel(.619*s,1.392,.863,1.189,2.659,'775049',.36)
             panel(.244*s,1.274,.877,.082,1.11,sand,.35)
             panel(2.38*s,.385,1,1.574,.596,ivory)
-            dot(2.38*s,1.176,.956,.689,'58a653',.26,.713,n=9)
+            dot(2.38*s,1.176,.99,.689,'58a653',.26,.713,n=9)
         box(0,3.014,1.29,6.069,.373,.962,brass)
         panel(0,3.013,1.774,5.424,.087,glow,1.39)
         ring(0,4.11,.923,.767,.046,brass,1.21,16)
         ray(0,4.11,.94,.646,glow,1.5)
+        for s in sides:
+            for j in range(4):
+                dot(s*(.981+.312*j),3.65+j*.205,.932,.122,glow,1.14,.315,6)
+            for j in range(3): panel(s*(1.27+.639*j),2.56,.974,.07,4.927,green)
     save('lobby')
 
 
@@ -833,7 +925,8 @@ def bike():
         for j in range(6):
             t=pi*j/3
             dot(x+.184*cos(t),.574+.184*sin(t),.802,.024,silver,.67,n=5)
-        pole((x-.31,.164,.512),(x+.31,.164,.512),.034,aqua,P,1.95,n=6)
+        pole((x-.154,.149,.512),(x+.154,.149,.512),.035,aqua,P,1.95,n=6)
+        arc(x,.574,.796,.452,221,319,.032,aqua,1.72,14)
         arc(x,.574,.791,.447,29,139,.087,tangerine,.45,12)
         pole((s*.344,.576,.55),(x,.583,.542),.089,steel)
     def fair(path,z,d,c,e=0):
@@ -852,6 +945,9 @@ def bike():
         stroke([(-.313+j*.154,.583),(-.356+j*.154,.466)],.878,.067,ink)
     for j in range(3):
         stroke([(.059+j*.141,.917),(.224+j*.141,1.169)],.863,.073,ivory,.45)
+    stroke([(.622,1.237),(.839,1.216),(.974,1.159)],.869,.042,ink,.33)
+    for j in range(3):
+        stroke([(-1.258+.116*j,1.127),(-1.204+.116*j,1.196)],.772,.036,sun,.92)
     pole((.345,1.289,.537),(.18,1.57,.734),.041,ink)
     pole((.177,1.572,.699),(.076,1.571,.863),.046,coal,n=8)
     pole((-.293,.775,.743),(-.687,.53,.835),.053,steel)
@@ -864,7 +960,8 @@ def fr_garage():
     visor(4.006,iron,honey,7.772,1.236)
     for s in sides:
         x=s*2.71
-        box(x,.504,.239,1.535,.83,.311,'be4230',0,.033,M)
+        box(x,.504,.239,1.535,.83,.311,'be4230',.28,.033,M)
+        panel(x,.147,.444,1.36,.032,sun,.81)
         for j in range(4):
             plate(x,.227+j*.185,.426,1.394,.157,.052,.032,ink)
             panel(x,.26+j*.185,.437,.576,.038,silver)
@@ -913,6 +1010,13 @@ def fr_garage():
         panel(0,2.969,.881,7.2,1.748,'8694a2')
         panel(0,2.111,.899,7.19,.128,sun,.65)
         dot(0,2.99,.932,.672,ink)
+        stroke([(-.256,2.716),(.278,3.281)],.949,.164,ivory,1.11)
+        for s in sides:
+            for j in range(3):
+                x=s*(1.728+.571*j)
+                stroke([(x-.201*s,2.467),(x+.103*s,2.926),(x-.201*s,3.373)],.91,.189,iron,.14)
+                panel(s*(2.65+j*.1),4.886-j*.193,.84,1.414-.196*j,.102,honey,.93)
+            panel(s*1.81,1.035,.93,.073,1.828,aqua,1.43)
         ring(0,2.99,.938,.652,.078,sun,1.58,16)
         letters(0,4.671,.844,'82135',.593,ivory,1.48,.145,.08)
         for s in sides:
@@ -933,7 +1037,7 @@ def fox(lod=False):
     dot(.27,2.68,0,1.935,'18858f',.23,n=20 if lod else 52)
     if not lod:
         ring(.27,2.68,.002,1.844,.038,ice,.37,48)
-        for x,y,a in [(-1.814,3.73,.135),(1.74,4.353,.212),(2.074,3.724,.105),(-2.062,3.236,.09),(2.108,1.625,.165),(-1.24,1.181,.146)]:
+        for x,y,a in [(-1.814,3.73,.135),(1.74,4.353,.212),(2.074,3.724,.105),(-2.062,3.236,.09),(2.108,1.625,.165),(-1.102,.672,.111)]:
             ray(x,y,.005,a,snow,.58)
         for i in range(4):
             panel(-1.12,1.955+i*.276,.006,2.397-.221*i,.065,'56c1b6',.37)
@@ -1001,6 +1105,8 @@ def fr_blank():
                 pole((q,v-.099,.875),(q,v+.099,.875),.139,ink,n=9)
                 pole((q,v-.039,.875),(q,v+.039,.875),.145,brass,n=9)
         box(s*3.071,.153,.778,.843,.306,.53,steel,0,.049,M)
+        for j in range(4):
+            panel(s*3.071+(j-1.5)*.142,.155,1.048,.072,.061,brass,.17)
         plate(s*2.993,5.104,1.053,1.194,.384,.326,.086,ink)
         panel(s*2.993,5.085,1.062,.83,.086,aqua,.91)
         for y in [.321,4.91]:
@@ -1009,7 +1115,8 @@ def fr_blank():
     plate(-3.012,2.635,1.047,1.091,1.673,.339,.147,steel)
     plate(-3.012,2.635,1.065,.957,1.5,.031,.093,ink)
     for j in range(9):
-        box(-3.012,2.061+j*.143,1.073,.86,.063,.054,'8595a2',0,0,M)
+        box(-3.012,2.061+j*.143,1.068,.86,.063,.054,'8595a2',.176,0,M)
+        panel(-3.012,2.081+j*.143,1.099,.747,.013,'bac5c9',.48)
     plate(3.04,1.674,1.037,.938,.878,.354,.083,steel)
     rim(3.04,1.674,1.043,.808,.756,.066,.042,ink)
     letters(3.04,1.749,1.065,'52',.239,ivory,.38)
@@ -1021,6 +1128,9 @@ def fr_blank():
             panel(s*3.101,2.64,.886,.467,4.976,steel)
             panel(s*3.781,2.108,.899,.062,1.389,aqua,1.3)
         panel(-3,2.639,.918,1,1.55,ink)
+        for i in range(7): panel(-3,2.052+i*.187,.941,.892,.093,steel)
+        panel(3,1.67,.918,.912,.89,steel)
+        for s in sides: panel(s*3,5.085,.919,.83,.086,aqua,.91)
     save('blank')
 
 shops='ramen records flowers tailor arcade bakery robots blank lobby garage'.split()

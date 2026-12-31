@@ -26,5 +26,5 @@ void fragment(){
  // grime gathers in occluded corners
  alb*=mix(vec3(.62,.58,.56),vec3(1.),smoothstep(.15,.75,ao));
  ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.45;AO=ao*n.a;AO_LIGHT_AFFECT=.35;
- float em=max(UV2.y,0.)*(ice?.45+rim:1.);EMISSION=COLOR.rgb*em*(1.35+1.25*night)*(.75+.25*a.a)+alb*cityglow(wp,wn)*ao*(1.-inside)+alb*ao*inside*gi_fill*vec3(1.,.90,.78)*(.8+.35*wn.y);
+ float em=max(UV2.y,0.)*(ice?.45+rim:1.);EMISSION=COLOR.rgb*em*(.72+1.88*night)*(.75+.25*a.a)+alb*cityglow(wp,wn)*ao*(1.-inside)+alb*ao*inside*gi_fill*vec3(1.,.90,.78)*(.8+.35*wn.y);
 }
