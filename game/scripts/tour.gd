@@ -36,6 +36,7 @@ const FILM := [
 	{id = "m_robes", title = "", sub = "", hour = 17.9, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 26], keys = []},
 	{id = "m_reigns", title = "", sub = "", hour = 9.4, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 16], keys = []},
 	{id = "m_lamps", title = "", sub = "", hour = 19.2, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 31], keys = []},
+	{id = "e_thanks", title = "Somebody Will Thank You", sub = "a small thing seen to, and up they go", hour = 21., weather = "Clear", drift = .02, secs = 17, path = [], site = ["mark", 14], keys = [], thanks = 14},
 	{id = "x_keeper", title = "The Last Lamplighter", sub = "still on his rounds; nobody told him it was over", hour = 21.3, weather = "Clear", drift = .01, secs = 22, path = [], live = "keeper", road = 312600},
 	{id = "x_vile", title = "The Vilemarch", sub = "it is rude to stare, and they would know", hour = 13., weather = "Clear", drift = .01, secs = 18, path = [], live = "old", lamp = 3, arm = 1, wear = ["h_antler", "", ""], off = 200.},
 	{id = "x_tyrant", title = "The Tyrant of the Vilemarch", sub = "nobody ever finished his chair", hour = 14.2, weather = "Clear", drift = .01, secs = 26, path = [], live = "old", lamp = 6, arm = 0, wear = ["h_lantern", "b_wings", "s_drake"], off = 0.},
@@ -115,6 +116,7 @@ func _site(c: Dictionary) -> void:
 	else:
 		var i: int = range(Finds.all.size()).filter(func(o): return Finds.all[o][0] == String(q[0]).rstrip("_"))[q[1]]; var w: Array = Finds.all[i]; c.title = Finds.title(i); c.sub = Finds.lore(i).to_lower().trim_suffix("."); if q[0] == "mark": # its keys from how big it is
 			var Z: Array = land.zones[int(w[1])].mark[0]; var bb: AABB = m.world.lib[Z[0]].mesh.get_aabb(); var H: float = bb.size.y * Z[1]; var W_: float = maxf(bb.size.x, bb.size.z) * Z[1] * .5 + 7.; c.keys = [[W_ * 2.7, -W_ * 1.1, 2.6, 0, 0, H * .5], [W_ * 2.1, -W_ * .3, 4., 0, 0, H * .52], [W_ * 1.75, W_ * .8, H * .22 + 3., 0, 0, H * .5], [W_ * 1.1, W_ * 1.7, H * .5, 0, 0, H * .5], [W_ * .1, W_ * 2.3, H * .8, 0, 0, H * .45]] if c.id != "m_coil" else [[W_ * 2.9, -W_ * 1.3, H * .62, 0, 0, H * .55], [W_ * 2.4, -W_ * .4, H * .5, 0, 0, H * .58], [W_ * 2.1, W_ * .7, H * .52, 0, 0, H * .6], [W_ * 1.7, W_ * 1.6, H * .7, 0, 0, H * .62], [W_ * .8, W_ * 2.3, H * .95, 0, 0, H * .6]] # over the tree tops
+		if q[0] == "mark" and c.id in ["m_titan", "m_moon", "m_robes"]: c.keys[0][2] += 26.; c.keys[1][2] += 24.; c.keys[2][2] += 8. # over the trees
 		ground = func(_s: float) -> Array: return [w[2], w[5], w[3], w[4]]
 	var a: Array = ground.call(0.); c.wide = [a[0] / 1000., a[2] / 1000.]
 func _keyed(c: Dictionary) -> Array:
@@ -164,6 +166,7 @@ func begin(cinema: bool) -> void:
 	m.env.auto_weather = false; m.env.speed = 0.; m.pl.cam.fov = 56.; note.visible = cinema
 	for b in bars: b.visible = cinema
 func finish() -> void:
+	if m.errand: m.errand.guise = -1
 	_strike(); if m.lamp.made and not FirstLamp.risen: m.lamp.up = 0.; m.lamp._wet(false); m.lamp.update(0.)
 	m.env.auto_weather = saved.auto; m.env.weather = saved.weather; m.env.hour = saved.hour; m.env.speed = saved.speed; m.pl.cam.fov = saved.fov; m.pl.cam_free = false; _griffin(false); m.world.land.shift(saved.org); m.world.land.update(0., saved.pos, true); m.pl.warp(saved.pos); m.env.snap(m.pl.cam, saved.pos); m.pl.set_process(true); m.ui.visible = true; m.benching = false; m.motion.walker.quiet = false; visible = false; on = false
 
@@ -221,7 +224,8 @@ func play(only := PackedStringArray(), end := true) -> void:
 	for c in data:
 		if only.size() and not c.id in only or only.is_empty() and c.id.begins_with("z_"): continue # nobody is shown the end before they get there
 		var gpu := 0.; var many := 0
-		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 0.; enter(c); title.text = c.title; sub.text = c.sub; skip = false
+		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 0.; enter(c); title.text = c.title; sub.text = c.sub; skip = false; if c.title == "" and c.has("site") and c.site[0] == "mark": title.text = Finds.MARK[int(c.site[1])][0]; sub.text = Finds.MARK[int(c.site[1])][1]
+		if m.errand: m.errand.guise = c.get("thanks", -1)
 		for i in 3: await get_tree().process_frame
 		var t := 0.; var T: float = c.secs
 		while t < T and not skip and not stop:

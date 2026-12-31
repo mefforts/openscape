@@ -9,9 +9,10 @@ CHECKSTATE
 - Developed on Windows with the graphics card since 2026-12-30. `tools/win/` holds the scripts in daily use; the Linux ones (`tools/check.sh`, `test.sh`, `export.sh`) have not been run since.
 
 ## The night to 2026-12-31
-- **The four lords** (`Fray`, `Foe`; lamps 12 to 15) and their trophies; **homes** (`home.gd`, `tools/homes.py`): every house in the wide world's towns opens onto one of fourteen homes, two for each way of building; `rides.sh homes` tries 28 doors. Window panes follow the hour (`surface.gdshader`).
+- **The four lords** (`Fray`, `Foe`; lamps 12 to 15) and their trophies; **homes** (`home.gd`, `tools/homes.py`): every house in the wide world's towns opens onto one of 28 homes (`homes.py`, `homes2.py`), four for each way of building; `rides.sh homes` tries 28 doors. Window panes follow the hour (`surface.gdshader`).
 - **Three more deeps**: the hall that froze mid-song, the court of buried hours, the greenhouse that kept going. At most two foes strike at once down there (`fray.gd`).
 - **Landmarks**: Astra's `marks3.py` gives the last eight countries one of their own. Moving parts are rows in `LM` in `zones.py`: pivot, axis, then degrees a second, or seconds and degrees for a swing.
+- **Errands** (`errand.gd`): one entry of `ALL` for each country, in order, with a person, what they ask, one or two steps (`find`, `town`, `lamp`, `bring`, `night`, `high`), an ending and a keepsake. Steps lead to whatever is really nearest, worked out at the time, so an entry never names a place. `wishes.gdshader` is the lanterns. `rides.sh errands` does all 32; `--who=3,7` only some. A node of its own under `main` must be on the list of exceptions in `main._abroad`, or everything it draws vanishes outside the islands.
 - **In the air**: petals, leaves, seeds, straw and ash by country in dry weather (`FALL` in `env.gd`).
 - **Full screen** (`fill_screen()` in `main.gd`): in a window on the 4050 laptop The Verdance ran at 46-52 fps although the card needed 8.6 ms; full screen at 2560x1080 it ran at 81-88. The window's picture is copied between the two graphics chips, which costs 2.4-4.4 ms even for an empty Godot window. Direct3D 12 was 78-83 in a window and 79 full screen, so Vulkan stays. These were taken while Blender was busy on the same machine.
 - `cpu:1` on a view prints where the processor's time goes, part by part.
@@ -163,6 +164,7 @@ Each system is one script with its tables at the top, so that adding to it is ad
 | `keeper.gd` | the last lamplighter, on the longest road near you by night | |
 | `deep.gd`, `tools/deeps.py`, `tools/stairs.py` | six places under the ground (`PLACES`; the later three in `tools/deeps2.py`, masters in `tools/bosses2.py`): five rooms in a row, hung 3 km up in the air above their stair | `wear.cfg` |
 | `elsewhere.gd`, `tools/hidden.py` | eight places behind the forty lone doors, each with a sky and a gift of its own | `letters.cfg` |
+| `errand.gd` | an errand at every country's landmark | `errands.cfg` |
 | `letters.gd` | letters between towns; also friends among the animals and gifts | `letters.cfg` |
 | `trade.gd` | smiths, cooks and merchants; the satchel | `trade.cfg` |
 | `skills.gd` | fourteen skills to level 60 and what each is good for | `skills.cfg` |
@@ -195,7 +197,7 @@ Other things made in the same night: every country's own rock (`tools/stones.py`
 
 ## Known problems, in order
 1. Speed, above. The largest lever left is geometry: fewer draws, and shadow casters.
-2. Towns of one way of building share a few dozen pieces, and fourteen homes stand behind all their doors.
+2. Towns of one way of building share a few dozen pieces, and 28 homes stand behind all their doors.
 3. City lots that can be entered are the same four rooms; the shops sell nothing.
 4. `hm_kiln_00` and `_01` have doors and windows hidden in their walls.
 5. Nights in the west and Emberfall's ground at dusk are rather dark.

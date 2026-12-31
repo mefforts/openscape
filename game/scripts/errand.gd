@@ -108,6 +108,7 @@ var pl: Player
 var stand := -1 # whose keeper stands at the landmark near us
 var spot := Vector3.ZERO
 var org := Vector2.ZERO
+var guise := -1 # for the film and for pictures: shown as done, whatever the book says
 var t := 0.
 var mark: MeshInstance3D
 var glad: MultiMeshInstance3D
@@ -132,7 +133,7 @@ func seat(i: int) -> Array: # [x, z, y, how far its level ground goes], true pos
 	return []
 func front(i: int) -> float: # how far before the middle of the landmark its keeper stands: outside its clearing and its own edge
 	var q: Array = w.land.zones[i].mark[0]; var s := seat(i); return maxf(float(s[3]) + 1., (w.lib[q[0]].mesh as Mesh).get_aabb().end.z * float(q[1]) + 3.5) if w.lib.has(q[0]) and w.lib[q[0]].get("mesh") != null else float(s[3]) + 1.
-func me() -> Vector2: return Vector2(pl.global_position.x + w.land.org.x, pl.global_position.z + w.land.org.y)
+func me() -> Vector2: var p: Vector3 = pl.cam.global_position if pl.cam_free else pl.global_position; return Vector2(p.x + w.land.org.x, p.z + w.land.org.y)
 func town_of(i: int) -> Dictionary:
 	var s := seat(i); var bd := INF; var out := {}
 	for q in w.land.ways.towns: var l := Vector2(q.x - s[0], q.q - s[1]).length(); if l < bd: bd = l; out = q
@@ -174,7 +175,7 @@ func update(d: float) -> void:
 	if mark.visible: mark.rotation.y += d * 1.6; mark.position.y = spot.y + 2.75 + .10 * sin(Time.get_ticks_msec() * .002)
 	t -= d; if t > 0.: return
 	t = .4; if main.env.beyond.size() or main.home.at != "": mark.visible = false; _glad(false); stand = -1; return
-	_people(); var p := pl.global_position; var at := me()
+	_people(); var p := pl.global_position; var at := me(); if main.tour.on: return
 	for i: int in got:
 		var s := step(i) if got[i][0] != END else []; if s.is_empty(): continue
 		var c := seat(i); var l := Vector2(c[0], c[1]).distance_to(at); var h: float = main.env.hour
@@ -193,14 +194,14 @@ func _people() -> void: # the keeper of the nearest landmark takes up their plac
 		if stand >= 0 and spot != Vector3.ZERO and main.home.at == "": main.home._lodge(false); if main.people: main.people.guests(3, [], [], Vector3.ZERO)
 		stand = best; org = w.land.org; spot = Vector3.ZERO; mark.visible = false; _glad(false)
 	if best < 0: return
-	var s := seat(best); _glad(got.has(best) and got[best][0] == END, Vector3(s[0] - org.x, s[2], s[1] - org.y), s[3])
+	var s := seat(best); _glad(best == guise or got.has(best) and got[best][0] == END, Vector3(s[0] - org.x, s[2], s[1] - org.y), s[3])
 	if bd > 640. and spot != Vector3.ZERO: main.home._lodge(false); spot = Vector3.ZERO; mark.visible = false; if main.people: main.people.guests(3, [], [], Vector3.ZERO)
 	if bd > 480. and spot == Vector3.ZERO: return
 	var x: float = s[0] - org.x + 7.; var z: float = s[1] - org.y + front(best); var y := w.height(x, z)
 	if absf(y - spot.y) > .05 or spot == Vector3.ZERO: spot = Vector3(x, y, z); _stand(best)
-	mark.visible = not Letters.quiet and bd < 400. and main.ui.root.visible and not (got.has(best) and (got[best][0] == END or step(best).size() and step(best)[0] != "bring")); mark.position = spot + Vector3.UP * 2.75
+	mark.visible = not Letters.quiet and bd < 400. and not main.tour.on and main.ui.root.visible and not (got.has(best) and (got[best][0] == END or step(best).size() and step(best)[0] != "bring")); mark.position = spot + Vector3.UP * 2.75
 func pose(i: int, over: bool) -> void: # for pictures
-	got = {i: [END, 0]} if over else {}
+	guise = i if over else -1
 	var s := seat(i); org = w.land.org; var x: float = s[0] - org.x + 7.; var z: float = s[1] - org.y + front(i); spot = Vector3(x, w.height(x, z), z); mark.visible = not over; mark.position = spot + Vector3.UP * 2.75; _glad(false); _glad(over, Vector3(s[0] - org.x, s[2], s[1] - org.y), s[3]); _stand(i)
 func _stand(i: int) -> void:
 	if main.people == null: return

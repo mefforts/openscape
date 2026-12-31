@@ -197,6 +197,8 @@ func _step(key: String) -> bool: # one kind of thing, or two of them shown; true
 			if solid: wl._solid(id, true)
 			var tf := w.xform(id)
 			if nm == "wo_spindle" and idx.has("wo_spindle_outer"): u.turn.append(_part("wo_spindle_outer", tf * Vector3(0, 16, 0), "z", .22, u, tf.basis)); u.turn.append(_part("wo_spindle_inner", tf * Vector3(0, 16, 0), "z", -.61, u, tf.basis * Basis(Vector3.UP, 1.1)))
+			if nm == "wo_carousel": u.turn.append(_part("wo_carousel_spin", tf * Vector3(-.6363, 0, -1.6664), "y", .12, u, tf.basis))
+			if nm == "wo_balloonwood": var bw := _part("wo_balloonwood_bob", tf * Vector3(.4764, 2, .7119), "y", 0., u, tf.basis); bw.get_child(0).set_meta("bob", .5); u.turn.append(bw)
 			for an in w.lib[nm].anchors:
 				if World.LK.has(an[0]): u.lamps.append([tf * an[1], an[0]])
 				elif an[0] == "core" and idx.has("tk_waystone_core"): u.turn.append(_part("tk_waystone_core", tf * an[1], "y", .42, u))
@@ -265,7 +267,7 @@ func update(tx: float, tz: float, all := false) -> void:
 	while todo.size() and (all or Time.get_ticks_usec() - t0 < 600): if _step(todo[0]): todo.pop_front()
 	w.slow(t0, "town steps")
 func _process(d: float) -> void:
-	for k in up: for h: Node3D in up[k].turn: var m: Node3D = h.get_child(0); m.rotate_object_local({x = Vector3.RIGHT, y = Vector3.UP, z = Vector3.BACK}[m.get_meta("axis")], d * float(m.get_meta("rate")))
+	for k in up: for h: Node3D in up[k].turn: var m: Node3D = h.get_child(0); m.rotate_object_local({x = Vector3.RIGHT, y = Vector3.UP, z = Vector3.BACK}[m.get_meta("axis")], d * float(m.get_meta("rate"))); if m.has_meta("bob"): m.position.y = float(m.get_meta("bob")) * sin(Time.get_ticks_msec() * .000393)
 
 var roofed := false
 func _roof(tx: float, tz: float) -> void: # it neither rains nor snows in the great halls

@@ -452,6 +452,8 @@ func place(o: Dictionary) -> void:
 	if o.has("errand"): # [which country, is it done]: its keeper, and the lanterns if so
 		if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self)
 		errand.pose(int(o.errand[0]), o.errand.size() > 1 and o.errand[1])
+	if o.has("lit"): for q_ in o.lit: Fray.lit[Vector2i(int(q_[0]), int(q_[1]))] = [q_[0] * 1000., q_[1] * 1000., 100.] # lamps that burn, in kilometres
+	if o.has("done"): for e_ in o.done: Errand.got[int(e_)] = [Errand.END, 0]
 	if o.has("gifts"): for g in o.gifts: Letters.gifts[g] = true
 	if o.has("panel"): ui.open(o.panel)
 	if o.has("bolt"): _struck(Vector3(o.bolt[0], world.height(o.bolt[0], o.bolt[1]), o.bolt[1]))

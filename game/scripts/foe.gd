@@ -42,7 +42,7 @@ const KIND := {
 		moves = [["slam", 1.45, .18, 1.35, 9.4, TAU, 33.], ["over", 1.05, .20, 1.0, 8.6, .9, 34.], ["sweep", .90, .28, .90, 8.0, 2.5, 25.]]},
 	hours = {name = "The Keeper of Hours", fam = "husk", big = 3.5, boss = true, hp = 470., walk = 2.3, run = 5.6, r = 1.5, h = 8., poise = 300., xp = 1000., coins = 150, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],
 		moves = [["sweep", 1.0, .26, .55, 8.8, 2.7, 27.], ["sweep", .52, .24, .85, 8.6, 2.7, 24.], ["over", .95, .18, 1.0, 9.0, .9, 36.]]},
-	gardener = {name = "The Head Gardener", fam = "hound", big = 3.9, boss = true, hp = 480., walk = 2.4, run = 8.6, r = 2.3, h = 6.4, poise = 330., xp = 1100., coins = 140, keep = 0., jump = 10., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
+	gardener = {name = "The Head Gardener", fam = "hound", big = 3.9, boss = true, hp = 560., walk = 2.4, run = 8.6, r = 2.3, h = 6.4, poise = 330., xp = 1100., coins = 140, keep = 0., jump = 10., parts = ["body", "head", "leg_fl", "leg_fr", "leg_bl", "leg_br", "tail"],
 		moves = [["leap", .85, .58, 1.35, 13., 1.0, 29.], ["slam", 1.05, .16, 1.10, 8.6, TAU, 29.], ["leap", .64, .52, .95, 11.5, 1.0, 23.]]},
 	# the wide countries (tools/wilds.py): the Rimebound, the Sunken Court, the Overgrown, and four lords
 	rime = {name = "Rimewatch", fam = "husk", big = 1.05, hp = 84., walk = 1.8, run = 4.4, r = 0.55, h = 2.4, poise = 34., xp = 55., coins = 7, keep = 0., parts = ["body", "head", "arm_l", "arm_r", "leg_l", "leg_r"],

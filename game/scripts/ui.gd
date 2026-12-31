@@ -123,7 +123,10 @@ func _wide() -> void: # the chart of everything
 		for k in range(1, 5): var j := a + n * k / 4; var q1: Vector2 = at.call(W.pts[j * 4], W.pts[j * 4 + 2]); web.append(q0); web.append(q1); q0 = q1
 	var ov := Control.new(); chart_o = ov; ov.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.add_child(ov); t.move_child(ov, 0) # its own sheet: the parchment's shader would paint over it
 	ov.draw.connect(func():
+		for q in Fray.lit.values(): if q is Array: for k in 7: ov.draw_circle(at.call(q[0], q[1]), 27. - k * 3.7, Color(1., .80, .34, .105)) # every lamp you have lit warms the paper
 		if web.size(): ov.draw_multiline(web, Color(.33, .10, .04, .72), 1.1, true)
+		for q in Fray.lit.values(): if q is Array: var c: Vector2 = at.call(q[0], q[1]); ov.draw_colored_polygon([c + Vector2(0, -12.5), c + Vector2(4.9, -2), c + Vector2(3.2, 4.6), c + Vector2(-3.2, 4.6), c + Vector2(-4.9, -2)], Color(.80, .28, .03)); ov.draw_circle(c + Vector2(0, .4), 2.7, Color(1., .90, .55))
+		for i: int in Errand.got: if Errand.got[i][0] == Errand.END: var s_: Array = get_parent().errand.seat(i); var c: Vector2 = at.call(s_[0], s_[1]) + Vector2(0, 15); ov.draw_colored_polygon([c + Vector2(-6, -7), c + Vector2(6, -7), c + Vector2(4.2, 7), c + Vector2(-4.2, 7)], Color(1., .66, .20)); ov.draw_line(c + Vector2(0, -7), c + Vector2(0, 7), Color(.62, .22, .05), 1.2, true); ov.draw_line(c + Vector2(-6.8, -7), c + Vector2(6.8, -7), Color(.30, .10, .04), 2.4, true); ov.draw_line(c + Vector2(-5, 7), c + Vector2(5, 7), Color(.30, .10, .04), 2.4, true)
 		for q in W.towns: var c: Vector2 = at.call(q.x, q.q); var r := 3.2 if q.main else 1.9; ov.draw_circle(c, r + 1.2, Color(.95, .88, .70)); ov.draw_circle(c, r, Color(.55, .08, .04) if q.main else Color(.16, .09, .05))
 		for i: int in Letters.stamps: var c: Vector2 = at.call(W.towns[i].x, W.towns[i].q); ov.draw_circle(c, 2.1, Color(.98, .74, .22))
 		for l in Letters.held: var c: Vector2 = at.call(W.towns[int(l.to)].x, W.towns[int(l.to)].q); ov.draw_arc(c, 8., 0., TAU, 24, Color(.10, .22, .55), 2.4, true)
