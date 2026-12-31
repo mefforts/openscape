@@ -36,6 +36,7 @@ for n in('mourner_b','mourner_c','mourner_d','mourner_e'): asset(n,96,420,col='m
 for n in('wayshrine_b','wayshrine_c'): asset(n,96,260,col='mesh')
 for n in('rampart','rampart_b','rampart_c','rampart_d','rampart_e','rampart_f'): asset(n,256,1500,col='mesh')
 for n,v in dict(sidewalk=200,driveway=170,lanedash=150).items(): asset(n,96,v,col='mesh' if n!='lanedash' else '',shadow=0)
+for n,v in dict(ck_noodle=170,ck_kiosk=170,ck_phone=110,ck_courier=120,ck_fountain=260,ck_sign_a=380,ck_sign_b=380,ck_sign_c=380,ck_sign_d=380).items(): asset(n,100,v,col='mesh' if n in('ck_noodle','ck_kiosk','ck_phone','ck_fountain') else '')
 for n,v in dict(rk_drain=60,rk_manhole_a=80,rk_manhole_b=80,rk_stud=130,rk_expansion=110,rk_bollard=170,rk_island=260).items(): asset(n,100,v,col='mesh' if n in('rk_bollard','rk_island') else '',shadow=int(n in('rk_bollard','rk_island')))
 for n,v in dict(cw_a=1900,cw_b=1900,cw_c=1900,cw_tower=3200,cw_gate=2400,cw_sluice=2400).items(): asset(n,256,v,col='mesh')
 for n,v in dict(bandstand=600,duckpond=420,ringfall=1400,watertower=1500,playset=260,allotment=220,shed=260,washline=130,picnic=150,stepping=110,lanecorner=190,waking=260,oldpave_a=230,oldpave_b=210,oldpave_c=170,crown_a=95,crown_b=95).items(): asset(n,96 if v<700 else 4096,v,col='mesh' if n not in('washline','stepping','oldpave_a','oldpave_b','oldpave_c','crown_a','crown_b') else '',shadow=int(n!='stepping' and n[:3] not in('old','cro')))
@@ -277,7 +278,9 @@ def dress(n,x,z,yw): # living things and loose things, which have models and dis
                     a=-14.2+2.6*i
                     if _r9.random()<.42 and not(r_ and i>8) : put('car_'+'abcd'[_r9.integers(4)],*at_(a,-7.4 if r_==0 else 14.2),yw+(0 if r_==0 else np.pi),1.,y=CITY_Y+.18+.15+3.05*k)
     if n=='lot_park': [put('bench',*at_(a,b_),yw+q,1.,y=y-.14) for a,b_,q in((2.6,9.6,np.pi),(-10.4,-1.5,hp),(10.6,-3.,-hp),(-10.4,11.2,.7))];[put('lamp',*at_(a,b_),yw+q,.72,y=y-.14) for a,b_,q in((9.4,11.6,-2.3),(-9.6,5.6,2.4),(6.2,-6.5,0.))]
+    if n=='ck_fountain': [put('bench',*at_(a,b_),yw+q,1.,y=y0) for a,b_,q in((0,8.6,np.pi),(0,-8.6,0),(8.6,0,-hp),(-8.6,0,hp))];[put('streettree',*at_(a,b_),0,.8,y=y0) for a in(-12.5,12.5) for b_ in(-12.5,12.5)];put('ck_kiosk',*at_(-13.,0.),yw+hp,1.,y=y0);put('ck_noodle',*at_(0,-14.4),yw,1.,y=y0);[put('lamp',*at_(a,b_),yw+q,.8,y=y0) for a,b_,q in((7.4,7.4,-2.36),(-7.4,-7.4,.79))]
     if n=='lot_plaza': [put('lamp',*at_(a,b_),yw+q,.8,y=y-.14) for a,b_,q in((-2,16.,np.pi),(16.,-1.6,-hp))]
+_tw=[];_pz=0;SIGN={}
 for i in range(-7,7):
     for j in range(-7,7):
         if _cut: # a block outside the wall: planned with the rest so the dice fall the same, then taken away
@@ -301,8 +304,9 @@ for i in range(-7,7):
                     ox=u*(42-sz[0]/2-2.6);oz=v*(42-sz[1]/2-2.6)
                     if abs(ox)*2<sz[0]+1 and u>0 and sz[0]>41: pass
                     s=1. if sz[0]<=38 else 38/sz[0];s=s*(.95+.05*rng.random())
-                    if (u,v) in LT: yw={(1,1):0.,(1,-1):hp,(-1,-1):np.pi,(-1,1):-hp}[u,v];put(LT[u,v],cx+u*21,cz+v*21,yw,1.,y=GY+.12);dress(LT[u,v],cx+u*21,cz+v*21,yw)
-                    else: put(q,cx+u*21,cz+v*21,(np.pi if v<0 else 0),s,y=y0)
+                    if (u,v) in LT: yw={(1,1):0.,(1,-1):hp,(-1,-1):np.pi,(-1,1):-hp}[u,v];_pz+=LT[u,v]=='lot_plaza';LT[u,v]='ck_fountain' if LT[u,v]=='lot_plaza' and _pz%2 else LT[u,v];put(LT[u,v],cx+u*21,cz+v*21,yw,1.,y=GY+.12 if LT[u,v][:2]!='ck' else y0);dress(LT[u,v],cx+u*21,cz+v*21,yw)
+                    else:
+                        put(q,cx+u*21,cz+v*21,(np.pi if v<0 else 0),s,y=y0);_tw.append((cx+u*21,cz+v*21,u,v,sz[0]*s/2,sz[1]*s/2,q,r))
         for s in(-1,1):
             for q in(-28,0,28): put('lamp',cx+s*40.8,cz+q,s*hp,1.,y=y0);q and put('lamp',cx+q,cz+s*40.8,0 if s>0 else np.pi,1.,y=y0)
             for q in(-14,14): rng.random()<.6 and put('streettree',cx+q,cz+s*40.6,0,.8,y=y0);rng.random()<.5 and put('streettree',cx+s*40.6,cz+q,0,.8,y=y0)
@@ -320,6 +324,19 @@ for i in range(-7,7):
             for n_,p_ in(('vending',.5),('bin',.8),('hydrant',.6),('bench',.6)): rng.random()<p_ and put(n_,cx+s*40.8,cz+rng.integers(-36,36),s*hp,1.,y=y0)
             if rng.random()<.35 and r<420: put(f'holo_{holo%4}',cx+s*38.7,cz+rng.integers(-30,30),s*hp,1.,y=y0+.2);holo+=1
         for s,t in((1,1),(-1,-1)): put('signal',cx+s*41,cz+t*41,0 if s>0 else np.pi,1.,y=y0)
+# the newer street pieces, with dice of their own so that everything above falls as it always has
+_r6=np.random.default_rng(4242);_sg=0;_sgn={}
+for x,z,u,v,hx_,hz_,q,r in _tw: # neon beasts over the ways in
+    if r<430 and _r6.random()<.45: put('ck_sign_'+'abcd'[_sg%4],x,z+v*(hz_+SIGN.get(q,.4)),0 if v>0 else np.pi,1.15,y=y0+6.2);_sg+=1
+for i in range(-7,7):
+    for j in range(-7,7):
+        cx,cz=CITY[0]+i*100+50,CITY[1]+j*100+50;r=np.hypot(cx-CITY[0],cz-CITY[1])
+        if r>560 or cz>1000: continue
+        if i==0 and cz>180: [put('ck_noodle',cx+s*29.2,cz,-s*hp,1.,y=y0) for s in(-1,1) if _r6.random()<.75];[put('ck_kiosk',cx+s*28.6,cz+q,s*hp,1.,y=y0) for s in(-1,1) for q in(-33,33) if _r6.random()<.35];continue
+        for s in(-1,1):
+            if _r6.random()<.35: put('ck_phone',cx+s*40.9,cz+_r6.uniform(-34,34),-s*hp,1.,y=y0)
+            if _r6.random()<.30: put('ck_courier',cx+s*43.1,cz+_r6.uniform(-36,36),0 if s>0 else np.pi,1.,y=GY)
+[put('ck_kiosk',CITY[0]-50+np.cos(a)*24.,CITY[1]-50+np.sin(a)*24.,-a+hp,1.,y=y0) for a in(.79,3.93)]
 # what is let into the road: every stretch between two crossings once
 _r5=np.random.default_rng(977);_seen=set()
 for i in range(-7,7):
@@ -340,7 +357,7 @@ for i in range(-7,7):
             if canal: continue
             put('rk_manhole_a',*B_(_r5.choice([-2.,2.]),_r5.uniform(-28,28)),_r5.random()*6.28,1.,y=GY+.004);put('rk_manhole_b',*B_(_r5.choice([-6.,6.]),_r5.uniform(-28,28)),yw,1.,y=GY+.004)
 # two things cannot stand in one place: whatever matters less gives way
-_ps=[(n_,k_,r_) for n_,r_ in(('shelter',1.9),('grocery',0),('stall',2.1),('bench',1.0),('vending',.6),('terminal',.6),('scooters',1.2),('streettree',1.15),('bin',.35),('hydrant',.3)) if r_ for k_ in range(len(I[n_]))];_pt=[];_gone=0
+_ps=[(n_,k_,r_) for n_,r_ in(('ck_noodle',2.6),('ck_kiosk',1.9),('ck_phone',.8),('shelter',1.9),('grocery',0),('stall',2.1),('bench',1.0),('vending',.6),('terminal',.6),('scooters',1.2),('streettree',1.15),('bin',.35),('hydrant',.3)) if r_ for k_ in range(len(I[n_]))];_pt=[];_gone=0
 for n_,k_,r_ in _ps:
     a_=I[n_][k_];ok_=[]
     for q_ in a_:

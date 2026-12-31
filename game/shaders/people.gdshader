@@ -4,7 +4,7 @@ shader_type spatial;
 // INSTANCE_CUSTOM = main cloth, second cloth, hair, skin, each colour packed into one number. CUSTOM0 = joint, joint, weight of the first, which of the four dyes
 render_mode skip_vertex_transform,cull_back,diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
-uniform sampler2D paths:filter_nearest,repeat_disable;uniform float clock=0.;uniform vec2 near_far=vec2(0.,1e4);uniform vec2 arms=vec2(1.,1.);
+uniform sampler2D paths:filter_nearest,repeat_disable;uniform sampler2D guests:filter_nearest,repeat_disable;uniform float clock=0.;uniform vec2 near_far=vec2(0.,1e4);uniform vec2 arms=vec2(1.,1.);
 varying flat float layer;varying vec3 wp;varying vec3 wn;varying vec3 col;varying flat float skin_;
 const float METAL[48]={0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,.0,.92,.12,0.,.95,0.,0.,0.,0.,.15,.6,0.,0.,0.,0.,0.,0.,0.,.35,0.,0.,0.,0.,0.,0.,.70,0.,0.};
 const vec3 PIV[13]={vec3(0.,.98,0.),vec3(0.,1.12,0.),vec3(0.,1.46,-.005),vec3(-.18,1.40,0.),vec3(-.225,1.155,0.),vec3(.18,1.40,0.),vec3(.225,1.155,0.),vec3(-.092,.94,0.),vec3(-.098,.51,0.),vec3(-.10,.085,.01),vec3(.092,.94,0.),vec3(.098,.51,0.),vec3(.10,.085,.01)};
@@ -13,11 +13,11 @@ vec3 unpack(float v){return pow(vec3(mod(floor(v/65536.),256.),mod(floor(v/256.)
 mat3 rot(vec3 e){vec3 s=sin(e),c=cos(e);return mat3(vec3(c.y,0.,-s.y),vec3(0.,1.,0.),vec3(s.y,0.,c.y))*mat3(vec3(1.,0.,0.),vec3(0.,c.x,s.x),vec3(0.,-s.x,c.x))*mat3(vec3(c.z,s.z,0.),vec3(-s.z,c.z,0.),vec3(0.,0.,1.));}
 float hs(float n){return fract(sin(n*12.9898)*43758.5453);}
 float wob(float t,float s){return sin(t+s*6.28)*.6+sin(t*.43+s*17.)*.4;}
+vec4 step_(int i,int row){return row>=100000?texelFetch(guests,ivec2(i,row-100000),0):texelFetch(paths,ivec2(i,row),0);} // rows from 100000 are the towns of the wide world
 void vertex(){
  vec3 b0=MODEL_MATRIX[0].xyz,b1=MODEL_MATRIX[1].xyz,b2=MODEL_MATRIX[2].xyz,pos=MODEL_MATRIX[3].xyz;float sz=b1.z,seed=b2.z;int pose=int(b2.x+.5);vec2 f=vec2(-sin(b2.y),-cos(b2.y));vec3 eye=MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
  float went=0.;bool walks=b0.x>-.5;
- if(walks){went=b0.z+b1.x*clock;ivec2 S=textureSize(paths,0);float n=float(S.x);float u=fract(went/b0.y)*n;float i=floor(u);float k=u-i;int row=int(b0.x+.5);
-  vec3 p0=texelFetch(paths,ivec2(int(mod(i-1.+n,n)),row),0).xyz,p1=texelFetch(paths,ivec2(int(i),row),0).xyz,p2=texelFetch(paths,ivec2(int(mod(i+1.,n)),row),0).xyz,p3=texelFetch(paths,ivec2(int(mod(i+2.,n)),row),0).xyz;
+ if(walks){went=b0.z+b1.x*clock;int row=int(b0.x+.5);float n=float(row>=100000?textureSize(guests,0).x:textureSize(paths,0).x);float u=fract(went/b0.y)*n;float i=floor(u);float k=u-i;vec3 p0=step_(int(mod(i-1.+n,n)),row).xyz,p1=step_(int(i),row).xyz,p2=step_(int(mod(i+1.,n)),row).xyz,p3=step_(int(mod(i+2.,n)),row).xyz;
   pos=mix(p1,p2,k);f=normalize(mix(p2.xz-p0.xz,p3.xz-p1.xz,k)+1e-5)*(b1.x<0.?-1.:1.);pos.xz+=vec2(-f.y,f.x)*b1.y;}
  vec2 rt=vec2(-f.y,f.x);vec3 to=player_pos-pos;float d=length(to.xz);float same=step(abs(to.y),2.5);
  if(walks){float side=dot(to.xz,rt);pos.xz-=rt*(side/(abs(side)+.12))*.85*smoothstep(1.9,.55,d)*same;} // give way

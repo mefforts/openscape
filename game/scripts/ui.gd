@@ -17,6 +17,7 @@ var hush := 0. # seconds of it left
 func speak(name_: String, t: String, pitch := 1.) -> void:
 	talk.text = "[center][color=#e2b765][font_size=19]%s[/font_size][/color]\n%s[/center]" % [name_.to_upper(), t]; hush = 2.6 + t.length() * .055; Fx.sound(self, "mumble" + "ABC"[randi() % 3], -9, pitch)
 var seen := ""
+var seen_town := ""
 var frames: PackedFloat32Array = []
 var th := Theme.new()
 var caps: FontVariation
@@ -110,7 +111,21 @@ func _wide() -> void: # the chart of everything
 		var l := big(Label.new(), 15, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Color(.88, .79, .60, .9)); l.text = z.name.replace(" ", "\n"); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_constant_override("line_spacing", -5); l.size = Vector2(120, 40); l.position = at.call(z.at[0], z.at[1]) - Vector2(60, 20); t.add_child(l)
 	var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = "512 km from edge to edge.  Click anywhere to travel there"; v.add_child(fo); var b := Button.new(); b.text = "The islands"; b.focus_mode = Control.FOCUS_NONE; b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(b); b.pressed.connect(func(): open("map"))
 	var me := lab(Label.new(), 26, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 7); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; t.add_child(me); t.draw.connect(func(): me.position = at.call(pl.global_position.x + world.land.org.x, pl.global_position.z + world.land.org.y) - Vector2(11, 18)); t.set_meta("me", me)
-	t.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: var p: Vector2 = e.position / MS * 2. * Land.HALF - Vector2.ONE * Land.HALF; open("wide"); get_parent().journey(p.x, p.y))
+	var W: Ways = world.land.ways; var web := PackedVector2Array()
+	for p in W.piece.size() / 2: # the roads
+		var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1] - 1; var q0: Vector2 = at.call(W.pts[a * 4], W.pts[a * 4 + 2])
+		for k in range(1, 5): var j := a + n * k / 4; var q1: Vector2 = at.call(W.pts[j * 4], W.pts[j * 4 + 2]); web.append(q0); web.append(q1); q0 = q1
+	t.draw.connect(func():
+		if web.size(): t.draw_multiline(web, Color(.36, .13, .05, .62), .9, true)
+		for q in W.towns: var c: Vector2 = at.call(q.x, q.q); var r := 3.2 if q.main else 1.9; t.draw_circle(c, r + 1.1, Color(.93, .85, .66)); t.draw_circle(c, r, Color(.55, .08, .04) if q.main else Color(.16, .09, .05)))
+	t.gui_input.connect(func(e):
+		if not e is InputEventMouse: return
+		var best = null; var bd := 8.
+		for q in W.towns: var l: float = (at.call(q.x, q.q) as Vector2).distance_to(e.position); if l < bd: bd = l; best = q
+		fo.text = "512 km from edge to edge.  Click anywhere to travel there" if best == null else "%s,  %s" % [best.n, Talk.greeting(best, world.land.zones[int(best.z)])]
+		if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
+		open("wide"); if best != null: var s: float = (best.r + 26.) * (1. if int(best.ends) & 1 else -1.); get_parent().journey(best.x + sin(best.a) * s, best.q + cos(best.a) * s, best.a + (0. if s > 0. else PI))
+		else: var p: Vector2 = e.position / MS * 2. * Land.HALF - Vector2.ONE * Land.HALF; get_parent().journey(p.x, p.y))
 func _chart(x: float, z: float) -> Vector2: return Vector2(x - World.X0, z + 2048.) / 4096. * 480.
 func _ink(n: String) -> void: # a found place, drawn on the chart in the mapmaker's red
 	for q in LAND:
@@ -172,6 +187,9 @@ func update(d: float) -> void:
 	hush = maxf(hush - d, 0.); talk.visible = hush > 0.; talk.modulate.a = minf(hush * 2., 1.)
 	if env.region != seen:
 		seen = env.region; announce(seen, SUBT.get(seen, world.land.zone.get("sub", "nothing but weather between here and there"))); look_t = 4.
+	var tn: Dictionary = world.land.town; var here: bool = not tn.is_empty() and world.land.away(pl.global_position.x, pl.global_position.z) and Vector2(tn.x - world.land.org.x - pl.global_position.x, tn.q - world.land.org.y - pl.global_position.z).length() < tn.r + 25. and pl.global_position.y < tn.y + 60.
+	if here and seen_town != tn.n: seen_town = tn.n; announce(tn.n, Talk.greeting(tn, world.land.zones[int(tn.z)]), 66); look_t = 5.
+	elif not here: seen_town = ""
 	look_t -= d
 	if look_t <= 0. and not pl.cam_free:
 		look_t = .5; var p := pl.global_position

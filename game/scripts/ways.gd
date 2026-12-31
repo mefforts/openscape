@@ -4,6 +4,7 @@ class_name Ways extends RefCounted
 const MOST := 6000 # points sent to the graphics card for one tile
 const HALF := 262144.
 var towns: Array = []
+var styles: Array = [] # how each zone builds
 var pts: PackedFloat32Array
 var piece: PackedInt32Array # start, count of each piece of road
 var box: PackedFloat32Array # and the box round it: x0 z0 x1 z1
@@ -13,7 +14,7 @@ var near_towns := {} # square of 16 km -> towns
 
 func setup() -> void:
 	if not FileAccess.file_exists("res://world/ways.bin"): off.resize(4097); return
-	towns = JSON.parse_string(FileAccess.get_file_as_string("res://world/ways.json")).towns
+	var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/ways.json")); towns = js.towns; styles = js.ways
 	var f := FileAccess.get_file_as_bytes("res://world/ways.bin"); var b := f.slice(4).decompress(f.decode_s32(0), FileAccess.COMPRESSION_DEFLATE); var n := b.decode_s32(0); var c := b.decode_s32(4); var o := 16
 	pts = b.slice(o, o + n * 16).to_float32_array(); o += n * 16; piece = b.slice(o, o + c * 8).to_int32_array(); o += c * 8; box = b.slice(o, o + c * 16).to_float32_array(); o += c * 16; off = b.slice(o, o + 4097 * 4).to_int32_array(); ids = b.slice(o + 4097 * 4).to_int32_array()
 	for i in towns.size(): towns[i].i = i; towns[i].ends = int(towns[i].ends); near_towns.get_or_add(Vector2i(floori(towns[i].x / 16384.), floori(towns[i].q / 16384.)), []).append(towns[i])
@@ -25,7 +26,9 @@ func pieces(x: float, z: float, r: float) -> Dictionary: # those whose box comes
 	return out
 func within(x: float, z: float, r: float) -> PackedFloat32Array: # what shaders/land.glsl needs for a tile
 	var out := PackedFloat32Array()
-	for t in towns: if absf(t.x - x) < r + 200. and absf(t.q - z) < r + 200.: out.append_array([t.x, t.y, t.q, 1000. + t.r])
+	for t in towns: if absf(t.x - x) < r + 200. and absf(t.q - z) < r + 200.: 
+		out.append_array([t.x, t.y, t.q, 1000. + t.r]); for q in t.f: out.append_array([q[0], q[2], q[1], q[5], q[3], q[2], q[4], 0.]) # a field is a short, wide, level road
+	if r < 1000.: for p: int in pieces(x, z, r + 30.): for s in spots(p): out.append_array([s[1], 0., s[2], 1000. + s[5] * .5]) # trees keep off what stands by the road; the ground is not told
 	for p: int in pieces(x, z, r):
 		if out.size() / 4 + piece[p * 2 + 1] >= MOST: break
 		out.append_array(pts.slice(piece[p * 2] * 4, (piece[p * 2] + piece[p * 2 + 1]) * 4)); out[out.size() - 1] = 0.
@@ -40,6 +43,24 @@ static func clear(near: PackedFloat32Array, x: float, z: float) -> float:
 		if w >= 1000.: best = minf(best, sqrt(dx * dx + dz * dz) - w + 1000.); continue
 		var ax := near[o + 4] - near[o]; var az := near[o + 6] - near[o + 2]; var t := clampf((dx * ax + dz * az) / maxf(ax * ax + az * az, .01), 0., 1.); dx -= ax * t; dz -= az * t; best = minf(best, sqrt(dx * dx + dz * dz) - absf(w))
 	return best
+## what stands along one piece of road: [model, x, z, turned, height of the road there, room it needs]. Always the same for the same piece
+const HERO := ["wy_inn", "wy_wagon", "wy_tower", "wy_troll", "wy_balloon"]
+const SMALL := ["wy_mile", "wy_bench", "wy_cairn", "wy_shrine", "wy_mile", "wy_broken", "wy_cairn", "wy_bench"]
+const ROOM := {wy_inn = 13., wy_wagon = 9., wy_tower = 9., wy_troll = 12., wy_balloon = 14., wy_shrine = 5., wy_sign = 4.}
+func spots(p: int) -> Array:
+	var a := piece[p * 2]; var n := piece[p * 2 + 1]; var out := []; if n < 8: return out
+	var h := Wilds.hs(p, 7, 3); var put := func(nm: String, i: int, side: float, off: float) -> void:
+		if i < 1 or i >= n - 1: return
+		var o := (a + i) * 4; if pts[o + 3] <= 0. or pts[o - 1] < 0.: return
+		var d := Vector2(pts[o + 4] - pts[o - 4], pts[o + 6] - pts[o - 2]).normalized(); var c := Vector2(d.y, -d.x) * side; var at := Vector2(pts[o], pts[o + 2]) + c * off
+		var t = town_at(at.x, at.y, 400.); if t != null and Vector2(t.x - at.x, t.q - at.y).length() < t.r + 34.: return
+		out.append([nm, at.x, at.y, atan2(-c.x, -c.y), pts[o + 1], ROOM.get(nm, 3.)])
+	if a > 0 and pts[a * 4 - 1] == 0. and h & 1: put.call("wy_sign", 1, 1., 5.2) # where a road begins, others meet it
+	if (h >> 2 & 7) < 3: var k: String = HERO[(h >> 5 & 255) % HERO.size()]; put.call(k, 6 + (h >> 13 & 15), 1. if h >> 17 & 1 else -1., ROOM[k] * .5 + 5.4)
+	for i in 3: var g := Wilds.hs(p, i, 5); put.call(SMALL[(g & 255) % SMALL.size()], 2 + i * 9 + (g >> 8 & 7), 1. if g >> 12 & 1 else -1., 4.7 + (g >> 13 & 7) * .16)
+	for i in range(2, n, 3): # lamps, close to the towns
+		var o := (a + i) * 4; var t = town_at(pts[o], pts[o + 2], 520.); if t != null and Vector2(t.x - pts[o], t.q - pts[o + 2]).length() < t.r + 330.: put.call("wy_lamp", i, 1. if i & 1 else -1., 4.1)
+	return out
 func town_at(x: float, z: float, r: float): # the nearest town within r, or null
 	var best = null; var bd := r; var c := Vector2i(floori(x / 16384.), floori(z / 16384.))
 	for j in range(-1, 2): for i in range(-1, 2): for t in near_towns.get(c + Vector2i(i, j), []):

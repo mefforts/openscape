@@ -6,6 +6,7 @@ const NW := 2 * N + GAP / 2 # two of them side by side with the sea between: the
 const SIZE := 4096.0
 const X0 := -6144. - GAP # where the map begins in the west
 var hdata: PackedFloat32Array
+var folk: People
 var land: Land # everything outside the two islands
 var lib := {}            # name -> {mesh,far,imp,shapes,anchors,def}
 var assets: Array

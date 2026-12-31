@@ -122,11 +122,12 @@ def down(i):
         [bush(b,(3.2*C_(a),.4,3.2*S(a)),.5,'5c8a3c',['f0a0b8','f4e0a0','c8a0f0'][q%3]) for q,a in enumerate(np.arange(8)*PI/4+.4)];lantern(b,(1.5,3.0,.35),.2)
     else: stall(b,'c8503c','f4e8d0','7a5a3c',['d8483c','e8b048','7aa83c','c86a9a'])
     finish(b,f'hm_down_{i:02d}')
+def cr3(h): return '%02x%02x%02x'%tuple(min(255,int(int(h[i:i+2],16)*.45+150)) for i in(0,2,4)) # planks come out dark: lighter wood where people stand close
 def stall(b,t1,t2,wood,cols,thick=.10):
     for x in(-1.9,1.9):
-        for z in(-1.1,1.1): b.cyl((x,-1,z),(x,2.5 if z>0 else 3.0,z),thick,layer='planks',tint=wood,n=6)
+        for z in(-1.1,1.1): b.cyl((x,-1,z),(x,2.5 if z>0 else 3.0,z),thick,layer='planks',tint=cr3(wood),n=6)
     awning(b,0,3.05,-1.2,4.4,2.9,.75,t1,t2,n=10,posts=False)
-    with b.collide(): b.box((0,.45,.7),(3.9,1.1,.9),'planks',wood,.04)
+    with b.collide(): b.box((0,.45,.7),(3.9,1.1,.9),'planks',cr3(wood),.04)
     goods(b,0,1.0,.7,3.7,5,cols,3);crate(b,(2.9,-.05,.4),.7,20);crate(b,(3.0,.63,.4),.5,50);crate(b,(-2.7,-.05,-.4),.62,-15);b.lathe([(.34,0),(.42,.35),(.3,.62),(.16,.7)],'fabric','c8b48c',8,(-2.6,-.05,.7));lantern(b,(0,2.35,1.4),.17,name='stall');b.box((0,1.2,-1.1),(3.9,2.2,.08),'planks',wood,.02)
 # ---------------------------------------------------------------- 2. the north: long halls, dragon heads, grass on the roof
 def north(i):

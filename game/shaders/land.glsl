@@ -44,7 +44,7 @@ float seg(vec2 m,int i,out float y,out float sd){vec4 A=ways.s[i],B=ways.s[i+1];
 void cull(ivec2 c,float cell){if(gl_LocalInvocationIndex==0u)cnt=0u;barrier();vec2 m=(vec2(c-ivec2(gl_LocalInvocationID.xy))+3.5)*cell;float rad=5.*cell;
  for(int i=int(gl_LocalInvocationIndex);i<ways.n;i+=64){float w=ways.s[i].w;if(w<=0.)continue;float y,sd,d;if(w>=1000.)d=distance(m,ways.s[i].xz)-(w-1000.)-120.;else d=seg(m,i,y,sd)-w-70.;if(d<rad){uint k=atomicAdd(cnt,1u);if(k<64u)ls[k]=uint(i);}}barrier();}
 // x: the ground with them in it; y: metres to the nearest road's middle, or below nought in a town; z: the same with a side to it
-vec3 graded(ivec2 c,float cell,float h){float bd=1e4,by=0.,bw=0.,bs=1e4,pd=1e4,py=0.;vec2 m=vec2(c)*cell;for(uint k=0u;k<min(cnt,64u);k++){int i=int(ls[k]);float w=ways.s[i].w;if(w>=1000.){float d=distance(m,ways.s[i].xz)-(w-1000.);if(d<pd){pd=d;py=ways.s[i].y;}}else{float y,sd;float d=seg(m,i,y,sd);if(d<bd){bd=d;by=y;bw=w;bs=sd;}}}
+vec3 graded(ivec2 c,float cell,float h){float bd=1e4,by=0.,bw=0.,bs=1e4,pd=1e4,py=0.;vec2 m=vec2(c)*cell;for(uint k=0u;k<min(cnt,64u);k++){int i=int(ls[k]);float w=ways.s[i].w;if(w>=1000.){float d=distance(m,ways.s[i].xz)-(w-1000.);if(d<pd){pd=d;py=ways.s[i].y;}}else{float y,sd;float d=seg(m,i,y,sd);d=max(d-w+2.6,0.);if(d<bd){bd=d;by=y;bw=2.6;bs=sd;}}}
  if(bd<1e3)h=mix(by,h,smoothstep(bw+1.2,bw+7.+abs(h-by)*1.9,bd));if(pd<1e3)h=mix(py+clamp(h-py,-9.,9.)*.05,h,smoothstep(-4.,16.+abs(h-py)*2.2,pd));return vec3(h,min(bd,pd<0.?pd:pd+3.),bs);}
 float at(ivec2 c){return imageLoad(hgt,ivec3(c&1023,p.k)).r;}
 void main(){ivec2 g=ivec2(gl_GlobalInvocationID.xy);ivec2 o=p.mid-512;ivec2 c=o+((g-o)&1023);float cell=float(2<<p.k);

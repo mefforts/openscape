@@ -52,15 +52,32 @@ var cars: Array = []
 func _cars() -> void: # traffic on the north-south avenues; drivers brake for the player
 	var r := RandomNumberGenerator.new(); r.seed = 8
 	for i in 34:
-		var a: Dictionary = world.load_asset("car_" + "abcdefghij"[r.randi() % 10]); var n := MeshInstance3D.new(); n.mesh = a.mesh; add_child(n); var dn := 1. if i % 2 else -1.
-		var ln := 880. + 100. * float(r.randi_range(0, 6)); cars.append([n, ln + 2.6 * dn, dn, r.randf() * 900., r.randf_range(8., 13.), 0.]); n.rotation.y = PI if dn > 0. else 0.
+		var kd: String = "car_" + "abcdefghij"[r.randi() % 10]; if i % 9 == 4: kd = "ck_tram"
+		elif i % 6 == 1: kd = "ck_courier"
+		var a: Dictionary = world.load_asset(kd); var n := MeshInstance3D.new(); n.mesh = a.mesh; add_child(n); var dn := 1. if i % 2 else -1.
+		var ln := 880. + 100. * float(r.randi_range(0, 6)); cars.append([n, ln + 2.6 * dn, dn, r.randf() * 900., r.randf_range(8., 13.), 0., 7. if kd == "ck_tram" else 2.6]); n.rotation.y = PI if (dn > 0.) != kd.begins_with("ck_") else 0.
 func _drive(d: float, p: Vector3) -> void:
 	for i in cars.size():
 		var c: Array = cars[i]; var z: float = c[3]; var go: float = c[4]
-		if absf(p.x - c[1]) < 2.4 and p.y < world.height(p.x, p.z) + 3.: var a: float = (p.z - (-120. + z if c[2] > 0. else 780. - z)) * c[2]; if a > 0. and a < 17.: go = 0. if a < 8. else go * (a - 8.) / 9.
+		if absf(p.x - c[1]) < 2.4 and p.y < world.height(p.x, p.z) + 3.: var a: float = (p.z - (-120. + z if c[2] > 0. else 780. - z)) * c[2]; a -= c[6] - 2.6; if a > -c[6] * 2. and a < 17.: go = 0. if a < 8. else go * (a - 8.) / 9.
 		for o in cars:
-			if o[1] == c[1] and o != c: var g: float = fposmod(o[3] - z, 900.); if g < 14.: go = minf(go, maxf(0., (g - 6.5) * 1.4))
+			if o[1] == c[1] and o != c: var g: float = fposmod(o[3] - z, 900.); g -= c[6] + o[6] - 5.2; if g < 14.: go = minf(go, maxf(0., (g - 6.5) * 1.4))
 		c[5] = lerpf(c[5], go, 1. - exp(-d * 3.)); c[3] = fposmod(z + c[5] * d, 900.); var n: Node3D = c[0]; n.position = Vector3(c[1], 6.02, -120. + c[3] if c[2] > 0. else 780. - c[3])
+
+var ships: Ships
+var sweeps: Array = []
+func _sweepers() -> void: # little robots that keep the canal walks clean, up one side and down again
+	for i in 4:
+		var h := Node3D.new(); add_child(h); var b := MeshInstance3D.new(); var a := world.load_asset("ck_sweeper"); b.mesh = a.mesh; b.visibility_range_end = 130.; h.add_child(b); var br := []
+		for an in a.anchors:
+			if an[0] == "brush": var m := MeshInstance3D.new(); m.mesh = world.load_asset("ck_brush").mesh; m.position = an[1]; m.visibility_range_end = 40.; h.add_child(m); br.append(m)
+		sweeps.append([h, br, 1230. + (-24.6 if i % 2 else 24.6), 242. + 100. * (i / 2), i * 21., 0.])
+func _sweep(d: float, p: Vector3) -> void:
+	for s in sweeps:
+		var h: Node3D = s[0]; if h.position.distance_squared_to(p) > 22500. and s[5] > 0.: s[4] += d; continue
+		var stop := h.position.distance_to(p) < 1.7; if not stop: s[4] += d
+		var L := 76.; var u := fposmod(s[4] * .9, L * 2.); var back := u > L; var z: float = s[3] + (L * 2. - u if back else u); var turn := clampf((u if not back else u - L) / 1.4, 0., 1.); s[5] = 1.
+		h.position = Vector3(s[2] + sin(s[4] * .35) * .5, 6.12, z); h.rotation.y = (PI * turn if back else PI + PI * turn); for i in s[1].size(): s[1][i].rotation.y += (12.6 if i == 0 else -12.6) * d
 
 var herd: Array = []
 func _herd() -> void: # horses idling in the castle stable and grazing in the meadows
@@ -83,7 +100,7 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	# the main curtain and four thinner strands that leave the lip at other heights: [x, half width at the lip, spread, start height share, throw]
 	for q in [[-1180., 6.5, 3.4, 1., 7.], [-1191.5, 1.5, 1.2, .93, 4.5], [-1169.2, 2.1, 1.4, .90, 5.], [-1198., .9, .8, .80, 3.6], [-1161.5, 1.1, .9, .74, 3.8]]: _fall(q, smt)
 	_mist()
-	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); people = People.new(); add_child(people); people.setup(world); _herd(); _cars(); _halo(); _flames(); _fountain()
+	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); people = People.new(); add_child(people); people.setup(world); world.folk = people; _herd(); _cars(); _sweepers(); ships = Ships.new(); add_child(ships); ships.setup(world); _halo(); _flames(); _fountain()
 
 func _fountain() -> void: # still water in the basin, and a stream from every pair of stone hands
 	if world.waters.is_empty(): return
@@ -159,7 +176,7 @@ func _abroad() -> void:
 		for q in stowed: if is_instance_valid(q[0]): q[0].layers = q[1]
 		stowed.clear(); return
 	for c in get_children():
-		if not c is Node3D or c == world or c == env or c == pl: continue
+		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships: continue
 		var all := c.find_children("*", "VisualInstance3D", true, false); if c is VisualInstance3D: all.append(c)
 		for v in all: if not v is Light3D and v.layers != 0: stowed.append([v, v.layers]); v.layers = 0
 func _process(d: float) -> void:
@@ -177,7 +194,7 @@ func _process(d: float) -> void:
 	arcade.update(d); _graze(d, pl.cam.global_position); z = world.slow(z, "all grazing")
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
 	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
-	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
+	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -192,7 +209,7 @@ func _process(d: float) -> void:
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
 	for c in cars: (c[0] as Node3D).visible = city
 	if city:
-		_drive(d, p)
+		_drive(d, p); _sweep(d, p)
 		for f in flyers: var u := fposmod(f[3] + t * f[4], 1240.) - 620.; var y: float = f[2] + sin(t * .5 + f[3]) * .8; f[0].position = Vector3(1180 + f[1] + signf(f[4]) * 3., y, 330 + u) if f[5] else Vector3(1180 + u, y + 6., 330 + f[1] + signf(f[4]) * 3.); f[0].rotation.y = (0. if f[4] < 0 else PI) if f[5] else (PI / 2 if f[4] < 0 else -PI / 2)
 		var s := fposmod(t * 24., 1600.); var e := int(s / 400.); var v := s - e * 400. - 200.; train.position = [Vector3(1180 + v, 20, 130), Vector3(1380, 20, 330 + v), Vector3(1180 - v, 20, 530), Vector3(980, 20, 330 - v)][e]; train.rotation.y = [0., -PI / 2, PI, PI / 2][e]
 		for i in 3: var a: float = t * [.045, -.06, .07][i] + i * 2.1; var r: float = [118., 200., 290.][i]; koi[i].position = Vector3(1180 + cos(a) * r, [150., 96., 66.][i] + sin(t * .3 + i) * 7., 330 + sin(a) * r); koi[i].rotation.y = -a + (PI if i != 1 else 0.)
@@ -204,7 +221,7 @@ func _input(e: InputEvent) -> void:
 	if ready_ and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E and near_book and not pl.ui_open:
 		if tale == "~": mending.act()
 		elif tale == "#": arcade.play()
-		elif tale == "@": var l := Talk.line(people.names[int(people.folk[who])], env.region, pl.global_position, ui.LAND, ui.found, world.night, env.cur[2]); var fg := people.names[int(people.folk[who])]; ui.speak(l[0], l[1], (1.32 if fg in ["dress", "curl", "goodwife", "maid", "coat"] else .84) * (.93 + .14 * people.folk[who + 14]))
+		elif tale == "@": var l := Talk.line(people.names[int(people.folk[who])], env.region, pl.global_position, ui.LAND, ui.found, world.night, env.cur[2]) if world.land.town.is_empty() or not world.land.away(pl.global_position.x, pl.global_position.z) else Talk.country(people.names[int(people.folk[who])], world.land, world.night, env.cur[2]); var fg := people.names[int(people.folk[who])]; ui.speak(l[0], l[1], (1.32 if fg in ["dress", "curl", "goodwife", "maid", "coat"] else .84) * (.93 + .14 * people.folk[who + 14]))
 		else: ui.read(tale)
 		get_viewport().set_input_as_handled()
 
@@ -222,13 +239,24 @@ func _settle() -> void: # far from the middle, everything near the traveller is 
 	var by: Vector3 = world.land.settle(pl.global_position)
 	if by != Vector3.ZERO: pl.global_position -= by; pl.cam.global_position -= by; pl.moved(by)
 
-func journey(tx: float, tz: float) -> void: # straight to a place given by its true position
+func journey(tx: float, tz: float, face := INF) -> void: # straight to a place given by its true position
 	world.land.shift(world.land.want(tx, tz)); var x: float = tx - world.land.org.x; var z: float = tz - world.land.org.y; world.land.update(0., Vector3(x, 0, z), true); var y := world.height(x, z)
 	pl.warp(Vector3(x, maxf(y, -1.) + .4, z)); world.last_cell = Vector2i(99999, 9); world.update(pl.global_position, .1); env.snap(pl.cam, pl.global_position)
+	if face < INF: pl.yaw = face
 
 func place(o: Dictionary) -> void:
 	if o.has("town"): # [its name, metres along its street, across it, up]: yaw nought looks back along the street to the middle
 		for t in world.land.ways.towns: if t.n == o.town[0]: o = o.duplicate(); var al := Vector2(sin(t.a), cos(t.a)); var at: Vector2 = Vector2(t.x, t.q) + al * o.town[1] + Vector2(al.y, -al.x) * o.town[2]; o.wide = [at.x / 1000., at.y / 1000., o.town[3]]; o.yaw = rad_to_deg(t.a) + o.get("yaw", 0.)
+	if o.has("ship"): # ["sea" ring, "air" line or "moor"ed, which, how far off, how high above it, metres back along its way]: yaw nought looks at its side
+		var q: Array = [ships.sea.values()[int(o.ship[1])][0], null] if o.ship[0] == "sea" else ([2, ships.air[int(o.ship[1])], 0] if o.ship[0] == "air" else [3, ships.moor[int(o.ship[1])]])
+		if o.ship[0] == "sea": q = [int(q[0][3]), q[0]]
+		var s := ships.at(q); if s.size(): o = o.duplicate(); var y0 := deg_to_rad(o.get("yaw", 0.)); var sd := Vector2(s[4], -s[3]).rotated(-y0) * float(o.ship[2]); o.wide = [(s[0] + sd.x) / 1000., (s[2] + sd.y) / 1000., s[1] + float(o.ship[3])]; o.rel = false; o.yaw = rad_to_deg(atan2(sd.x, sd.y))
+	if o.has("spot"): # [a thing by the road, start looking at this piece, how far off, how high]: yaw nought looks at its front
+		for i in range(int(o.spot[1]), world.land.ways.piece.size() / 2):
+			var S := world.land.ways.spots(i).filter(func(q): return q[0] == o.spot[0]); if S.is_empty(): continue
+			var q: Array = S[0]; o = o.duplicate(); var yq: float = q[3] + deg_to_rad(o.get("yaw", 0.)); o.wide = [(q[1] + sin(yq) * o.spot[2]) / 1000., (q[2] + cos(yq) * o.spot[2]) / 1000., q[4] + o.spot[3]]; o.rel = false; o.yaw = rad_to_deg(yq); print("prof %s by piece %d" % [q[0], i]); break
+	if o.has("road"): # [which point of ways.bin, metres along from it, to the side, above the road]: yaw nought looks along the road
+		var P := world.land.ways.pts; var k := int(o.road[0]) * 4; o = o.duplicate(); var al := Vector2(P[k + 4] - P[k], P[k + 6] - P[k + 2]).normalized(); var at: Vector2 = Vector2(P[k], P[k + 2]) + al * o.road[1] + Vector2(-al.y, al.x) * o.road[2]; o.wide = [at.x / 1000., at.y / 1000., P[k + 1] + o.road[3]]; o.rel = false; o.yaw = rad_to_deg(atan2(-al.x, -al.y)) + o.get("yaw", 0.)
 	if o.has("wide"): # [km east, km south, metres up]: somewhere in the wide world
 		var tx: float = o.wide[0] * 1000.; var tz: float = o.wide[1] * 1000.; var g: Vector2 = world.land.want(tx, tz); world.land.shift(g); o = o.duplicate(); o.pos = [tx - g.x, o.wide[2], tz - g.y]
 	else: world.land.shift(Vector2.ZERO)

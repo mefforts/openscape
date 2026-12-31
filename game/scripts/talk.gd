@@ -42,3 +42,28 @@ static func line(kind: String, region: String, at: Vector3, marks: Array, found:
 	elif r < .82 and KIND.has(kind): s = _one(KIND[kind], kind)
 	if s == "": s = _one(PLACE.get(region, PLACE["Larkspur"]), region)
 	return [WHO.get(kind, "Stranger"), s]
+
+# ---- the wide world
+const OF := {down = ["Roof's got forty years in it. My grandfather said fifty, but he was selling.", "We don't lock doors here. We tried, once. The hinges were insulted.", "Harvest supper's on the square. Bring a chair or a story.", "That gate used to be a granary. Then somebody drove a road through it, politely.", "If a hen follows you out, that's yours now. That's the law."],
+	north = ["Mind the icicles. We name the big ones.", "Snow's only weather. It's the quiet after it you dress for.", "My aunt carved the left beast on the gate. My uncle carved the right. They don't speak.", "There's always a fire in the long house. There's always someone's feet in front of it, too.", "The mountain had a name once. We stopped using it when it started answering."],
+	sand = ["Shade first, talk after. That's manners.", "The blue on the domes is so the sky knows where to land.", "Water's free. Ice costs. Ice with a leaf in it costs a great deal.", "We build the walls thick, so noon has to knock.", "Every awning here has paid for itself twice and been argued over for ten years."],
+	lamp = ["We light them at dusk and nobody remembers who puts them out.", "Take the left side of the bridge. The carp have opinions about the right.", "If a lantern goes dark as you pass, say sorry to it.", "The tea's older than the house. The house is older than the hill, they say.", "You've walked a long way. It shows on your shoes. That's a compliment here."],
+	kiln = ["It's only hot until you're used to it. I'm told that takes a lifetime.", "Bronze sings if you let it cool slowly. So did my father.", "We don't sweep up the ash. We file it.", "The gate's a real gear. It turned once. Nobody will say what for.", "Hand on the wall. Feel that? That's the town, thinking."],
+	glow = ["Don't step on the little ones. They're listening for the big ones.", "The light's brighter when it's about to rain, or when somebody's lying.", "We grew the gate. It took ninety years, and one very patient goat.", "You get used to the glow. You never get used to the humming.", "Everything here is a mushroom, a friend, or both."],
+	steppe = ["We'll be somewhere else by spring. The town comes too.", "The flags are for the wind. It gets lonely, having nothing to push.", "If you can see the smoke, you're already a guest.", "My horse knows three languages. He won't tell you which.", "Tie nothing down that you want to keep. Tie down everything you want to lose."]}
+const DAYS := "%s? Follow the road %s. %d kilometres, near enough."
+static func greeting(t: Dictionary, z: Dictionary) -> String:
+	if t.main: return "the first town of " + (String(z.name) if String(z.name).begins_with("The ") == false else "the " + String(z.name).substr(4))
+	return ["a village in %s", "a few roofs and a square, in %s", "somewhere to sleep, in %s", "a place the road goes through, in %s"][int(t.i) % 4] % (String(z.name) if String(z.name).begins_with("The ") == false else "the " + String(z.name).substr(4))
+static func country(kind: String, land: Land, night: float, rain: float) -> Array:
+	var t: Dictionary = land.town; var z: Dictionary = land.zones[int(t.z)]; var r := randf(); var s := ""; var here := Vector3(t.x, 0, t.q)
+	if r < .30: # the next town along
+		var n := land.ways.towns.filter(func(q): return q.i != t.i and absf(q.x - t.x) < 60000. and absf(q.q - t.q) < 60000.); n.sort_custom(func(a, b): return Vector2(a.x - t.x, a.q - t.q).length() < Vector2(b.x - t.x, b.q - t.q).length())
+		if n.size(): var q: Dictionary = n[mini(randi() % 3, n.size() - 1)]; s = DAYS % [q.n, bearing(here, Vector2(q.x, q.q)).to_lower(), roundi(Vector2(q.x - t.x, q.q - t.q).length() * .00125 + .5)]
+	elif r < .46: s = _one(["You're in %s now. You know what they say: %s.", "%s, this is. %s, as my mother used to put it.", "First time in %s? There's a saying. %s."], "z") % [z.name, z.sub]
+	elif r < .56: s = "There's something worth seeing %s of here. You'll know it when you're looking up at it." % bearing(here, Vector2(z.at[0], z.at[1])).to_lower()
+	elif r < .63 and rain > .3: s = _one(["Come in under something. Anything. We're not proud.", "Good for the roots, bad for the hats."], "cr")
+	elif r < .70 and night > .6: s = _one(["Late to be on the road. The road doesn't mind, but still.", "You can see the green light from here on a clear night. Far off, over the sea. We don't talk about it at supper."], "cn")
+	elif r < .78 and KIND.has(kind) and kind in ["smith", "merchant", "pilgrim"]: s = _one(KIND[kind], kind)
+	if s == "": s = _one(OF[t.way], t.way)
+	return [WHO.get(kind, "Stranger") if kind != "guard" else "Watch of " + String(t.n), s]

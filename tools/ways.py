@@ -66,6 +66,30 @@ def places(h):
         if best[4]<3.2 or best[0]>(60 if big else 34): continue
         zn=Z[t[0]]['name'];way=WAY[zn];out.append(dict(n=TOWN[zn] if big else names(way,taken,r),z=t[0],x=float(round(p[0]+GX[0,best[1]])),y=round(float(best[3]),2),q=float(round(p[1]+GZ[best[2],0])),r=R,way=way,main=big,cut=round(float(best[0]),1)))
     return out,Z
+CROP=dict(down='wheat cabbage pumpkin lavender wheat',north='cabbage wheat cabbage',sand='corn vines corn',lamp='lavender vines cabbage',kiln='pumpkin corn',glow='lavender pumpkin cabbage',steppe='wheat corn')
+def fields(T,strips): # level strips of farmland round each town, clear of the roads: [x, z, height, x, z, half width, crop]
+    r=np.random.default_rng(9);C_=[]
+    for i,t in enumerate(T):
+        for _ in range(60):
+            an=r.random()*2*np.pi;L=r.choice([24.,36.,48.])+(16 if r.random()<.3 else 0);w=r.choice([8.,10.,12.,14.]);d=t['r']+18+w+r.random()*95;a=an+(np.pi/2 if r.random()<.6 else 0)+r.normal()*.2;c=np.array([t['x']+np.sin(an)*d,t['q']+np.cos(an)*d]);u=np.array([np.sin(a),np.cos(a)]);C_.append((i,*(c-u*L/2),*(c+u*L/2),w,L))
+    C_=np.array(C_);k=np.linspace(0,1,7);Q=[]
+    for s in(-1,0,1):
+        dx=C_[:,3]-C_[:,1];dz=C_[:,4]-C_[:,2];l=np.hypot(dx,dz);Q.append((C_[:,1,None]+dx[:,None]*k-dz[:,None]/l[:,None]*s*C_[:,5,None],C_[:,2,None]+dz[:,None]*k+dx[:,None]/l[:,None]*s*C_[:,5,None]))
+    X=np.stack([q[0] for q in Q],1);Y=np.stack([q[1] for q in Q],1);H=ask(X,Y,2.);road=np.concatenate([s[:,[0,2]] for s in strips]);cells=collections.defaultdict(list)
+    for p in road: cells[(int(p[0]//256),int(p[1]//256))].append(p)
+    for t in T: t['f']=[]
+    n=0
+    for c,x,y,h in zip(C_,X,Y,H):
+        t=T[int(c[0])];want=9 if t['main'] else 5
+        if len(t['f'])>=want or h.min()<3.4 or h.max()-h.min()>3.6: continue
+        P=np.stack([x.ravel(),y.ravel()],1);m=P.mean(0)
+        if np.hypot(P[:,0]-t['x'],P[:,1]-t['q']).min()<t['r']+7: continue
+        nr=[q for i in(-1,0,1) for j in(-1,0,1) for q in cells.get((int(m[0]//256)+i,int(m[1]//256)+j),[])]
+        if nr and np.hypot(*(P[:,None]-np.array(nr)[None]).transpose(2,0,1)).min()<17: continue # points of a road lie 32 m apart
+        if any(np.hypot(*(P[:,None]-g['P'][None]).transpose(2,0,1)).min()<9 for g in t['f']): continue
+        cr=CROP[t['way']].split();t['f'].append(dict(P=P,v=[round(float(c[1]),1),round(float(c[2]),1),round(float(h.mean()),2),round(float(c[3]),1),round(float(c[4]),1),float(c[5]),cr[r.integers(len(cr))]]));n+=1
+    for t in T: t['f']=[g['v'] for g in t['f']]
+    print('fields',n)
 def neighbours(P,far=62000.): # joined unless a third town is nearer to both, with a little slack so that there are ways round
     n=len(P);D=((P[:,None]-P[None])**2).sum(-1);E=[]
     for i in range(n):
@@ -136,7 +160,7 @@ def bake():
         if not t['ends']&2: q=q[1:]
         if not t['ends']&1: q=q[:-1];q[-1,3]=0
         strips.append(q)
-    steep=np.concatenate(steep);deep=np.concatenate(deep);km=sum(np.hypot(*np.diff(q[:,[0,2]],axis=0).T).sum() for q in strips)/1000;print('km of road %.0f in %d runs; bridges %d, %.1f km; steepest %.2f, 99th %.3f; cuts 99th %.1f m, worst %.1f'%(km,len(runs),nb,mb*.032,steep.max(),np.quantile(steep,.99),np.quantile(deep,.99),deep.max()))
+    fields(T,strips);steep=np.concatenate(steep);deep=np.concatenate(deep);km=sum(np.hypot(*np.diff(q[:,[0,2]],axis=0).T).sum() for q in strips)/1000;print('km of road %.0f in %d runs; bridges %d, %.1f km; steepest %.2f, 99th %.3f; cuts 99th %.1f m, worst %.1f'%(km,len(runs),nb,mb*.032,steep.max(),np.quantile(steep,.99),np.quantile(deep,.99),deep.max()))
     # pieces of at most 32 points, listed by squares of 8 km
     nodes=np.concatenate(strips).astype('<f4');ch=[];o=0
     for q in strips:
@@ -147,7 +171,7 @@ def bake():
         for zz in range(int((z0-140+HALF)//8192),int((z1+140+HALF)//8192)+1):
             for xx in range(int((x0-140+HALF)//8192),int((x1+140+HALF)//8192)+1): sq[zz*64+xx].append(i)
     off=np.cumsum([0]+[len(s) for s in sq]).astype('<i4');ids=np.array([i for s in sq for i in s],'<i4');b=np.array([len(nodes),len(ch),len(ids),0],'<i4').tobytes()+nodes.tobytes()+np.array([c[:2] for c in ch],'<i4').tobytes()+np.array([c[2:] for c in ch],'<f4').tobytes()+off.tobytes()+ids.tobytes()
-    open(GAME+'/world/ways.bin','wb').write(np.array([len(b)],'<i4').tobytes()+zlib.compress(b,9));json.dump(dict(towns=[{k:v for k,v in t.items() if k!='cut'} for t in T],km=round(km),bridges=nb),open(GAME+'/world/ways.json','w'),separators=(',',':'));print('points',len(nodes),'pieces',len(ch),'bytes',os.path.getsize(GAME+'/world/ways.bin'))
+    open(GAME+'/world/ways.bin','wb').write(np.array([len(b)],'<i4').tobytes()+zlib.compress(b,9));json.dump(dict(ways=[WAY[z['name']] for z in Z],towns=[{k:v for k,v in t.items() if k!='cut'} for t in T],km=round(km),bridges=nb),open(GAME+'/world/ways.json','w'),separators=(',',':'));print('points',len(nodes),'pieces',len(ch),'bytes',os.path.getsize(GAME+'/world/ways.bin'))
     q=np.clip((h+60)/1400,0,1)**.6;im=Image.fromarray((np.where((h>0)[...,None],np.stack([q*.7+.25,q*.6+.3,q*.6+.2],-1),np.array([.12,.2,.32]))*255).astype('u1')[::2,::2]);d=ImageDraw.Draw(im);f=lambda p:((p[0]+HALF)/256,(p[1]+HALF)/256)
     for s in strips[:-len(T)]:
         d.line([f((a[0],a[2])) for a in s],fill=(255,210,90),width=2)
