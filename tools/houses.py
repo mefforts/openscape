@@ -20,6 +20,15 @@ S=(-1,1)
 def box(x,y,z,w,h,d,t=WOOD,l='planks',be=0,e=0):
     b.box((x,y,z),(w,h,d),l,t,0 if far else be,emit=e)
 
+def roof_collision(rings,n=8):
+    """Convex approximation without adding faces to the visible shell."""
+    if far: return
+    with b.collide():
+        keep=b.cur
+        b.cur={}
+        b.loft([((0,y,0),w,d) for y,w,d in rings],0,n=n,smooth=False,phase=pi/n)
+        b.cur=keep
+
 def block(x,y0,y1,z,w,d,t,l='plaster',be=.075):
     cy=(y0+y1)/2
     box(x,cy,z,w,y1-y0,d,t,l,be)
@@ -216,8 +225,11 @@ def down_a():
         for s in S:
             with b.at((2.775*s,0,-.4),(0,90*s,0)):
                 for q in S:
-                    beam((q*2.62,6.25,.04),(q*1.01,8.23,.04),.16,OAK)
+                    beam((q*2.62,6.25,.04),(q*.73,9.12,.04),.16,OAK)
                     beam((q*1.6,2.42,-.48),(q*1.6,3.26,.02),.21,OAK)
+        for x in (-1.74,.02):
+            beam((x,3.33,2.95),(-.86,4.06,2.95),.143,OAK)
+        box(0,.31,-.4,4.72,.26,4.98,'be9678','flagstone',.04)
     win(-.86,7.3,2.93,.7,.92,style='arch')
     win(1.78,4.88,2.4,.84,1.4)
     flowers(-.86,3.73,3.22,1.94)
@@ -265,7 +277,7 @@ def down_b():
     stack(-3.1,.44,2.2,7.14,1)
     block(1.28,3.78,4.87,.53,2.14,1.32,'fff0cf')
     gable(1.28,.26,2.14,1.87,5.23,1.46,'thatch','ffe6ac','fff0cf',ov=.34)
-    win(1.28,4.96,1.19,1.11,1.06,shut=TEAL)
+    win(1.28,4.92,1.19,.94,.93,shut=TEAL)
     if not far:
         box(1.28,4.11,1.25,2.26,.22,.36,OAK)
         for i in range(5):
@@ -351,7 +363,7 @@ def north_a():
     win(0,7.88,1.61,.81,.93)
     for s in S:
         win(s*1.86,1.71,2,.66,1)
-        win(s*.86,5.82,1.61,.71,1)
+        win(s*1.18,6.05,1.61,.6,.86)
         win(s*2.71,1.79,-.47,1.06,1.05,s*90,shut=RED)
         win(s*1.915,5.81,-.43,1,1.1,s*90)
         win(s*1.32,1.79,-2.94,1,1,180)
@@ -361,7 +373,7 @@ def north_a():
             box(s*1.81,5.81,1.64,.23,2.26,.26,RED,'paint')
     if not far:
         for i in (-1,0,1): shield(i*1.05,3.79,3.26,RED if i==0 else '32657c')
-        win(0,6,-2.47,1.12,1.19,180)
+        win(0,6.56,-2.47,1.12,1.08,180)
 
 def skiff():
     # Curved strakes along a short keel. Narrow ends rise into painted stems.
@@ -395,6 +407,7 @@ def north_b():
         win(s*4.37,1.8,-1.5,.84,1.08,90*s,shut='407987')
         win(s*2.14,1.8,-3.38,1.16,1.12,180)
     door(3.26,.46,RED,lamp=-1)
+    win(0,5.45,-3.38,1.23,1.37,180)
     win(0,5.37,2.89,1.44,1.4,shut='387987')
     box(0,3.53,3.07,9.16,.35,.48,OAK)
     skiff()
@@ -417,6 +430,8 @@ def north_b():
                 rod((0,0,0),(0,-.32,0),.026,MILK,'fabric',n=4)
                 b.loft([((0,h,0),r,r*.6) for h,r in [(-1.14,.04),(-.91,.16),(-.59,.15),(-.39,.055),(-.19,.153)]],'brushed','c6e7eb' if i%2 else '98b9ce',6)
                 rod((0,-.93,0),(0,-.93,.101),.041,INK,'paint',n=5)
+    for i in range(7):
+        box(-3.51+1.17*i,3.67,3.345,.26,.29,.23,WOOD)
     light(-3.54,2.88,3.52)
 
 
@@ -437,6 +452,7 @@ def clay(x,z,w,d,y,h,t=CLAY):
 
 def dome(x,y,z,r):
     with b.at((x,y,z),k=r):
+        roof_collision([(0,1,1),(.65,.99,.99),(1.48,.17,.17)])
         turn(0,0,[(1,0),(1.04,.47),(.84,.9),(.46,1.24),(.07,1.52)],AQUA,'tile',9 if far else 18)
         if far:return
         turn(0,0,[(1.07,.02),(1.07,.18)],'18628c','tile',18)
@@ -491,6 +507,7 @@ def sand_a():
         for u in (-2.64,.86): box(u,5.44,3.11,.17,2.52,.17)
     rug(-1.62,5.14,3.31,1.28,1.88)
     if not far:
+        sw(2.965,4.64,-1.56,90,w=.69,h=1.08)
         sw(2,4.7,.36,w=.68,h=.91)
         for x in (-2.64,.86):
             box(x,5.44,3.11,.16,2.54,.16)
@@ -530,9 +547,8 @@ def sand_b():
             turn(1.72+i,2.69,[(.43,.75),(.46,1.39),(.23,1.91)],['d47743',AQUA,'b84d30'][i],'tile',5)
     block(4.21,-1.2,.43,1.57,.6,2.52,CLAY)
     if far:return
-    if not far:
-        box(-2.12,4.03,-.37,2.18,.12,.37,'a15837','tile')
-        box(2.68,.33,3.23,3.49,.22,.14,AQUA,'tile')
+    box(-2.12,4.03,-.37,2.18,.12,.37,'a15837','tile')
+    box(2.68,.33,3.23,3.49,.22,.14,AQUA,'tile')
     for i,k in enumerate((.8,1.2,.93)):
         turn(1.34+i, -.54,[(.2,3.93),(.4,3.93+k*.52),(.166,3.93+k*.92),(.217,3.93+k)],['e18546','bf5e38',AQUA][i],'tile',7)
     box(2.72,.75,2.65,3.59,.14,1.21,'ffcda1','tile',.03)
@@ -553,6 +569,7 @@ def hip(x,z,w,d,y,r,top=.68):
     X,Z=w/2,d/2
     u,v=top+max(X-Z,0),top+max(Z-X,0)
     with b.at((x,y,z)):
+        roof_collision([(-.1,1.4*X,1.4*Z),(.34*r,.69*(X+u),.69*(Z+v)),(r,1.43*u,1.43*v)],4)
         for side in range(4):
             with b.at(r=(0,side*90,0)):
                 a,c,h,k=(X,Z,u,v) if side%2==0 else (Z,X,v,u)
@@ -649,6 +666,7 @@ def lamp_b():
     if far:return
     for s in S:
         box(1.14+s*1.51,.212,1.67,.09,.036,2.71,BRASS,'fabric')
+    for x in (-1.03,1.03): screen(x,1.86,-3.03,180,1.23,1.23)
     for i in range(3):
         box(-3.08+.57*(i-1),2.91,2.84,.53,1.05,.057,'38758e','fabric')
         box(-3.08+.57*(i-1),2.5,2.879,.53,.061,.032,BRASS,'fabric')
@@ -674,6 +692,7 @@ def drum(x,z,r,y,h,cone,windows):
     with b.at((x,0,z)):
         with b.collide(not far):
             b.lathe([(r,y),(r,h)],'basalt',STONE,8,smooth=False,phase=pi/8)
+        roof_collision([(h-.08,r*1.12,r*1.12),(h+cone,.34*r,.34*r)])
         turn(0,0,[(r*1.14,h-.16),(r*1.1,h+.15),(r*.65,h+cone*.63),(r*.31,h+cone)],COPPER,'brushed',8 if far else 12,flat=True)
         for a,v in windows:
             with b.at(r=(0,a,0)): port(0,v,.9238*r)
@@ -722,10 +741,9 @@ def kiln_a():
     door(-.44,2.32,RED,BRASS)
     deck(-.44,4.94,1.65,2.97,1.13,SLAG)
     if far:return
-    if not far:
-        for q in range(8):
-            with b.at((-.44,0,-.32),(0,22.5+45*q,0)):
-                box(0,5.98,2.16,.19,2.81,.139,COPPER,'brushed')
+    for q in range(8):
+        with b.at((-.44,0,-.32),(0,22.5+45*q,0)):
+            box(0,5.98,2.16,.19,2.81,.139,COPPER,'brushed')
     for s in S:
         beam((-.44+s*1.21,3.49,2.26),(-.44+s*1.21,4.86,2.69),.2,SLAG,'brushed')
     for i in range(12):
@@ -807,6 +825,7 @@ PLUM='6e416c'
 
 def cap(x,y,z,r,h,t):
     with b.at((x,y,z),k=(r,h,r)):
+        roof_collision([(-.14,.87,.87),(.06,1,1),(.51,.89,.89),(.98,.24,.24)])
         n=10 if far else 18
         prof=[(.28,-.13),(.81,-.18),(1,-.04),(.93,.39),(.63,.79),(.23,.98),(.016,1)]
         if far:
@@ -863,7 +882,7 @@ def glow_a():
                 podwin(0,y,2.01,a=0,k=1 if y<3 else 1.17)
     deck(-.21,3.52,1.62,3.32,1.48,'8d4d91')
     if not far:
-        podwin(2.24,1.89,.04,0,.76)
+        podwin(3.044,1.89,-.334,50,.76)
         for i in range(7):
             with b.at((-1.62+i*.47,3.74,3.19)):
                 b.rock((0,.03,0),(.275,.13,.17),'paint','388e90',1)
@@ -891,6 +910,9 @@ def glow_b():
     podwin(4.04,1.6,-.46,90)
     light(-2.42,2.24,2.16,.2,MINT)
     crystal(-3.77,1.61,1.73)
+    if not far:
+        with b.at((2.54,0,-.66),(0,155,0)):
+            podwin(0,1.52,1.44,0,.86)
     block(2.26,-1.2,.78,2.77,4.41,1.54,PLUM,'paint',.11)
     if far:
         for i in range(6):
@@ -926,6 +948,7 @@ def ger(x,z,r,y,h,rise,top=.23):
         n=8 if far else 16
         with b.collide(not far):
             b.lathe([(r,y),(r,h)],'fabric',FELT,n,smooth=False,phase=pi/n)
+        roof_collision([(h-.05,r*1.14,r*1.14),(h+rise,r*top,r*top)])
         turn(0,0,[(r*1.13,h-.08),(r*1.08,h+.21),(r*top,h+rise)],FELT,'fabric',n,flat=True)
         turn(0,0,[(r*top*1.05,h+rise-.09),(r*top*1.05,h+rise+.22)],RED,'paint',n,flat=True)
         if far:return
@@ -1078,19 +1101,3 @@ if __name__=='__main__':
                kiln_a,kiln_b,glow_a,glow_b,steppe_a,steppe_b):
         if not only or fn.__name__.split('_')[0] in only or fn.__name__ in only:
             build(fn)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

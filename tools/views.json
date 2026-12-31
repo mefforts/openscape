@@ -897,7 +897,14 @@
 "wg8":{"herd": ["hillwalker", "Suncradle", 0, 95, 3], "yaw": 60, "pitch": 9, "h": 17, "fov": 55},
 "wh4":{"town": ["Quiet Petal", 150, 60, 9], "yaw": 40, "pitch": -4, "h": 17.5, "fov": 55},
 "sf4":{"town": ["Haywain", 34, 0, 1.8], "yaw": 0, "pitch": 3, "h": 10, "fov": 64},
-"sf1":{"pos": [876.47, 8.18, -6.64], "yaw": 90.0, "pitch": 2, "h": 20.5, "w": "Clear", "fov": 62, "rel": false},
-"sf2":{"pos": [983.65, 7.98, 542.34], "yaw": -128.0, "pitch": 2, "h": 21, "w": "Soft rain", "fov": 62, "rel": false},
-"sf3":{"pos": [1175.49, 7.98, 843.35], "yaw": 125.0, "pitch": 2, "h": 13, "w": "Clear", "fov": 62, "rel": false}
+"sf1":{"pos": [1454.96, 8.18, -66.18], "yaw": 180.0, "pitch": 2, "h": 20.5, "w": "Clear", "fov": 62, "rel": false},
+"sf2":{"pos": [1673.45, 7.98, 64.02], "yaw": 52.0, "pitch": 2, "h": 21, "w": "Soft rain", "fov": 62, "rel": false},
+"sf3":{"pos": [1055.18, 7.98, 921.05], "yaw": 35.0, "pitch": 2, "h": 13, "w": "Clear", "fov": 62, "rel": false},
+"hs_down":{"town": ["Haywain", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 10.5, "fov": 64},
+"hs_glow":{"town": ["Listening", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 20, "fov": 64},
+"hs_sand":{"town": ["Mirrorgate", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 10.5, "fov": 64},
+"hs_north":{"town": ["Hrimgard", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 10.5, "fov": 64},
+"hs_lamp":{"town": ["Paper Bark", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 18.4, "fov": 64},
+"hs_steppe":{"town": ["Combed Grass", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 10.5, "fov": 64},
+"hs_kiln":{"town": ["Stillfalling", 64, -2.5, 2.0], "yaw": 180, "pitch": 3, "h": 19, "fov": 64}
 }

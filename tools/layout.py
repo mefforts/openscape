@@ -329,41 +329,6 @@ for i in range(-7,7):
 _r6=np.random.default_rng(4242);_sg=0;_sgn={}
 for x,z,u,v,hx_,hz_,q,r in _tw: # neon beasts over the ways in
     if r<430 and _r6.random()<.45: put('ck_sign_'+'abcd'[_sg%4],x,z+v*(hz_+SIGN.get(q,.4)),0 if v>0 else np.pi,1.15,y=y0+6.2);_sg+=1
-_ft={}
-def foot(n): # how far out a tower's wall stands at street level, along each of its four sides: {side: [(middle of an 8 m stretch, distance)]}
-    if n in _ft: return _ft[n]
-    import json,struct
-    d=open(f'{GAME}/models/{n}.glb','rb').read();k=struct.unpack('<I',d[12:16])[0];j=json.loads(d[20:20+k]);bn=d[28+k:];T=[]
-    def acc(i):
-        a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];dt={5126:'f4',5125:'u4',5123:'u2'}[a['componentType']];m={'SCALAR':1,'VEC3':3}[a['type']];o=v.get('byteOffset',0)+a.get('byteOffset',0);return np.frombuffer(bn,dt,a['count']*m,o).reshape(-1,m)
-    for m in j['meshes']:
-        if not m['name'].endswith('_mesh'): continue
-        for p in m['primitives']: P=acc(p['attributes']['POSITION']);T.append(P[acc(p['indices']).ravel()].reshape(-1,3,3).astype(float) if 'indices' in p else P.reshape(-1,3,3).astype(float))
-    T=np.concatenate(T);T=T[(T[...,1].min(1)<5.5)&(T[...,1].max(1)>.3)];out={}
-    def hit(ax,sg,u,y): # outermost wall met by a line coming in at u, y
-        U=T[...,2 if ax==0 else 0];D=T[...,ax]*sg;a,b,c=[np.stack([U[:,q],T[:,q,1]],1) for q in range(3)];p=np.array([u,y]);den=(b[:,1]-c[:,1])*(a[:,0]-c[:,0])+(c[:,0]-b[:,0])*(a[:,1]-c[:,1]);ok=np.abs(den)>1e-9;den=np.where(ok,den,1)
-        l=((b[:,1]-c[:,1])*(p[0]-c[:,0])+(c[:,0]-b[:,0])*(p[1]-c[:,1]))/den;m=((c[:,1]-a[:,1])*(p[0]-c[:,0])+(a[:,0]-c[:,0])*(p[1]-c[:,1]))/den;k=ok&(l>=-1e-6)&(m>=-1e-6)&(l+m<=1+1e-6);return (l*D[:,0]+m*D[:,1]+(1-l-m)*D[:,2])[k].max() if k.any() else -99
-    for ax in(0,2):
-        for sg in(-1,1):
-            E_=np.abs(T[...,2 if ax==0 else 0]).max();cnt=int((2*E_-.5)//8);L=[]
-            for q in range(cnt):
-                m=(q-(cnt-1)/2)*8.;h=np.array([[hit(ax,sg,m+a,y) for a in(-3.7,-1.9,.1,1.9,3.7)] for y in(.9,2.6,4.4)])
-                if h.max()-np.median(h)<1.3 and h.min()>h.max()-2.4 and h.min()>5: L.append((m,h.max()))
-            out[(ax,sg)]=L
-    _ft[n]=out;return out
-_fr=0;_fk=['ramen','lobby','records','flowers','blank','robots','bakery','garage','arcade','tailor']
-for x,z,u,v,hx_,hz_,q,r in _tw: # shops along the feet of the towers, on the two sides that face a street
-    yw=np.pi if v<0 else 0.;s=hx_*2/dict(tw_c=43,tw_f=38,tw_j=39,tw_a=34).get(q,33);w_=foot(q);c_,s_=np.cos(yw),np.sin(yw)
-    for (ax,sg),L in w_.items():
-        nx,nz=(sg,0) if ax==0 else (0,sg);wx,wz=nx*c_+nz*s_,-nx*s_+nz*c_
-        if not(round(wx)==u or round(wz)==v): continue
-        for m,d in L:
-            k=_fk[(_fr*7+int(_r6.integers(3)))%10];_fr+=1
-            if _r6.random()<.10: continue
-            lx,lz=(sg*(d+.03),m) if ax==0 else (m,sg*(d+.03));px,pz=x+(lx*c_+lz*s_)*s,z+(-lx*s_+lz*c_)*s;cx_,cz_=x-u*21,z-v*21
-            if max(abs(px-cx_)*(round(wx)!=0),abs(pz-cz_)*(round(wz)!=0))>39.3: continue
-            put('fr_'+k,px,pz,np.arctan2(wx,wz),s,y=y0)
-print('shopfronts',sum(len(a_) for n_ in I if n_[:3]=='fr_' for a_ in I[n_]))
 for i in range(-7,7):
     for j in range(-7,7):
         cx,cz=CITY[0]+i*100+50,CITY[1]+j*100+50;r=np.hypot(cx-CITY[0],cz-CITY[1])
@@ -526,6 +491,46 @@ for n,V in CAST.items():
     for k,v in enumerate(V):
         if v!=n: A[v]=dict(A[n])
         I[v]=[a[W_==k]] if (W_==k).any() else []
+_ft={}
+def foot(n): # how far out a tower's wall stands at street level, along each of its four sides: {side: [(middle of an 8 m stretch, distance)]}
+    if n in _ft: return _ft[n]
+    import json,struct
+    d=open(f'{GAME}/models/{n}.glb','rb').read();k=struct.unpack('<I',d[12:16])[0];j=json.loads(d[20:20+k]);bn=d[28+k:];T=[]
+    def acc(i):
+        a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];dt={5126:'f4',5125:'u4',5123:'u2'}[a['componentType']];m={'SCALAR':1,'VEC3':3}[a['type']];o=v.get('byteOffset',0)+a.get('byteOffset',0);return np.frombuffer(bn,dt,a['count']*m,o).reshape(-1,m)
+    for m in j['meshes']:
+        if not m['name'].endswith('_mesh'): continue
+        for p in m['primitives']: P=acc(p['attributes']['POSITION']);T.append(P[acc(p['indices']).ravel()].reshape(-1,3,3).astype(float) if 'indices' in p else P.reshape(-1,3,3).astype(float))
+    T=np.concatenate(T);T=T[(T[...,1].min(1)<5.5)&(T[...,1].max(1)>.3)];out={}
+    def hit(ax,sg,u,y): # outermost wall met by a line coming in at u, y
+        U=T[...,2 if ax==0 else 0];D=T[...,ax]*sg;a,b,c=[np.stack([U[:,q],T[:,q,1]],1) for q in range(3)];p=np.array([u,y]);den=(b[:,1]-c[:,1])*(a[:,0]-c[:,0])+(c[:,0]-b[:,0])*(a[:,1]-c[:,1]);ok=np.abs(den)>1e-9;den=np.where(ok,den,1)
+        l=((b[:,1]-c[:,1])*(p[0]-c[:,0])+(c[:,0]-b[:,0])*(p[1]-c[:,1]))/den;m=((c[:,1]-a[:,1])*(p[0]-c[:,0])+(a[:,0]-c[:,0])*(p[1]-c[:,1]))/den;k=ok&(l>=-1e-6)&(m>=-1e-6)&(l+m<=1+1e-6);return (l*D[:,0]+m*D[:,1]+(1-l-m)*D[:,2])[k].max() if k.any() else -99
+    for ax in(0,2):
+        for sg in(-1,1):
+            E_=np.abs(T[...,2 if ax==0 else 0]).max();cnt=int((2*E_-.5)//8);L=[]
+            for q in range(cnt):
+                m=(q-(cnt-1)/2)*8.;h=np.array([[hit(ax,sg,m+a,y) for a in(-3.7,-1.9,.1,1.9,3.7)] for y in(.9,2.6,4.4)])
+                if h.max()-np.median(h)<.72 and h.min()>h.max()-2.4 and h.min()>5: L.append((m,h.max()))
+            out[(ax,sg)]=L
+    _ft[n]=out;return out
+_fr=0;_fk=['ramen','lobby','records','flowers','blank','robots','bakery','garage','arcade','tailor'];_lot={(round(float(t_[0]),1),round(float(t_[1]),1)):t_ for t_ in _tw}
+for q in sorted(n_ for n_ in I if n_[:3]=='tw_' and I[n_]): # shops along the feet of the towers, on the two sides that face a street. After the casting, so each stands against the wall that is really there
+    w_=foot(q)
+    for a_ in list(I[q]):
+        for t in np.atleast_2d(a_):
+            x,yt,z,s=t[0],t[1],t[2],t[7];l_=_lot.get((round(float(x),1),round(float(z),1)))
+            if l_ is None: continue
+            u,v=l_[2],l_[3];yw=2*np.arctan2(t[4],t[6]);c_,s_=np.cos(yw),np.sin(yw)
+            for (ax,sg),L in w_.items():
+                nx,nz=(sg,0) if ax==0 else (0,sg);wx,wz=nx*c_+nz*s_,-nx*s_+nz*c_
+                if not(round(wx)==u or round(wz)==v): continue
+                for m,d in L:
+                    k=_fk[(_fr*7+int(_r6.integers(3)))%10];_fr+=1
+                    if _r6.random()<.10: continue
+                    lx,lz=(sg*(d+.03),m) if ax==0 else (m,sg*(d+.03));px,pz=x+(lx*c_+lz*s_)*s,z+(-lx*s_+lz*c_)*s;cx_,cz_=x-u*21,z-v*21
+                    if max(abs(px-cx_)*(round(wx)!=0),abs(pz-cz_)*(round(wz)!=0))>39.3: continue
+                    put('fr_'+k,px,pz,np.arctan2(wx,wz),s,y=y0)
+print('shopfronts',sum(len(a_) for n_ in I if n_[:3]=='fr_' for a_ in I[n_]),'of',_fr)
 # ---- where the wind finds snow to carry: crests that stand clear of the ground on either side, across the wind (game/shaders/spindrift.gdshader)
 _wd=np.array([-.949,.316]);_x,_z=np.meshgrid(np.arange(-1900,1500,14.),np.arange(-1950,-600,14.));_h=H(_x,_z);_q=np.minimum.reduce([_h-H(_x+_wd[0]*d,_z+_wd[1]*d) for d in(-46,46)]);_ok=(_h>215)&(_q>13)&(me(_x,_z)<.4);_c=np.column_stack([_x[_ok],_h[_ok],_z[_ok],_q[_ok]]);_c=_c[np.argsort(-(_c[:,1]+_c[:,3]*3))];_g=[]
 for c_ in _c:
