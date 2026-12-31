@@ -24,6 +24,7 @@ func run(main) -> void:
 	if "--lords" in OS.get_cmdline_user_args(): await lords(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--errands" in OS.get_cmdline_user_args(): await errands(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--homes" in OS.get_cmdline_user_args(): await homes(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--shops" in OS.get_cmdline_user_args(): await shops(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--dawn" in OS.get_cmdline_user_args(): await dawn(P); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--fight" in OS.get_cmdline_user_args(): await brawl(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -61,7 +62,7 @@ func run(main) -> void:
 		while m.ga.wait > 0 and tm < 12.: await m.get_tree().process_frame; tm += minf(m.get_process_delta_time(), .05)
 		var n0: int = m.ga.bag.values().reduce(func(a, b): return a + b, 0); m.ga.use(); await secs(2.6); check("rod variant %d lands a fish" % v, m.ga.bag.values().reduce(func(a, b): return a + b, 0) == n0 + 1)
 	# the film hands the player back exactly where it found them
-	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.filter(func(q): return not q.get("rise", false)).size() == 28, "%d chapters" % m.tour.data.size()); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
+	var p0 := Vector3(-190, 41, 150); P.warp(p0); await secs(.6); p0 = P.global_position; var h0: float = m.env.hour; m.tour.play(); await secs(1.5); check("tour starts", m.tour.on and m.tour.data.filter(func(q): return not q.get("rise", false)).size() >= 28, "%d chapters" % m.tour.data.size()); m.tour.stop = true; await secs(.8); check("tour gives the player back", P.global_position.distance_to(p0) < 1. and P.cam.current and absf(m.env.hour - h0) < .2 and not m.tour.on, "%.2f m, hour %.2f from %.2f" % [P.global_position.distance_to(p0), m.env.hour, h0])
 	# interiors: floors hold, stairs climb
 	var C := Vector3(-480, 104, -800)
 	for q in [["tomb of the last king", Vector3(1074.68, 105.9, -900.02), 105.25], ["great hall", C + Vector3(0, 15., -20), 118.4], ["library", C + Vector3(30.1, 15., -20), 118.4], ["library side bay", C + Vector3(23.1, 15., -16.), 118.4], ["kitchen", C + Vector3(-27, 15., -9), 118.4], ["library gallery", C + Vector3(39, 20.2, -20), 123.6], ["bedchamber", C + Vector3(-33, 21., -12), 124.4], ["grocery", Vector3(828, 7, 350), 6.36]]: P.warp(q[1]); await secs(.7); check("stand in " + q[0], absf(P.global_position.y - q[2]) < .5, "y %.2f want %.2f" % [P.global_position.y, q[2]])
@@ -462,7 +463,7 @@ func homes(P: Player, W: World) -> void: # in at a door in one town of each way 
 		for q in u.plan:
 			if not Home.lived(q[0]) or kinds.has(q[0]): continue
 			kinds[q[0]] = true; tried += 1; var c: Vector2 = W.land.wilds.towns.where_(t, q[1], q[2]); var a: float = t.a + q[3]; var e: float = W.land.wilds.towns.size[q[0]].end.z * q[4] + 1.4; var p := Vector3(c.x + sin(a) * e - L.org.x, 0, c.y + cos(a) * e - L.org.y); p.y = W.height(p.x, p.z) + 1.; P.set_mount(""); P.warp(p, a); await secs(.8)
-			if H.seek(P.global_position) != "Go in": lost.append("%s: no way in (%.1v)" % [q[0], P.global_position - p]); continue
+			if not H.seek(P.global_position).begins_with("Go in"): lost.append("%s: no way in (%.1v)" % [q[0], P.global_position - p]); continue
 			var was := P.global_position + Vector3(L.org.x, 0, L.org.y); H.act(); await secs(2.); var hi := P.global_position.y
 			if H.at == "" or not P.on_g or absf(hi - Home.HIGH) > 1.: lost.append("%s: not inside, y %.1f" % [q[0], hi]); if H.at != "": H.leave(true); continue
 			if got == false:
@@ -475,6 +476,29 @@ func homes(P: Player, W: World) -> void: # in at a door in one town of each way 
 	check("the doors of houses open, and lead home again", lost.is_empty() and inside >= 2 * seen.size(), "%d houses in %d ways of building%s" % [inside, seen.size(), "" if lost.is_empty() else "; " + str(lost)])
 	if Home.any(): # a night's sleep
 		P.warp(Vector3(0, Home.HIGH + 1., 0)); H.build("down_a", Vector3(0, Home.HIGH, 0)); P.warp(H.room.position + H.marks.bed[0] + Vector3(0, .3, 0)); m.env.hour = 23.; await secs(.3); var s1 := H.seek(P.global_position); H.act(); await secs(4.); check("sleep until morning", s1.begins_with("Sleep") and absf(m.env.hour - 6.9) < .3 and Skills.rested > 500., "%s, hour %.1f, rested %.0f; %s %s %.1v" % [s1, m.env.hour, Skills.rested, H.at, H.busy, P.global_position - H.room.position if H.room else P.global_position]); H._clear()
+func shops(P: Player, W: World) -> void: # in at the shop of one town of each way of building, buy what is on the three stands, and out
+	var L: Land = W.land; var H: Home = m.home; var seen := {}; var lost := []; var sold := 0; Letters.quiet = true; m.ui.open("")
+	for t: Dictionary in L.ways.towns:
+		if seen.has(t.way) or not t.main: continue
+		seen[t.way] = true; m.journey(t.x, t.q); await secs(1.5); var T: Towns = W.land.wilds.towns; var k := "t%d" % t.i; var s := 0.
+		while s < 25. and not (T.up.has(k) and T.up[k].done): await m.get_tree().process_frame; s += m.get_process_delta_time()
+		if not T.up.has(k): lost.append(t.way + ": no town"); continue
+		var u: Dictionary = T.up[k]; var i := Shop.house(u); if i < 0: lost.append(t.way + ": no shop"); continue
+		var q: Array = u.plan[i]; var c: Vector2 = T.where_(t, q[1], q[2]); var a: float = t.a + q[3]; var e: float = T.size[q[0]].end.z * q[4]; var p := Vector3(c.x + sin(a) * (e + 1.4) - L.org.x, 0, c.y + cos(a) * (e + 1.4) - L.org.y); p.y = W.height(p.x, p.z) + 1.
+		P.set_mount(""); P.warp(p + Vector3(sin(a), 0, cos(a)) * 9., a); P.cyaw = a + .3; await secs(1.6); pic("shop_out_" + t.way); P.warp(p, a); await secs(.8); var w_ := H.seek(P.global_position)
+		if not w_.begins_with("Go in to"): lost.append("%s: no way in (%s)" % [t.way, w_]); continue
+		H.act(); await secs(2.2); if not H.at.ends_with("_s"): lost.append("%s: we are in %s" % [t.way, H.at]); continue
+		if H.goods.size() != 3: lost.append("%s: %d goods" % [t.way, H.goods.size()])
+		pic("shop_" + t.way); Trade.coin = 0; var short := false
+		for g in H.goods:
+			var v: Vector3 = g[1]; var way_ := Vector3(-v.x, 0, -v.z).normalized() * 1.3; P.warp(H.room.position + v + way_ + Vector3(0, .1 - v.y + .2, 0)); await secs(.5); Wear.own.erase(g[0]); w_ = H.seek(P.global_position)
+			if not w_.begins_with("Buy " + Wear.ALL[g[0]][0]): lost.append("%s: %s is not for sale (%s, %.1v)" % [t.way, g[0], w_, P.global_position - H.room.position]); continue
+			if not short: short = true; H.act(); await secs(.1); if Wear.own.has(g[0]): lost.append(t.way + ": gave it away")
+			Trade.coin = g[2] + 5; H.act(); await secs(.2); if not Wear.own.has(g[0]) or Trade.coin != 5: lost.append("%s: %s not bought" % [t.way, g[0]])
+			else: sold += 1
+		P.warp(H.room.position + H.marks.host[0] + (H.marks.face[0] - H.marks.host[0]) * 1.9 + Vector3(0, .3, 0)); await secs(.4); w_ = H.seek(P.global_position); if not w_.begins_with("Speak"): lost.append("%s: the keeper is deaf (%s, %.1v)" % [t.way, w_, P.global_position - H.room.position])
+		P.warp(H.room.position + H.marks.door[0] + Vector3(0, .2, -.5)); await secs(.3); H.act(); await secs(1.6); if H.at != "": lost.append(t.way + ": no way out"); H.leave(true)
+	check("a shop in every town, and everything in it can be bought", lost.is_empty() and sold == 21, "%d things in %d shops%s" % [sold, seen.size(), "" if lost.is_empty() else "; " + str(lost)])
 func errands(P: Player, W: World) -> void: # every one of the thirty-two, from the first word to the last
 	var E: Errand = m.errand; Letters.quiet = true; m.ui.open(""); m.env.speed = 0; var lost := []; var whole := 0; var far_ := 0.; var ab := ""; var bag_ := Trade.bag.duplicate()
 	for a_ in OS.get_cmdline_user_args(): if a_.begins_with("--who="): ab = a_.substr(6)

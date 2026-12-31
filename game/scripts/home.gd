@@ -14,6 +14,7 @@ var door := {} # the door we stand before: {id, way, x, z, yaw}
 var room: Node3D
 var spin: Node3D
 var marks := {}
+var goods := [] # in a shop: [what, where, for how much, its node]
 var from := Vector3.ZERO
 var from_yaw := 0.
 var busy := false
@@ -42,23 +43,27 @@ func _find(p: Vector3) -> Dictionary: # the house whose front we are standing at
 			var q: Array = u.plan[i]; if not lived(q[0]): continue
 			var c := T.where_(t, q[1], q[2]); if c.distance_squared_to(me) > 400.: continue
 			var a: float = t.a + q[3]; var v := me - c; var s: float = q[4]; var lx := v.x * cos(a) - v.y * sin(a); var lz := v.x * sin(a) + v.y * cos(a); var b: AABB = T.size[q[0]]; var e := lz - b.end.z * s
-			if absf(lx - b.get_center().x * s) < b.size.x * s * .36 and e > -2.6 and e < 2.2 and v.length() < bd: bd = v.length(); best = {id = "%d_%d" % [t.i, i], way = t.way, x = c.x, z = c.y, yaw = a, seed = int(t.i) * 7919 + i * 131}
+			if absf(lx - b.get_center().x * s) < b.size.x * s * .36 and e > -2.6 and e < 2.2 and v.length() < bd: bd = v.length(); best = {id = "%d_%d" % [t.i, i], way = t.way, x = c.x, z = c.y, yaw = a, seed = int(t.i) * 7919 + i * 131, shop = i == Shop.house(u) and ResourceLoader.exists("res://models/in_%s_s.glb" % t.way)}
 	return best
-func which(d: Dictionary) -> String: return "%s_%s" % [d.way, "abcd"[(int(d.seed) >> 1) & 3]]
+func which(d: Dictionary) -> String: return "%s_%s" % [d.way, "s" if d.get("shop", false) else "abcd"[(int(d.seed) >> 1) & 3]]
 func seek(p: Vector3) -> String:
 	if busy: return ""
 	if at != "":
 		var q := p - room.position
 		if marks.has("door") and Vector2(q.x - marks.door[0].x, q.z - marks.door[0].z).length() < 1.3: return "Go out"
+		for i in goods.size(): if Vector2(q.x - goods[i][1].x, q.z - goods[i][1].z).length() < 1.7 and absf(q.y - goods[i][1].y) < 2.5 and not Wear.own.has(goods[i][0]): return "Buy %s, %d coins" % [Wear.ALL[goods[i][0]][0], goods[i][2]]
+		if goods.size() and marks.has("host") and q.distance_to(marks.host[0]) < 2.6: return "Speak to " + Shop.KEEPER[at.get_slice("_", 0)]
 		if marks.has("find") and q.distance_to(marks.find[0]) < 2.4 and not looked.has(at): return "Look at " + String(said.get(at, {}).get("find", "the thing on the shelf")).to_lower()
 		if marks.has("bed") and marks.bed.any(func(b_): return Vector2(q.x - b_.x, q.z - b_.z).length() < 1.6): return "Sleep until morning"
 		if marks.has("hearth") and q.distance_to(marks.hearth[0]) < 1.5: return "Cook something"
 		return ""
-	return "Go in" if door.size() else ""
+	return "" if door.is_empty() else "Go in" if not door.get("shop", false) else "Go in to " + Shop.KEEPER[door.way]
 func act() -> void:
 	var s := seek(pl.global_position)
-	if s == "Go in": enter(door)
+	if s.begins_with("Go in"): enter(door)
 	elif s == "Go out": leave()
+	elif s.begins_with("Buy"): _buy()
+	elif s.begins_with("Speak"): var way := at.get_slice("_", 0); main.trade.open("merchant", [said.get(at, {}).get("name", "The shop"), Shop.SAYS[way][visits % 2]])
 	elif s.begins_with("Look"): _look()
 	elif s.begins_with("Sleep"): _sleep()
 	elif s != "": main.trade.open("maid", ["The hearth", "The pan is still warm. Nobody will mind."])
@@ -74,6 +79,7 @@ func update(d: float) -> void:
 	var q := p - room.position
 	if q.length() > 300. and not pl.cam_free: _clear(); return # gone by the map
 	if spin: spin.get_child(0).rotate_object_local(Vector3.BACK if at == "lamp_c" else Vector3.UP, d * .12)
+	for g in goods: g[3].get_child(0).rotate_y(d * .45); g[3].visible = not Wear.own.has(g[0])
 	_light()
 	if not busy and not pl.cam_free and (q.y < -5. or Vector2(q.x, q.z).length() > 30.): pl.warp(room.position + marks.door[0] + Vector3(0, .3, -1.6), 0.)
 
@@ -113,6 +119,10 @@ func build(k: String, pos: Vector3, seed_ := 0) -> void:
 		n = n.substr(3).get_slice("_", 0).get_slice("#", 0).rstrip("0123456789"); (marks.get_or_add(n, []) as Array).append(c.position)
 		if n in ["warm", "cool"]: var l := OmniLight3D.new(); l.light_color = Color(KEYS[way][1 if n == "warm" else 0]); l.omni_range = 7.5; l.light_energy = 1.5 if n == "warm" else .7; l.position = c.position; room.add_child(l); lamps.append([l, l.light_energy, n == "warm"])
 	m.free(); if marks.has("spin") and ResourceLoader.exists("res://models/in_%s_spin.glb" % k): spin = Node3D.new(); room.add_child(spin); spin.position = marks.spin[0]; var h := Node3D.new(); spin.add_child(h); _piece("in_%s_spin" % k, h).free()
+	goods = []
+	if k.ends_with("_s"):
+		var S := Shop.stock(way, seed_); var W: Array = marks.get("ware", [])
+		for i in mini(3, W.size()): if Wear.has(S[i]): var g := Shop.piece(w, S[i], .72); g.position = W[i]; room.add_child(g); goods.append([S[i], W[i], Shop.price(S[i], way), g])
 	if not marks.has("door"): marks.door = [Vector3(0, 0, 4)]
 	var b := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 420.; sm.height = 840.; b.mesh = sm; ball = ShaderMaterial.new(); ball.shader = load("res://shaders/elsewhere.gdshader"); ball.set_shader_parameter("nt", load("res://textures/noise.png")); b.material_override = ball; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; room.add_child(b)
 	var air := Fx.burst(room, pos + Vector3(0, 2, 0), {n = 36, col = Color(2.2, 1.9, 1.4, .5), col2 = Color(1.5, 1.3, 1., 0.), size = .018, speed = .08, spread = 180., grav = Vector3(0, .012, 0), life = 9., loop = true, glow = true, box = Vector3(4, 1.6, 3.4)}); air.visibility_aabb = AABB(Vector3(-9, -4, -9), Vector3(18, 12, 18)) # dust in the light
@@ -126,7 +136,7 @@ func _light() -> void: # what the hour outside sends in through the windows
 func _people(way: String, seed_: int) -> void: # who is in
 	if main.people == null: return
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var who: Array = Towns.OWN.get(way, Towns.WHO); var L: Array = Towns.LOOKS[way]; var out := []
-	for q in [["host", "face"], ["seat", "seatface"]]:
+	for q in [["host", "face"], ["seat", "seatface"], ["guest", "guestface"]]:
 		var A: Array = marks.get(q[0], []); var F: Array = marks.get(q[1], [])
 		for i in A.size():
 			if q[0] == "seat" and r.randf() < .55 or q[0] == "host" and i and r.randf() < .4: continue
@@ -139,7 +149,7 @@ func _lodge(on: bool) -> void: # the seats we borrow belong to the nearest harbo
 	if not on: for k in T.up: if T.up[k].has("desk"): T.up[k].people = -1
 func _clear() -> void:
 	if room: room.queue_free()
-	room = null; spin = null; lamps = []
+	room = null; spin = null; lamps = []; goods = []
 	if at != "":
 		pl.cam.far = 60000.; RenderingServer.global_shader_parameter_set("roof_v", Vector4.ZERO); main.env.beyond = {}; main.env.env.glow_intensity = .55; main.env.env.glow_bloom = .03
 		if main.people: main.people.guests(3, [], [], Vector3.ZERO)
@@ -150,7 +160,13 @@ func _clear() -> void:
 func _look() -> void:
 	var s: Dictionary = said.get(at, {}); looked[at] = true; save_(); Fx.sound(self, "chime", -6., 1.2); Skills.gain("wander", 150.); main.ui.announce(s.get("find", "A small thing on a shelf"), s.get("about", "somebody dusts it every morning"), 54); main.ui.look_t = 6.
 	Fx.burst(room, room.position + marks.find[0], {n = 24, col = Color(4., 3., 1.6, .9), size = .05, speed = 1.2, spread = 180., grav = Vector3(0, .3, 0), life = 1.4, glow = true})
-	if looked.size() == said.size(): Trade.coin += 1000; main.ui.say("Twenty-eight shelves. Somebody has slipped 1000 coins into your pocket")
+	if looked.size() == said.size(): Trade.coin += 1000; main.ui.say("Every shelf there is. Somebody has slipped 1000 coins into your pocket")
+func _buy() -> void:
+	var q := pl.global_position - room.position
+	for g in goods:
+		if Wear.own.has(g[0]) or Vector2(q.x - g[1].x, q.z - g[1].z).length() >= 1.7: continue
+		if Trade.coin < g[2]: main.ui.say("That is %d coins, and you have %d. Merchants, and %s, buy what you gather" % [g[2], Trade.coin, Shop.KEEPER[at.get_slice("_", 0)]]); return
+		Trade.coin -= g[2]; main.trade.save_(); main.wear.give(g[0]); return
 func _sleep() -> void:
 	busy = true; pl.busy = true; await main.behind._dim(1., 1.1); main.env.hour = 6.9; main.fray.hp = 100.; main.fray.fill(); Skills.rested = 600.; await get_tree().create_timer(.9).timeout
 	_light(); main.env.snap(pl.cam, pl.global_position); Fx.sound(self, "chime", -10., .8); await main.behind._dim(0., 1.4); pl.busy = false; busy = false; main.ui.say("Rested. For ten minutes everything you do teaches you a third more")

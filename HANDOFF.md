@@ -13,6 +13,8 @@ CHECKSTATE
 - **Three more deeps**: the hall that froze mid-song, the court of buried hours, the greenhouse that kept going. At most two foes strike at once down there (`fray.gd`).
 - **Landmarks**: Astra's `marks3.py` gives the last eight countries one of their own. Moving parts are rows in `LM` in `zones.py`: pivot, axis, then degrees a second, or seconds and degrees for a swing.
 - **Errands** (`errand.gd`): one entry of `ALL` for each country, in order, with a person, what they ask, one or two steps (`find`, `town`, `lamp`, `bring`, `night`, `high`), an ending and a keepsake. Steps lead to whatever is really nearest, worked out at the time, so an entry never names a place. `wishes.gdshader` is the lanterns. `rides.sh errands` does all 32; `--who=3,7` only some. A node of its own under `main` must be on the list of exceptions in `main._abroad`, or everything it draws vanishes outside the islands.
+- **Shops** (`shop.gd`, rooms `in_WAY_s` from `tools/shops.py`, goods from `tools/wares.py`): the lived-in house nearest the middle of each town. `Home` opens the door and handles buying; `Shop.sign_` puts up the post outside. In `Wear.ALL` such goods have `["shop", price]`. `rides.sh shops` buys everything once.
+- **Wonders**: the second ten kinds (`tools/wonders2.py`) stand in `finds2.json`, which is read after `finds.json` so that what players have seen keeps its number: only ever append. `finds.py more` writes it.
 - **In the air**: petals, leaves, seeds, straw and ash by country in dry weather (`FALL` in `env.gd`).
 - **Full screen** (`fill_screen()` in `main.gd`): in a window on the 4050 laptop The Verdance ran at 46-52 fps although the card needed 8.6 ms; full screen at 2560x1080 it ran at 81-88. The window's picture is copied between the two graphics chips, which costs 2.4-4.4 ms even for an empty Godot window. Direct3D 12 was 78-83 in a window and 79 full screen, so Vulkan stays. These were taken while Blender was busy on the same machine.
 - `cpu:1` on a view prints where the processor's time goes, part by part.
@@ -26,6 +28,34 @@ CHECKSTATE
 
 ## Speed
 Tour benchmark, 1920x1009, quality 2 (High). Always name the graphics card with a figure.
+
+RTX 4050 Laptop GPU, 2026-12-31, **full screen at 2560x1080**, High, Vulkan, nothing else running (`tools/win/benchfull.sh`, that is `-- --screen=4 --bench=chapters`). 37% more pixels than the tables below, so not comparable with them. In every chapter the card is what limits.
+
+| Chapter | fps | 99th percentile | card | processor, drawing |
+|---|---|---|---|---|
+| Hearthwood | 94 | 13.30 ms | 10.30 ms | 2.61 ms |
+| The Kneeling King | 120 | 11.42 ms | 7.85 ms | 2.56 ms |
+| Hollowcrown Keep | 113 | 12.52 ms | 8.45 ms | 2.33 ms |
+| The Long Hall | 105 | 13.44 ms | 8.77 ms | 1.57 ms |
+| Mirrormere | 102 | 12.14 ms | 9.46 ms | 2.48 ms |
+| Chapel of the Last Lantern | 145 | 10.30 ms | 6.58 ms | 2.12 ms |
+| Larkspur | 112 | 11.72 ms | 8.54 ms | 2.81 ms |
+| Vantage City | 110 | 12.92 ms | 8.65 ms | 2.66 ms |
+| Embermesa | 107 | 13.11 ms | 8.90 ms | 2.06 ms |
+| The Verdance | 86 | 14.63 ms | 11.08 ms | 3.27 ms |
+| The Frozen Vigil | 90 | 14.87 ms | 10.77 ms | 2.70 ms |
+| The Shallow Sea | 121 | 11.87 ms | 7.98 ms | 1.65 ms |
+| The Forsworn Span | 115 | 14.69 ms | 8.48 ms | 1.64 ms |
+| The Vilemarch | 138 | 10.20 ms | 6.78 ms | 1.50 ms |
+| The Everkiln | 132 | 11.35 ms | 6.96 ms | 1.46 ms |
+| Openscape | 100 | 16.10 ms | 9.40 ms | 3.07 ms |
+| The Windroad | 135 | 12.09 ms | 6.62 ms | 1.16 ms |
+| The Violet Steppe | 115 | 11.75 ms | 8.28 ms | 1.61 ms |
+| Blossom Vale | 97 | 14.31 ms | 10.04 ms | 1.45 ms |
+| The Hillwalkers | 124 | 12.38 ms | 7.69 ms | 1.81 ms |
+| Haywain | 105 | 12.38 ms | 9.32 ms | 2.27 ms |
+| Paper Bark | 89 | 14.47 ms | 10.92 ms | 2.46 ms |
+| Listening | 99 | 12.73 ms | 9.77 ms | 2.47 ms |
 
 RTX 4050 Laptop GPU, 2026-12-30, start of the day and end:
 

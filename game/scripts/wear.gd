@@ -65,7 +65,7 @@ static func count(k: String) -> int:
 		"lords": var n := 0; for i in range(12, 16): n += int(Fray.lit.has(Fray.old(i))); return n
 	return 0
 static func due(id: String) -> bool:
-	var how: Array = ALL[id][2]; return Fray.lit.has(Fray.old(how[1])) if how[0] == "lord" else deeps.has(how[1]) if how[0] == "deep" else false if how[0] == "coins" else count(how[0]) >= how[1]
+	var how: Array = ALL[id][2]; return Fray.lit.has(Fray.old(how[1])) if how[0] == "lord" else deeps.has(how[1]) if how[0] == "deep" else false if how[0] in ["coins", "shop"] else count(how[0]) >= how[1]
 func update(d: float) -> void:
 	if swing: swing.transform = swing_at * Transform3D(Basis(Vector3.BACK, .175 * cos(Time.get_ticks_msec() * .001 * TAU * .625)))
 	t -= d; if t > 0. or main.ui.visible == false or Letters.quiet: return
@@ -104,7 +104,7 @@ func fill() -> void:
 			if id[0] != k: continue
 			var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(88, 88); b.toggle_mode = true; b.button_pressed = on[k] == id; g.add_child(b); var f := "res://textures/skills/wear_%s.png" % id; var mine := own.has(id)
 			if ResourceLoader.exists(f): var tr := TextureRect.new(); tr.texture = load(f); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.set_anchors_preset(Control.PRESET_FULL_RECT); tr.offset_left = 5; tr.offset_top = 5; tr.offset_right = -5; tr.offset_bottom = -5; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; tr.modulate = Color(1, 1, 1) if mine else Color(.42, .38, .33, .75); b.add_child(tr)
-			var how: Array = ALL[id][2]; var hint := "%s.  %s" % [ALL[id][0], ALL[id][1]] if mine else "To earn it: %s%s" % [SAY[how[0]] % (DEEP[how[1]] if how[0] == "deep" else Fray.FOOT[how[1]] if how[0] == "lord" else how[1]) if "%" in SAY[how[0]] else SAY[how[0]], "  (%d so far)" % count(how[0]) if how[0] not in ["lord", "deep", "coins", "keeper"] else "  (merchants)" if how[0] == "coins" else ""]
+			var how: Array = ALL[id][2]; var hint := "%s.  %s" % [ALL[id][0], ALL[id][1]] if mine else "Sold by %s, one to every town in %s and their like, for %d coins" % [Shop.KEEPER[Shop.maker(id)], Shop.WHERE[Shop.maker(id)], how[1]] if how[0] == "shop" else "To earn it: %s%s" % [SAY[how[0]] % (DEEP[how[1]] if how[0] == "deep" else Fray.FOOT[how[1]] if how[0] == "lord" else how[1]) if "%" in SAY[how[0]] else SAY[how[0]], "  (%d so far)" % count(how[0]) if how[0] not in ["lord", "deep", "coins", "keeper"] else "  (merchants)" if how[0] == "coins" else ""]
 			b.mouse_entered.connect(func(): said.text = hint); b.pressed.connect(func(): _press(id))
 	box.add_child(said)
 var page := 0

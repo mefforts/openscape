@@ -20,13 +20,14 @@ Press **J** for the lamplight book. It keeps count of all of this, and gives hin
 - **Go down.** Six places under the ground, five chambers each, with a master at the end.
 - **Stand up to the four lords** of the Unlit, each round a great lamp in a country of its own.
 - **Go in.** Every house in the towns of the wide world has a way in and somebody's home behind the door, twenty-eight kinds in all. Sleep in the bed until morning, and look at what is kept on the shelf.
+- **Go shopping.** One house in every town is a shop, with a giant copy of its goods turning on a post outside: a hatter, an outfitter, a glass blower, a kite maker, a map seller, a light catcher, an armourer. What they sell is sold nowhere else.
 - **Go west.** Demons, elementals and the two lords of the second island.
 - **Meet the last lamplighter.** He walks the longest roads by night, fifteen metres tall, still on his rounds.
 - **Carry letters** between towns, for people who have something to say about it.
 - **Learn.** Fourteen skills grow by being used. Wood, stone and fish can be had anywhere. Smiths temper tools and blades, cooks make meals that do something, merchants sell dyes and maps.
-- **Find.** 479 wonders stand off the roads; forty of them are doors on their own in a field, and lead somewhere. Rock crags can be climbed.
+- **Find.** 799 wonders of twenty-two kinds stand off the roads; forty of them are doors on their own in a field, and lead somewhere. Rock crags can be climbed.
 - **Befriend.** Stand still near a herd and one of them may come to look at you. Eleven of the sixteen kinds will then carry you. The largest, thirty metres tall with a wood on its back, can be climbed.
-- **Collect.** Hats, cloaks and shoulders, twenty-seven companions, eleven mounts and nineteen weapons, nearly all of them earned rather than bought. **O** opens the wardrobe.
+- **Collect.** Hats, cloaks and shoulders, twenty-seven companions, eleven mounts and nineteen weapons, most of them earned rather than bought. **O** opens the wardrobe.
 - **Finish it.** When everything in the book is done, something has moved in the sea between the islands.
 
 Press **T** for a guided flight.
@@ -95,8 +96,8 @@ The checks neither read nor change a player's own progress.
 
 ## Not done yet
 
-- **300 fps is not reached.** On an RTX 4050 Laptop GPU at 1920x1080 on High, most views cost 5 to 10 ms, which is 100 to 200 fps. `HANDOFF.md` has the tables.
+- **300 fps is not reached.** On an RTX 4050 Laptop GPU, full screen at 2560x1080 on High, the film's chapters run at 86 to 145 fps, about 112 on average. `HANDOFF.md` has the tables.
 - There is no packaged build of the current state.
-- Behind the thousands of doors in the towns there are twenty-eight homes, four for each way of building. In the city and Larkspur only some shops can be entered, and they sell nothing.
+- Behind the thousands of doors in the towns there are twenty-eight homes and seven shops, four homes and a shop for each way of building. In the city and Larkspur only some shops can be entered, and they sell nothing.
 - Apart from the thirty-two with errands, the people have remarks, trades, letters and directions, but no stories of their own.
 - Towns of one way of building share the same few dozen pieces.

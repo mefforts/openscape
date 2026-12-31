@@ -267,6 +267,7 @@ func update(tx: float, tz: float, all := false) -> void:
 	while todo.size() and (all or Time.get_ticks_usec() - t0 < 600): if _step(todo[0]): todo.pop_front()
 	w.slow(t0, "town steps")
 func _process(d: float) -> void:
+	for k in up: if up[k].done and up[k].has("town") and not up[k].has("desk") and not up[k].has("signed"): Shop.sign_(w, self, up[k])
 	for k in up: for h: Node3D in up[k].turn: var m: Node3D = h.get_child(0); m.rotate_object_local({x = Vector3.RIGHT, y = Vector3.UP, z = Vector3.BACK}[m.get_meta("axis")], d * float(m.get_meta("rate"))); if m.has_meta("bob"): m.position.y = float(m.get_meta("bob")) * sin(Time.get_ticks_msec() * .000393)
 
 var roofed := false
