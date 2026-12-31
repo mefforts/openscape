@@ -325,8 +325,12 @@ func delve(P: Player, W: World) -> void: # down the stairs, through five chamber
 			t = 0.; var limit := 140. if c < 4 else 200.; var to := X.room.position + X.mid(c)
 			while c and t < 14. and Vector2(X.room.position.x + X.marks["gate%d" % c][0].x - P.global_position.x, X.room.position.z + X.marks["gate%d" % c][0].z - 2. - P.global_position.z).length() > 1.5: var g: Vector3 = X.room.position + X.marks["gate%d" % c][0] + Vector3(0, 0, -2.); P.yaw = atan2(-(g.x - P.global_position.x), -(g.z - P.global_position.z)); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1); t += .1
 			t = 0.
-			while t < 25. and Vector2(to.x - P.global_position.x, to.z - P.global_position.z).length() > 9.: P.yaw = atan2(-(to.x - P.global_position.x), -(to.z - P.global_position.z)); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1); t += .1
-			var walked := t < 25.
+			var was_ := P.global_position; var shy := 0.; var way_ := 1.
+			while t < 40. and Vector2(to.x - P.global_position.x, to.z - P.global_position.z).length() > 9.:
+				P.yaw = atan2(-(to.x - P.global_position.x), -(to.z - P.global_position.z)); P.cyaw = P.yaw; P.auto_in = Vector2(way_, .25).normalized() if shy > 0. else Vector2(0, 1); await secs(.1); t += .1; shy -= .1
+				if P.global_position.distance_to(was_) < .12 and shy <= 0.: way_ = -way_; shy = 1.4 # round the corner, one way and then the other
+				was_ = P.global_position
+			var walked := t < 40.; if not walked: print("    stuck at ", P.global_position - X.room.position, " on the way to ", X.mid(c))
 			if not walked: P.warp(to + Vector3(0, .5, 11), 0.)
 			P.auto_in = Vector2.ZERO; t = 0.; var n: int = R.camps[X.key_(c)].foes.size() if R.camps.has(X.key_(c)) else 0; R.bot = .85; var down_ := false
 			while t < limit and (X.open == c and not X.won): 
@@ -334,7 +338,7 @@ func delve(P: Player, W: World) -> void: # down the stairs, through five chamber
 				if R.down > 0. and not down_: down_ = true; falls += 1
 				if R.down <= 0.: down_ = false
 				if falls > 3: break
-			R.bot = 0.; P.auto_in = Vector2.ZERO; log_.append("%d in %.0f s%s" % [n, t, ("" if walked else " (not reached on foot)") + ("" if X.open > c or X.won else " left " + str(R.camps[X.key_(c)].foes.map(func(z): return [z.kind, z.state, int(z.hp), z.global_position.distance_to(P.global_position)]) if R.camps.has(X.key_(c)) else []))]); if X.open == c and not X.won: break
+			R.bot = 0.; P.auto_in = Vector2.ZERO; log_.append("%d in %.0f s%s" % [n, t, ("" if walked else " (not reached on foot)") + ("" if X.open > c or X.won else " left " + str(R.camps[X.key_(c)].foes.map(func(z): return [z.kind, z.state, int(z.hp), z.global_position.distance_to(P.global_position)]) if R.camps.has(X.key_(c)) else []))]); print("    room %d: %s; hero at %s, %d falls" % [c + 1, log_[-1], P.global_position - X.room.position, falls]); if X.open == c and not X.won: break
 			await secs(3.4)
 		check("its five chambers can be fought through", X.won, "%s; %d falls, %d harm %s" % [", ".join(log_), falls, int(R.taken), str(R.by)]); await pic("deepend%d" % k)
 		if X.won: P.warp(X.room.position + X.marks.prize[0] + Vector3(0, .4, 3.), 0.); await secs(1.); X.act(); await secs(.5); check("and there is a prize", Wear.deeps.has(P_.id) and X.prize == null)

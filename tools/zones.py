@@ -58,28 +58,29 @@ def windmill(k,x,z,rate): return [['wd_mill',k,x,z,0,0],['wd_sails',k,x,z-13.6*k
 import math
 MARK={'Windmother Plateau':windmill(1.5,0,0,.32)+windmill(.9,170,60,.50)+windmill(.75,-140,110,.58),
  'Goldenmere Downs':windmill(.62,0,0,.6)+[['rn_chapel',1.4,150,60,20,0]],
- 'Last Light':[['wd_beacon',1.25,0,0,0,0],['wd_beam',1.6,0,0,0,0,'y',.35,90.]],
  'Halcyon Shore':[['wd_beacon',.7,0,0,0,0],['wd_beam',1.,0,0,0,0,'y',.42,50.4],['seagate',1.6,220,0,0,0]],
- 'Bellwether Coast':[['wd_bell',1.3,0,0,20,1]],
  'Silverbirk':[['wd_orrery',1.2,0,0,0,0],['wd_ring_00',1.2,0,0,0,0,'o',.30,36.],['wd_ring_01',1.2,0,0,0,0,'p',.21,36.],['wd_ring_02',1.2,0,0,0,0,'q',.14,36.]],
- 'The Crownlands':[['wd_crown',1.5,0,0,0,0],['rn_gate',1.8,0,150,0,0]],
- "Titan's Steps":[['wd_hand',2.2,0,0,0,0]],
- 'Saltglass Flats':[['wd_hulk',1.4,0,0,30,1.5],['greatsword',5.,190,-60,15,3]],
- 'Duskmire':[['wd_lanterns',1.2,0,0,0,0]],'Glimmerdeep':[['wd_geode',1.5,0,0,0,1],['wd_shard_01',2.,60,30,0,.5],['wd_shard_01',1.5,-52,44,70,.5]],'Wraithwood':[['wd_pale',1.3,0,0,0,0],['graves_b',2.,30,24,0,0]]}
+ 'The Crownlands':[['rn_gate',1.8,0,150,0,0]],
+ 'Saltglass Flats':[['greatsword',5.,190,-60,15,3]],
+ 'Glimmerdeep':[['wd_shard_01',2.,66,40,0,.5],['wd_shard_01',1.5,-62,48,70,.5]],'Wraithwood':[['graves_b',2.,66,30,0,0]]}
 # the sky of a country: low, high, how much of it is that colour, what the sun looks like through it, and what drifts in the air (colour, how much)
 SKY={'Duskmire':('c890b8','3a2a6a',.75,'ffd2c4','ffb060',.25),'Emberfall':('b85428','2c181c',.86,'ffb488','ff7024',.75),'Cinder Barrens':('d89468','6a4c4c',.65,'ffd0a4','ff8a40',.30),'Wraithwood':('c4ccc8','78868a',.80,'e6eef0','e8f0ff',.18),'Glimmerdeep':('8cdccc','1c5a78',.62,'e2fff4','60ffe0',.35),
 'Frostmarch':('d6eaf8','5a90c8',.62,'eef5ff','ffffff',.12),'Highwinter':('cfe0f4','4878b8',.55,'f2f6ff','',0),'Violet Steppe':('f0c4e0','6a5ab0',.55,'fff0f6','e0a0ff',.14),'Ochre Reach':('ffc88c','4a78a8',.45,'fff0dc','',0),'Saltglass Flats':('fff0de','74b6d8',.62,'fffaf0','',0),'Suncradle':('ffdc98','5a90b0',.50,'fff2d4','',0),
 'Blossom Vale':('ffccda','86a6d8',.52,'fff2f0','ffb0cc',.40),'Mossgrave Fen':('b4c68c','4a6456',.72,'f2ffda','a0ff70',.28),'Jadewater':('aeeed6','2c88a8',.50,'f8fff0','',0),'Ironmoor':('b8a090','56565e',.62,'fff0e4','',0),'Bonewhite':('fff4da','86b0c8',.52,'fffaea','',0),'Amberwood':('ffc070','6888a8',.46,'ffeccc','ffa030',.16),
 'Halcyon Shore':('c6f2f2','2080c8',.62,'fffcf0','',0),'The Hollow Hills':('f0f0b0','74aec0',.50,'fffee4','ffffa0',.20),'Stormcrown':('98a4b8','303850',.66,'e8eeff','',0),'Skerrow Fjords':('a8b8c4','465868',.52,'eef4fa','',0),'Copperfall Canyons':('ffb684','3c7890',.50,'fff0e0','',0),'Thornwick':('98b0a0','3e5860',.52,'f4fff0','',0),
 "Titan's Steps":('d8e8d0','4c88b0',.42,'fffff6','',0),'Windmother Plateau':('d8f0fc','3c88d0',.62,'ffffff','ffffff',.12),'Last Light':('ffae9e','504880',.62,'ffe0d4','',0),'Silverbirk':('e8ecf4','7098c0',.42,'fdfdff','',0),'Greywater':('b8c0c8','647280',.62,'eef2f8','',0)}
-# the landmarks Astra made (tools/marks.py, tools/marks2.py), and what moves on them: where it hangs, about which axis, and either radians a second or how long a swing takes and how far it goes
+# the landmarks Astra made (tools/marks.py, tools/marks2.py, tools/marks3.py), and what moves on them: where it hangs, about which axis, and either radians a second or how long a swing takes and how far it goes
 LM={'Thornwick':[('thornwick',),('thornwick_chimes',0,48,0,'y',3)],'Highwinter':[('highwinter',),('highwinter_wheel',-3,66,4.5,'z',7)],'Frostmarch':[('frostmarch',),('frostmarch_lantern',-30,29,0,'sz',6,9)],
  'Stormcrown':[('stormcrown',),('stormcrown_heart',0,86,0,'y',9),('stormcrown_orbit',0,86,0,'y',-15)],'Skerrow Fjords':[('skerrow',),('skerrow_boat',28,44,5,'sx',7,12)],'Violet Steppe':[('violet',),('violet_wheel',0,39,25,'z',11),('violet_kite',0,70,34,'sz',5,7)],
  'Ochre Reach':[('ochre',),('ochre_sun',29,85,14,'sz',24,17)],'Copperfall Canyons':[('copperfall',),('copperfall_basin',0,84,17,'sz',12,4)],'Bonewhite':[('bonewhite',),('bonewhite_censer',0,41,0,'sx',10,15)],'Suncradle':[('suncradle',),('suncradle_sun',0,58,0,'y',5)],
  'Amberwood':[('amberwood',),('amberwood_lantern',0,72,21,'sz',12,4),('amberwood_leaves',0,44,21,'y',6)],'Blossom Vale':[('blossom',),('blossom_rose',0,26,0,'y',3),('blossom_peach',0,58,0,'y',-5)],'Ironmoor':[('ironmoor',),('ironmoor_fly',0,36,22,'z',14),('ironmoor_crane',-3,78,-2,'sy',32,12)],
  'Mossgrave Fen':[('mossgrave',),('mossgrave_wheel',-14,28,17,'z',-8),('mossgrave_bell',5.5,34.66,1,'sx',5,13)],'Jadewater':[('jadewater',),('jadewater_lotus',1,88,4,'y',4)],'Emberfall':[('emberfall',),('emberfall_anvils',0,63,0,'y',-9)],
  'Cinder Barrens':[('cinder',),('cinder_ecliptic',0,55,0,'y',5),('cinder_meridian',0,55,0,'y',-3)],'The Hollow Hills':[('hollow',),('hollow_vane',0,57,-3,'sy',24,68),('hollow_mill',21,9,21,'z',10)],
- 'Greywater':[('greywater',),('greywater_lamp',43,86,0,'sz',9,7),('greywater_fish',-24,40,0,'y',7)],'Kingsfold':[('kingsfold',),('kingsfold_clip',23,29,24,'sz',11,15)]}
+ 'Greywater':[('greywater',),('greywater_lamp',43,86,0,'sz',9,7),('greywater_fish',-24,40,0,'y',7)],'Kingsfold':[('kingsfold',),('kingsfold_clip',23,29,24,'sz',11,15)],
+ "Titan's Steps":[('titan',),('titan_lantern',15,101,-9,'sz',12.8,6.4),('titan_silks',-28,46,-10,'sx',8.2,7.7)],'Saltglass Flats':[('saltglass',),('saltglass_bell',-6.2,57,0,'sx',9.2,5.3),('saltglass_clapper',-6.2,57,0,'sx',4.6,16.6)],
+ 'The Crownlands':[('crown',),('crown_diadem',0,76,0,'y',2.75)],'Duskmire':[('dusk',),('dusk_moon',20,15,-32,'sx',11.9,1.2),('dusk_boat',-14,73,-6,'sz',16.5,2.8)],'Glimmerdeep':[('glimmer',),('glimmer_heart',0,41,1,'y',-13.2),('glimmer_gear',0,41,16,'z',5)],
+ 'Wraithwood':[('wraith',),('wraith_hearse',0,54,-6,'sz',14.3,1.8),('wraith_lantern',0,38,60,'sz',8.6,7.5)],'Last Light':[('last',),('last_lenses',0,93,0,'y',6.6),('last_mirrors',0,100,0,'y',-5.5)],
+ 'Bellwether Coast':[('bells',),('bells_tenor',0,37,0,'sx',7.4,11.5),('bells_alto',16,31,0,'sx',5.5,15.5),('bells_fins',0,64,0,'y',12.6)]}
 def stand(q):
     if len(q)==1: return ['lm_'+q[0],1.,0,0,0,0]
     n,x,y,z,ax,sp=q[:6]; return ['lm_'+n,1.,x,z,0,0,ax,round(math.radians(sp) if len(q)<7 else 2*math.pi/sp,4),y]+[round(math.radians(a),4) for a in q[6:]]

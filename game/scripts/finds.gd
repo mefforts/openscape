@@ -18,8 +18,8 @@ const OF := {
 ## the great landmark of every country, by its number: [what it is called, what you would say you saw, what is said of it]. Places: world/seats.json (selftest --seats)
 const MARK := [["The Miller's Patience", "a mill that has never been in a hurry", "It grinds whatever the wind brings. Mostly wind."],
 	["The Listening Horn", "a horn as big as a hill, grown out of a tree", "It is not for blowing. It is for hearing, and it has heard you."],
-	["The Tide Bell", "a bell the sea rings", "Twice a day the sea remembers its manners."],
-	["The Ship That Waited", "a ship in a desert of salt", "The captain said the water would be back by Thursday."],
+	["The Thirteen Bells", "a chalk arch full of bells, over the sea", "Twelve of them ring for the tide. Nobody will say who the thirteenth is for."],
+	["The Buoy That Stayed", "a bell as big as a church, in a desert of salt", "It marks a rock. The sea has gone, and it still will not let anybody hit the rock."],
 	["The Frozen Stair", "a waterfall stopped halfway down", "The river is only thinking about it."],
 	["The Last Delivery", "a sleigh and its team, frozen in mid stride", "Whatever it was carrying, somebody is still at the window."],
 	["The Storm's Cradle", "seven towers holding a storm", "They caught it young. It has settled, mostly."],
@@ -32,22 +32,22 @@ const MARK := [["The Miller's Patience", "a mill that has never been in a hurry"
 	["The Sun's Nest", "a flower that opened round a small sun", "It closes when it is sad. It has not been sad for ages."],
 	["The Lantern Tree", "a tree holding up a lantern as big as a house", "It grew towards the light, and then it picked the light up."],
 	["The Ten Umbrellas", "a tower of paper umbrellas", "It has rained petals on them every day, and not one drop of rain."],
-	["The Empty Crown", "a crown too big for anyone", "Everybody who tried it on is still very polite about it."],
-	["The Open Hand", "a hand coming up out of the ground", "It is not asking for anything. It is waving."],
+	["The Nine Reigns", "nine pillars holding up one crown", "They only ever agreed about the oak."],
+	["The Staff Left Leaning", "a lantern on a staff as tall as a hill", "He put it down to look for his other glove. There are people living in the other glove."],
 	["The Walking Foundry", "a town on legs, having a rest", "It sat down for lunch. The whistle has not gone yet."],
 	["The Drowned Bells", "bells in a wheelhouse over black water", "The wheel turns them. The marsh sings along, a little flat."],
 	["The Jade Coil", "a serpent of green stone with a flower on its nose", "It is guarding the flower. The flower thinks it is the other way round."],
 	["The Patient Light", "a lighthouse still sweeping the sea", "Somebody winds it. Nobody has met them."],
-	["The Hundred Lanterns", "lanterns with nobody carrying them", "One for everyone who said they would only be a minute."],
+	["The Moon Fisher", "a boat on a tower, with the moon on its line", "He has had it since Tuesday. He is thinking of letting it go."],
 	["The Hammer That Fell", "a hammer as tall as a tower, and its anvils still in the air", "He put it down to wipe his forehead. The anvils are being very patient."],
 	["The Ember World", "a burning world in a cage of rings", "It is a model. That is what they tell the visitors."],
-	["The Split Geode", "a stone with a night sky inside", "It hums when you are not listening to it."],
-	["The Pale Tree", "a white tree with no leaves and no shadow", "Birds sit in it. If you count them there is always one more."],
+	["The Heart in the Egg", "a stone egg, held open, with a city in it", "It hums when you are not listening to it."],
+	["The Long Procession", "seven robes as tall as towers, carrying one small lamp", "They are not sad. They are only being careful with it."],
 	["The Three Sisters", "three mills arguing with the wind", "The eldest starts it. The youngest finishes it."],
 	["The Hill With Its Lights On", "a hill full of windows", "Every one of them has the kettle on."],
 	["The Heron Who Keeps the Light", "a heron as tall as a tower, with a lamp in its beak", "It is standing on one leg because the other one is asleep."],
 	["The Stag Hedge", "a castle clipped out of a hedge", "The shears are still going. They have opinions about the left antler."],
-	["The Last Lamp But One", "a light at the end of the land", "Ask who has the last one. Go on."]]
+	["The House of Every Lamp", "a tower built of lamps that came home", "There is a place kept free at the top. Ask who has the last one. Go on."]]
 static var all: Array = [] # [kind, name, x, z, turned, height]
 static var by := {} # square of 16 km -> which
 static var seen := {} # number -> true

@@ -1,4 +1,4 @@
-"""Frost, noon and deep water. Run in Blender with -- block|study|proof|count|build|tour|far|audit|sweep [icehall sundial glasshouse]."""
+"""Frost, noon and deep water. Run in Blender with -- block|study|proof|count|build|tour|far|night|portraits|banquet|audit|sweep [icehall sundial glasshouse]."""
 import os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import DEEPS as D
@@ -136,7 +136,7 @@ def frame(j,s):
         for a in [.45,5.55]:box((u*3.69,a,.51),(1.38,.83,1.43),skin,metal,.08)
         box((u*3.23,3,1.06),(.14,4.3,.08),'paint',hot,e=.92 if s<0 else .12)
         if s<0:
-            gem(3.73*u,3.14,1.17,.47,1,light if t!=1 else hot,.97)
+            gem(3.73*u,3.14,1.17,.47,1,light if t!=1 else hot,.53 if not t else .97)
             b.mark('warm' if t==1 else 'cool',(u*3.67,3.26,1.93))
     box((0,6.4,.46),(8.3,.8,1.27),skin,metal,.09)
     box((0,6.12,1.13),(7.8,.14,.09),'brushed',trim)
@@ -163,13 +163,13 @@ def turnway(m):
     for k in range(3):
         for s in sides:
             with b.at((-u+k,s*.42+3.27,-4.32),(0,0,s*49)):
-                box((0,0,0),(.25,1.43,.32),'paint',c,e=.84)
+                box((0,0,0),(.25,1.43,.32),'paint',c,e=.43 if not t else .84)
     for x,z,w,d in [(-u,2.7,.23,4.6),(-u*.5,.4,u+.2,.23)]:
         box((x,.014,z),(w,.028,d),'paint',c,e=.53)
     box((0,.014,0),(.22,.028,.84),'paint',c,e=.53)
     if t==0:
-        for x in range(7):
-            rod((x-7,7,-3),(x-7,5.1+b.r.random(),-3),.47,light,'marble',5,.2,.02)
+        cluster(-6.2,7.38,-3,.57,2.06)
+        cluster(-1.85,7.38,-3,.29,1.27)
     elif t==1:
         for x in [-m+.54,-1.5]:box((x,3.6,-4.13),(.81,7.2,.56),skin,deep)
     else:
@@ -248,49 +248,237 @@ def validate():
 
 frost=['285799','267eaa','365897','3a95b1','1c497b']
 snow='9cbfc9'
-def spike(p,r,h,up=-1,c='60b7c9'):
+# Profiles in centimetres, followed by hearth centres and the ridges of the
+# negative relief. Both partners of the reel share one continuous hand cut.
+songs={
+ 'reel': ([(2,137)], """
+ -14,151 -8,153 -11,166 -17,168 -18,176 -11,181 -6,177 3,181 13,177 15,168 20,164 16,162 14,156 7,155 8,151
+ 22,147 40,130 65,142 72,148 82,143 78,135 68,133 38,116 21,125 10,106 25,89 53,71 67,69 57,59 41,58 34,48
+ 21,52 11,32 17,10 30,6 31,1 7,1 -3,35 2,53 -17,54 -34,36 -68,51 -77,43 -82,47 -73,66 -38,54 -33,64 -59,66 -55,73 -85,86 -53,89 -27,98 -13,112 -21,135
+ -50,130 -75,156 -82,161 -84,171 -75,170 -67,159 -47,144 -30,150
+ """, "3,169 -12,174 -17,144 -48,137 -75,161 37,124 66,138 0,111 -8,86 -44,79 30,70 -29,63 -36,46 -69,57 4,37 12,7"),
+ 'turn': ([(-6,141)], """
+ -73,143 -66,147 -54,137 -31,140 -22,153 -12,156 -13,160 -23,160 -23,169 -28,170 -23,177 -21,186 -9,193 3,190 10,182 8,171 1,163 4,157
+ 29,153 55,175 62,188 69,188 74,177 63,166 38,137 22,133 17,115 27,98 46,85 29,84 50,50 79,34 90,35 94,29 74,20 33,42 8,69
+ -8,48 -21,12 -14,8 -12,3 -41,1 -37,9 -33,14 -28,60 -21,81 -33,85 -11,116 -19,133 -33,124 -58,126 -76,136
+ ""","-9,176 11,147 32,146 64,176 -36,133 -62,137 3,116 5,93 -19,56 -27,11 41,48 76,28"),
+ 'toast': ([(1,144)],"""
+ -17,156 -9,158 -23,173 -21,185 -8,193 5,191 9,187 20,182 17,178 25,170 14,157 34,155 53,166 59,193 51,197 46,217 80,213 72,195 65,193 65,188 72,184 67,158
+ 43,137 25,132 18,108 30,73 20,71 37,17 53,10 54,5 25,4 3,58 -12,45 -37,13 -30,9 -31,3 -58,4 -35,50 -28,81 -36,106 -67,80 -97,88 -72,97 -48,133 -44,157 -28,154
+ ""","-6,175 21,146 59,163 62,184 62,205 -36,133 -60,99 0,109 -15,77 13,76 30,15 -27,44 -45,11"),
+ 'fiddle': ([(-6,133)],"""
+ -28,148 -12,153 -21,167 -17,179 -6,185 9,184 15,174 21,168 16,166 15,160 10,157
+ 23,160 29,157 22,199 26,201 35,157 41,160 49,156 72,160 76,165 87,162 86,155 75,154 69,148 67,140 43,124 29,124 22,118 19,92 29,74 17,72
+ 47,47 23,19 33,10 29,6 6,18 24,44 -4,58 -19,12 -10,6 -10,2 -37,2 -28,47 -34,58 -59,47 -42,83 -28,120 -42,110 -55,116 -49,140
+ ""","-3,171 -31,136 -42,123 24,150 43,151 64,153 44,135 0,100 -9,77 35,46 16,19 -19,48 -26,8"),
+ 'bowarm':([], "-51,120 -38,109 7,136 44,78 47,81 11,142 30,153 16,157 -16,139","-22,126 5,139 32,96"),
+ 'carry': ([(0,127),(0,186)],"""
+ -13,144 -26,147 -40,171 -36,179 -28,177 -21,160 -13,160 -22,172 -14,190 -33,201 -42,216 -50,219 -48,227 -38,226 -28,212 -9,202 -5,204 -12,213 -8,225 4,229 13,221 11,209 7,205 25,202 48,213 56,220 61,213 54,205 27,191 16,190 18,175 30,160 25,151
+ 42,147 56,157 63,155 61,144 37,119 25,121 18,98 27,72 21,71 33,49 24,13 39,8 40,3 11,2 13,44 0,58 -15,39 -39,12 -33,6 -34,1 -59,1 -54,13 -33,44 -27,75 -35,78 -19,111 -33,130 -35,142
+ ""","1,216 -28,205 32,200 2,160 -24,154 -21,135 34,133 3,97 -11,78 14,78 -24,43 -46,9 22,47 19,8"),
+ 'hound': ([(33,61)],"""
+ -37,46 -58,44 -65,52 -62,63 -78,79 -62,79 -49,66 -51,58 -37,60 -26,68 10,63 28,81 33,102 43,92 55,102 56,85 76,81 71,72 55,69 50,47 61,21 75,14 74,8 54,9 34,37 28,8 37,5 36,0 16,0 16,38 -15,35 -32,23 -52,6 -43,4 -45,0 -68,1 -58,15 -42,32
+ ""","45,82 62,78 -25,53 -56,58 0,49 23,9 58,16 -39,31 -58,8"),
+ 'leap': ([(7,145)],"""
+ -13,158 -5,160 -11,174 -5,187 12,190 19,182 23,178 19,174 18,167 10,165 14,159
+ 35,164 67,197 72,210 81,217 87,207 79,196 47,151 24,137 5,106 14,94 43,97 49,86 45,51 57,42 55,37 32,40 29,76 1,68 -20,71 -43,48 -78,22 -79,5 -85,1 -93,25 -64,57 -54,75 -82,59 -115,66 -95,79 -72,85 -46,114 -57,127 -81,120 -91,122 -88,130 -75,132 -49,146
+ ""","5,175 -32,145 -55,135 -77,126 39,158 76,203 -10,116 -49,93 -74,76 -21,86 36,87 39,46 -50,53 -84,24"),
+ 'braid': ([(0,139)],"""
+ -19,151 -9,154 -15,166 -26,162 -37,165 -46,160 -58,163 -76,156 -66,169 -56,172 -47,170 -42,177 -26,174 -13,181 2,185 13,181 14,174 20,168 15,166 13,160 6,158 8,153
+ 26,144 43,171 31,195 32,206 41,203 58,173 34,127 17,125 9,105 19,93 46,80 85,77 62,64 73,61 38,53 13,54 -3,38 -19,11 -13,3 -16,0 -36,12 -18,46 -43,22 -69,35 -78,29 -82,36 -75,48 -45,39 -37,53 -64,59 -52,63 -70,69 -36,81 -16,106 -23,133 -48,112 -83,102 -93,106 -86,113 -54,124
+ ""","0,171 -27,170 -55,167 -49,118 -82,108 28,136 50,171 36,199 -4,106 -8,76 43,69 -37,66 -42,31 -71,42 -9,42 -26,12"),
+ 'kneel': ([(15,118)],"""
+ -9,144 4,144 12,163 24,173 36,169 42,157 37,149 41,143 34,144 32,137 24,139 23,134 39,126 59,132 76,147 84,143 79,132 45,108 29,105 21,88 51,76 49,61 53,14 71,8 69,2 36,2 28,55 4,53 -29,15 -44,12 -85,14 -94,2 -101,4 -100,29 -53,34 -43,52 -67,47 -89,52 -60,70 -35,112 -27,138
+ ""","26,154 -9,126 43,118 72,137 -24,86 -53,62 0,72 39,68 45,9 -39,25 -92,21")
+}
+choir=[
+ {1:'pair',9:'toast',3:'fiddle'},
+ {8:'carry',6:'leap'},
+ {1:'fiddle',9:'braid'},
+ {1:'toast',9:'kneel'},
+ {1:'pair',15:'carry',12:'braid'}]
+def slab_x(j,i):
+    return {(1,8):3.22,(1,6):-1.02,(3,1):-1.12}.get((j,i),.25)
+def hollow(group):
+    from mathutils.geometry import delaunay_2d_cdt
+    # A constrained triangulation lets overlapping profiles join cleanly.
+    # The front, cut edge and hollow share the exact same boundary.
+    parts={'pair':[('reel',-74),('turn',74)],
+           'fiddle':[('fiddle',-52),('bowarm',-52),('hound',88)],
+           'carry':[('carry',-47),('hound',93)]}.get(group,[(group,0)])
+    w=201 if len(parts)>1 else 146
+    edge=[(-w,0),(w-22,0),(w,96),(w-11,345),(47,406),(-w+37,351),(-w-5,268)]
+    pts=edge.copy();polys=[];hearts=[]
+    def xy(line):
+        return [(float(x)+offset,float(y)+32) for x,y in (p.split(',') for p in line.split())]
+    for name,offset in parts:
+        pulse,outline,ridge=songs[name]
+        cont=xy(outline)
+        if sum(x*v-y*u for (x,y),(u,v) in zip(cont,cont[1:]+cont[:1]))<0:cont.reverse()
+        polys.append(list(range(len(pts),len(pts)+len(cont))))
+        pts+=cont+xy(ridge)
+        for x,y in pulse:
+            hearts.append((x+offset,y+32))
+            pts.extend([(x+offset+dx,y+32+dy) for dx,dy in [(0,0),(-7,0),(6,0),(0,-10),(0,9)]])
+    v,_,f,_,_,src=delaunay_2d_cdt([Vector(p) for p in pts],[],polys,0,.001,True)
+    V=np.array(v,dtype=float)*.01
+    cut=np.array([bool(ids) for ids in src])
+    F=np.array(f)
+    inner=F[cut]
+    rim_edges=set()
+    for a,c,d in inner:
+        for i,k in ((a,c),(c,d),(d,a)):
+            if (k,i) in rim_edges:rim_edges.remove((k,i))
+            else:rim_edges.add((i,k))
+    assert rim_edges,(group,src[:14],len(v),len(f))
+    E=np.array(sorted(rim_edges))
+    X,Y=V.T
+    # Azure refraction around the mouth and a darker, cold throat.
+    Q=np.c_[V,np.zeros(len(V))]
+    C=hexc('18376b')+np.clip(Y[:,None]/3.7,0,1)*(hexc('378baa')-hexc('18376b'))
+    C[E.ravel()]=hexc('4d9fba')*(.64+.24*np.sin(8*X[E.ravel()]+Y[E.ravel()]))[:,None]
+    b.tri(Q[F[~cut]],None,None,wall,C[F[~cut]],emit=.13)
+    lip=Q.copy();lip[:,2]=-.092
+    step=np.r_[Q,lip]
+    i,k=E.T
+    seams=np.vstack([np.stack([i,k,k+len(Q)],1),np.stack([i,k+len(Q),i+len(Q)],1)])
+    b.tri(step[seams],None,None,wall,np.vstack((C*.65,np.tile(hexc('071538'),(len(V),1))))[seams])
+    # Distance from the nearest outline controls the scoop of calves,
+    # fingers, drapery and face. The chest recedes furthest.
+    A=V[i];B=V[k]-A
+    T=V[:,None,:]-A
+    u=np.clip((T*B).sum(2)/(B*B).sum(1),0,1)
+    width=np.linalg.norm(T-u[...,None]*B,axis=2).min(1)
+    dist=np.linalg.norm(V[:,None,:]-np.array(hearts)*.01,axis=2).min(1)
+    lip[:,2]-=np.minimum(.55,width*2.65+.19*np.exp(-dist*5))
+    lip[E.ravel(),2]=-.092
+    col=np.tile(hexc('226897'),(len(V),1))*(.64+.34*np.cos(X*12+Y*7))[:,None]
+    for scale,color in [(.34,'98444b'),(.19,'db5a19'),(.086,'dfad49')]:
+        a=np.exp(-(dist[:,None]/scale)**2)
+        col=col*(1-a)+hexc(color)*a
+    col[E.ravel()]=hexc('051133')
+    b.tri(lip[inner],None,None,'paint',col[inner],emit=.75)
+    assert -.8<=lip[inner,2].min()<=-.4
+    for x,y in hearts:
+        gem(x*.01,y*.01,-.124,.049,.093,'dfba62',1.9,depth=.041)
+    if group=='fiddle':
+        with b.at((-.32,1.817,-.055),(0,0,8)):
+            # The neck and crossing bow are caught just inside the cut.
+            box((.248,0,0),(.53,.044,.029),'planks','773537')
+            for x,w in [(-.094,.119),(.059,.091),(.53,.039)]:
+                disc(x,0,.008,w,.026,'ae5936','planks',8,.22)
+            box((.163,0,.027),(.58,.014,.01),'brushed','dca45c',e=.56)
+            with b.at((.064,.025,.036),(0,0,2)):box((0,0,0),(.019,.84,.014),'brushed','c28a58',e=.23)
+    # Broad, broken bevels lead back into the surrounding glacier.
+    back=[(x*.011,y*.0107,-.32) for x,y in edge]
+    for a,p in enumerate(back):
+        e=(a+1)%len(edge)
+        face([Q[e],Q[a],p,back[e]],['193565','30679e','286093','5799ac','417a99','306b9e','1b4678'][a],wall,.1)
+        face([back[e],p,(p[0],p[1],-1.56),(back[e][0],back[e][1],-1.56)],frost[0],wall)
+    b.colbox((0,2,-.65),(w*.02,4,1.3))
+
+def spike(p,r,h,up=-1,lit=False):
     x,y,z=p
-    b.loft([((x,y,z),r,r*.81),((x+r*.18,y+up*h*.21,z),r*.87,r*.8),((x+r*.48,y+up*h,z),.018,.017)],'marble',c,5,False,False,emit=.19,tints=[frost[1],c,snow])
-def dancer(x,y,z,k,s):
-    # Negative silhouette with a luminous, receding rim
-    with b.at((x,y,z),(0,0,s*12),(k*s,k,k)):
-        for off,c,size,e in [(0,'132954',1.21,0),(.09,'62c5c6',1,.63)]:
-            with b.at((0,1.5,off),k=(size,size,1)):
-                disc(.06,1.36,0,.31,.06,c,n=9,e=e)
-                for pts in [[(-.33,1),(.36,1),(.21,.06),(-.17,.1)],[(-.16,.37),(.2,.38),(.85,-.48),(-.94,-.34)]]:
-                    b.extr(pts,.05,'paint',c,emit=e)
-                for path in [[(-.2,.88,0),(-.68,1.19,0),(-1,1.96,0)],[(.22,.88,0),(.84,.57,0),(1.49,.92,0)],[(.26,-.28,0),(.3,-.91,0),(.56,-1.63,0)],[(-.24,-.18,0),(-.6,-.97,0),(-1.42,-.82,0)]]:
-                    tube(path,[.153,.122,.056],c,'paint',5,e)
+    lean=b.r.uniform(-.36,.36)*r
+    R=[((x,y,z),r,r*.83),((x+lean*.36,y+up*h*.28,z),r*.73,r*.71),((x+lean,y+up*h,z+r*.13),.014,.014)]
+    b.loft(R,wall,'173368',5,False,False,tints=['122d61','256189','70bdb8'])
+    if lit:
+        a=b.cur['s'][-1]
+        a['u2']=a['u2'].copy()
+        a['u2'][...,1]=np.clip(((a['p']-b.M[:3,3])@b.M[:3,1]-y)*up/h-.7,0,1)
+def cluster(x,y,z,r,h,up=-1,lit=False):
+    flip=b.r.choice([-1,1])
+    for i,(off,scale) in enumerate([(-1.41,.29),(-.76,.52),(0,1),(.94,.23),(1.5,.43)]):
+        spike((x+off*r*flip,y,z+b.r.uniform(-.3,.3)*r),r*scale**.65,h*scale*b.r.uniform(.79,1.08),up,lit and i==2)
 def frostwall(j,i,l,H,door,n):
     if not door:
-        N=max(3,int(l/1.45))
+        group=choir[j].get(i)
+        N=max(3,int(l/1.68))
         for k in range(N):
             x=l*((k+.5)/N-.5);r=l/N
-            with b.at((x,-.21,0)):
-                y=b.r.uniform(.38,.99)*H
-                b.box((0,y*.5,.03),(r*1.38,y,b.r.uniform(.65,1.84)),wall,frost[(i+k)%5],.12,taper=.52)
-                spike((0,H,.62),.54,b.r.uniform(1.5,5.3))
-        if i in ([1,4,6,8,9] if j==0 else [1,n-1] if j in [1,3] else [2,5,10,14] if j==4 else []):
-            box((0,2.84,.91),(4.43,5.72,.26),wall,'21518a',.11)
-            box((0,5.94,1.12),(4.64,.48,.81),'snow',snow,.11)
-            for s in sides:
-                spike((s*2.34,0,1.31),.81,5.8,1)
-                spike((s*.71,6,1.3),.73,.87)
-            dancer(0,.54,1.11,1.2,1 if i%2 else -1)
+            y=b.r.uniform(.4,.99)*H
+            depth=.27 if group and abs(x)<2.6 else b.r.uniform(.48,1.06)
+            b.loft([((x,-.21,0),r*.87,depth),((x+.24,y*.84,.02),r*.61,depth*.7),((x-.15,y,0),r*.37,.23)],
+                   wall,wc,5,False,False,tints=['142d63',frost[(i+k)%5],'265388'])
+        if group:
+            with b.at((slab_x(j,i),0,1.38),k=((-1)**(j+i),1,1)):hollow(group)
+            # Alternate sides of the cleft rise as long blue ice flutes.
+            with b.at((slab_x(j,i),0,.68)):
+                for s in sides:
+                    a=(2.14 if group in ('pair','carry','fiddle') else 1.58)*s
+                    top=4.1+1.6*(1+sin(i+3*s+j))
+                    b.loft([((a,.01,.14),.58,.87),((a+.17,top*.57,.13),.44,.82),((a-.46,top,0),.13,.32)],wall,wc,5,False,False,tints=['153662','286695','388eaa'])
+                cluster(-.29,H+.61,.71,.88,4.72 if j!=2 else 6.1,lit=j==0 and i==1)
+        elif (2*i+j)%5 in (0,1,3):
+            cluster(l*.18*(-1)**i,H+.58,.31,.69,b.r.uniform(2.4,5.7),lit=i%4==0)
         b.colbox((0,2,.44),(l-.1,4,.91))
     if j>0 and (not door or l>10):
         with b.at((-l/2+.66,0,.87)):
             turn([(.94,0),(1,.5),(.69,1.5),(.61,H-2),(.94,H-.6),(.84,H)],metal,'planks',8)
             b.colbox((0,H/2,0),(1.43,H,1.47))
             for a in [1.2,H-2]:turn([(.76,a),(.83,a+.19),(.75,a+.48)],trim,n=8)
-            gem(0,3,.71,.42,1.15,light,.53)
+            gem(0,3,.71,.42,1.15,'4495ae',.32)
 def icecap(j,P,H,h):
-    A=loop(P,1,H)
-    for k,(r,y) in enumerate([(.83,H+1.4),(.56,h-2),(.21,h)]):
-        C=[(x,Y+b.r.uniform(-.7,.7),z) for x,Y,z in loop(P,r,y)]
-        strip(A,C,frost[k:]+frost[:k],wall,.13)
-        A=C
-    face(A,'173465',wall,.22)
+    # Project every inclusion onto the sloping planes so it reads through
+    # the ice even when viewed almost horizontally from the threshold.
+    A=loop(P,1,H);N=len(P)
+    C=[(x+.55*sin(i*2.7),y+b.r.uniform(-.48,.38),z+.4*cos(i)) for i,(x,y,z) in enumerate(loop(P,.52,h-1.2))]
+    faces=[]
+    for i in range(N):
+        k=(i+1)%N
+        faces.extend([(A[i],A[k],C[k]),(A[i],C[k],C[i]),(C[i],C[k],(.8,h,-.91))])
+    facets=[]
+    for f in faces:
+        f=np.array(f);poly=f[:,[0,2]]
+        cf=np.clip((f[:,1:2]-H)/(h-H),0,1)
+        c=(hexc('214478')*(1-cf)+hexc('132951')*cf)*b.r.uniform(.88,1.13)
+        b.tri([f],None,None,wall,c[None],emit=.08)
+        facets.append((poly,np.linalg.solve(np.c_[poly,np.ones(3)],f[:,1])))
+    def inlay(shape,c,drop=.03,e=.07):
+        # Clip to each facet before lifting into 3D.
+        lo=np.min(shape,0);hi=np.max(shape,0)
+        for poly,plane in facets:
+            if (lo>poly.max(0)).any() or (hi<poly.min(0)).any():continue
+            pts=list(map(np.array,shape))
+            for a,u in zip(poly,np.roll(poly,-1,0)):
+                n=(a[1]-u[1],u[0]-a[0])
+                keep=[]
+                for p,q in zip(pts,pts[1:]+pts[:1]):
+                    t1,t2=np.dot(p-a,n),np.dot(q-a,n)
+                    if t1>=0:keep.append(p)
+                    if (t1>=0)!=(t2>=0):keep.append(p+(q-p)*t1/(t1-t2))
+                pts=keep
+            if len(pts)<3:continue
+            if sum(x*v-y*u for (x,y),(u,v) in zip(pts,pts[1:]+pts[:1]))<0:pts.reverse()
+            face([(x,plane@[x,z,1]-drop,z) for x,z in pts],c,wall,e)
+    def line(p,q,r,s,c,drop,e):
+        a,u=np.array(p),np.array(q)
+        v=norm((u[1]-a[1],a[0]-u[0]))
+        inlay([a-r*v,u-s*v,u+s*v,a+r*v],c,drop,e)
+    def debris(poly,c,depth):
+        a=(j*1.39+.16)
+        poly=np.array(poly)@np.array([[cos(a),sin(a)],[-sin(a),cos(a)]])
+        inlay(poly,'0d2148',depth)
+        inlay(poly+[-.15,.18],c,depth+.008)
+    debris([(-12,-4),(4,-5),(5,-4.48),(-12,-3.13)],'09183b',.026)
+    debris([(-9,-10),(-8.45,-10),(-4.11,5),(-4.87,4.6)],'081738',.044)
+    debris([(-5,-4.3),(-1.2,-4.5),(-.52,-.21),(-2,1.4),(-4.7,-.33)],'171d42',.063)
+    debris([(-4,-3.6),(-1.84,-3.9),(-1.38,-.69),(-2.2,.35),(-3.69,-.61)],'0c1835',.081)
+    debris([(3,-7),(8,-7.5),(8,-5),(5,-1.9),(2.9,-4.42)],'081933',.1)
+    debris([(3.5,-6.5),(7.46,-6.92),(7.44,-5.2),(5,-2.7),(3.41,-4.61)],'162c54',.12)
+    debris([(5.36,-6.76),(6.14,-5.23),(5.14,-3.32),(4.46,-5.22)],'081634',.14)
+    for m in range(2):
+        a=j*1.43+m*2.58
+        rot=np.array([[cos(a),sin(a)],[-sin(a),cos(a)]])
+        run=np.array([(-13,2),(-9,1),(-7,-.6),(-5,.5),(-2,0),(1,1),(3,1.25),(6,3.3)],float)
+        run[:,1]+=b.r.uniform(-1,1,len(run))+(-4 if m else 2)
+        run=run@rot
+        for k,(p,q) in enumerate(zip(run,run[1:])):
+            w=.06*(1-k/7)
+            line(p,q,w*3,w*1.8,'245782',.165,.17)
+            line(p,q,w,w*.32,'5ab1bb',.19,.54)
+            if k in [1,4]:
+                line(q,q+np.array([.6,(-1)**k*2.8])@rot,.034,.002,'4297ae',.181,.38)
     if j in [1,2,3]:
         for s in sides:
             box((s*11,9.57,0),(.97,.95,26),skin,metal,.1)
@@ -299,9 +487,9 @@ def icecap(j,P,H,h):
                 tube([(s*15,8,z),(s*8,H-1,z),(0,h-1.8,z)],[.9,.63,.51],metal,skin,6)
             box((0,9.55,z),(29,.77,.76),skin,metal,.09)
     if j==4:
-        for a in range(16):
+        for a in [0,1,3,6,7,10,12,13,15]:
             with b.at(r=(0,a*22.5,0)):
-                for k in range(4):spike((k*1.7-2.5,14,-19),.82,b.r.uniform(2,6))
+                cluster(b.r.uniform(-2.1,2.1),15.3,-19.72,b.r.uniform(.72,1.34),b.r.uniform(4,9),lit=a in [3,12])
 def table(z,length):
     with b.at((0,0,z)):
         block((0,1.13,0),(2.15,.32,length),skin,metal,.08)
@@ -309,19 +497,23 @@ def table(z,length):
         box((0,1.306,0),(.82,.044,length),'fabric','7e2842')
         for z in [-4,0,4]:
             box((0,.55,z),(1.81,1.1,.42),skin,metal,.07)
-            turn([(.38,0),(.46,.53),(.31,.87),(.16,.98),(.2,1.28)],'6194b2','marble',8,(0,1.33,z),.14)
+            b.lathe([(.31,0),(.38,.48),(.31,.72),(.13,.84),(.17,1.12)],wall,wc,8,(0,1.33,z),False,tints=['142945','28567c','3d7f91','254675','4b869c'])
+            turn([(.189,1.06),(.19,1.13)],trim,n=8,p=(0,1.33,z),cap=False)
             for u in sides:
-                box((1.046*u,1.12,z),(.16,.61,1.34),skin,trim,.04)
+                box((1.046*u,1.12,z),(.16,.61,1.34),skin,trim)
                 gem(1.12*u,1.12,z,.17,.29,deep,0,depth=.47)
         for u in sides:
-            for k in range(9):
-                spike((u,1.19,-5.8+1.37*k),.13,b.r.uniform(.22,.87))
+            for k in [-.25,.34]:
+                with b.at((u,1.19,k*length),(0,90,0)):cluster(0,0,0,.16,b.r.uniform(.45,.98))
         for s in sides:
             box((0,.56,s*(length/2-.72)),(1.72,1.12,.37),skin,deep,.07)
             for i in range(int(length/1.5)):
                 p=(s*.59,1.3,-length/2+1.5*i+.88)
-                turn([(.29,0),(.38,.1)],trim,'brushed',8,p)
-                turn([(.14,0),(.07,.24),(.2,.36),(.19,.57)],light,wall,6,(s*.29,1.3,p[2]+.49),.21)
+                turn([(.27,0),(.32,.075)],'c4844b','brushed',8,p)
+                with b.at((s*.73,1.305,p[2]+.58)):
+                    if (i+s)%4==1:goblet()
+                    elif i%3:
+                        b.lathe([(.124,0),(.048,.17),(.142,.28),(.149,.45)],wall,wc,6,smooth=False,tints=['29507a','427290','357290','60a5b6'])
 def ship():
     with b.at((12.1,0,1.15)):
         b.colbox((0,2.2,0),(4.9,4.4,15.2))
@@ -335,7 +527,7 @@ def ship():
             for s in sides:
                 rod((s*.42,.39,0),(s*.72,1.87,.54),.44,trim,skin,6,r1=.03)
                 gem(s*.76,.16,-.66,.28,.35,light,1)
-                for a in range(3):spike((s*.46,-.68,-.95-a*.46),.19,.63)
+                for a in [0,1,3]:spike((s*.46,-.68,-.86-a*.31),.16,[.52,.28,0,.82][a])
         for i in range(6):
             with b.at((-2.41,3.63,-4.8+1.81*i),(0,-90,0)):
                 disc(0,0,0,.88,.21,trim,n=12)
@@ -347,9 +539,9 @@ def organ():
         rod((x,0,0),(x,h,0),.48,trim,n=10,cap=True)
         box((x,h-1,.48),(.5,.81,.14),skin,deep)
         box((x,3.66,.46),(.49,1.53,.16),skin,deep)
-        gem(x,4.33,.56,.23,.45,light,.62,depth=.06)
+        gem(x,4.33,.56,.23,.45,'5497ad',.38,depth=.06)
         for y in [h-.24,h-1.51,1]:rod((x,y,0),(x,y+.22,0),.53,metal,n=10,cap=True)
-        spike((x,h,.49),.31,1+b.r.random()*3)
+        if k in [-6,-3,2,5]:cluster(x,h,.43,.47,b.r.uniform(2.3,4.71),lit=k==2)
     b.colbox((0,2,0),(13.5,4,1.1))
 def hearth():
     block((0,.64,0),(9,1.28,4),'basalt','5a5378',.17)
@@ -360,9 +552,10 @@ def hearth():
     for i in range(13):
         x=b.r.uniform(-2.48,2.48);y=1.34;h=b.r.uniform(1.2,4.67)-abs(x)*.28;z=b.r.uniform(.21,1.6)
         b.loft([((x,y,z),.39,.39),((x-.23,y+h*.35,z),.54,.48),((x+.25,y+h*.78,z),.22,.22),((x,y+h,z),.02,.02)],'paint',hot,6,False,emit=.98,tints=['dfb73c','df7528','d93318','c63619'])
-    for i in range(11):spike((i*.81-4,6.1,1.91),.37,b.r.uniform(.6,2.3))
+    for x,r,h in [(-3.3,.64,2.44),(-1.9,.27,1.33),(2.6,.5,1.84)]:cluster(x,6.12,1.94,r,h)
 def lustre(h):
-    spike((.53,h+.3,.41),2.1,10.1)
+    # Tip seats in the tilted spindle at local y=4.6.
+    b.loft([((.51,h+.3,.37),2.1,1.93),((.81,24,.39),1.41,1.26),((1.51,17.7,.53),.11,.12)],wall,wc,7,False,False,tints=['132d59','255888','66b9b7'])
     with b.at((0,13.4,0),(7,0,-19)):
         turn([(.14,-4.6),(.95,-2.1),(1.42,-1),(.62,1),(.43,4),(.83,5)],trim,n=12)
         for r,y,N in [(7,-1,18),(4,2,12)]:
@@ -375,7 +568,7 @@ def lustre(h):
                         tube([(0,4.5,0),(0,y+1.57,r*.53),(0,y,r)],.094,trim,n=5)
                     turn([(.19,0),(.57,.68),(.47,.93)],trim,n=7,p=(0,y,r))
                     turn([(.34,.87),(.32,1.75),(.02,2.39)],hot,'paint',7,(0,y,r),.96)
-                    spike((0,y-.25,r),.47,1.74+i%3*.55)
+                    if i%6 in [0,4]:cluster(0,y-.17,r,.48,b.r.uniform(1.4,3.91),lit=i==10)
 def drum():
     turn([(1.63,-2.1),(1.8,-1.9),(1.63,-1.52),(1.6,1.53),(1.8,1.93),(1.63,2.1)],'397392',wall,24)
     for y in [-1.83,1.83]:rim(1.72,y,.14,trim,n=24)
@@ -402,7 +595,8 @@ def sky():
         x,z=b.r.uniform(-12,12,2)
         if x*x+z*z<154:
             r=b.r.uniform(.025,.102)
-            gem(x,24-.031*(x*x+z*z),z,r,r*1.56,snow,.99,depth=r)
+            y=24-.031*(x*x+z*z)
+            face([(x-r,y,z),(x,y,z-r*1.6),(x+r,y,z),(x,y,z+r*1.6)],'94bdc6',e=.91)
 def pennant():
     box((0,.11,0),(3.82,.23,.24),'brushed',trim)
     for k in range(7):
@@ -411,14 +605,111 @@ def pennant():
     gem(0,-2,.16,.82,1.54,trim,.13,depth=.09)
     gem(0,-2,.24,.54,1.09,deep,0,depth=.08)
     gem(0,-2,.31,.26,.72,light,.41,depth=.06)
+def runner(j,start,stop):
+    # A worn, frost-stained warp, below the continuous ice fissures.
+    rng=np.random.default_rng(256+j)
+    n=int((stop-start)*1.42)
+    rows=np.linspace(start,stop,n+1)
+    xs=np.array([-2.95,-2.61,-2.47,-2.02,-1.9,0,1.9,2.02,2.47,2.61,2.95])
+    V=[];C=[]
+    for i,z in enumerate(rows):
+        x=xs.copy()
+        x[[0,-1]]+=rng.uniform(0,.32,2)*[1,-1]
+        Z=z+rng.uniform(-.2,.2,len(xs))
+        if i==0 or i==n:Z+=rng.random(len(xs))**2*(.81 if i==0 else -.81)
+        V.append(np.c_[x,np.full(len(xs),.006),Z])
+        # The glaze blooms across the weave in diagonal sweeps.
+        C.append(np.clip(.16+.2*np.sin(1.75*Z-.79*x)+rng.uniform(-.24,.16,len(xs)),0,.62))
+    V=np.array(V);C=np.array(C)
+    T=[];cols=[]
+    for i in range(n):
+        for k in range(10):
+            dye=hexc(['692538','bc8857','53253c','b88d62','972d3e'][min(k,9-k)])
+            for tri in [[(i,k),(i+1,k),(i,k+1)],[(i+1,k),(i+1,k+1),(i,k+1)]]:
+                T.append([V[p] for p in tri])
+                cols.append([dye*(1-C[p])+C[p]*hexc('487899') for p in tri])
+    b.tri(T,None,None,'fabric',cols,emit=.047)
+    def stitch(x,z,r,w,c):
+        face([(x-r,.009,z),(x,.009,z+w),(x+r,.009,z),(x,.009,z-w)],c,'fabric',.04)
+    for z in np.arange(start+1.5,stop-1,.95):
+        for s in sides:
+            if rng.random()>.23:stitch(2.245*s,z,.138,.32,'a66955')
+    for z in np.arange(start+2.8,stop-2.3,4.3):
+        stitch(0,z,.39,1.25,'6e2539')
+        for s in sides:
+            stitch(s*.61,z,.45,.19,'69283c')
+            stitch(0,z+.74*s,.105,.46,'ae644a')
+    # Wind-scoured slashes interrupt both the field and the braiding.
+    for k in range(n//2):
+        z=rng.uniform(start+1,stop-1);s=rng.choice(sides)
+        x=s*rng.uniform(.12,2.52)
+        pts=[(3.09*s,.011,z),(3.1*s,.011,z+.34),(x,.011,z+rng.uniform(-1.4,1.1))]
+        if s<0:pts.reverse()
+        b.tri([pts],None,None,'marble',np.array([[hexc(base),hexc('507e9f'),hexc('615070')]])[:,::s])
+
+def spill(x,z,angle,drum=False):
+    # A trestle on its side with the feet protruding through the freeze.
+    with b.at((x,0,z),(0,angle,0)):
+        b.colbox((0,.29,0),(.96,.58,4.52))
+        with b.at((0,.143,0),(4,0,69)):
+            box((0,.12,0),(.66,.2,4.56),skin,'aa4937',.047)
+            box((0,.213,0),(.15,.05,4.5),skin,'ce8551')
+            for k in [-1.66,1.66]:
+                box((0,-.21,k),(.46,.61,.23),skin,'6d2930',.04)
+                box((0,-.51,k),(.62,.12,.3),skin,trim)
+                box((0,.14,k),(.71,.24,.13),'brushed',trim)
+        for i in range(3):
+            with b.at((-.4+.32*i,.04,2.55+.24*i),(78,40+i*53,0)):
+                goblet()
+        for v in [-1.56,.34,2.19]:
+            x0=b.r.uniform(-.2,.2)
+            b.loft([((x0,-.04,v),.83,.93),((x0,.09,v),.58,.75),((x0,.24,v),.15,.1)],wall,base,6,False,tints=['23497a','376d99','5096af'])
+        if drum:
+            b.colbox((0,.4,-3.38),(1.44,.81,1.47))
+            with b.at((0,.19,-3.38),(58,-63,14)):
+                turn([(.62,-.49),(.68,0),(.62,.49)],'862335','leather',12)
+                for s in sides:
+                    turn([(.69,.44*s),(.69,.55*s)],trim,'brushed',12)
+                    turn([(.585,.55*s),(.585,.568*s)],'c9996c','leather',12)
+                for i in range(12):
+                    a=i*tau/12
+                    rod((.67*sin(a),.44,.67*cos(a)),(.67*sin(a+.48),-.44,.67*cos(a+.48)),.037,'daa965','leather',4)
+            rod((-.43,.02,-4.11),(.56,.06,-4.34),.047,trim,skin,6)
+            rod((.48,.06,-4.32),(.68,.06,-4.37),.119,'d59459','leather',7,cap=True)
+            for a in [0,120,240]:
+                with b.at((0,0,-3.38),(0,a,0)):
+                    b.loft([((.53,-.01,0),.63,.63),((.53,.15,0),.41,.52),((.53,.32,0),.15,.19)],wall,base,6,False,tints=['23497a','427ba1','6296a7'])
+
+def goblet():
+    b.lathe([(.14,0),(.055,.09),(.059,.23),(.17,.32),(.19,.49),(.193,.54)],'brushed',trim,7,smooth=False,tints=['c69359','86452c','b47038','6f3440','982c3a','ce985a'])
+    turn([(.142,.54),(.142,.547)],'381d35','paint',7)
+
 def frostfloor(j,d):
+    if j==4:
+        runner(j,-18,-10)
+        runner(j,10,d)
+    else:runner(j,-d,d if j else 4)
+    if j==0:
+        with b.at((-11.42,-.53,1.3),(2,0,-4)):table(0,9)
+    if j==1:spill(-9.57,1.43,3)
+    if j==2:
+        spill(10.57,1,-9,True)
+        spill(-10.6,-2,6)
+    if j==3:spill(9.99,-.72,-4)
+    if j==4:
+        for s in sides:
+            with b.at((s*16.9,-.29,s*1.34),(s*1.3,0,s*4)):table(0,14)
+            spill(s*14.74,-1.25*s,-9*s,s<0)
+
     # Branching fissures, inlaid in the marble surface
     for a in range(9 if j<4 else 17):
         with b.at(r=(0,a*137,0)):
             x=b.r.uniform(-1,1)
             for k in range(6):
                 z=(.36+k*.105)*d;X=x+b.r.uniform(-1.25,1.25)
-                b.prism([(x-.04,z),(X,z+.105*d),(x+.06,z)],.002,.009,'marble',light,emit=.36)
+                q=z+.105*d
+                face([(x-.026,.021,z),(X-.012,.021,q),(X+.012,.021,q),(x+.026,.021,z)],'538da7',wall,.24)
+                if k in [1,4]:face([(X-.03,.021,q),(X+1.15,.021,q+.65),(X+.049,.021,q)],'6194af',wall,.17)
                 x=X
     if j>0:
         for s in sides:
@@ -450,21 +741,19 @@ def feast(j,w,d,h):
         for z in (-10,8):
             for s in sides:
                 tube([(s*13,6,z),(s*8.3,11,z),(s*.88,16,z+.91)],[2.53,2.06,.33],frost[1],wall,6,cap=True)
-                for i in range(5):spike((s*(4+i),14.1-.48*i,z),.61,b.r.uniform(1,2.7))
+                cluster(s*7.2,12.17,z,.94,b.r.uniform(2.7,5.1),lit=s>0)
 
     for s in sides:
         for z in [-5,5] if j!=4 else [-9,0,9]:
             x=w-3 if j!=4 else 17-abs(z)*.24
             if j in (1,2,3) and (s<0 or j==2):continue
-            for i in range(5):
-                spike((s*(x+b.r.random()*1.47),-.34,z+b.r.uniform(-2,2)),b.r.uniform(.64,1.67),b.r.uniform(2.4,10),1)
-            b.colbox((s*(x+.69),1.94,z),(2.82,4,4.82))
+            if (j==0 and s>0) or (j==4 and (z==0 or s<0 and z==-9)):continue
+            with b.at((s*(x+.88),-.16,z),(0,90,0)):
+                cluster(0,0,0,1.25,b.r.uniform(4.3,8.6),1,j==0)
+                b.colbox((0,1.94,0),(4.64,4,2.13))
     if j==1:
-        for z in [-5,4]:
-            with b.at((-11,0,z)):
-                for x in [-2,0]:spike((x,0,0),1.21,4+b.r.random()*4,1)
         ship()
-        with b.at((-11.35,0,0)):table(0,14)
+        with b.at((-11.35,0,0)):table(1.1,10)
     if j==2:
         for s in sides:
             with b.at((s*12.48,0,0),(0,-90*s,0)):organ()
@@ -473,29 +762,25 @@ def feast(j,w,d,h):
         turn([(.54,13.07),(.72,13.83),(.39,14.21)],metal,n=12,p=(0,0,-8.77))
     if j==3:
         with b.at((-13,0,0),(0,90,0)):hearth()
-        with b.at((11.64,0,0)):table(0,15)
+        with b.at((11.64,0,0)):table(.75,12)
     if j==4:
         lustre(h)
         for a in range(8):
             with b.at(r=(0,a*45,0)):
-                tube([(0,13,19.86),(0,15,18.2),(0,21.2,13.91),(0,24,8.61)],.27,light,'marble',6,.29)
-                for p in range(4):
-                    gem(0,15+p*1.4,18-p, .37,1.14,light,.71,depth=.52)
+                tube([(0,13,19.86),(0,15,18.2),(0,21.2,13.91),(0,24,8.61)],.19,'305e85','marble',5,.08)
     if j==3:
-        for i in range(9):
-            with b.at((-10.76,0,(i-4)*.67)):
-                spike((0,1.24,0),.34,b.r.uniform(.87,2.44),1)
+        with b.at((-10.98,1.24,0),(0,90,0)):
+            cluster(2.08,0,0,.48,2.09,1)
+            cluster(-2.43,0,0,.33,1.41,1)
     if j in [1,2,3]:
         for s in sides:
-            for a in range(7):
-                x=s*(5.74+a*.57)
-                spike((x,11,-d+.63),.48,b.r.uniform(1.71,5.51))
-                spike((x,0,-d+1),.75,b.r.uniform(.94,3.71),1)
+            cluster(s*b.r.uniform(5.37,7.42),14.4 if j==2 else 11.4,-d+.53,.82,b.r.uniform(3.1,6.42),lit=j==1)
+            if j in (1,3):cluster(s*5.39,0,-d+.69,.59,b.r.uniform(1.56,3.23),1)
             if j==3:
                 with b.at((s*7.21,0,-d+1.32)):pennant_post()
     if j==1:
-        for a in range(9):
-            spike((9.91,-.4,3.46+.55*a),.76,2.26+a*.51,1)
+        with b.at((9.94,-.24,6.43),(0,90,0)):
+            cluster(0,0,0,1.09,6.09,1,True)
 def pennant_post():
     block((0,4.53,0),(1.46,9,1.65),skin,metal,.12)
     for y in [.43,1,6.44,8.48]:
@@ -1086,9 +1371,31 @@ def turning_space():
         good.append(not hits)
     assert all(good),good
 
+def portraits():
+    views=[]
+    for j,x,z,w,d,h,dx in plan():
+        P=outline(j,w,d)
+        for i,group in choir[j].items():
+            p,q=P[i],P[(i+1)%len(P)]
+            v=norm(q-p);n=np.array([-v[1],v[0]])
+            a=(p+q)*.5+[x,z]+v*slab_x(j,i)+n*1.38
+            dist,off,lens=3.4,(.48 if j%2 else -.63),26
+            if (j,i)==(4,12):dist,off,lens=1.4,.07,10.6
+            if (j,i)==(4,1):dist,off,lens=2.98,-1.48,21
+            if (j,i)==(3,1):dist,off,lens=2.41,.75,17
+            cam=a+n*dist+v*off
+            views.append(((cam[0],1.52,cam[1]),(a[0],1.49,a[1]),lens))
+    return views
 def inspect():
-    D.setup(dict(block=272,study=416,far=328,tour=800,proof=432).get(mode,448))
-    if mode in ('tour','far','close'):D.readback()
+    D.setup(dict(block=272,study=416,far=328,tour=800,proof=432,portraits=620,banquet=680,night=320).get(mode,448))
+    if mode=='night':
+        # Keep the full interior and dim only the ambient term.
+        D.mode='far'
+        ds=D.read('dp_'+names[t])
+        D.show(ds)
+        D.show(D.read('dp_'+names[t]+'_spin'),b.anchor['spin'])
+        D.mode=mode
+    elif mode in ('tour','far','close','portraits','banquet'):D.readback()
     else:
         D.show(b.k['s']+b.detv.get('s',[]))
         if 'spin' in b.anchor:
@@ -1108,7 +1415,13 @@ def inspect():
                     [(11,3,-3),(-11,5,-3),(11,4,-1),(0,10,-10),(3,14,-5)]][t][j]
             a,y,c=target
             views.append(((x,1.8,z),(x+a,y,z+c),15))
-            if t==0 and j==1:views[-1]=((x-1.6,1.8,z),(x+12,5.48,z-3),16)
+            if t==0:
+                views[-1]=[
+                    ((x+1.4,1.8,z-1.2),(x+8.5,2.27,z-10.4),34),
+                    ((x-1.6,1.8,z+1.2),(x+12,5.02,z-2.7),16),
+                    ((x+.65,1.8,z+1.85),(x+12,5.8,z-2.8),15),
+                    ((x-.9,1.8,z+1.1),(x-13,3.97,z-1.4),17),
+                    ((x-2,1.8,z+2.7),(x+1,16,z-4.4),16)][j]
             if t==1 and j==1:views[-1]=((x,1.8,z+2.8),(x-16,8.67,z),16)
             if t==2 and j==4:views[-1]=((x+2,1.8,z+1.64),(x,14,z-4.9),14)
             if t==1 and j==4:views[-1]=((x-1.8,2,z-1.2),(x-9,5,z-14),14)
@@ -1116,7 +1429,14 @@ def inspect():
     if mode=='study':
         for k,p in b.anchor.items():
             if k.startswith(('warm','cool')):D.lamp(p,'ffaf57' if k.startswith('warm') else '66ccff',650)
-    D.sheet(views,4 if mode=='block' else 2,mode+'_'+names[t])
+    if mode=='portraits':
+        views=portraits()
+        D.scene.cycles.samples=8
+    if mode=='banquet':
+        views=[((-5.6,1.7,-5),(-11,1,-8),24),((6,1.72,-38),(.5,.97,-45),24),
+               ((6.3,1.49,-85.3),(9.95,.52,-81.4),31),((3,1.72,-109),(11,1,-115),22),
+               ((-6,1.71,-151),(-16,.81,-159),22),((0,1.9,-1),(0,14,-10),18)]
+    D.sheet(views,3 if mode=='portraits' else 4 if mode=='block' else 2,mode+'_'+names[t])
     if mode=='tour':
         from PIL import Image
         with Image.open(os.path.join(out,'tour_'+names[t]+'.jpg')) as sheet:
@@ -1133,7 +1453,7 @@ def main():
             with b.far():box((0,3,0),(6,6,.54),skin,metal)
             save(name+'_gate')
             continue
-        if mode not in ('tour','far','close'):rooms()
+        if mode not in ('tour','far','close','night','portraits','banquet'):rooms()
         if mode=='proof':
             import traceback
             try:validate()
