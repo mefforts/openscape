@@ -25,7 +25,10 @@ static func near(x: float, z: float, r: float) -> Array:
 	var out := []; var c := Vector2i(floori(x / 16384.), floori(z / 16384.)); var k := ceili(r / 16384.)
 	for j in range(-k, k + 1): for i in range(-k, k + 1): for q: int in by.get(c + Vector2i(i, j), []): if Vector2(all[q][2] - x, all[q][3] - z).length() < r: out.append(q)
 	return out
-static func title(i: int) -> String: return OF[all[i][0]][0][int(all[i][1]) % 4]
+const QUAY := [["Lantern", "Kettle", "Widow's", "Late Tide", "Herring", "Button", "Candle", "Gull's", "Saltglass", "Nine Rope", "Sixpenny", "Driftwood", "Hushed", "Barnacle", "Halfmoon", "Old Anchor", "Teacup", "Mended Net", "Whistle", "Marrow"], ["Stair", "Quay", "Landing", "Hythe", "Steps", "Haven", "Wharf", "Strand"]]
+static func title(i: int) -> String:
+	if all[i][0] == "harbour": var k := int(all[i][1]) * 37 % 160; return "%s %s" % [QUAY[0][k % 20], QUAY[1][k / 20]]
+	return OF[all[i][0]][0][int(all[i][1]) % 4]
 static func lore(i: int) -> String: return OF[all[i][0]][2][i % 2]
 static func rumour(x: float, z: float) -> Array: # the nearest nobody has shown you: [what it looks like, where, how far]
 	var best := -1; var bd := 60000.

@@ -935,5 +935,12 @@
 "nf_f_dragon0":{"pos": [0, 0, 0], "tour": "f_dragon", "at": 0.22},
 "nf_f_dragon1":{"pos": [0, 0, 0], "tour": "f_dragon", "at": 0.8},
 "nf_f_door0":{"pos": [0, 0, 0], "tour": "f_door", "at": 0.22},
-"nf_f_door1":{"pos": [0, 0, 0], "tour": "f_door", "at": 0.8}
+"nf_f_door1":{"pos": [0, 0, 0], "tour": "f_door", "at": 0.8},
+"ha1":{"wonder": ["harbour", 0, 95, 22], "yaw": 35, "h": 9},
+"ha2":{"wonder": ["harbour", 5, 70, 9], "yaw": -150, "h": 17.5},
+"ha3":{"wonder": ["harbour", 40, 110, 40], "yaw": 60, "h": 21.5},
+"gt1":{"town": ["Octobermarket", -52, -6, 7], "yaw": 180, "pitch": 6, "h": 10},
+"gt2":{"town": ["Hrimgard", -60, -8, 9], "yaw": 180, "pitch": 6, "h": 16},
+"gt3":{"town": ["Listening", -52, 5, 7], "yaw": 180, "pitch": 7, "h": 21},
+"ha4":{"wonder": ["harbour", 10, -30, 8], "yaw": 0, "h": 18}
 }

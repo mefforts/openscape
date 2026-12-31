@@ -19,11 +19,11 @@ def bake_harbours():
     print('low road points',len(k));a8=np.arange(8)*np.pi/4;D=np.array([130.,210.,290.,370.,450.]);X=P[k][:,[0,2]]
     h=ask(X[:,None,None,0]+np.sin(a8)[None,:,None]*D[None,None],X[:,None,None,1]+np.cos(a8)[None,:,None]*D[None,None],16.);w=(h<-2.5)&(h>-14);i,j,_=np.nonzero(w);u=np.unique(np.stack([i,j],1),axis=0);r.shuffle(u);u=u[:16000];tick('towards water %d'%len(u))
     a=a8[u[:,1]]+r.uniform(-.35,.35,len(u));X=X[u[:,0]];K=k[u[:,0]];d=np.stack([np.sin(a),np.cos(a)],1);s=np.arange(0,640,8.);h=ask(X[:,:1]+d[:,:1]*s,X[:,1:]+d[:,1:]*s,2.)
-    sh=(h<1.4).argmax(1);ok=(sh>=11)&(sh<62);e=np.arange(len(u));at=lambda n:h[e,np.clip(sh+n,0,79)]
+    sh=(h<.35).argmax(1);ok=(sh>=11)&(sh<62);e=np.arange(len(u));at=lambda n:h[e,np.clip(sh+n,0,79)]
     back=np.stack([at(-n) for n in range(1,8)],1);deep=np.stack([at(n) for n in range(3,9)],1);far=np.stack([at(n) for n in range(8,17)],1)
-    ok&=(back.max(1)<11)&(back.min(1)>.9)&(far.max(1)<-3.4)&(at(4)>-5.8)&(deep.min(1)>-16);n=np.clip((deep>-5.7).sum(1)+2,3,8);ok&=at(3)<0.;X,K,d,sh,n,back,a=X[ok],K[ok],d[ok],sh[ok],n[ok],back[ok],a[ok];tick('shores %d'%len(X))
+    ok&=(back.max(1)<11)&(back.min(1)>.4)&(far.max(1)<-3.4)&(at(4)>-5.8)&(deep.min(1)>-16);n=np.clip((deep>-5.7).sum(1)+2,3,8);ok&=at(3)<0.;X,K,d,sh,n,back,a=X[ok],K[ok],d[ok],sh[ok],n[ok],back[ok],a[ok];tick('shores %d'%len(X))
     O=X+d*(sh*8.-PAD)[:,None];c=np.stack([d[:,1],-d[:,0]],1);S=np.array([[-20,20],[-20,-20],[0,24],[0,-24],[12,18],[12,-18]]);g=ask(O[:,:1]+d[:,:1]*S[:,0]+c[:,:1]*S[:,1],O[:,1:]+d[:,1:]*S[:,0]+c[:,1:]*S[:,1],2.);Q=np.array([[62,14],[62,-14],[90,20],[90,-20],[48,11]]);v=ask(O[:,:1]+d[:,:1]*Q[:,0]+c[:,:1]*Q[:,1],O[:,1:]+d[:,1:]*Q[:,0]+c[:,1:]*Q[:,1],2.)
-    ok=(g.min(1)>.6)&(g.max(1)<12)&(v[:,:4].max(1)<-2.6);ok&=(np.hypot(O[:,None,0]-T[None,:,0],O[:,None,1]-T[None,:,1])-T[None,:,2]).min(1)>160;ok&=np.hypot(O[:,None,0]-G[None,:,0],O[:,None,1]-G[None,:,1]).min(1)>260
+    ok=(g.min(1)>.35)&(g.max(1)<12)&(v[:,:4].max(1)<-2.6);ok&=(np.hypot(O[:,None,0]-T[None,:,0],O[:,None,1]-T[None,:,1])-T[None,:,2]).min(1)>160;ok&=np.hypot(O[:,None,0]-G[None,:,0],O[:,None,1]-G[None,:,1]).min(1)>260
     cost=np.where(ok,np.abs(g-LEVEL).mean(1)+back.mean(1)*.4+np.abs(sh*8-190)*.004+r.random(len(O)),1e9);got=[]
     cells=collections.defaultdict(list)
     for p in P[:,[0,2]]: cells[(int(p[0]//256),int(p[1]//256))].append(p)
@@ -33,13 +33,17 @@ def bake_harbours():
         if any(np.hypot(*(O[i]-O[j]))<APART for j in got) or road(O[i])<58: continue
         got.append(i)
     NP,NC,NB=[P],[list(q) for q in C],[list(q) for q in B];at_=len(P);out=[]
+    R=[]
+    for m_,i in enumerate(got):
+        L=sh[i]*8.-PAD-8;m=max(int(L/14),3);t=np.linspace(0,1,m+1);bend=np.sin(t*np.pi)*min(L*.07,16)*(1 if m_%2 else -1);R.append((L,m,X[i]+d[i]*(t*L)[:,None]+c[i]*bend[:,None]))
+    Y=ask(np.concatenate([q[2][:,0] for q in R]),np.concatenate([q[2][:,1] for q in R]),4.);o=0
     for m_,i in enumerate(got): # the road down: over the ground as it lies, but never steep
-        L=sh[i]*8.-PAD-8;m=max(int(L/14),3);t=np.linspace(0,1,m+1);bend=np.sin(t*np.pi)*min(L*.07,16)*(1 if m_%2 else -1);q=X[i]+d[i]*(t*L)[:,None]+c[i]*bend[:,None];y=ask(q[:,0],q[:,1],4.);y0=P[K[i]][1]
+        L,m,q=R[m_];y=Y[o:o+m+1].copy();o+=m+1;y0=P[K[i]][1]
         for _ in range(3): y[1:-1]=(y[:-2]+y[1:-1]*2+y[2:])/4
         y=np.maximum(y,LEVEL);y[0]=y0;y[-1]=LEVEL;st=L/m
         for _ in range(60):
             for z in range(1,m): y[z]=np.clip(y[z],max(y[z-1],y[z+1])-.16*st,min(y[z-1],y[z+1])+.16*st)
         N=np.stack([q[:,0],y,q[:,1],np.full(m+1,2.5)],1);N[-1,3]=0.;NP.append(N);NC.append([at_,m+1]);at_+=m+1;NB.append([N[:,0].min()-3,N[:,2].min()-3,N[:,0].max()+3,N[:,2].max()+3])
-        out.append(['harbour',int(m_%4),round(float(O[i,0]),1),round(float(O[i,1]),1),round(float(a[i]),3),LEVEL,int(n[i])])
+        out.append(['harbour',m_,round(float(O[i,0]),1),round(float(O[i,1]),1),round(float(a[i]),3),LEVEL,int(n[i])])
     write(np.concatenate(NP),np.array(NC),np.array(NB));json.dump(J,open(GAME+'/world/ways.json','w'),separators=(',',':'));json.dump(F+out,open(GAME+'/world/finds.json','w'),separators=(',',':'));tick('harbours %d, sections of pier %s'%(len(out),np.bincount(n[got]).tolist()))
 if __name__=='__main__': bake_harbours()

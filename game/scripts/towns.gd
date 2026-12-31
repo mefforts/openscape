@@ -136,10 +136,10 @@ func fields(t: Dictionary) -> Array: # pieces of farmland, as _start wants them
 func quay(q: Array, i: int) -> Array: # a little harbour: s runs out to sea from the middle of its level ground, the water starts at 24
 	var L := []; var r := RandomNumberGenerator.new(); r.seed = i * 77 + 5; var a: float = q[4]; var way: String = land.ways.styles[wl.zone_of(q[2], q[3])]; var m := 1. if r.randf() < .5 else -1.; var n := int(q[6])
 	var put := func(nm: String, s: float, c: float, turn := 0., h := NAN, sink := .06) -> void: if idx.has(nm): L.append([nm, q[2] + sin(a) * s + cos(a) * c * m, q[3] + cos(a) * s - sin(a) * c * m, a + turn * m, 1., sink, h, 0.])
-	for k in n: put.call("sh_pier", 24. + k * 8., 0., 0., 0., 0.)
-	put.call("sh_pier_end", 24. + n * 8., 0., 0., 0., 0.); put.call("sh_crane", 18., 7.5, 0.); put.call("sh_lighthouse_small", 13., -17., PI, NAN, .12)
+	for k in n: put.call("sh_pier", 22. + k * 8., 0., 0., 0., 0.)
+	put.call("sh_pier_end", 22. + n * 8., 0., 0., 0., 0.); put.call("sh_crane", 18., 7.5, 0.); put.call("sh_lighthouse_small", 13., -17., PI, NAN, .12)
 	put.call("sh_barge", 24. + n * 4., 5.4, PI, 0., 0.); put.call("sh_skiff", 24. + n * 8. - 10., -4.6, .2, 0., 0.); put.call("sh_skiff", 33., -5.6, 2.7, 0., 0.)
-	put.call("hs_%s_%s" % [way, "ab"[r.randi() % 2]], -10., 15., -PI / 2.); put.call("hm_%s_0" % way, -12., -14.5, PI / 2.); put.call("hm_%s_4" % way, 5., 11., -PI / 2.); put.call("tk_loaded", 4., -7.5, 1.1); put.call("fa_trough", -1., -8.5, PI / 2.)
+	put.call("hs_%s_%s" % [way, "ab"[r.randi() % 2]], -10., 15., -PI / 2.); put.call("hm_%s_0%d" % [way, r.randi() % 2], -12., -14.5, PI / 2.); put.call("hm_%s_04" % way, 6., 11.5, -PI / 2.); put.call("hm_%s_04" % way, 4., -9., PI / 2.); put.call("hs_%s_a" % way, -30., -9., PI * .5); put.call("tk_loaded", -4., 6.5, 1.1); put.call("tk_waystone", -20., 7., PI)
 	return L
 func stretch(p: int) -> Array: # what belongs to one piece of road: bridges, and what stands beside it
 	var W := land.ways; var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1]; var o := a * 4; var L := []; var br := "br_" + String(W.styles[wl.zone_of(W.pts[o], W.pts[o + 2])]); var P := W.pts
