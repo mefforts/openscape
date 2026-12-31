@@ -115,9 +115,10 @@ func _wide() -> void: # the chart of everything
 	for p in W.piece.size() / 2: # the roads
 		var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1] - 1; var q0: Vector2 = at.call(W.pts[a * 4], W.pts[a * 4 + 2])
 		for k in range(1, 5): var j := a + n * k / 4; var q1: Vector2 = at.call(W.pts[j * 4], W.pts[j * 4 + 2]); web.append(q0); web.append(q1); q0 = q1
-	t.draw.connect(func():
-		if web.size(): t.draw_multiline(web, Color(.36, .13, .05, .62), .9, true)
-		for q in W.towns: var c: Vector2 = at.call(q.x, q.q); var r := 3.2 if q.main else 1.9; t.draw_circle(c, r + 1.1, Color(.93, .85, .66)); t.draw_circle(c, r, Color(.55, .08, .04) if q.main else Color(.16, .09, .05)))
+	var ov := Control.new(); ov.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.add_child(ov); t.move_child(ov, 0) # its own sheet: the parchment's shader would paint over it
+	ov.draw.connect(func():
+		if web.size(): ov.draw_multiline(web, Color(.33, .10, .04, .72), 1.1, true)
+		for q in W.towns: var c: Vector2 = at.call(q.x, q.q); var r := 3.2 if q.main else 1.9; ov.draw_circle(c, r + 1.2, Color(.95, .88, .70)); ov.draw_circle(c, r, Color(.55, .08, .04) if q.main else Color(.16, .09, .05)))
 	t.gui_input.connect(func(e):
 		if not e is InputEventMouse: return
 		var best = null; var bd := 8.

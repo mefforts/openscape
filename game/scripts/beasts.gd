@@ -122,7 +122,7 @@ func stride(c: Vector2i, i: int) -> Array: # true place, heading
 	return [cx + cos(an) * R, cz + sin(an) * R, atan2(sin(an) * way, -cos(an) * way), clock * WALK.hillwalker + i * 5.]
 func _giants(eye: Vector3) -> void:
 	if not kinds.has("hillwalker"): return
-	var K: Dictionary = kinds.hillwalker; var o := land.org; var tx := eye.x + o.x; var tz := eye.z + o.y; var c := Vector2i(floori(tx / 6144.), floori(tz / 6144.)); var n := [0, 0]; var box := AABB(eye, Vector3.ZERO)
+	var K: Dictionary = kinds.hillwalker; var o := land.org; var tx := eye.x + o.x; var tz := eye.z + o.y; var c := Vector2i(floori(tx / 6144.), floori(tz / 6144.)); var n := [0, 0]; var box := AABB(eye, Vector3.ZERO); var near := 1e9; var foot := 0; var big := 1.
 	for i in range(-1, 2): for j in range(-1, 2):
 		var q := c + Vector2i(i, j)
 		if not giants.has(q): var h := Wilds.hs(q.x, q.y, 77); giants[q] = 0 if h % 10 > 5 or land.zones[w.land.wilds.zone_of((q.x + .5) * 6144., (q.y + .5) * 6144.)].name not in GIANTS else 2 + (h >> 24 & 1)
@@ -130,5 +130,12 @@ func _giants(eye: Vector3) -> void:
 			var s: Array = stride(q, g); var p := Vector3(s[0] - o.x, 0, s[1] - o.y); var e := Vector2(p.x - eye.x, p.z - eye.z).length(); if e > 5200.: continue
 			var hs_ := 0.; for k in [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]: hs_ += land.height(p.x + k[0], p.z + k[1]) * .2
 			if hs_ < -9.: continue # too deep to wade
-			p.y = hs_ - .5; var l := 0 if e < 420. else 1; var m: MultiMesh = K.mm[l].multimesh; var size: float = 1. if g < 2 else .55; m.set_instance_transform(n[l], Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * size), p)); m.set_instance_custom_data(n[l], Color(fposmod(s[3] * TAU / (K.legs * size * 1.5), TAU), 1., 0., K.get("coat", 0.))); n[l] += 1; box = box.expand(p)
+			p.y = hs_ - .5; var l := 0 if e < 420. else 1; var m: MultiMesh = K.mm[l].multimesh; var size: float = 1. if g < 2 else .55; m.set_instance_transform(n[l], Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * size), p)); m.set_instance_custom_data(n[l], Color(fposmod(s[3] * TAU / (K.legs * size * 1.5), TAU), 1., 0., K.get("coat", 0.))); n[l] += 1; box = box.expand(p); if e < near: near = e; foot = int(s[3] / (K.legs * size * 1.5) * 4.); big = size
 	for l in 2: K.mm[l].visible = n[l] > 0; K.mm[l].multimesh.visible_instance_count = n[l]; K.mm[l].custom_aabb = box.grow(40.)
+	if near < 520. and foot != fell: # every footfall
+		var g := clampf(1. - near / 520., 0., 1.); Fx.sound(self, "stomp", lerpf(-30., 6., sqrt(g)), .42 / sqrt(big)); if pl and near < 160.: pl.shake = maxf(pl.shake, .35 * (1. - near / 160.))
+	fell = foot; boom -= get_process_delta_time()
+	if boom < 0. and near < 1800.: boom = randf_range(22., 55.); Fx.sound(self, "giant", lerpf(-24., 3., clampf(1. - near / 1800., 0., 1.)), randf_range(.92, 1.08) / sqrt(big))
+var fell := 0
+var boom := 6.
+var pl

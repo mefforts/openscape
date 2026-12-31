@@ -637,9 +637,9 @@
 "w11":{"pos": [0, 0, 0], "zone": [11, 110, 14], "yaw": 150, "pitch": 2, "h": 11.0, "fov": 62},
 "w12":{"pos": [0, 0, 0], "zone": [12, 110, 14], "yaw": 0, "pitch": 2, "h": 9.0, "fov": 62},
 "wh0":{"pos": [190, 300, -430], "h": 10, "clock": 33, "whale": [0, 110, 25, 60]},
-"wh1":{"pos": [190, 300, -430], "h": 16, "clock": 33, "whale": [0, -75, 60, -70]},
-"wh2":{"pos": [190, 300, -430], "h": 12, "clock": 33, "whale": [0, 34, -6, 82]},
-"wh3":{"pos": [190, 300, -430], "h": 21.5, "clock": 33, "whale": [0, 120, -60, 20]},
+"wh1":{"wide": [51.776, 24.16, 40], "h": 15, "ui": true, "panel": "wide"},
+"wh2":{"herd": ["hillwalker", "Goldenmere Downs", 0, 60, 2], "yaw": 75, "pitch": 17, "h": 8, "fov": 62},
+"wh3":{"town": ["Listening", 40, 6, 2], "yaw": 15, "pitch": 2, "h": 12, "fov": 60},
 "sw0":{"pos": [-60, 2.2, 1862], "rel": false, "yaw": 205, "pitch": 8, "h": 10, "clock": 54.6, "fov": 60},
 "sw1":{"pos": [-60, 2.2, 1862], "rel": false, "yaw": 205, "pitch": 8, "h": 18, "clock": 55.6, "fov": 60},
 "sw2":{"pos": [-30, 3.2, 1880], "rel": false, "yaw": 205, "pitch": 9, "h": 10, "clock": 51.5, "fov": 60},
@@ -894,5 +894,6 @@
 "wg5":{"herd": ["dunehump", "Ochre Reach", 1, 16, 2.4], "yaw": 120, "pitch": -2, "h": 17, "fov": 50},
 "wg6":{"herd": ["cinderhog", "Emberfall", 0, 13, 2], "yaw": 10, "pitch": -4, "h": 18, "fov": 50},
 "wg7":{"herd": ["lanternback", "Glimmerdeep", 0, 13, 2], "yaw": 10, "pitch": -3, "h": 21, "fov": 50},
-"wg8":{"herd": ["hillwalker", "Suncradle", 0, 95, 3], "yaw": 60, "pitch": 9, "h": 17, "fov": 55}
+"wg8":{"herd": ["hillwalker", "Suncradle", 0, 95, 3], "yaw": 60, "pitch": 9, "h": 17, "fov": 55},
+"wh4":{"town": ["Quiet Petal", 150, 60, 9], "yaw": 40, "pitch": -4, "h": 17.5, "fov": 55}
 }

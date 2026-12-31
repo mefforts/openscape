@@ -101,7 +101,7 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	# the main curtain and four thinner strands that leave the lip at other heights: [x, half width at the lip, spread, start height share, throw]
 	for q in [[-1180., 6.5, 3.4, 1., 7.], [-1191.5, 1.5, 1.2, .93, 4.5], [-1169.2, 2.1, 1.4, .90, 5.], [-1198., .9, .8, .80, 3.6], [-1161.5, 1.1, .9, .74, 3.8]]: _fall(q, smt)
 	_mist()
-	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); people = People.new(); add_child(people); people.setup(world); world.folk = people; _herd(); _cars(); _sweepers(); ships = Ships.new(); add_child(ships); ships.setup(world); beasts = Beasts.new(); add_child(beasts); beasts.setup(world, env); _halo(); _flames(); _fountain()
+	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); people = People.new(); add_child(people); people.setup(world); world.folk = people; _herd(); _cars(); _sweepers(); ships = Ships.new(); add_child(ships); ships.setup(world); beasts = Beasts.new(); add_child(beasts); beasts.setup(world, env); beasts.pl = pl; _halo(); _flames(); _fountain()
 
 func _fountain() -> void: # still water in the basin, and a stream from every pair of stone hands
 	if world.waters.is_empty(): return
