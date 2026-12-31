@@ -1,0 +1,134 @@
+class_name Beasts extends Node3D
+## Herds of the wide world. tools/beasts.py makes the animals and shaders/beasts.gdshader moves their limbs; here they choose where to graze, when to wander, and when to run from you.
+## Each square of land either has a herd or has not, always the same one. Hillwalkers go their rounds by the clock alone.
+const CELL := 512.
+const REACH := 470. # how far off a herd is brought in
+const NEAR := 58.
+const CAP := 40
+const WALK := {puff = .8, moorback = .9, fleet = 1.5, frostelk = 1.4, dunehump = 1.3, cinderhog = 1.2, lanternback = .5, hillwalker = 2.4}
+const RUN := {puff = 5.5, moorback = 7., fleet = 15., frostelk = 13., dunehump = 9., cinderhog = 8.5, lanternback = 1.6}
+const MANY := {puff = [7, 14], moorback = [3, 7], fleet = [8, 16], frostelk = [3, 8], dunehump = [3, 7], cinderhog = [4, 9], lanternback = [2, 4]}
+const COAT := {puff = ["f4ecdc", "e8dcc4", "f8f4ec", "8a6a54"], moorback = ["8a5a38", "6a4430", "a87448", "4e3a34"], fleet = ["d89858", "c8844a", "e0ac70"], frostelk = ["8a7464", "a09084", "6e6058"], dunehump = ["d8b078", "c89a62", "e8cca0", "a87a50"], cinderhog = ["5a5250"], lanternback = ["6a8078"], hillwalker = ["8a8478"]}
+const HOMES := {"Goldenmere Downs": "puff fleet", "Bellwether Coast": "puff", "The Crownlands": "puff frostelk", "Kingsfold": "puff moorback", "Wraithwood": "moorback", "Amberwood": "frostelk puff", "Highwinter": "frostelk", "Frostmarch": "frostelk", "Stormcrown": "frostelk", "Skerrow Fjords": "frostelk puff", "Titan's Steps": "frostelk moorback", "Ironmoor": "moorback frostelk", "Greywater": "moorback puff", "Saltglass Flats": "dunehump", "Ochre Reach": "dunehump fleet", "Copperfall Canyons": "dunehump", "Bonewhite": "dunehump", "Halcyon Shore": "dunehump", "Blossom Vale": "puff frostelk", "Silverbirk": "frostelk", "Jadewater": "moorback", "Duskmire": "moorback lanternback", "Last Light": "lanternback", "Emberfall": "cinderhog", "Cinder Barrens": "cinderhog", "Thornwick": "moorback lanternback", "Mossgrave Fen": "lanternback moorback", "Glimmerdeep": "lanternback", "The Hollow Hills": "lanternback moorback", "Violet Steppe": "fleet moorback", "Suncradle": "fleet", "Windmother Plateau": "fleet moorback"}
+const GIANTS := ["Goldenmere Downs", "Violet Steppe", "Suncradle", "Windmother Plateau", "Titan's Steps", "The Crownlands", "Ironmoor", "Kingsfold", "The Hollow Hills"]
+var w: World
+var land: Land
+var env
+var kinds := {} # name -> {mm: [near, far], legs, free, n}
+var herds := {} # square -> herd
+var giants := {} # square -> [node, node far, square, which]
+var tick := 0
+var look := 0.
+var clock := 300.
+var alarm := 0.
+var close := 1e9 # the nearest animal, for whoever listens
+var heard := ""
+
+func setup(world: World, e) -> void:
+	w = world; land = w.land; env = e; var f := FileAccess.open("res://models/beasts.bin", FileAccess.READ); if f == null or land == null: return
+	var n := f.get_32(); var head: Array = JSON.parse_string(f.get_buffer(n).get_string_from_utf8()); var b := f.get_buffer(f.get_length() - 4 - n)
+	for i in range(0, head.size(), 2):
+		var h: Array = head[i]; var piv := PackedVector3Array(); for q in h[4]: piv.append(Vector3(q[0], q[1], q[2]))
+		var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/beasts.gdshader"); mt.set_shader_parameter("PIV", piv); mt.set_shader_parameter("bend", h[6][0]); mt.set_shader_parameter("reach", h[6][1]); mt.set_shader_parameter("heavy", 1. if h[0] == "hillwalker" else (.5 if h[0] in ["moorback", "lanternback"] else 0.))
+		var mm := []
+		for k in 2:
+			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = w.folk._mesh(b, head[i + k]); m.instance_count = CAP; m.visible_instance_count = 0
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.visible = false; mi.top_level = true; add_child(mi); mm.append(mi)
+		kinds[h[0]] = {mm = mm, legs = float(h[4][4][1]), tall = float(h[5]), who = []}
+
+func _kind(z: int, h: int) -> String: var L: PackedStringArray = String(HOMES.get(land.zones[z].name, "")).split(" ", false); return "" if L.is_empty() else L[h % L.size()]
+func _herd(c: Vector2i) -> void:
+	var h := Wilds.hs(c.x, c.y, 41); herds[c] = null
+	if h % 100 >= 38: return
+	var x := (c.x + .2 + .6 * float(h >> 8 & 255) / 255.) * CELL; var z := (c.y + .2 + .6 * float(h >> 16 & 255) / 255.) * CELL; var k := _kind(w.land.wilds.zone_of(x, z), h >> 5); if k == "" or not kinds.has(k): return
+	var t = land.ways.town_at(x, z, 400.); if t != null and Vector2(t.x - x, t.q - z).length() < t.r + 60.: return
+	for i in 9: # the first good ground near the middle of the square
+		if _good(x, z): break
+		if i == 8: return
+		x = (c.x + .15 + .7 * float(Wilds.hs(h, i, 3) & 255) / 255.) * CELL; z = (c.y + .15 + .7 * float(Wilds.hs(h, i, 4) & 255) / 255.) * CELL
+	var r := RandomNumberGenerator.new(); r.seed = h; var n := r.randi_range(MANY[k][0], MANY[k][1]); var H := {kind = k, x = x, z = z, all = [], fear = 0., next = r.randf_range(6., 30.)}
+	for i in n:
+		var an := r.randf() * TAU; var q := sqrt(r.randf()) * (5. + n * 1.3); var ax := x + cos(an) * q; var az := z + sin(an) * q; if not _good(ax, az): continue
+		var col: Array = COAT[k]; H.all.append({x = ax, z = az, yaw = r.randf() * TAU, size = r.randf_range(.86, 1.1) * (.62 if i and r.randf() < .18 else 1.), ph = r.randf() * TAU, go = 0., gr = float(r.randf() < .6), st = 0, t = r.randf() * 9., tx = 0., tz = 0., coat = People.pack(col[r.randi() % col.size()]), y = 0., tilt = 0., late = 0., sp = 0., lod = 1})
+	herds[c] = H; if OS.has_environment("HERDS"): print("prof herd ", k, " ", H.all.size(), " at ", Vector2(x - land.org.x, z - land.org.y).round())
+	for a in H.all: kinds[k].who.append(a)
+func _good(x: float, z: float) -> bool:
+	var y := land.height(x - land.org.x, z - land.org.y); if y < 2.2: return false
+	return absf(land.height(x + 3. - land.org.x, z - land.org.y) - y) < 2. and absf(land.height(x - land.org.x, z + 3. - land.org.y) - y) < 2. and land.ways.pieces(x, z, 9.).is_empty()
+func _find(tx: float, tz: float) -> void:
+	var c := Vector2i(floori(tx / CELL), floori(tz / CELL))
+	for i in range(-1, 2): for j in range(-1, 2):
+		var q := c + Vector2i(i, j); if herds.has(q): continue
+		if w.away_not(tx, tz) or not land.reads((q.x + .5) * CELL, (q.y + .5) * CELL, 300.): continue
+		_herd(q); look = .02; return # one square at a time
+	for q: Vector2i in herds.keys():
+		if maxi(absi(q.x - c.x), absi(q.y - c.y)) > 1:
+			if herds[q]: for a in herds[q].all: kinds[herds[q].kind].who.erase(a)
+			herds.erase(q)
+
+const VOICE := {puff = "bleat", moorback = "low", fleet = "bark", frostelk = "bugle", dunehump = "groan", cinderhog = "grunt", lanternback = "chime"}
+var quiet := 4.
+func _say(k: String, a: Dictionary, db: float) -> void: Fx.sound(self, VOICE[k], db + (6. if k in ["moorback", "frostelk"] else 0.), randf_range(.88, 1.12) / lerpf(1., a.size, .6), Vector3(a.x - land.org.x, a.y + 1., a.z - land.org.y))
+func update(d: float, eye: Vector3, who: Vector3, fast: float) -> void:
+	if kinds.is_empty(): return
+	clock += d; look -= d; tick += 1; var o := land.org; var tx := eye.x + o.x; var tz := eye.z + o.y; alarm = maxf(alarm - d, 0.)
+	if look < 0.: look = .25; _find(tx, tz)
+	var px := who.x + o.x; var pz := who.z + o.y; var best := 1e9
+	for c in herds:
+		var H = herds[c]; if H == null: continue
+		var k: String = H.kind; var dist := Vector2(H.x - px, H.z - pz).length(); H.fear = maxf(H.fear - d, 0.); H.next -= d
+		if H.next < 0.: # they drift on together
+			H.next = randf_range(25., 70.); var an := randf() * TAU; var nx: float = H.x + cos(an) * 30.; var nz: float = H.z + sin(an) * 30.
+			if _good(nx, nz) and absf(nx - (c.x + .5) * CELL) < CELL * .5 and absf(nz - (c.y + .5) * CELL) < CELL * .5: H.x = nx; H.z = nz
+		var i := 0; var out := 14. + clampf(fast, 0., 24.) * .8
+		for a in H.all:
+			i += 1; var away := Vector2(a.x - tx, a.z - tz).length(); a.late += d; if away > 90. and (tick + i) % (3 if away < 220. else 7): continue
+			var dt: float = minf(a.late, .25); a.late = 0.; var to := Vector2(a.x - px, a.z - pz); var near := to.length(); if near < best: best = near; heard = k
+			if near < out and who.y < a.y + 25. and RUN[k] > 2. and a.st != 2:
+				if H.fear <= 0.: H.fear = 6.; alarm = 1.; _say(k, a, 4.); Fx.sound(self, "hoof", 2., .8, Vector3(a.x - o.x, a.y, a.z - o.y)); for b in H.all: b.t = minf(b.t, randf() * .7)
+			if H.fear > 0. and a.st != 2 and a.t <= .7 and RUN[k] > 2.: a.st = 2; a.t = randf_range(3.5, 7.); var v := (to / maxf(near, .1) + Vector2(randf() - .5, randf() - .5) * .8).normalized(); a.tx = v.x; a.tz = v.y
+			a.t -= dt; var want := 0.; var wy: float = a.yaw
+			match int(a.st):
+				0: if a.t < 0.: # what next?
+					if randf() < .45: a.st = 1; var an := randf() * TAU; var q: float = sqrt(randf()) * (6. + H.all.size() * 1.3); a.tx = H.x + cos(an) * q; a.tz = H.z + sin(an) * q; a.t = 24.; a.gr = 0.
+					else: a.t = randf_range(5., 16.); a.graze = randf() < .72
+				1: var v := Vector2(a.tx - a.x, a.tz - a.z); want = WALK[k]; wy = atan2(-v.x, -v.y); if v.length() < 1.2 or a.t < 0.: a.st = 0; a.t = randf_range(4., 14.); a.graze = randf() < .8
+				2: want = RUN[k] * a.size; wy = atan2(-a.tx, -a.tz); if a.t < 0.: a.st = 0; a.t = randf_range(2., 5.); a.graze = false; H.x = lerpf(H.x, a.x, .5); H.z = lerpf(H.z, a.z, .5)
+			a.gr = move_toward(a.gr, 1. if a.st == 0 and a.get("graze", true) else 0., dt * (.7 if a.st == 0 else 3.)); a.sp = move_toward(a.sp, want, dt * (3. if a.st != 2 else 9.))
+			if a.sp > .02:
+				a.yaw = lerp_angle(a.yaw, wy, 1. - exp(-dt * (2.2 if a.st == 1 else 4.))); var nx: float = a.x - sin(a.yaw) * a.sp * dt; var nz: float = a.z - cos(a.yaw) * a.sp * dt; var y := land.height(nx - o.x, nz - o.y); var f := land.height(nx - sin(a.yaw) * 1.5 - o.x, nz - cos(a.yaw) * 1.5 - o.y)
+				if f < 1.3 or absf(f - y) > 1.7: a.yaw += (2.6 if i & 1 else -2.6) * dt; if a.st == 2: a.tx = -sin(a.yaw); a.tz = -cos(a.yaw) # water or a drop: round it
+				else: a.x = nx; a.z = nz
+				a.y = land.height(a.x - o.x, a.z - o.y); a.tilt = lerpf(a.tilt, clampf(atan2(f - y, 1.5), -.6, .6), 1. - exp(-dt * 5.))
+				var run := clampf((a.sp - WALK[k]) / (RUN[k] - WALK[k]), 0., 1.); a.go = minf(a.sp / WALK[k], 1.) + run; a.ph = fposmod(a.ph + a.sp * dt * TAU / (kinds[k].legs * a.size * lerpf(1.5, 3.7, run)), TAU)
+			else: a.go = 0.; if a.y == 0.: a.y = land.height(a.x - o.x, a.z - o.y); var f := land.height(a.x - sin(a.yaw) * 1.5 - o.x, a.z - cos(a.yaw) * 1.5 - o.y); a.tilt = clampf(atan2(f - a.y, 1.5), -.6, .6)
+	close = best; quiet -= d
+	if quiet < 0. and best < 80.: # one of them has something to say
+		quiet = randf_range(5., 15.); var H = herds.values().filter(func(q): return q != null and q.kind == heard and Vector2(q.x - px, q.z - pz).length() < 120.); if H.size(): var A: Array = H.pick_random().all; if A.size(): _say(heard, A.pick_random(), 0.)
+	for k in kinds:
+		if k == "hillwalker": continue
+		var K: Dictionary = kinds[k]; var n := [0, 0]; var box := AABB(); var any := false
+		for a in K.who:
+			var p := Vector3(a.x - o.x, a.y, a.z - o.y); var e := p.distance_to(eye); if e > 620.: continue
+			var l := 0 if e < NEAR else 1; if n[l] >= CAP: continue
+			var m: MultiMesh = K.mm[l].multimesh; m.set_instance_transform(n[l], Transform3D((Basis(Vector3.UP, a.yaw) * Basis(Vector3.RIGHT, a.tilt)).scaled(Vector3.ONE * a.size), p)); m.set_instance_custom_data(n[l], Color(a.ph, a.go, a.gr, a.coat)); n[l] += 1
+			box = AABB(p, Vector3.ZERO) if not any else box.expand(p); any = true
+		for l in 2: K.mm[l].visible = n[l] > 0; K.mm[l].multimesh.visible_instance_count = n[l]; K.mm[l].custom_aabb = box.grow(6.)
+	_giants(eye)
+
+## hillwalkers: a square of 6 km has two or three or none, going round and round it
+func stride(c: Vector2i, i: int) -> Array: # true place, heading
+	var h := Wilds.hs(c.x, c.y, 77); var cx := (c.x + .5) * 6144. + float(h >> 4 & 1023) - 512.; var cz := (c.y + .5) * 6144. + float(h >> 14 & 1023) - 512.; var R := 900. + i * 46.; var way := 1. if h & 8 else -1.; var an := way * (clock * WALK.hillwalker / R) + float(h & 255) * .1 - way * i * .085
+	return [cx + cos(an) * R, cz + sin(an) * R, atan2(sin(an) * way, -cos(an) * way), clock * WALK.hillwalker + i * 5.]
+func _giants(eye: Vector3) -> void:
+	if not kinds.has("hillwalker"): return
+	var K: Dictionary = kinds.hillwalker; var o := land.org; var tx := eye.x + o.x; var tz := eye.z + o.y; var c := Vector2i(floori(tx / 6144.), floori(tz / 6144.)); var n := [0, 0]; var box := AABB(eye, Vector3.ZERO)
+	for i in range(-1, 2): for j in range(-1, 2):
+		var q := c + Vector2i(i, j)
+		if not giants.has(q): var h := Wilds.hs(q.x, q.y, 77); giants[q] = 0 if h % 10 > 5 or land.zones[w.land.wilds.zone_of((q.x + .5) * 6144., (q.y + .5) * 6144.)].name not in GIANTS else 2 + (h >> 24 & 1)
+		for g in giants[q]:
+			var s: Array = stride(q, g); var p := Vector3(s[0] - o.x, 0, s[1] - o.y); var e := Vector2(p.x - eye.x, p.z - eye.z).length(); if e > 5200.: continue
+			var hs_ := 0.; for k in [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]: hs_ += land.height(p.x + k[0], p.z + k[1]) * .2
+			if hs_ < -9.: continue # too deep to wade
+			p.y = hs_ - .5; var l := 0 if e < 420. else 1; var m: MultiMesh = K.mm[l].multimesh; var size: float = 1. if g < 2 else .55; m.set_instance_transform(n[l], Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * size), p)); m.set_instance_custom_data(n[l], Color(fposmod(s[3] * TAU / (K.legs * size * 1.5), TAU), 1., 0., K.get("coat", 0.))); n[l] += 1; box = box.expand(p)
+	for l in 2: K.mm[l].visible = n[l] > 0; K.mm[l].multimesh.visible_instance_count = n[l]; K.mm[l].custom_aabb = box.grow(40.)

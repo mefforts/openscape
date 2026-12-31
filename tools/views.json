@@ -886,5 +886,13 @@
 "wf3":{"pos": [1262, 8.5, 300], "yaw": 15, "pitch": -2, "h": 16.5, "fov": 60},
 "wf4":{"ship": ["sea", 3, 70, 8], "yaw": 30, "pitch": 5, "h": 17.5, "fov": 60},
 "wf5":{"ship": ["air", 40, 60, -12], "yaw": -35, "pitch": 12, "h": 9, "fov": 60},
-"wf6":{"ship": ["moor", 0, 80, -36], "yaw": 30, "pitch": 18, "h": 17, "fov": 60}
+"wf6":{"ship": ["moor", 0, 80, -36], "yaw": 30, "pitch": 18, "h": 17, "fov": 60},
+"wg1":{"herd": ["puff", "Goldenmere Downs", 1, 17, 2], "yaw": 30, "pitch": -4, "h": 10, "fov": 50},
+"wg2":{"herd": ["moorback", "Kingsfold", 0, 16, 2.2], "yaw": 70, "pitch": -3, "h": 16, "fov": 50},
+"wg3":{"herd": ["fleet", "Suncradle", 0, 18, 2.2], "yaw": -40, "pitch": -3, "h": 9, "fov": 50},
+"wg4":{"herd": ["frostelk", "Frostmarch", 0, 16, 2.4], "yaw": 20, "pitch": 0, "h": 15, "fov": 50},
+"wg5":{"herd": ["dunehump", "Ochre Reach", 1, 16, 2.4], "yaw": 120, "pitch": -2, "h": 17, "fov": 50},
+"wg6":{"herd": ["cinderhog", "Emberfall", 0, 13, 2], "yaw": 10, "pitch": -4, "h": 18, "fov": 50},
+"wg7":{"herd": ["lanternback", "Glimmerdeep", 0, 13, 2], "yaw": 10, "pitch": -3, "h": 21, "fov": 50},
+"wg8":{"herd": ["hillwalker", "Suncradle", 0, 95, 3], "yaw": 60, "pitch": 9, "h": 17, "fov": 55}
 }

@@ -65,6 +65,7 @@ func _drive(d: float, p: Vector3) -> void:
 		c[5] = lerpf(c[5], go, 1. - exp(-d * 3.)); c[3] = fposmod(z + c[5] * d, 900.); var n: Node3D = c[0]; n.position = Vector3(c[1], 6.02, -120. + c[3] if c[2] > 0. else 780. - c[3])
 
 var ships: Ships
+var beasts: Beasts
 var sweeps: Array = []
 func _sweepers() -> void: # little robots that keep the canal walks clean, up one side and down again
 	for i in 4:
@@ -100,7 +101,7 @@ func _life() -> void: # things that move: sky traffic, monorail, holographic koi
 	# the main curtain and four thinner strands that leave the lip at other heights: [x, half width at the lip, spread, start height share, throw]
 	for q in [[-1180., 6.5, 3.4, 1., 7.], [-1191.5, 1.5, 1.2, .93, 4.5], [-1169.2, 2.1, 1.4, .90, 5.], [-1198., .9, .8, .80, 3.6], [-1161.5, 1.1, .9, .74, 3.8]]: _fall(q, smt)
 	_mist()
-	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); people = People.new(); add_child(people); people.setup(world); world.folk = people; _herd(); _cars(); _sweepers(); ships = Ships.new(); add_child(ships); ships.setup(world); _halo(); _flames(); _fountain()
+	fiends = Fiends.new(); add_child(fiends); fiends.setup(world); motion = Motion.new(); add_child(motion); motion.setup(world, env); people = People.new(); add_child(people); people.setup(world); world.folk = people; _herd(); _cars(); _sweepers(); ships = Ships.new(); add_child(ships); ships.setup(world); beasts = Beasts.new(); add_child(beasts); beasts.setup(world, env); _halo(); _flames(); _fountain()
 
 func _fountain() -> void: # still water in the basin, and a stream from every pair of stone hands
 	if world.waters.is_empty(): return
@@ -176,7 +177,7 @@ func _abroad() -> void:
 		for q in stowed: if is_instance_valid(q[0]): q[0].layers = q[1]
 		stowed.clear(); return
 	for c in get_children():
-		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships: continue
+		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts: continue
 		var all := c.find_children("*", "VisualInstance3D", true, false); if c is VisualInstance3D: all.append(c)
 		for v in all: if not v is Light3D and v.layers != 0: stowed.append([v, v.layers]); v.layers = 0
 func _process(d: float) -> void:
@@ -194,7 +195,7 @@ func _process(d: float) -> void:
 	arcade.update(d); _graze(d, pl.cam.global_position); z = world.slow(z, "all grazing")
 	fiends.update(d, pl.cam.global_position, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all creatures")
 	life.update(p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
-	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
+	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length()); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -247,6 +248,23 @@ func journey(tx: float, tz: float, face := INF) -> void: # straight to a place g
 func place(o: Dictionary) -> void:
 	if o.has("town"): # [its name, metres along its street, across it, up]: yaw nought looks back along the street to the middle
 		for t in world.land.ways.towns: if t.n == o.town[0]: o = o.duplicate(); var al := Vector2(sin(t.a), cos(t.a)); var at: Vector2 = Vector2(t.x, t.q) + al * o.town[1] + Vector2(al.y, -al.x) * o.town[2]; o.wide = [at.x / 1000., at.y / 1000., o.town[3]]; o.yaw = rad_to_deg(t.a) + o.get("yaw", 0.)
+	if o.has("herd"): # [kind, a zone, which herd of that kind near its middle, how far off, how high]
+		var Z: Dictionary = world.land.zones.filter(func(q): return q.name == o.herd[1])[0]; var giant: bool = o.herd[0] == "hillwalker"; var S: float = 6144. if giant else Beasts.CELL; var c0 := Vector2i(floori(Z.at[0] / S), floori(Z.at[1] / S)); var left := int(o.herd[2]); var hit := Vector2(INF, 0)
+		for ring in 40:
+			for i in range(-ring, ring + 1): for j in range(-ring, ring + 1):
+				if maxi(absi(i), absi(j)) != ring or hit.x < INF: continue
+				var c := c0 + Vector2i(i, j)
+				if giant:
+					if Wilds.hs(c.x, c.y, 77) % 10 <= 5: left -= 1; if left < 0: var s := beasts.stride(c, 0); hit = Vector2(s[0], s[1])
+				else:
+					var h := Wilds.hs(c.x, c.y, 41); var x := (c.x + .2 + .6 * float(h >> 8 & 255) / 255.) * S; var z := (c.y + .2 + .6 * float(h >> 16 & 255) / 255.) * S
+					if h % 100 < 38 and beasts._kind(world.land.wilds.zone_of(x, z), h >> 5) == o.herd[0]: left -= 1; if left < 0: hit = Vector2(x, z)
+			if hit.x < INF: break
+		var y0 := deg_to_rad(o.get("yaw", 0.)); o = o.duplicate(); o.wide = [(hit.x + sin(y0) * float(o.herd[3])) / 1000., (hit.y + cos(y0) * float(o.herd[3])) / 1000., float(o.herd[4])]; o.rel = true
+		if not giant: # look for where they really are
+			var g1: Vector2 = world.land.want(hit.x, hit.y); world.land.shift(g1); world.land.update(0., Vector3(hit.x - g1.x, 0, hit.y - g1.y), true); for i in 12: beasts._find(hit.x, hit.y)
+			var H := beasts.herds.values().filter(func(q): return q != null and q.kind == o.herd[0]); H.sort_custom(func(a, b): return Vector2(a.x, a.z).distance_to(hit) < Vector2(b.x, b.z).distance_to(hit))
+			if H.size(): var a0: Dictionary = H[0].all[0]; o.wide = [(a0.x + sin(y0) * float(o.herd[3])) / 1000., (a0.z + cos(y0) * float(o.herd[3])) / 1000., float(o.herd[4])]
 	if o.has("ship"): # ["sea" ring, "air" line or "moor"ed, which, how far off, how high above it, metres back along its way]: yaw nought looks at its side
 		var q: Array = [ships.sea.values()[int(o.ship[1])][0], null] if o.ship[0] == "sea" else ([2, ships.air[int(o.ship[1])], 0] if o.ship[0] == "air" else [3, ships.moor[int(o.ship[1])]])
 		if o.ship[0] == "sea": q = [int(q[0][3]), q[0]]
