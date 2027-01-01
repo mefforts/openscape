@@ -43,13 +43,19 @@ float ground(ivec2 q,float cell){float T=2.*HALF/float(textureSize(form,0).x);ve
  if(h>-3.&&h<9.){float t=(h+3.)/12.;h=mix(h,-3.+12.*t*t*(1.6-.6*t),.75);}
  return h;}
 // ---- towns and roads: the ground is graded to them. Each 8 by 8 block of cells first finds out which of them come near it
-shared uint cnt;shared uint ls[64];
+shared uint cnt;shared uint ls[320];
 float seg(vec2 m,int i,out float y,out float sd){vec4 A=ways.s[i],B=ways.s[i+1];vec2 ab=B.xz-A.xz,q=m-A.xz;float t=clamp(dot(q,ab)/max(dot(ab,ab),1e-4),0.,1.);vec2 e=q-ab*t;y=mix(A.y,B.y,t);float d=length(e);sd=ab.x*q.y-ab.y*q.x<0.?-d:d;return d;}
 void cull(ivec2 c,float cell){if(gl_LocalInvocationIndex==0u)cnt=0u;barrier();vec2 m=(vec2(c-ivec2(gl_LocalInvocationID.xy))+3.5)*cell;float rad=5.*cell;
- for(int i=int(gl_LocalInvocationIndex);i<ways.n;i+=64){float w=ways.s[i].w;if(w<=0.)continue;float y,sd,d;if(w>=1000.)d=distance(m,ways.s[i].xz)-(w-(w>=5000.?5000.:w>=3000.?3000.:1000.))-120.;else d=seg(m,i,y,sd)-w-70.;if(d<rad){uint k=atomicAdd(cnt,1u);if(k<64u)ls[k]=uint(i);}}barrier();}
+ for(int i=int(gl_LocalInvocationIndex);i<ways.n;i+=64){float w=ways.s[i].w;if(w<=0.)continue;float y,sd,d;if(w>=1000.)d=distance(m,ways.s[i].xz)-(w-(w>=5000.?5000.:w>=3000.?3000.:1000.))-(w>=5000.?20.:280.);else d=seg(m,i,y,sd)-w-160.;if(d<rad){uint k=atomicAdd(cnt,1u);if(k<320u)ls[k]=uint(i);}}barrier();}
 // x: the ground with them in it; y: metres to the nearest road's middle, or below nought in a town; z: the same with a side to it
-vec3 graded(ivec2 c,float cell,float h){float bd=1e4,by=0.,bw=0.,bs=1e4,pd=1e4,py=0.,fd=1e4,fy=0.,hd=1e4,hy=0.;vec2 m=vec2(c)*cell;for(uint k=0u;k<min(cnt,64u);k++){int i=int(ls[k]);float w=ways.s[i].w;if(w>=5000.){hd=distance(m,ways.s[i].xz)-(w-5000.);hy=ways.s[i].y;}else if(w>=3000.){fd=distance(m,ways.s[i].xz)-(w-3000.);fy=ways.s[i].y;}else if(w>=1000.){float d=distance(m,ways.s[i].xz)-(w-1000.);if(d<pd){pd=d;py=ways.s[i].y;}}else{float y,sd;float d=seg(m,i,y,sd);d=max(d-w+2.6,0.);if(d<bd){bd=d;by=y;bw=2.6;bs=sd;}}}
- if(bd<1e3)h=mix(by,h,smoothstep(bw+1.2,bw+7.+abs(h-by)*1.9,bd));if(fd<1e3)h=mix(fy+clamp(h-fy,-9.,9.)*.05,h,smoothstep(-3.,18.+abs(h-fy)*3.,fd));if(pd<1e3)h=mix(py+clamp(h-py,-9.,9.)*.05,h,smoothstep(-4.,16.+abs(h-py)*2.2,pd));if(hd<8.)h=min(h,mix(hy,h,smoothstep(0.,2.5,hd)));return vec3(h,min(bd,pd<0.?pd:pd+3.),bs);}
+vec3 graded(ivec2 c,float cell,float h){float bd=1e4,by=0.,bw=0.,bs=1e4,pd=1e4,py=0.,fd=1e4,fy=0.,hd=1e4,hy=0.;vec2 m=vec2(c)*cell;for(uint k=0u;k<min(cnt,320u);k++){int i=int(ls[k]);float w=ways.s[i].w;if(w>=5000.){hd=distance(m,ways.s[i].xz)-(w-5000.);hy=ways.s[i].y;}else if(w>=3000.){float d=distance(m,ways.s[i].xz)-(w-3000.);if(d<fd)fd=d;}else if(w>=1000.){float d=distance(m,ways.s[i].xz)-(w-1000.);if(d<pd){pd=d;py=ways.s[i].y;}}else{float y,sd;float d=seg(m,i,y,sd);d=max(d-w+2.6,0.);if(d<bd){bd=d;by=y;bw=2.6;bs=sd;}}}
+ if(bd<1e3){ // a hillside between two turns of a road leans from the one to the other
+  float S=0.,A=0.,M=0.;for(uint k=0u;k<min(cnt,320u);k++){int i=int(ls[k]);float w=ways.s[i].w;if(w>=1000.)continue;float y,sd;float d=max(seg(m,i,y,sd)-w+2.6,0.);float u=1.-smoothstep(3.8,h>y?min(9.6+(h-y)*1.9,158.):min(9.6+(y-h)*1.9,62.),d);if(u<=0.)continue;float v=u*u/max(1.0005-u,.0005);S+=v;A+=v*y;M=max(M,u);}
+  if(S>0.)h=mix(h,A/S,M);}
+ if(fd<1e3||pd<1e3){ // where sites lie close together each has its say by how near it is, whatever order they came in
+  float S=0.,A=0.,M=0.;for(uint k=0u;k<min(cnt,320u);k++){vec4 q=ways.s[int(ls[k])];if(q.w<1000.||q.w>=5000.)continue;bool b=q.w>=3000.;float d=distance(m,q.xz)-(q.w-(b?3000.:1000.));float u=1.-smoothstep(b?-3.:-4.,min((b?18.:16.)+abs(h-q.y)*(b?3.:2.2),276.),d);if(u<=0.)continue;float v=u/max(1.002-u,.002);S+=v;A+=v*(q.y+clamp(h-q.y,-9.,9.)*.05);M=max(M,u);}
+  if(S>0.)h=mix(h,A/S,M);}
+ if(hd<8.)h=min(h,mix(hy,h,smoothstep(0.,2.5,hd)));return vec3(h,min(bd,pd<0.?pd:pd+3.),bs);}
 float at(ivec2 c){return imageLoad(hgt,ivec3(c&1023,p.k)).r;}
 void main(){ivec2 g=ivec2(gl_GlobalInvocationID.xy);ivec2 o=p.mid-512;ivec2 c=o+((g-o)&1023);float cell=float(2<<p.k);
  if(p.job==2){int i=int(g.y)*1024+g.x;if(i<ways.n)ways.s[i].w=ground(ivec2(ways.s[i].xy),max(ways.s[i].z,2.));return;}

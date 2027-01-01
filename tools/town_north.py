@@ -97,6 +97,7 @@ class Coast(B):
             b.block((0,0,0),(w,np.linalg.norm(e-a),d),c,m,min(w,d)*.17 if fine else 0,solid)
     def turn(b,p,prof,c,m=I,n=10,emit=0,soft=True,cap=True):
         x,y,z=p
+        if not b.low and 9<=n<20 and max(r for h,r in prof)>.07: n=24
         a=np.arange(n)*2*pi/n
         sweep(b,[np.stack([x+r*np.cos(a),np.full(n,y+h),z+r*np.sin(a)],1) for h,r in prof],c,m,soft,cap=cap,emit=emit)
     def disk(b,p,r,d,c,m=I,n=10):

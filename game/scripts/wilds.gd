@@ -67,8 +67,8 @@ func noise(u: float, v: float) -> float: # the red of noise_tex, as the shaders 
 const K := 1. / 8192.
 const VEIN := {"Emberfall": "ore_ember", "Cinder Barrens": "ore_ember", "Ochre Reach": "ore_ember", "Suncradle": "ore_ember", "Ironmoor": "ore_heart", "Titan's Steps": "ore_heart", "Wraithwood": "ore_fel", "Mossgrave Fen": "ore_fel", "Duskmire": "ore_fel", "Glimmerdeep": "ore_azure", "Frostmarch": "ore_azure", "Highwinter": "ore_azure", "Skerrow Fjords": "ore_azure", "Violet Steppe": "ore_azure"}
 func bend(tx: float, tz: float) -> Vector2: # borders wander
-	var s := Land.sewn(tx, tz); var r := Vector2(noise(tx * 4. * K, tz * 4. * K) - .5, noise(tx * 4. * K + .37, tz * 4. * K + .37) - .5) * lerpf(260., 2600., s)
-	return r if s > .999 else r + Vector2(noise(tx * 53. * K, tz * 53. * K) - .5, noise(tx * 53. * K + .37, tz * 53. * K + .37) - .5) * 110.
+	var s := Land.sewn(tx, tz); var r := Vector2(noise(tx * 4. * K, tz * 4. * K) - .5, noise(tx * 4. * K + .37, tz * 4. * K + .37) - .5) * lerpf(900., 2600., s)
+	return r if s > .999 else r + Vector2(noise(tx * 53. * K, tz * 53. * K) - .5, noise(tx * 53. * K + .37, tz * 53. * K + .37) - .5) * 130. * (1. - s) - Vector2(noise(tx * 12. * K, tz * 12. * K) - .5, noise(tx * 12. * K + .37, tz * 12. * K + .37) - .5) * 600. * (1. - s)
 func wooded(tx: float, tz: float) -> Vector2: # (how thick the wood stands here, how far the ground is grown over): the same sums as terrain.gdshader
 	var wo := bend(tx, tz); var wx := wo.x; var wz := wo.y; var a := land.look(1, tx + wx, tz + wz).a; var c := land.look(0, tx + wx, tz + wz).a; var n1 := noise(tx * 75. * K, tz * 75. * K); var n4 := noise(tx * 19. * K + .2, tz * 19. * K + .2); var n5 := noise(tx * 7. * K, tz * 7. * K)
 	return Vector2(a * smoothstep(.62 - a * .55, .80 - a * .55, n1 * .55 + n4 * .45 + .10 * (n5 - .5)), c)

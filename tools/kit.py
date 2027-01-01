@@ -198,6 +198,9 @@ class B:
             if sq==1. and 6<=n<24 and R_>.09 and us is None: # round enough that no corner shows
                 while n<24 and R_*(1-np.cos(np.pi/n))>.012+.004*R_: n*=2
             if cap and len(rings)>1 and wts is None and len(rings[0])==3: rim=_rims(rings)
+        if CRISP and kind=='s' and s.cur is s.k and not emit and sq==1. and wts is None and .07<R_<1.15 and len(rings[0])==3 and 7<=n<20 and (smooth or n>=9) and all(abs(r[1]-r[2])<1e-6 for r in rings) and (us is not None or not smooth):
+            n*=3 if n<=10 else 2;turned=True;smooth=True # a barrel, a jar, a wheel: round about, with its edges kept
+        else: turned=False
         if rim: rings,ends=rim;tints=None if tints is None else [tints[0]]*ends[0]+list(tints)+[tints[-1]]*ends[1]
         m=len(rings);C=np.array([r[0] for r in rings],float);a=np.arange(n)/n*2*np.pi+phase;ca,sa=np.cos(a),np.sin(a);ca=np.sign(ca)*np.abs(ca)**sq;sa=np.sign(sa)*np.abs(sa)**sq
         D=np.gradient(C,axis=0) if m>1 else np.array([[0,1,0.]]);V=[];px=None
@@ -213,6 +216,17 @@ class B:
             if ends[0]: NN[0]=norm(C[0]-C[1]);q=np.cross(np.roll(V[1],-1,0)-np.roll(V[1],1,0),V[2]-V[1]);NN[1]=norm(q*np.sign(((V[1]-C[1])*q).sum(1)+1e-12)[:,None])
             if ends[1]: NN[-1]=norm(C[-1]-C[-2]);q=np.cross(np.roll(V[-2],-1,0)-np.roll(V[-2],1,0),V[-2]-V[-3]);NN[-2]=norm(q*np.sign(((V[-2]-C[-2])*q).sum(1)+1e-12)[:,None])
         ln=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]/SC.get(layer,2.)*vs;avg=np.mean([r[1]+r[2] for r in rings])*np.pi/SC.get(layer,2.);ur=us or max(1,round(avg));T=[];N=[];U=[];J=[];W=[];TT=[]
+        NS=None
+        if turned and m>1: # each band of the profile has its own slope; where two meet gently they share it
+            SG=[]
+            for i in range(m-1):
+                t=V[i+1]-V[i];e=np.roll(V[i],-1,0)-np.roll(V[i],1,0);e2=np.roll(V[i+1],-1,0)-np.roll(V[i+1],1,0);q=np.cross(e+e2,t);o_=(V[i]-C[i])+(V[i+1]-C[i+1]);q=q*np.sign((o_*q).sum(1)+1e-12)[:,None];SG.append(norm(q))
+            NS=[]
+            for i in range(m-1):
+                a_,b_=SG[i],SG[i]
+                if i>0 and (SG[i-1]*SG[i]).sum(1).mean()>.86: a_=norm(SG[i-1]+SG[i])
+                if i<m-2 and (SG[i+1]*SG[i]).sum(1).mean()>.86: b_=norm(SG[i+1]+SG[i])
+                NS.append((a_,b_))
         def wj(i):
             j=np.zeros(4);w=np.zeros(4);q=(wts[i] if wts else {0:1.})
             for k,(b,x) in enumerate(q.items()): j[k]=b;w[k]=x
@@ -223,7 +237,7 @@ class B:
                 k2=(k+1)%n;u0,u1=k/n*ur,(k+1)/n*ur;q=[(i,k,u0),(i,k2,u1),(i+1,k2,u1),(i+1,k,u0)]
                 if flip:q=q[::-1]
                 for t in((0,1,2),(0,2,3)):
-                    T.append([V[q[g][0]][q[g][1]] for g in t]);N.append([NN[q[g][0]][q[g][1]] for g in t]);U.append([(q[g][2],-ln[q[g][0]]) for g in t]);J.append([ws[q[g][0]][0] for g in t]);W.append([ws[q[g][0]][1] for g in t]);tints is not None and TT.append([hexc(tints[q[g][0]]) for g in t])
+                    T.append([V[q[g][0]][q[g][1]] for g in t]);N.append([(NN[q[g][0]] if NS is None else NS[i][q[g][0]-i])[q[g][1]] for g in t]);U.append([(q[g][2],-ln[q[g][0]]) for g in t]);J.append([ws[q[g][0]][0] for g in t]);W.append([ws[q[g][0]][1] for g in t]);tints is not None and TT.append([hexc(tints[q[g][0]]) for g in t])
         if cap:
             for i,sg in((0,-1),(m-1,1)):
                 if rings[i][1]<.004: continue
@@ -336,7 +350,7 @@ class B:
             ibm=np.stack([np.r_[np.eye(4)[:3].ravel(),-np.array(p),1.] for _,_,p in J]).astype('f4');js['skins']=[dict(joints=list(range(b,b+len(J))),skeleton=b,inverseBindMatrices=acc(ibm,5126,'MAT4',tgt=None))];js['nodes'][0]['skin']=0;js['scenes'][0]['nodes'].append(b)
         for k,p in s.anchor.items(): js['nodes'].append(dict(name='at_'+k,translation=p));js['scenes'][0]['nodes'].append(len(js['nodes'])-1)
         while len(bin_)%4: bin_.append(0)
-        js['buffers']=[dict(byteLength=len(bin_))];j=json.dumps(js,separators=(',',':')).encode();j+=b' '*(-len(j)%4);put(f'{GAME}/models/{name}.glb',struct.pack('<4sII',b'glTF',2,28+len(j)+len(bin_))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(bin_),b'BIN\0')+bytes(bin_));print(f'{name:18s}{cnt:7d} tris')
+        js['buffers']=[dict(byteLength=len(bin_))];j=json.dumps(js,separators=(',',':')).encode();j+=b' '*(-len(j)%4);put(f'{os.environ.get("GLB_OUT") or GAME+"/models"}/{name}.glb',struct.pack('<4sII',b'glTF',2,28+len(j)+len(bin_))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(bin_),b'BIN\0')+bytes(bin_));print(f'{name:18s}{cnt:7d} tris')
 def wall(b,p0,p1,y0,y1,th,layer='castle',tint='ffffff',ops=(),frame_=None,**k):
     """wall from p0 to p1 (x,z) with openings (u centre, width, sill, height, 'a' arched | 'r' square)"""
     p0=np.array(p0,float);p1=np.array(p1,float);d=p1-p0;Ln=np.hypot(*d);H=y1-y0

@@ -24,7 +24,7 @@ var close := PackedInt32Array() # those near enough to matter to the ear and to 
 var din := 0. # how full of voices the air is, 0 to 1
 
 func setup(world: World) -> void:
-	w = world; var f := FileAccess.open("res://models/people.bin", FileAccess.READ); var n := f.get_32(); var head: Array = JSON.parse_string(f.get_buffer(n).get_string_from_utf8()); var b := f.get_buffer(f.get_length() - 4 - n)
+	w = world; var f := FileAccess.open("res://models/people.bin", FileAccess.READ); var n := f.get_32(); var raw := f.get_32(); var head: Array = JSON.parse_string(f.get_buffer(n).get_string_from_utf8()); var b := f.get_buffer(f.get_length() - 4 - n).decompress(raw, FileAccess.COMPRESSION_DEFLATE)
 	var paths: ImageTexture = null
 	if FileAccess.file_exists("res://world/crowd.bin"):
 		var g := FileAccess.get_file_as_bytes("res://world/crowd.bin").decompress_dynamic(64000000, FileAccess.COMPRESSION_DEFLATE); var pw := g.decode_u32(0); var ph := g.decode_u32(4); var e := 12 + pw * ph * 16; way = g.slice(12, e).to_float32_array(); wide = pw; paths = ImageTexture.create_from_image(Image.create_from_data(pw, ph, false, Image.FORMAT_RGBAF, g.slice(12, e))); folk = g.slice(e, e + g.decode_u32(8) * STRIDE * 4).to_float32_array()
@@ -59,12 +59,10 @@ func guests(slot: int, rows: Array, who: Array, at: Vector3) -> void: # rows: Pa
 func _way(row: int, i: int) -> Vector3:
 	if row >= 100000: var a := ((row - 100000) * GW + i % GW) * 4; return Vector3(g_way[a], g_way[a + 1], g_way[a + 2])
 	var o := (row * wide + i % wide) * 4; return Vector3(way[o], way[o + 1], way[o + 2])
-func _mesh(b: PackedByteArray, h: Array) -> ArrayMesh: # position 3, normal 3, uv 2, layer and glow 2, colour 4, joints 4
-	var nv := int(h[1]); var ni := int(h[2]); var at := int(h[3]); var d := b.slice(at, at + nv * 72).to_float32_array(); var ix := b.slice(at + nv * 72, at + nv * 72 + ni * 4).to_int32_array()
-	var p := PackedVector3Array(); var nn := PackedVector3Array(); var uv := PackedVector2Array(); var u2 := PackedVector2Array(); var c := PackedColorArray(); var j := PackedFloat32Array(); p.resize(nv); nn.resize(nv); uv.resize(nv); u2.resize(nv); c.resize(nv); j.resize(nv * 4)
-	for i in nv: var o := i * 18; p[i] = Vector3(d[o], d[o + 1], d[o + 2]); nn[i] = Vector3(d[o + 3], d[o + 4], d[o + 5]); uv[i] = Vector2(d[o + 6], d[o + 7]); u2[i] = Vector2(d[o + 8], d[o + 9]); c[i] = Color(d[o + 10], d[o + 11], d[o + 12], d[o + 13]); j[i * 4] = d[o + 14]; j[i * 4 + 1] = d[o + 15]; j[i * 4 + 2] = d[o + 16]; j[i * 4 + 3] = d[o + 17]
-	for i in range(0, ni, 3): var q := ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = q
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_NORMAL] = nn; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = u2; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_CUSTOM0] = j; a[Mesh.ARRAY_INDEX] = ix
+func _mesh(b: PackedByteArray, h: Array) -> ArrayMesh: # position 3, normal 3, uv 2, layer and glow 2, colour 4, joints 4, each as one run
+	var nv := int(h[1]); var o := int(h[3])
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = b.slice(o, o + nv * 12).to_vector3_array(); a[Mesh.ARRAY_NORMAL] = b.slice(o + nv * 12, o + nv * 24).to_vector3_array(); a[Mesh.ARRAY_TEX_UV] = b.slice(o + nv * 24, o + nv * 32).to_vector2_array(); a[Mesh.ARRAY_TEX_UV2] = b.slice(o + nv * 32, o + nv * 40).to_vector2_array()
+	a[Mesh.ARRAY_COLOR] = b.slice(o + nv * 40, o + nv * 56).to_color_array(); a[Mesh.ARRAY_CUSTOM0] = b.slice(o + nv * 56, o + nv * 72).to_float32_array(); a[Mesh.ARRAY_INDEX] = b.slice(o + nv * 72, o + nv * 72 + int(h[2]) * 4).to_int32_array()
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return m
 
 ## crowd.bin, per person: 0 figure, 1 middle x, 2 middle z, 3 reach, 4..15 the instance transform, 16..19 the dyes, 20 walking, 21 height, 22..24 spare
@@ -120,6 +118,6 @@ func beside(p: Vector3, yaw: float) -> int:
 static func pack(c: String) -> float: return float(c.hex_to_int())
 ## for pictures: one of each, side by side
 func parade(at: Vector3, pose: int, from := 0, to := 99) -> void:
-	var p0 := w.height(at.x, at.z) + .16 if at.y < -900. else at.y; folk = PackedFloat32Array(); blocks.clear(); var dy := [["c23b3b", "2c3444", "3a2418", "e0ac86"], ["e8a33c", "3c5a78", "14100e", "8a5a3c"], ["b08a5c", "8a3040", "7a3a1c", "f0c8a8"], ["3f8f8a", "2c3a5a", "c89858", "f2cdb0"], ["2f3a52", "262e40", "241a16", "c98f68"], ["e0c048", "4a6a8a", "1a1210", "6e4630"], ["2e78c8", "30343e", "4a2c1c", "dca47c"], ["6a5a48", "7a4a3a", "c8c4bc", "e4b896"], ["7a5a9a", "384058", "a85a2c", "f0c4a4"], ["7a6a4c", "8a3a28", "5a3220", "c48a62"], ["d8cbb0", "4a6a7a", "6a3c20", "ecbc98"], ["6a2436", "c8a050", "3a3634", "d8a27c"], ["a8303c", "3a3a42", "2a1c14", "b87c56"], ["6e5a44", "8a7a5c", "3a2a20", "dca888"], ["4c7a5c", "e0d4b8", "8a4a24", "f0c8a8"]]
+	var p0 := w.height(at.x, at.z) + .16 if at.y < -900. else at.y; folk = PackedFloat32Array(); blocks.clear(); g_at = -1; var dy := [["c23b3b", "2c3444", "3a2418", "e0ac86"], ["e8a33c", "3c5a78", "14100e", "8a5a3c"], ["b08a5c", "8a3040", "7a3a1c", "f0c8a8"], ["3f8f8a", "2c3a5a", "c89858", "f2cdb0"], ["2f3a52", "262e40", "241a16", "c98f68"], ["e0c048", "4a6a8a", "1a1210", "6e4630"], ["2e78c8", "30343e", "4a2c1c", "dca47c"], ["6a5a48", "7a4a3a", "c8c4bc", "e4b896"], ["7a5a9a", "384058", "a85a2c", "f0c4a4"], ["7a6a4c", "8a3a28", "5a3220", "c48a62"], ["d8cbb0", "4a6a7a", "6a3c20", "ecbc98"], ["6a2436", "c8a050", "3a3634", "d8a27c"], ["a8303c", "3a3a42", "2a1c14", "b87c56"], ["6e5a44", "8a7a5c", "3a2a20", "dca888"], ["4c7a5c", "e0d4b8", "8a4a24", "f0c8a8"]]
 	var ks := range(from, mini(to, names.size())); for q in ks.size(): var k: int = ks[q]; var d_: Array = dy[k % dy.size()]; var x := at.x + (q - (ks.size() - 1) * .5) * .95; var p := Vector3(x, p0, at.z); folk.append_array(PackedFloat32Array([k, x, at.z, 1., -1, 0, pose, p.x, 1., 0, PI + .15 * sin(q * 2.), p.y, 0, 1., q * .137, p.z, pack(d_[0]), pack(d_[1]), pack(d_[2]), pack(d_[3]), 0, 0, 0, 0, 0]))
 	_gather(Vector3(at.x, p0, at.z))

@@ -29,10 +29,10 @@ func pieces(x: float, z: float, r: float) -> Dictionary: # those whose box comes
 	return out
 func within(x: float, z: float, r: float) -> PackedFloat32Array: # what shaders/land.glsl needs for a tile
 	var out := PackedFloat32Array()
-	for t in towns: if absf(t.x - x) < r + 200. and absf(t.q - z) < r + 200.: 
+	for t in towns: if absf(t.x - x) < r + t.r + 300. and absf(t.q - z) < r + t.r + 300.: 
 		out.append_array([t.x, t.y, t.q, 1000. + t.r]); for q in t.f: out.append_array([q[0], q[2], q[1], q[5], q[3], q[2], q[4], 0.]) # a field is a short, wide, level road
 	if r < 1000.: for p: int in pieces(x, z, r + 30.): for s in spots(p): out.append_array([s[1], 0., s[2], 1000. + s[5] * .5]) # trees keep off what stands by the road; the ground is not told
-	for q: Array in doors: if absf(q[1] - x) < r + 60. and absf(q[2] - z) < r + 60.: out.append_array([q[1] + sin(q[4]) * 3., q[3], q[2] + cos(q[4]) * 3., (1000. if r < 1000. else 3000.) + 11.]) # level ground before every door, and no tree in the way
+	for q: Array in doors: if absf(q[1] - x) < r + 320. and absf(q[2] - z) < r + 320.: out.append_array([q[1] + sin(q[4]) * 3., q[3], q[2] + cos(q[4]) * 3., (1000. if r < 1000. else 3000.) + 11.]) # level ground before every door, and no tree in the way
 	if r < 1000.: for i in range(12, 16): var L: Vector2 = Fray.OLD[i][0]; if absf(L.x - x) < r + 60. and absf(L.y - z) < r + 60.: out.append_array([L.x, 0., L.y, 1036.]) # room to fight in, round the lamps of the lords
 	if r < 1000.: for i: int in Finds.near(x, z, r + 560.):
 		if Finds.great(i): var g: Array = Finds.all[i]; for q in Greats.FOOT[g[0]]: out.append_array([g[2] + cos(g[4]) * q[0] + sin(g[4]) * q[1], 0., g[3] - sin(g[4]) * q[0] + cos(g[4]) * q[1], 1000. + q[2]]) # along its own outline
@@ -42,11 +42,11 @@ func within(x: float, z: float, r: float) -> PackedFloat32Array: # what shaders/
 		if r < 1000.: for q in [[118., 30.], [152., 27.], [184., 24.], [-60., 60.]]: out.append_array([H.x + sin(H.yaw) * q[0], H.y, H.z + cos(H.yaw) * q[0], 1000. + q[1]]) # nothing grows where one first sees it
 		out.append_array([H.x - sin(H.yaw) * 21., H.level, H.z - cos(H.yaw) * 21., (3000. if r >= 1000. else 1000.) + 135.]); for q in H.track: out.append_array(q)
 	if r < 1000.: for i: int in Vistas.near(x, z, r + 90.): var q: Array = Vistas.at[i]; out.append_array([q[1], 0., q[2], 1000. + 44. * float(q[5])]); if q.size() > 7: out.append_array([q[6], 0., q[7], 1030.]) # no trees inside the shapes of the land
-	for q: Dictionary in Quarters.load_(): if absf(q.x - x) < r + 400. and absf(q.z - z) < r + 400.: # the six places
+	for q: Dictionary in Quarters.load_(): if absf(q.x - x) < r + 480. and absf(q.z - z) < r + 480.: # the six places
 		out.append_array([q.x, q.y - .14, q.z, (3000. if r >= 1000. else 1000.) + (q.r if q.up <= 0. else 18.)]); if q.up <= 0. and r >= 1000.: out.append_array([q.x, q.y - .14, q.z, 1056.]) # a hand lower than the paving, or the soil shows through it; # and nothing grows inside it
 		for v in q.track: out.append_array(v)
 		if r >= 1000.: for v in Quarters.PIT.get(q.id, []): out.append_array([q.x + v[0] * cos(q.yaw) + v[1] * sin(q.yaw), q.y - v[3], q.z - v[0] * sin(q.yaw) + v[1] * cos(q.yaw), 5000. + v[2]]) # cellars and foundry pits: the ground makes room
-	for p: int in pieces(x, z, r):
+	for p: int in pieces(x, z, r + 170.):
 		if out.size() / 4 + piece[p * 2 + 1] >= MOST: break
 		out.append_array(pts.slice(piece[p * 2] * 4, (piece[p * 2] + piece[p * 2 + 1]) * 4)); out[out.size() - 1] = 0.
 	return out
