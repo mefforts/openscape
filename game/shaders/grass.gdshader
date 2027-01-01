@@ -4,7 +4,7 @@ render_mode cull_disabled,diffuse_burley;
 #include "res://shaders/ground.gdshaderinc"
 uniform float reach=60.; uniform float inner=0.; uniform float tall=1.;
 varying vec3 col; varying float k; varying float fa; varying vec3 em;
-void vertex(){em=vec3(0.);vec3 o=MODEL_MATRIX[3].xyz;vec2 p=o.xz;float d=distance(p,CAMERA_POSITION_WORLD.xz);vec2 r=h22(p*7.13);float sr=smoothstep(reach,reach*.72,d)*smoothstep(inner*.8,inner,d+.01);bool live=sr>.01;
+void vertex(){em=vec3(0.);vec3 o=MODEL_MATRIX[3].xyz;vec2 p=o.xz;float d=distance(p,CAMERA_POSITION_WORLD.xz);vec2 r=h22(p*7.13);float sr=smoothstep(reach,reach*.72,d)*smoothstep(inner*.8,inner,d+.01);bool live=sr>.01&&!hol(p,1.2);
  // dead instances leave before the expensive part: most of the ring is path, wood floor or out of range
  if(live&&away(p)){vec2 cu=lcu(p);vec4 c0=textureLod(land_c,vec3(cu,0.),0.),c1=textureLod(land_c,vec3(cu,1.),0.);c0.rgb*=c0.rgb*.55;c0.rgb=mix(vec3(dot(c0.rgb,vec3(.3,.55,.15))),c0.rgb,.84);c1.rgb*=c1.rgb*.5;const float K=1./8192.;float hy=gh(p);float n3=textureLod(noise_tex,p*254.*K+.4,0.).r,n4=textureLod(noise_tex,p*19.*K+.2,0.).r,n1=textureLod(noise_tex,p*75.*K,0.).r;float woods=c1.a*smoothstep(.62-c1.a*.55,.80-c1.a*.55,n1*.55+n4*.45);
   float veg=c0.a*mix(smoothstep(.72-c0.a*.75,.92-c0.a*.75,n3*.45+n4*.55),1.,smoothstep(.85,1.,c0.a));vec4 md=mead(p);veg*=1.-md.z*.93;live=r.x<veg*(1.-woods*.55)*1.05&&hy>3.5+r.y*3.;float rim_;if(live)live=sheet(p,rim_)<.2;if(live){vec3 wy=lway(p);if(wy.x<3.4){float ed=wy.x+r.y*1.1;live=ed>2.7||(wy.x>.02&&abs(wy.y)<.3&&r.x<.25)||(wy.x<.02&&land_v.w>0.&&n3*.6+n4*.4<.40&&length(p-land_v.xy)>21.&&abs(dot(p-land_v.xy,vec2(cos(land_v.z),-sin(land_v.z))))>5.);}}

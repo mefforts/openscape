@@ -1,0 +1,136 @@
+class_name Caves extends Node3D
+## Caves one walks into from the open (world/caves.json, world/caves/*.bin, tools/caves.py). Nothing is swapped and nothing goes dark: the land is taken away in the circles at a cave's mouths (`hole_a`, `hole_b`
+## in the shaders, World._ground_of for what is solid), and the rock that is carved there stands in the gap. Whoever is below the land and within a cave is `inside`: the land then no longer holds him up (Player).
+const SEEN := 900. # how far off its mouth is drawn
+const LOAD := 1100.
+const LOOK := { # walls, floor, second stone, what grows; colours of wall, of every other bed, of floor; what light is left; [beds a metre, how strong, blocks, wet]; the water
+	0: [Vector4i(61, 51, 8, 49), "8f9298", "6d747e", "d8d2cc", "33485a", [.40, .55, .8, .55], "04141c"],
+	1: [Vector4i(61, 4, 8, 49), "d08a62", "b8644a", "f0c0a0", "5e2c1c", [1.3, .5, .0, 0.], "04141c"],
+	2: [Vector4i(9, 5, 61, 49), "d8d8c4", "b8c0ac", "c8c0a0", "2a3a2c", [.30, .8, .5, .45], "062018"],
+	3: [Vector4i(61, 71, 42, 49), "8c7268", "5e4c48", "86746a", "8a4a2a", [.9, .5, .35, .0], "200400"],
+	4: [Vector4i(61, 71, 44, 49), "a8705e", "7a5450", "7c7a64", "46603a", [.5, .4, .10, .5], "08200a"]}
+static var D: Array = []
+static var cells := {} # 64 m squares -> the holes that reach into them, true metres
+static func load_() -> Array:
+	if D.is_empty() and FileAccess.file_exists("res://world/caves.json"):
+		D = JSON.parse_string(FileAccess.get_file_as_string("res://world/caves.json"))
+		for q in D: for h: Array in q.holes:
+			for i in range(floori((h[0] - h[2] - 1.) / 64.), floori((h[0] + h[2] + 1.) / 64.) + 1): for j in range(floori((h[1] - h[2] - 1.) / 64.), floori((h[1] + h[2] + 1.) / 64.) + 1): (cells.get_or_add(Vector2i(i, j), []) as Array).append(Vector3(h[0], h[1], h[2]))
+	return D
+static func cut(x: float, z: float) -> bool: # is there no land here? safe on any thread once load_ has run
+	var L: Array = cells.get(Vector2i(floori(x / 64.), floori(z / 64.)), [])
+	for h: Vector3 in L: if (x - h.x) * (x - h.x) + (z - h.y) * (z - h.y) < h.z * h.z: return true
+	return false
+var main; var w: World
+var up := {} # which -> {node, chunks, task, got, lamps}
+var org := Vector2.INF
+var t := 0.
+var gloom := 0. # how far from daylight the eye is
+var at := -1 # the cave the traveller is in
+var said := -1
+static var seen := {} # the caves one has been in
+var near := [] # those whose box we are in or close to
+var box: Array[AABB] = []
+var lamp := OmniLight3D.new() # what the traveller carries once it is dark
+
+func setup(m) -> void: main = m; w = m.world; load_(); lamp.light_color = Color(1., .72, .42); lamp.omni_range = 17.; lamp.omni_attenuation = 1.1; lamp.light_specular = .35; lamp.light_volumetric_fog_energy = 0.; lamp.shadow_enabled = false; lamp.visible = false; add_child(lamp); for q in D: box.append(AABB(Vector3(q.lo[0], q.lo[1], q.lo[2]), Vector3(q.hi[0] - q.lo[0], q.hi[1] - q.lo[1], q.hi[2] - q.lo[2])).grow(2.))
+func _true(p: Vector3) -> Vector3: return Vector3(p.x + w.land.org.x, p.y, p.z + w.land.org.y)
+func inside(p: Vector3) -> int: # below the land and in the box of a cave
+	for i: int in near: if box[i].has_point(_true(p)) and p.y < w.height(p.x, p.z) - .05: return i
+	return -1
+func open_(p: Vector3, more := 0.) -> bool: # over one of the gaps in the land
+	if near.is_empty(): return false
+	var q := _true(p); for i: int in near: for h: Array in D[i].holes: if Vector2(q.x - h[0], q.z - h[1]).length() < h[2] + more: return true
+	return false
+func water(p: Vector3) -> float: # how high the water stands here, far below if there is none
+	var i := inside(p); if i < 0: return -1e6
+	var q := _true(p); for l: Array in D[i].pools: if D[i].look != 3 and absf(q.y - l[1]) < l[5] + 3. and Vector2((q.x - l[0]) / l[3], (q.z - l[2]) / l[4]).length() < 1.12: return l[1]
+	return -1e6
+func day(p: Vector3) -> float: # 1 in the open, 0 where no daylight comes
+	var i := inside(p); if i < 0: return 1.
+	var q := _true(p); var b := 1e9; var d := 0.
+	for r: Array in D[i].rooms: if Vector2((q.x - r[0]) / r[3], (q.z - r[2]) / r[4]).length() < .9 and q.y > r[1] - 6. and q.y < r[1] + r[5]: return r[-1]
+	for v: Array in D[i].ways: for n: Array in v: var l := Vector3(n[0], n[1] + 1.5, n[2]).distance_squared_to(q); if l < b: b = l; d = n[5]
+	return maxf(d, smoothstep(5., 0., w.height(p.x, p.z) - p.y))
+func update(d: float) -> void:
+	visible = w.land != null and main.env.beyond.is_empty(); if not visible: main.env.gloom = 0.; return
+	if org != w.land.org:
+		org = w.land.org; for i in up.keys(): _down(i)
+	var pl: Player = main.pl; var c: Vector3 = pl.cam.global_position; var p: Vector3 = c if pl.cam_free else pl.global_position; var tc := _true(c); var tp := _true(p)
+	t -= d
+	if t <= 0.:
+		t = .2; near = []; var H := []
+		for i in D.size():
+			var b: AABB = box[i]; var l: float = (tp - tp.clamp(b.position, b.end)).length(); if l < 40.: near.append(i)
+			if l < LOAD and not up.has(i): _up(i)
+			elif l > LOAD + 300. and up.has(i): _down(i)
+			if l < 420.: for h: Array in D[i].holes: H.append([Vector2(h[0] - tc.x, h[1] - tc.z).length() - h[2], h])
+		H.sort_custom(func(x, y): return x[0] < y[0]); var M := [Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO), Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO)]
+		for k in mini(H.size(), 8): var h: Array = H[k][1]; M[k / 4][k % 4] = Vector4(h[0] - org.x, h[1] - org.y, h[2], 1.)
+		RenderingServer.global_shader_parameter_set("hole_a", M[0]); RenderingServer.global_shader_parameter_set("hole_b", M[1])
+		for i in up: if up[i].chunks.size(): _show(i, tc, tp)
+	at = inside(p); var g := smoothstep(.72, .12, day(c)); gloom = g if d <= 0. else lerpf(gloom, g, 1. - exp(-d * 2.2)); main.env.gloom = gloom
+	lamp.visible = gloom > .25; lamp.light_energy = smoothstep(.25, .9, gloom) * (2.2 + .12 * sin(Time.get_ticks_msec() * .011) + .08 * sin(Time.get_ticks_msec() * .027)); lamp.global_position = c + pl.cam.global_basis * Vector3(.6, -.5, -1.5) if pl.cam_free else pl.global_position + Vector3(0, 1.7, 0) - pl.cam.global_basis.z * .6
+	for i in up: _more(i, tp, pl.cam_free)
+	if at < 0: if said >= 0 and not box[said].grow(30.).has_point(tp): said = -1
+	elif at != said and not pl.cam_free and day(p) < .55: said = at; seen[D[at].id] = true; main.ui.announce(D[at].name, D[at].sub, 58); main.ui.look_t = 7.; main.ui.seen = D[at].name
+	if at >= 0 and not pl.cam_free and p.y < box[at].position.y - 12.: var m: Array = D[at].mouths[0]; pl.warp(Vector3(m[0] - org.x, m[1] + .5, m[2] - org.y)) # through the floor after all
+func _show(i: int, tc: Vector3, tp: Vector3) -> void: # from the open only what lies near a mouth; from within, what is near
+	var U: Dictionary = up[i]; var in_ := inside(tc - Vector3(org.x, 0, org.y)) == i or inside(tp - Vector3(org.x, 0, org.y)) == i; var q: Dictionary = D[i]; var m := 1e9
+	for h: Array in q.holes: m = minf(m, Vector2(h[0] - tc.x, h[1] - tc.z).length())
+	for C: Dictionary in U.chunks:
+		if C.mi == null: continue
+		var l: float = (tc - tc.clamp(C.box.position, C.box.end)).length(); C.mi.visible = l < 330. if in_ else C.mouth < 62. and m < SEEN
+	U.node.get_node("water").visible = in_ or m < 260.
+func _up(i: int) -> void:
+	var q: Dictionary = D[i]; var n := Node3D.new(); add_child(n); n.position = Vector3(q.org[0] - org.x, q.org[1], q.org[2] - org.y); var wa := Node3D.new(); wa.name = "water"; n.add_child(wa)
+	up[i] = {node = n, chunks = [], got = [], task = -1, next = 0, body = null, lamps = [], put = (q.put as Array).duplicate()}
+	up[i].task = WorkerThreadPool.add_task(_read.bind(q, up[i].got)); var L: Array = LOOK[int(q.look)]
+	for l: Array in q.pools:
+		var mi := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(l[3], l[4]) * 2.7; mi.mesh = pm; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/cavewater.gdshader"); mt.set_shader_parameter("look", int(q.look)); mt.set_shader_parameter("deep", Color(L[6])); mt.set_shader_parameter("roof", float(q.rooms[0][5]) * .8 if q.rooms.size() else 12.)
+		mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.position = Vector3(l[0] - q.org[0], l[1] - q.org[1], l[2] - q.org[2]); wa.add_child(mi)
+	for r: Array in q.put: if not w.lib.has(r[0]): ResourceLoader.load_threaded_request("res://models/%s.glb" % r[0])
+static func _read(q: Dictionary, got: Array) -> void: # on a thread of its own
+	var b := FileAccess.get_file_as_bytes("res://world/caves/%s.bin" % q.id).decompress(int(q.size), FileAccess.COMPRESSION_DEFLATE); var o := 0
+	for c: Array in q.chunks:
+		var n := int(c[0]); var k := int(c[1]); var V := b.slice(o, o + n * 12).to_vector3_array(); o += n * 12; var N := b.slice(o, o + n * 12).to_vector3_array(); o += n * 12; var C := b.slice(o, o + n * 16).to_color_array(); o += n * 16; var I := b.slice(o, o + k * 4).to_int32_array(); o += k * 4
+		var F := PackedVector3Array(); F.resize(k); for j in k: F[j] = V[I[j]]
+		var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = N; A[Mesh.ARRAY_COLOR] = C; A[Mesh.ARRAY_INDEX] = I; got.append([A, F, AABB(Vector3(c[2], c[3], c[4]), Vector3(c[5] - c[2], c[6] - c[3], c[7] - c[4]))])
+func _look(q: Dictionary) -> ShaderMaterial:
+	var k := "cave%d" % int(q.look); if w.mats.has(k): return w.mats[k]
+	var L: Array = LOOK[int(q.look)]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/cave.gdshader"); w.mats[k] = m
+	m.set_shader_parameter("lay", L[0]); m.set_shader_parameter("tw", Color(L[1])); m.set_shader_parameter("tw2", Color(L[2])); m.set_shader_parameter("tf", Color(L[3])); m.set_shader_parameter("fill", Color(L[4])); m.set_shader_parameter("beds", Vector4(L[5][0], L[5][1], L[5][2], L[5][3])); m.set_shader_parameter("look", int(q.look)); return m
+func _more(i: int, tp: Vector3, hurry := false) -> void: # a chunk a frame; all of them at once for whoever is standing in front of it
+	var U: Dictionary = up[i]; var q: Dictionary = D[i]
+	if U.task >= 0:
+		var close: bool = (tp - tp.clamp(box[i].position, box[i].end)).length() < 30.
+		if not WorkerThreadPool.is_task_completed(U.task) and not close: return
+		WorkerThreadPool.wait_for_task_completion(U.task); U.task = -1; U.body = StaticBody3D.new(); U.node.add_child(U.body); _lamps(i, true)
+	var t0 := Time.get_ticks_usec()
+	while U.next < U.got.size():
+		var g: Array = U.got[U.next]; U.next += 1; var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, g[0]); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = _look(q); mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; U.node.add_child(mi); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(g[1]); var cs := CollisionShape3D.new(); cs.shape = s; U.body.add_child(cs); var b: AABB = g[2]; var mo := 1e9; var mid := b.get_center(); mi.visible = false
+		for h: Array in q.holes: mo = minf(mo, maxf(0., Vector2(h[0] - q.org[0] - mid.x, h[1] - q.org[2] - mid.z).length() - h[2]))
+		b.position += Vector3(q.org[0], 0, q.org[2]) + Vector3(0, q.org[1], 0); U.chunks.append({mi = mi, box = b, mouth = mo}); g.clear(); t = 0.
+		if Time.get_ticks_usec() - t0 > (1500 if not hurry and (tp - tp.clamp(box[i].position, box[i].end)).length() > 60. else 1000000): return
+	if U.put.size():
+		var r: Array = U.put[0]; var f := "res://models/%s.glb" % r[0]
+		if not w.lib.has(r[0]):
+			if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: U.put.push_back(U.put.pop_front()); return
+			if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_LOADED: ResourceLoader.load_threaded_get(f)
+		U.put.pop_front(); var e := Greats.model(w, r[0]); var h := Node3D.new(); U.node.add_child(h); h.transform = Transform3D(Basis.from_euler(Vector3(r[6] if r.size() > 6 else 0., r[4], 0.)).scaled(Vector3.ONE * r[5]), Vector3(r[1] - q.org[0], r[2] - q.org[1], r[3] - q.org[2])); var L := []
+		for k in [["mesh", 150.], ["det", 40.]]: if e[k[0]]: var mi := MeshInstance3D.new(); mi.mesh = e[k[0]]; mi.visibility_range_end = k[1]; h.add_child(mi)
+		for s in e.shapes: var cs := CollisionShape3D.new(); cs.shape = s; cs.transform = h.transform; U.body.add_child(cs)
+		for a in e.anchors: if World.LK.has(a[0]): L.append([U.node.transform * h.transform * a[1], a[0]])
+		_lit(L, true); U.lamps.append_array(L)
+func _lamps(i: int, on: bool) -> void:
+	var L := []; if on: for l: Array in D[i].lamps: L.append([Vector3(l[0] - org.x, l[1], l[2] - org.y), l[3]])
+	_lit(L if on else up[i].lamps, on); up[i].lamps = L
+func _lit(L: Array, on: bool) -> void:
+	for q in L:
+		var c := Vector2i(floori(q[0].x / 32.), floori(q[0].z / 32.))
+		if on: w.lights_cells.get_or_add(c, []).append(q)
+		elif w.lights_cells.has(c): w.lights_cells[c].erase(q)
+func _down(i: int) -> void:
+	if up[i].task >= 0: WorkerThreadPool.wait_for_task_completion(up[i].task)
+	_lamps(i, false); up[i].node.queue_free(); up.erase(i)

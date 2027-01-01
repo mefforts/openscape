@@ -4,7 +4,7 @@ render_mode cull_back,diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 uniform float reach=60.; varying vec3 col; varying vec3 lp; varying float hot; varying vec2 wq;
-void vertex(){vec2 p=MODEL_MATRIX[3].xz;float d=distance(p,CAMERA_POSITION_WORLD.xz);vec2 r=h22(p*5.31);float s=smoothstep(reach,reach*.6,d*(.7+.5*r.x));bool live=s>.01;hot=0.;
+void vertex(){vec2 p=MODEL_MATRIX[3].xz;float d=distance(p,CAMERA_POSITION_WORLD.xz);vec2 r=h22(p*5.31);float s=smoothstep(reach,reach*.6,d*(.7+.5*r.x));bool live=s>.01&&!hol(p,1.);hot=0.;
  if(live){vec2 uv=muv(p);vec4 a=textureLod(cover_a,uv,0.),b=textureLod(cover_b,uv,0.);float hy=gh(p);vec3 n=gn(p,1.5);float pn=textureLod(noise_tex,p*.021,0.).r;float clump=smoothstep(.42,.66,pn);float den;float big=pow(r.y,3.5);
   if(away(p)){vec2 cu=lcu(p);vec4 c2=textureLod(land_c,vec3(cu,2.),0.),c0=textureLod(land_c,vec3(cu,0.),0.);vec4 md=mead(p);clump*=smoothstep(.40,.62,textureLod(noise_tex,p*.0047+.3,0.).g);big*=.25+1.6*clump;den=(.012+.34*clump)*(1.-c0.a*.70)+md.z*.62+smoothstep(.86,.72,n.y)*.30;vec3 c1=textureLod(land_c,vec3(cu,1.),0.).rgb;col=mix(c2.rgb*c2.rgb*.56,c1*c1*.52,.40)*(.60+.65*r.x);float lu=dot(col,vec3(.3,.5,.2));col=mix(vec3(lu),col,.8)*clamp(clamp(dot(c1*c1,vec3(.3,.5,.2))*.72,.06,.17)/max(lu,.004),1.,5.);}
   else if(p.x<-3072.){float kn=vglow(p).a;den=(.18+.75*clump)*(1.-max(b.r,b.a)*2.)*(1.-b.b)*mix(1.,.45,b.g)+smoothstep(.80,.66,n.y)*.3;col=mix(mix(vec3(.105,.108,.098),vec3(.060,.055,.066),step(.55,r.x)),mix(vec3(.105,.075,.062),vec3(.050,.040,.040),step(.5,r.x)),kn);hot=step(.93,fract(r.x*7.3))*step(.02,max(kn,.0)+.3);if(b.r+b.a>.35)den=0.;}

@@ -25,6 +25,7 @@ func run(main) -> void:
 	if "--trails" in OS.get_cmdline_user_args(): await trails(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--sails" in OS.get_cmdline_user_args(): await sails(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--swift" in OS.get_cmdline_user_args(): await swift(P, W); m.get_tree().quit(); return
+	if "--caves" in OS.get_cmdline_user_args(): await caves(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--atlas" in OS.get_cmdline_user_args(): await atlas(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--corners" in OS.get_cmdline_user_args(): await corners(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--champs" in OS.get_cmdline_user_args(): await champs(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -1021,3 +1022,19 @@ func atlas(P: Player, W: World) -> void: # the map as a window of its own: every
 	A.resize_(); A.follow = true; await secs(.5); check("there is a small one", A.size.x < 500.); P.set_mount("griffin"); P.stage.griffin = 3; P.auto_in = Vector2(0, 1); await secs(3.); A._zoom(3., A.clip.size * .5); await secs(.5); await pic("at_small")
 	m.journey(-48000., -52000.); await secs(3.); check("it turns to the leaf one is on", A.leaf == "wide" and A.visible, A.leaf); P.auto_in = Vector2(0, 1); await secs(2.); A._zoom(6., A.clip.size * .5); await secs(.5); await pic("at_small2"); A.resize_(); A._zoom(3., A.clip.size * .5); await secs(.6); await pic("at_wide"); A.show_leaf("patch"); A.follow = false; await secs(.4); await pic("at_patch")
 	A.hide(); await secs(.2); check("and it goes away again", not A.visible)
+func caves(P: Player, W: World) -> void: # every way through every cave on foot, from the open to the open. `--caves`, or `--caves --only=ID`
+	var C: Caves = m.caves; m.ui.open(""); m.env.hour = 12.; m.env.speed = 0.; Caves.seen.clear(); var only := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("--only="): only = a.substr(7)
+	for i in Caves.D.size():
+		var q: Dictionary = Caves.D[i]; if only != "" and q.id != only: continue
+		var k := 0
+		for w: Array in q.ways:
+			k += 1; var L := []; var d0 := 0.; var last := Vector3(1e9, 0, 0)
+			for n: Array in w:
+				var v := Vector3(n[0], n[1], n[2]); if v.distance_to(last) > 5. or n == w[-1]: L.append([v.x, v.y, v.z]); last = v
+			P.set_mount(""); m.journey(L[0][0], L[0][2], 0.); var o := W.land.org; P.warp(Vector3(L[0][0] - o.x, L[0][1] + .6, L[0][2] - o.y)); P.velocity = Vector3.ZERO; await secs(1.5)
+			var t := 0.; while (not C.up.has(i) or C.up[i].next < C.up[i].got.size() or C.up[i].task >= 0) and t < 15.: await secs(.25); t += .25
+			P.warp(Vector3(L[0][0] - o.x, L[0][1] + .6, L[0][2] - o.y)); await secs(.5); d0 = P.global_position.y - L[0][1]
+			var s := await along(P, Transform3D(Basis.IDENTITY, Vector3(-o.x, 0, -o.y)), L); await pic("cave_%s_%d" % [q.id, k]); check("%s, way %d, is walked from end to end" % [q.name, k], s == "", s if s != "" else "%.0f m" % (Vector3(L[0][0], 0, L[0][2]).distance_to(Vector3(L[-1][0], 0, L[-1][2]))))
+		check("and it says its name", Caves.seen.has(q.id))
+		for l: Array in q.pools: if q.look != 3:
+			P.warp(Vector3(l[0] - W.land.org.x, l[1] + .5, l[2] - W.land.org.y)); await secs(2.5); check("one swims in its water", P.swim and absf(P.global_position.y - l[1]) < 2.2, "%.1f above it" % (P.global_position.y - l[1]))

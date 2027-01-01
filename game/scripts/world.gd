@@ -65,6 +65,7 @@ func mat(sh: String) -> ShaderMaterial:
 	return mats[sh]
 
 func _ready() -> void:
+	for q: Dictionary in Caves.load_(): for i in q.get("gone", []): hidden[int(i)] = true # what stood where a cave comes up
 	var hj := _join("height2", "height", N, Image.FORMAT_RF, 4); var hb := hj.get_data()
 	hdata = hb.to_float32_array()
 	hj.generate_mipmaps(); var ht := _keep(ImageTexture.create_from_image(hj)); RenderingServer.global_shader_parameter_set("height_tex", ht); RenderingServer.global_shader_parameter_set("glow_h", ht)
@@ -390,6 +391,8 @@ func _ground_of(c: Vector2i, org: Vector2, got: Dictionary) -> PackedFloat32Arra
 			var tx := c.x * 64 + 1. + i * 2. + org.x; var tz := c.y * 64 + 1. + j * 2. + org.y; var y := Land.hat(got, tx, tz); d[j * 33 + i] = (y if not is_nan(y) else land.broad(tx, tz)[0]) * .5
 	else: for j in 33:
 		for i in 33: d[j * 33 + i] = hdata[clampi(bz + j, 0, N - 1) * NW + clampi(bx + i, 0, NW - 1)] * .5
+	if Caves.cells.has(Vector2i(floori((c.x * 64 + org.x) / 64.), floori((c.y * 64 + org.y) / 64.))) or Caves.cells.has(Vector2i(floori((c.x * 64 + org.x) / 64.) + 1, floori((c.y * 64 + org.y) / 64.))) or Caves.cells.has(Vector2i(floori((c.x * 64 + org.x) / 64.), floori((c.y * 64 + org.y) / 64.) + 1)) or Caves.cells.has(Vector2i(floori((c.x * 64 + org.x) / 64.) + 1, floori((c.y * 64 + org.y) / 64.) + 1)):
+		for j in 33: for i in 33: if Caves.cut(c.x * 64 + 1. + i * 2. + org.x, c.y * 64 + 1. + j * 2. + org.y): d[j * 33 + i] = NAN # no land here: a cave comes up
 	return d
 func _terrain_body(c: Vector2i, d: PackedFloat32Array) -> RID:
 	var s := HeightMapShape3D.new(); s.map_width = 33; s.map_depth = 33; s.map_data = d; _refs.append(s)

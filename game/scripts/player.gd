@@ -157,6 +157,8 @@ func _process(d: float) -> void:
 		if not rmb and not lmb: cyaw = lerp_angle(cyaw, fy, 1. - exp(-d * 6.)); cpitch = lerpf(cpitch, clampf(atan2(fv.y - 1.5, maxf(fl, 2.)) * .6 - .14, -.6, .5), 1. - exp(-d * 4.))
 	elif not rmb and not lmb and not cam_free and (inp.length() > .1 or tn != 0): cyaw = lerp_angle(cyaw, yaw, 1. - exp(-d * 4.5))
 	var mv := inp.limit_length(1.); var f := Vector3(-sin(yaw), 0, -cos(yaw)); var rt := Vector3(cos(yaw), 0, -sin(yaw)); var dir := f * mv.y + rt * mv.x; var gy := world.height(global_position.x, global_position.z); var wy := 0.
+	var cv: Caves = get_parent().caves; var under_: bool = cv != null and cv.inside(global_position) >= 0
+	if under_: wy = cv.water(global_position); gy = -9. if wy > -1e5 else global_position.y - .2; if wy < -1e5: wy = 0. # below the land the land is no floor, and the water has a level of its own
 	_carry(); swim = gy < -1.0 and global_position.y < wy - .75 and mount != "griffin"
 	if swim and mount == "horse" and steed == "lanternback": swim = false; gy = -.75; wy = 0. # it swims, and does not see what the fuss is about
 	if swim and mount == "horse": set_mount("")
@@ -206,7 +208,7 @@ func _process(d: float) -> void:
 	if on_deck and on_g and velocity.y < .1: velocity.y = 0. # the hide below does the falling and rising for us
 	move_and_slide()
 	if push != Vector3.ZERO: velocity.x -= push.x; velocity.z -= push.z; push = push.lerp(Vector3.ZERO, 1. - exp(-d * 9.)) if push.length_squared() > .01 else Vector3.ZERO
-	if global_position.y < gy - .05: global_position.y = gy; velocity.y = maxf(velocity.y, 0.); on_g = true
+	if not under_ and global_position.y < gy - .05 and not (cv != null and cv.open_(global_position)): global_position.y = gy; velocity.y = maxf(velocity.y, 0.); on_g = true
 	else: on_g = is_on_floor() if mount != "griffin" else is_on_floor() and velocity.y < .6
 	on_deck = false
 	if deck >= 100:
@@ -332,7 +334,8 @@ func _camera(d: float) -> void:
 	loom = lerpf(loom, loom_t, 1. - exp(-d * 1.6)); zoom = lerpf(zoom, zoom_t + loom * 5.5, 1. - exp(-d * 9.)); var hgt: float = {"": 1.62, "horse": 2.5, "griffin": 2.6}[mount] + loom * 1.1; var piv := global_position + Vector3.UP * hgt
 	eye.x = piv.x; eye.z = piv.z; eye.y = lerpf(eye.y, piv.y, 1. - exp(-d * 16.)) if absf(eye.y - piv.y) < 3 else piv.y
 	var bs := Basis.from_euler(Vector3(cpitch, cyaw, 0)); var back := bs.z; var sph := SphereShape3D.new(); sph.radius = .22; var q := PhysicsShapeQueryParameters3D.new(); q.shape = sph; q.transform = Transform3D(Basis(), eye); q.motion = back * zoom; q.exclude = [get_rid()]; q.collision_mask = 1
-	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); p.y = maxf(p.y, world.height(p.x, p.z) + .28)
+	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); var cv: Caves = get_parent().caves
+	if cv == null or cv.at < 0 and not cv.open_(p, 2.): p.y = maxf(p.y, world.height(p.x, p.z) + .28)
 	var hm: Home = get_parent().home; if hm and hm.at != "" and hm.room: p = hm.keep(p)
 	if deck >= 0 and deck < 100: var dq: Array = get_parent().motion.deck(p); if dq.size(): p.y = maxf(p.y, dq[1] + .5)
 	shake = maxf(0., shake - d * 2.2); var sv := Vector3(randf() - .5, randf() - .5, 0) * shake * .12

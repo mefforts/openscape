@@ -9,7 +9,8 @@ uniform float debug_flat=0.;
 void vertex(){ // geometry clipmap: UV2.x = ring cell size, CUSTOM morph near the ring's edge hides the seam
  vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float cs=UV2.x;vec2 ctr=MODEL_MATRIX[3].xz;vec2 a=abs(w.xz-ctr)/(cs*96.);float m=smoothstep(.78,.96,max(a.x,a.y));
  vec2 fr=fract(w.xz/(cs*2.)+.001)*2.;fr=step(.5,fr);vec2 snap=w.xz-fr*cs*m;w.xz=snap;
- w.y=gh(w.xz)-UV2.y*cs*3.;VERTEX=w-MODEL_MATRIX[3].xyz;NORMAL=vec3(0.,1.,0.);wp=w;}
+ w.y=gh(w.xz)-UV2.y*cs*3.;VERTEX=w-MODEL_MATRIX[3].xyz;NORMAL=vec3(0.,1.,0.);wp=w;
+ if(cs<2.5&&hol(w.xz,0.))VERTEX=vec3(uintBitsToFloat(0x7fc00000u));} // a corner that is nowhere takes its triangles with it
 // each layer is read at two sizes: as painted up close, and six times larger further out, where the fine one would only average to a flat colour
 void lay(float FAR,int l,vec2 uv,float w,inout vec4 A,inout vec4 N,inout float W){if(w<.004)return;vec4 a,n;
  vec2 u2=mat2(vec2(.139,.093),vec2(-.093,.139))*uv;

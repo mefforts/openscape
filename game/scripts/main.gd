@@ -191,7 +191,7 @@ var hold: Hold
 var quarters: Quarters
 var vistas: Vistas
 var gates: Gates
-var corners: Corners; var nooks: Corners
+var corners: Corners; var nooks: Corners; var caves: Caves
 var drakes: Drakes
 var deep: Deep
 var skills: Skills
@@ -212,7 +212,7 @@ func _abroad() -> void:
 		for q in stowed: if is_instance_valid(q[0]): q[0].layers = q[1]
 		stowed.clear(); return
 	for c in get_children():
-		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind or c is Home or c is Errand or c is Loose or c is Greats or c is Hold or c is Quarters or c is Corners or c is Vistas or c is Drakes or c is Deep or c is Fray or c is Book or c is Pets: continue
+		if not c is Node3D or c == world or c == env or c == pl or c == people or c == ships or c == beasts or c == behind or c is Home or c is Errand or c is Loose or c is Greats or c is Hold or c is Quarters or c is Corners or c is Caves or c is Vistas or c is Drakes or c is Deep or c is Fray or c is Book or c is Pets: continue
 		var all := c.find_children("*", "VisualInstance3D", true, false); if c is VisualInstance3D: all.append(c)
 		for v in all: if not v is Light3D and v.layers != 0: stowed.append([v, v.layers]); v.layers = 0
 func _process(d: float) -> void:
@@ -224,7 +224,7 @@ func _process(d: float) -> void:
 	ind_t -= d
 	if ind_t < 0:
 		ind_t = .15; var o := pl.cam.global_position; var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3.UP * 26., 1, [pl.get_rid()])); set_meta("ind", 1. if h else 0.)
-	env.indoor = lerpf(env.indoor, get_meta("ind", 0.), 1. - exp(-d * 5.)) if not shot_mode else get_meta("ind", 0.)
+	env.indoor = lerpf(env.indoor, maxf(get_meta("ind", 0.), smoothstep(.3, .8, env.gloom)), 1. - exp(-d * 5.)) if not shot_mode else maxf(get_meta("ind", 0.), smoothstep(.3, .8, env.gloom))
 	var z := Time.get_ticks_usec()
 	env.update(d, pl.cam, p); z = world.slow(z, "all sky")
 	arcade.update(d); _graze(d, pl.cam.global_position); z = world.slow(z, "all grazing")
@@ -232,7 +232,7 @@ func _process(d: float) -> void:
 	life.update(p if not pl.cam_free else pl.cam.global_position); small.update(d, p if not pl.cam_free else pl.cam.global_position); z = world.slow(z, "all small life")
 	people.wet = env.cur[2]; env.din = people.din; people.update(d, pl.cam.global_position); z = world.slow(z, "townsfolk"); motion.update(d, pl.cam.global_position); z = world.slow(z, "motion"); ships.update(d, pl.cam.global_position); beasts.update(d, pl.cam.global_position, p if not pl.cam_free else Vector3(0, 9999, 0), pl.velocity.length(), pl.mount == "" and not pl.cam_free); z = world.slow(z, "beasts and ships"); mending.update(d, pl.cam.global_position); z = world.slow(z, "all great motion")
 	if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
-	if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self); if loose == null: loose = Loose.new(); add_child(loose); loose.setup(self); greats = Greats.new(); add_child(greats); greats.setup(self); tales_ = Tales.new(); add_child(tales_); tales_.setup(self); hold = Hold.new(); add_child(hold); hold.setup(self); quarters = Quarters.new(); add_child(quarters); quarters.setup(self); vistas = Vistas.new(); add_child(vistas); vistas.setup(self); gates = Gates.new(); add_child(gates); gates.setup(self); corners = Corners.new(); add_child(corners); corners.setup(self); nooks = Corners.new(); nooks.isle = true; add_child(nooks); nooks.setup(self); drakes = Drakes.new(); add_child(drakes); drakes.setup(self)
+	if home == null: home = Home.new(); add_child(home); caves = Caves.new(); add_child(caves); caves.setup(self); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self); if loose == null: loose = Loose.new(); add_child(loose); loose.setup(self); greats = Greats.new(); add_child(greats); greats.setup(self); tales_ = Tales.new(); add_child(tales_); tales_.setup(self); hold = Hold.new(); add_child(hold); hold.setup(self); quarters = Quarters.new(); add_child(quarters); quarters.setup(self); vistas = Vistas.new(); add_child(vistas); vistas.setup(self); gates = Gates.new(); add_child(gates); gates.setup(self); corners = Corners.new(); add_child(corners); corners.setup(self); nooks = Corners.new(); nooks.isle = true; add_child(nooks); nooks.setup(self); drakes = Drakes.new(); add_child(drakes); drakes.setup(self)
 	if deep == null: deep = Deep.new(); add_child(deep); deep.setup(self)
 	if skills == null:
 		skills = Skills.new(); add_child(skills); skills.setup(self)
@@ -245,7 +245,7 @@ func _process(d: float) -> void:
 	if armoury == null: armoury = Armoury.new(); add_child(armoury); armoury.setup(self)
 	if lamp == null: lamp = FirstLamp.new(); add_child(lamp); lamp.setup(self)
 	if pl.stable == null: pl.stable = Stable.new(); pl.body.add_child(pl.stable); pl.stable.setup(self); pl.stable.visible = false
-	behind.update(d); z = world.slow(z, "behind"); home.update(d); z = world.slow(z, "home"); errand.update(d); loose.update(d); z = world.slow(z, "loose"); greats.update(d); z = world.slow(z, "greats"); tales_.update(d); z = world.slow(z, "tales"); hold.update(d); z = world.slow(z, "hold"); quarters.update(d); z = world.slow(z, "quarters"); vistas.update(d); z = world.slow(z, "vistas"); gates.update(d); z = world.slow(z, "gates"); corners.update(d); z = world.slow(z, "corners"); nooks.update(d); z = world.slow(z, "nooks"); drakes.update(d); z = world.slow(z, "drakes"); deep.update(d); skills.update(d); trade.update(d); z = world.slow(z, "all doors and trades"); fray.update(d); z = world.slow(z, "all fighting"); wear.update(d); book.update(d); pets.update(d); lamp.update(d); z = world.slow(z, "lamp"); armoury.update(d); pl.stable.update(d); z = world.slow(z, "all belongings")
+	behind.update(d); z = world.slow(z, "behind"); home.update(d); z = world.slow(z, "home"); errand.update(d); loose.update(d); z = world.slow(z, "loose"); greats.update(d); z = world.slow(z, "greats"); tales_.update(d); z = world.slow(z, "tales"); hold.update(d); z = world.slow(z, "hold"); quarters.update(d); z = world.slow(z, "quarters"); vistas.update(d); z = world.slow(z, "vistas"); gates.update(d); z = world.slow(z, "gates"); corners.update(d); z = world.slow(z, "corners"); nooks.update(d); z = world.slow(z, "nooks"); caves.update(d); z = world.slow(z, "caves"); drakes.update(d); z = world.slow(z, "drakes"); deep.update(d); skills.update(d); trade.update(d); z = world.slow(z, "all doors and trades"); fray.update(d); z = world.slow(z, "all fighting"); wear.update(d); book.update(d); pets.update(d); lamp.update(d); z = world.slow(z, "lamp"); armoury.update(d); pl.stable.update(d); z = world.slow(z, "all belongings")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -368,7 +368,7 @@ func place(o: Dictionary) -> void:
 	if o.has("ao") and o.ao == 2: RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, true, .5, 2, 50., 300.)
 	world.mat("surface").set_shader_parameter("fine", 0. if env.plain else 1.)
 	if o.has("home"): # [which, x, z, up, seed]: inside a house; pos is not used
-		if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self); if loose == null: loose = Loose.new(); add_child(loose); loose.setup(self); greats = Greats.new(); add_child(greats); greats.setup(self); tales_ = Tales.new(); add_child(tales_); tales_.setup(self); hold = Hold.new(); add_child(hold); hold.setup(self); quarters = Quarters.new(); add_child(quarters); quarters.setup(self); vistas = Vistas.new(); add_child(vistas); vistas.setup(self); gates = Gates.new(); add_child(gates); gates.setup(self); corners = Corners.new(); add_child(corners); corners.setup(self); nooks = Corners.new(); nooks.isle = true; add_child(nooks); nooks.setup(self); drakes = Drakes.new(); add_child(drakes); drakes.setup(self)
+		if home == null: home = Home.new(); add_child(home); caves = Caves.new(); add_child(caves); caves.setup(self); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self); if loose == null: loose = Loose.new(); add_child(loose); loose.setup(self); greats = Greats.new(); add_child(greats); greats.setup(self); tales_ = Tales.new(); add_child(tales_); tales_.setup(self); hold = Hold.new(); add_child(hold); hold.setup(self); quarters = Quarters.new(); add_child(quarters); quarters.setup(self); vistas = Vistas.new(); add_child(vistas); vistas.setup(self); gates = Gates.new(); add_child(gates); gates.setup(self); corners = Corners.new(); add_child(corners); corners.setup(self); nooks = Corners.new(); nooks.isle = true; add_child(nooks); nooks.setup(self); drakes = Drakes.new(); add_child(drakes); drakes.setup(self)
 		var h0: Array = o.home; env.hour = o.get("h", 14.); home.build(h0[0], Vector3(0, Home.HIGH, 0), int(h0[4]) if h0.size() > 4 else 1); o = o.duplicate(); o.pos = [h0[1], Home.HIGH + float(h0[3]), h0[2]]; o.rel = false
 	if o.has("beyond"): # [which place, x, z, up]: behind a door
 		if behind == null: behind = Elsewhere.new(); add_child(behind); behind.setup(self)
@@ -490,7 +490,7 @@ func place(o: Dictionary) -> void:
 		if o.trade[0] != "": ui.open(""); trade.open(o.trade[0], [Talk.WHO[o.trade[0]], Talk.KIND.get(o.trade[0], Talk.OF.down)[0]])
 	if errand: errand._glad(false); errand.mark.visible = false
 	if o.has("errand"): # [which country, is it done]: its keeper, and the lanterns if so
-		if home == null: home = Home.new(); add_child(home); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self); if loose == null: loose = Loose.new(); add_child(loose); loose.setup(self); greats = Greats.new(); add_child(greats); greats.setup(self); tales_ = Tales.new(); add_child(tales_); tales_.setup(self); hold = Hold.new(); add_child(hold); hold.setup(self); quarters = Quarters.new(); add_child(quarters); quarters.setup(self); vistas = Vistas.new(); add_child(vistas); vistas.setup(self); gates = Gates.new(); add_child(gates); gates.setup(self); corners = Corners.new(); add_child(corners); corners.setup(self); nooks = Corners.new(); nooks.isle = true; add_child(nooks); nooks.setup(self); drakes = Drakes.new(); add_child(drakes); drakes.setup(self)
+		if home == null: home = Home.new(); add_child(home); caves = Caves.new(); add_child(caves); caves.setup(self); home.setup(self); errand = Errand.new(); add_child(errand); errand.setup(self); if loose == null: loose = Loose.new(); add_child(loose); loose.setup(self); greats = Greats.new(); add_child(greats); greats.setup(self); tales_ = Tales.new(); add_child(tales_); tales_.setup(self); hold = Hold.new(); add_child(hold); hold.setup(self); quarters = Quarters.new(); add_child(quarters); quarters.setup(self); vistas = Vistas.new(); add_child(vistas); vistas.setup(self); gates = Gates.new(); add_child(gates); gates.setup(self); corners = Corners.new(); add_child(corners); corners.setup(self); nooks = Corners.new(); nooks.isle = true; add_child(nooks); nooks.setup(self); drakes = Drakes.new(); add_child(drakes); drakes.setup(self)
 		errand.pose(int(o.errand[0]), o.errand.size() > 1 and o.errand[1])
 	if o.has("lit") and o.lit is Array: for q_ in o.lit: Fray.lit[Vector2i(int(q_[0]), int(q_[1]))] = [q_[0] * 1000., q_[1] * 1000., 100.] # lamps that burn, in kilometres
 	if o.has("done"): for e_ in o.done: Errand.got[int(e_)] = [Errand.END, 0]

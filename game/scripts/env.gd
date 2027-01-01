@@ -59,6 +59,7 @@ var ct := 0.0
 var quality := 2
 var night := 0.0
 var indoor := 0.0
+var gloom := 0. # how deep in a cave the eye is (caves.gd)
 var beyond := {} # behind one of the lone doors (elsewhere.gd): its name, key light and fill
 var city := 0.0
 var scorch: Array = []
@@ -209,6 +210,8 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	if not plain: # a stronger key and a thinner fill, so that sun and shade part company; cleaner colour; less of a veil on a clear day
 		var clear: float = (1. - night) * (1. - cur[1]) * (1. - cur[4]); sun.light_energy *= 1. + .20 * clear * (1. - .4 * gold); env.ambient_light_energy *= 1. - .22 * clear * (1. - gold) * (1. - vl); env.fog_density *= 1. - .22 * clear
 		env.adjustment_saturation *= 1.12; env.adjustment_contrast += .055 * (1. - night * .6) - .09 * vl; env.ambient_light_energy *= 1. + .9 * fi + 1.1 * fe
+	if gloom > .002: # under the land the sky lights nothing; the eye opens up, and the air is still
+		env.ambient_light_energy *= lerpf(1., .10, gloom); env.fog_density *= 1. - .85 * gloom; env.fog_height_density *= 1. - gloom; env.tonemap_exposure = lerpf(eye, 2.1, gloom); env.volumetric_fog_density = lerpf(env.volumetric_fog_density, .012, gloom); env.fog_light_energy *= 1. - .8 * gloom
 	env.adjustment_contrast -= .09 * dim # more contrast than this cuts the shade off at black
 	wet = move_toward(wet, 1. if cur[2] > .2 else 0., delta * (.05 if cur[2] > .2 else .015)); snow = move_toward(snow, cur[3], delta * .035)
 	if not lock: # mirror-like surfaces only exist on wet ground, in the city and under a roof; dry countryside does not pay for a full-screen reflection pass
