@@ -46,12 +46,25 @@ def swirl(b,R,z=0.,tint=FEL,e=1.4,n=36,m=7): # a disc of the running-light mater
         r0,r1=R*(j/m)**1.0,R*((j+1)/m)**1.0
         for i in range(n):
             a0,a1=i*2*np.pi/n,(i+1)*2*np.pi/n;f=lambda r,a:(np.cos(a)*r,np.sin(a)*r,z+.6*(1-r/R)**2);w=lambda r,a:(a*10/(2*np.pi)+4.*np.log(r/R+.12),r/R*1.7);k=1.4-.75*j/m;P=[f(r0,a0),f(r1,a0),f(r1,a1),f(r0,a1)];U=[w(r0,a0),w(r1,a0),w(r1,a1),w(r0,a1)];b.poly(P,[(0,1,2),(0,2,3)] if j else [(0,1,2)],PT,tint,'e',e*k,orient=False,uv=U)
+def shaft(b,p,d,L_,w,lo,hi,e=.2,n=6): # one fel crystal: uneven sides, a waist, a shoulder and a tip cut aslant, dark at the root and lit toward the tip
+    r=b.r;p=np.array(p,float);d=norm(np.array(d,float));x=norm(np.cross(d,[.3,.1,1.]));y=np.cross(d,x);a=np.arange(n)/n*2*np.pi+r.uniform(-.2,.2,n);g=r.uniform(.78,1.18,n)
+    R=lambda t,k,sl=0.:np.array([p+d*(L_*t+sl*np.cos(q)*w)+(x*np.cos(q)+y*np.sin(q))*w*k*h for q,h in zip(a,g)])
+    V=[R(-.10,.74),R(.14,.92),R(.40,1.04),R(.70,.84,.6)];tip=p+d*L_+x*w*r.uniform(-.3,.3);T=[]
+    for i in range(3):
+        for j in range(n): k=(j+1)%n;q=(V[i][j],V[i][k],V[i+1][k],V[i+1][j]);T+=[(q[0],q[2],q[1]),(q[0],q[3],q[2])]
+    for j in range(n): T.append((V[3][j],tip,V[3][(j+1)%n]))
+    T=np.array(T);N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);f=((T.mean(1)-(p+d*((T.mean(1)-p)@d)[:,None]))*N).sum(1)<0;T[f]=T[f][:,::-1]
+    h=np.clip(((T-p)@d)/L_,0,1)[...,None]**1.3;c=hexc(lo)*(1-h)+hexc(hi)*h;c=np.minimum(c*r.uniform(.82,1.16,(len(T),1,1)),1.);b.tri(T,None,None,'glassdark',c,emit=e)
+    # the light runs in the edges, not over the faces
+    for j in range(0,n,2): q=(j+int(r.integers(2)))%n;flow(b,[V[m][q]*1. for m in range(4)]+[tip],w*.035,FEL,1.1,4)
 @family('vl_crystal_{:d}',3)
 def crystals(i):
     b=B(60+i);r=b.r;S=[1.,1.9,.6][i]
-    for k in range([5,8,4][i]):
-        a=k*2.4;d=S*.55*np.sqrt(k);h=S*(4.2-2.2*k/8)*(.7+.5*r.random());t=np.array([np.cos(a)*.5*min(k,1),1,np.sin(a)*.5*min(k,1)]);p=np.array([np.cos(a)*d,-.3*S,np.sin(a)*d]);w=S*(.55-.03*k);b.loft([(p,w*.8,w*.8),(p+t*h*.25,w,w),(p+t*h*.78,w*.86,w*.86),(p+t*h,.02,.02)],PT,['5ee01c','7cf030','48c414'][k%3],6,smooth=False,emit=.75);b.loft([(p+t*h*.1,w*1.12,w*1.12),(p+t*h*.75,w*1.0,w*1.0),(p+t*h*1.04,.02,.02)],PT,FEL,6,smooth=False,kind='e',emit=.7,cap=False)
-    for k in range(4): a=k*1.7;b.rock((np.cos(a)*S*1.1,-.1,np.sin(a)*S*1.1),(S*.8,S*.45,S*.7),FR,'a8a494',1,.3,.5)
+    for k in range([7,11,6][i]):
+        a=k*2.4;d=S*.52*np.sqrt(k);h=S*(4.4-2.9*k/10)*(.72+.5*r.random());l=.5*min(k,1)*(.6+.06*k);shaft(b,(np.cos(a)*d,-.2*S,np.sin(a)*d),(np.cos(a)*l,1,np.sin(a)*l),h,S*(.60-.035*k),['123c16','16491a','0e3420'][k%3],['7df03c','a4ff54','58d832'][k%3],.34,6+k%2)
+    for k in range([14,22,10][i]): a=k*2.4+1;d=S*r.uniform(.9,2.5);shaft(b,(np.cos(a)*d,-.05*S,np.sin(a)*d),(np.cos(a)*r.uniform(.1,.9),1,np.sin(a)*r.uniform(.1,.9)),S*r.uniform(.3,1.0),S*r.uniform(.06,.17),'16491a',['7df03c','58d832'][k%2],.3,5)
+    for k in range(9): a=k*.7+r.random()*.4;q=S*r.uniform(1.0,1.9);b.rock((np.cos(a)*q,-.16*S,np.sin(a)*q),(S*r.uniform(.35,.85),S*r.uniform(.2,.5),S*r.uniform(.35,.8)),FR,['a8a494','8a877c','948e86'][k%3],2,.34,.5)
+    for k in range(5): a=k*1.26+.5;P=[(np.cos(a+.25*np.sin(q*2+k))*S*q,.04,np.sin(a+.25*np.sin(q*2+k))*S*q) for q in(.6,1.2,1.9,2.6+r.random())];flow(b,P,S*.035,FEL,1.,4)
     b.mark('fel',(0,S*2.4,0));b.save(f'vl_crystal_{i}',2,12)
 def rib_(b,P,w,sd):
     """one rib: a blade rather than a pipe, ridged along its outer edge, chipped, with a crack or two"""
@@ -64,13 +77,50 @@ def rib_(b,P,w,sd):
     Nt=np.concatenate([np.stack([N[:-1],Nn[:-1],Nn[1:]],2).reshape(-1,3,3),np.stack([N[:-1],Nn[1:],N[1:]],2).reshape(-1,3,3)]);w_=(np.cross(Tt[:,1]-Tt[:,0],Tt[:,2]-Tt[:,0])*Nt.mean(1)).sum(1)<0;Tt[w_]=Tt[w_][:,::-1];Nt[w_]=Nt[w_][:,::-1]
     b.tri(Tt,Nt,None,'lightrock',hexc('b4a88e')*(.9+.2*g.random()))
     for q in(0,n-1): b.poly([tuple(v) for v in V[q]],[tuple(range(m))],'lightrock','8c8068')
+def skull(b):
+    """carved, not assembled: one surface pulled over brow, cheek and muzzle with the sockets sunk into it, found by feeling inward along rays from the middle of the head"""
+    r=b.r;V=lambda *p: np.array(p,float)
+    def cap(p,a,c,w): a,c=V(*a),V(*c);h=np.clip(((p-a)@(c-a))/((c-a)@(c-a)),0,1)[...,None];return np.linalg.norm(p-a-(c-a)*h,axis=-1)-w
+    def ell(p,c,s): q=(p-V(*c))/V(*s);l=np.linalg.norm(q,axis=-1);return (l-1)*min(s)
+    def su(a,c,k): h=np.clip(.5+.5*(c-a)/k,0,1);return c*(1-h)+a*h-k*h*(1-h)
+    def f(p):
+        p=p.copy();p[...,2]=np.abs(p[...,2]);d=ell(p,(-2.4,5.5,0),(4.4,3.3,3.5));d=su(d,ell(p,(4.6,4.2,0),(5.4,1.75,1.9)),1.3)
+        d=su(d,cap(p,(1.3,7.5,.5),(2.3,6.5,3.3),.72),.8);d=su(d,cap(p,(1.6,6.9,0),(8.9,4.9,0),.55),.9);d=su(d,cap(p,(3.3,3.7,2.7),(-3.,4.3,4.0),.62),.7);d=su(d,cap(p,(1.6,2.9,2.1),(9.3,3.0,.9),.55),.6);d=su(d,ell(p,(9.5,3.7,0),(1.3,1.25,1.35)),.8);d=su(d,cap(p,(-6.2,7.,0),(-1.,9.0,0),.35),1.1)
+        d=-su(-d,ell(p,(3.1,5.45,3.0),(1.55,1.0,1.75)),.35)
+        d=-su(-d,ell(p,(9.7,5.0,.62),(1.25,.62,.36)),.2);d=-su(-d,ell(p,(-.6,5.4,4.3),(1.9,1.5,1.0)),.6);d=-su(-d,ell(p,(5.6,4.9,2.3),(1.7,.6,.7)),.5)
+        return d+.07*np.sin(p[...,0]*2.3+np.sin(p[...,1]*3.))*np.sin(p[...,1]*2.7+p[...,2]*1.9)+.03*np.sin(p[...,0]*7.1+p[...,2]*5.)*np.sin(p[...,1]*6.3)
+    m,n=104,72;th=np.linspace(0,2*np.pi,m+1);ph=np.linspace(.02,np.pi-.02,n+1);TH,PH=np.meshgrid(th,ph,indexing='ij');D=np.stack([np.cos(PH),np.sin(PH)*np.sin(TH),np.sin(PH)*np.cos(TH)],-1);o=V(1.4,4.6,0);
+    R=np.full(TH.shape,11.5)
+    for _ in range(70): R=np.maximum(R-np.clip(f(o+D*R[...,None])*.55,-.2,.6),.4)
+    P=o+D*R[...,None];G=np.stack([f(P+e)-f(P-e) for e in np.eye(3)*.05],-1);G/=np.linalg.norm(G,axis=-1,keepdims=True)+1e-9;ao=np.clip(.5+(f(P+G*1.1)/1.1)*.5,0,1)*np.clip(.62+f(P+G*.35)/.35*.42,0,1)
+    C=(hexc('b3a68a')*(.30+.78*ao[...,None]))*(1+.10*np.sin(P[...,:1]*1.3+P[...,1:2]*.9));C[...,1]*=1+.10*(1-ao)
+    T=[];M=[];K=[]
+    for a in range(m):
+        for c in range(n):
+            for q in(((a,c),(a+1,c),(a+1,c+1)),((a,c),(a+1,c+1),(a,c+1))): T.append([P[x] for x in q]);M.append([G[x] for x in q]);K.append([C[x] for x in q])
+    T,M,K=map(np.array,(T,M,K));g=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);ok=np.linalg.norm(g,axis=1)>1e-6;T,M,K,g=T[ok],M[ok],K[ok],g[ok];s=(g*M.sum(1)).sum(1)<0
+    for z in(T,M,K): z[s]=z[s][:,::-1]
+    b.tri(T,M,None,'lightrock',K);b.colbox((-2.4,5.2,0),(8.,6.2,7.));b.colbox((5.8,4.2,0),(8.6,3.,3.4))
+    for q in(-1,1):
+        tube(b,[(-3.4,3.7,q*3.7),(-3.0,1.3,q*3.6),(-.6,.1,q*3.2),(3.6,-.1,q*2.3),(7.4,.3,q*1.25),(9.0,.7,q*.35)],[(.9,.55),(1.35,.6),(1.15,.62),(.85,.6),(.72,.62),(.62,.5)],'lightrock','9c917a',10,4)
+        b.rock((2.5,5.5,q*2.1),(.42,.34,.3),PT,GLOW,2,.1,.9,3,emit=2.2)
+        # ridged horns: one pair sweeping up, one pair down beside the jaw
+        for A,w,N_ in(([(-2.6,7.4,q*2.8),(-4.2,9.0,q*4.9),(-4.0,12.2,q*6.9),(-1.0,15.6,q*7.3),(2.4,17.2,q*6.2)],1.18,26),([(-4.6,5.2,q*3.2),(-6.4,4.2,q*5.1),(-5.4,2.2,q*6.6),(-2.4,1.5,q*6.9)],.74,16)):
+            H=np.array(catm(A,8));S_=np.linspace(0,1,len(H));W_=[w*(1-.94*x**1.25)*(1+.09*np.sin(x*N_*6.28)) for x in S_];b.loft([(h,v,v*.86) for h,v in zip(H,W_)],OB,DARK,11)
+        for x,l,w in((2.3,1.1,.28),(3.4,1.5,.33),(4.5,1.2,.30),(5.6,1.9,.36),(6.7,1.3,.28),(7.7,1.1,.25),(8.7,2.7,.42)):
+            z=2.25-(x-1.6)*.155;l*=r.uniform(.85,1.1)
+            if (round(x*10)+q)%47==0: l*=.35 # one broken
+            tube(b,[(x,2.9,q*z),(x+.10,2.5-l*.45,q*(z+.14)),(x-.16,2.5-l,q*z)],[w,w*.74,.02],'lightrock','d8ceb4',8,3)
+        for x,l,w in((2.9,.8,.24),(4.0,1.0,.27),(5.1,.8,.24),(6.2,1.2,.28),(8.2,1.9,.34)): z=2.45-(x-2.9)*.27;tube(b,[(x,.3,q*z),(x+.1,.6+l*.5,q*(z+.1)),(x-.1,.6+l,q*z)],[w,w*.72,.02],'lightrock','cfc4a8',8,3)
+    for k in range(7): a=k*.9+.3;b.rock((1.5+np.cos(a)*7.5,-.35,np.sin(a)*5.2),(r.uniform(.5,1.2),r.uniform(.3,.6),r.uniform(.5,1.1)),FR,'a8a494',2,.34,.5)
+    b.mark('fel',(4,6,0))
 @family('vl_bones_{:d}',4)
 def bones(i):
     b=B(70+i)
     if i==0: # a chest that a house would fit in, lying on its back with the wind in it
         for k in range(15): # the spine, more under the sand than over it
             x=-16+k*2.25;y=.2+.9*np.sin((x+16)/32*np.pi);s_=1.15+.35*np.sin((x+16)/32*np.pi);
-            with b.collide(): b.loft([((x-.95,y,0),s_*.92,s_*.92),((x-.70,y,0),s_*1.12,s_*1.12),((x,y,0),s_*.80,s_*.80),((x+.70,y,0),s_*1.10,s_*1.10),((x+.95,y,0),s_*.90,s_*.90)],'lightrock','a89c84',12)
+            with b.collide(): b.loft([((x-1.0,y,0),s_*.36,s_*.36),((x-.99,y,0),s_*.66,s_*.66),((x-.93,y,0),s_*.92,s_*.92),((x-.70,y,0),s_*1.12,s_*1.12),((x,y,0),s_*.80,s_*.80),((x+.70,y,0),s_*1.10,s_*1.10),((x+.93,y,0),s_*.90,s_*.90),((x+.99,y,0),s_*.66,s_*.66),((x+1.0,y,0),s_*.36,s_*.36)],'lightrock','a89c84',16)
             if k%3: horn(b,(x,y+s_*.6,0),(.35,1,.1*np.sin(k*3.)),1.6,.34,(.4,0,0),'lightrock','a89c84',7)
         for k in range(9):
             x=-13.4+k*3.1;h=np.sin((k+1.7)/11.2*np.pi)
@@ -80,20 +130,25 @@ def bones(i):
                     n_=4 if (k,q) in((2,1),(6,-1)) else 5 if (k,q)==(4,1) else 7 # some of them snapped long ago
                     rib_(b,P[:n_],.40+.07*np.sin(k*2.+q),k*3+q)
         for p,d,l in(((-3,.3,10.6),(1,.06,.35),5.),((7,.25,-10.2),(1,.04,-.5),4.2)): b.loft([(np.array(p)+norm(np.array(d,float))*l*u,r_*.42,r_*.34) for u,r_ in((0,.55),(.08,1.),(.5,.82),(.92,.95),(1.,.5))],'lightrock','a89c84',10) # and lie where they fell
-    elif i==1: # the head it belonged to
-        with b.collide():
-            b.loft([((x,y,0),a,c) for x,y,a,c in((-7,4.2,1.6,2.0),(-5,5.2,3.4,3.8),(-1,5.6,3.9,4.4),(3,4.6,2.9,3.4),(7,3.4,1.9,2.3),(10,2.6,1.1,1.4))],BNL,BONE,12)
-            b.loft([((x,y,0),a,c) for x,y,a,c in((-4,-.2,.9,3.4),(2,-.4,.9,2.7),(8.5,.2,.7,1.4))],BNL,'948c7c',10)
-        for q in(-1,1):
-            b.rock((2.6,6.1,q*2.6),(1.25,1.0,.7),PT,'16200c',2,.1,.9,3);b.rock((2.9,6.1,q*2.9),(.35,.35,.25),PT,GLOW,1,.1,.9,2,emit=2.6);horn(b,(-3,7.6,q*3.2),(-.5,.35,q),11,1.25,(.75,.75,-q*.1),OB,DARK,9);horn(b,(-5.2,5.2,q*3.4),(-.5,-.1,q),6.5,.7,(.6,.2,0),OB,DARK,8)
-            for k in range(6): x=2.+k*1.35;b.loft([((x,2.6-k*.12,q*(2.4-k*.24)),.34,.30),((x+.1,1.1,q*(2.5-k*.24)),.22,.2),((x+.3,-.2+(k%2)*.5,q*(2.4-k*.24)),.02,.02)],BNL,'c4bca8',5)
-        b.mark('fel',(4,6,0))
+    elif i==1: skull(b) # the head it belonged to
     elif i==2: # one great tusk
         with b.collide(): tube(b,[(0,-3,0),(1.4,6,0),(5,14,.6),(12,20,1.2),(20,21,1.0)],[2.4,2.1,1.6,.9,.04],BNL,BONE,10,5)
         for k in range(4): b.loft([((.4+k*1.1,2.5+k*3.0,0),2.3-k*.2,2.3-k*.2),((.65+k*1.15,3.2+k*3.0,0),2.25-k*.2,2.25-k*.2)],HB,IRON,10,smooth=False)
     else: # what is left of a back
-        for k in range(9):
-            a=k*.16;p=np.array([k*2.6-10,.4+1.5*np.sin(k*.35),2.*np.sin(k*.5)]);b.loft([(p-[1.,0,0],1.0,.9),(p-[.6,0,0],1.4,1.3),(p+[.6,0,0],1.4,1.3),(p+[1.,0,0],1.,.9)],BNL,BONE,8);horn(b,p+[0,1,0],(-.2,1,0),3.4-k*.2,.42,(-.5,.5,0),BNL,BONE);[horn(b,p+[0,.3,q],(0,.2,q),2.4,.36,(0,-.5,0),BNL,BONE) for q in(-1,1)]
+        r=b.r;BN='lightrock';cols=('a89c84','b3a68a','988c74')
+        for k in range(11):
+            s_=1.18-.055*k;gap=1.5*(k in(8,9,10))+1.2*(k==10);p=(k*2.25-11+gap,.55+1.3*np.sin(k*.33),2.*np.sin(k*.45));tw=[0,0]
+            if k in(7,10): tw=[r.uniform(30,70),r.uniform(-30,30),0] # two have rolled over
+            with b.at(p,(tw[0],-np.degrees(np.cos(k*.45)*.36)+tw[1],0),s_):
+                c=cols[k%3]
+                with b.collide(): b.loft([((x,0,0),a,a*.94) for x,a in((-.96,.30),(-.95,.62),(-.91,.90),(-.80,1.08),(-.52,.97),(0,.76),(.52,.97),(.80,1.08),(.91,.90),(.95,.62),(.96,.30))],BN,c,16)
+                # the arch over the cord, the blade that rises from it, wings swept back and down, and the little hooks that locked each to the next
+                for q in(-1,1):
+                    tube(b,[(-.1,.55,q*.72),(-.12,1.25,q*.66),(-.15,1.72,q*.05)],[(.34,.5),(.26,.44),(.3,.4)],BN,c,8,3)
+                    l=2.3*r.uniform(.5 if k%4==2 else .9,1.05);tube(b,[(0,.95,q*.6),(-.12,1.15,q*(.6+l*.35)),(-.34,.98,q*(.6+l*.75)),(-.62,.62,q*(.6+l))],[(.30,.52),(.20,.40),(.20,.42),(.10,.20)],BN,c,8,4)
+                    tube(b,[(.15,1.3,q*.45),(.75,1.52,q*.52),(1.12,1.42,q*.5)],[.24,.2,.06],BN,c,7,3)
+                h=(2.7-.12*k)*(.45 if k in(3,8) else 1);tube(b,[(-.1,1.5,0),(-.28,1.6+h*.45,0),(-.75,1.6+h*.85,0),(-1.05,1.6+h,0)],[(.52,.16),(.44,.12),(.34,.11),(.16,.05)],BN,c,8,4)
+        for k in range(5): a=k*2.1;b.loft([(np.array([-7+k*4.,.12,3.4*(-1)**k])+np.array([np.cos(a),.05,np.sin(a)])*u_,w_*.5,w_*.4) for u_,w_ in((0,.45),(.12,.8),(.9,.5),(1.9,.55),(2.05,.2))],BN,cols[k%3],9) # smaller pieces, lying where they fell
     b.save(f'vl_bones_{i}',4,14,split=5.)
 @family('vl_thorn_{:d}',3)
 def thorns(i): # roots of nothing that ever had leaves

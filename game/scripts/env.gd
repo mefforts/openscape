@@ -206,7 +206,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	env.adjustment_saturation = mood.sat * lerpf(1., .82, cur[1]); env.adjustment_contrast = mood.con; env.adjustment_brightness = mood.bri
 	if not plain: # a stronger key and a thinner fill, so that sun and shade part company; cleaner colour; less of a veil on a clear day
 		var clear: float = (1. - night) * (1. - cur[1]) * (1. - cur[4]); sun.light_energy *= 1. + .20 * clear * (1. - .4 * gold); env.ambient_light_energy *= 1. - .22 * clear * (1. - gold) * (1. - vl); env.fog_density *= 1. - .22 * clear
-		env.adjustment_saturation *= 1.12; env.adjustment_contrast += .055 * (1. - night * .6) - .09 * vl; env.ambient_light_energy *= 1. + .9 * fi + .35 * fe
+		env.adjustment_saturation *= 1.12; env.adjustment_contrast += .055 * (1. - night * .6) - .09 * vl; env.ambient_light_energy *= 1. + .9 * fi + 1.1 * fe
 	wet = move_toward(wet, 1. if cur[2] > .2 else 0., delta * (.05 if cur[2] > .2 else .015)); snow = move_toward(snow, cur[3], delta * .035)
 	if not lock: # mirror-like surfaces only exist on wet ground, in the city and under a roof; dry countryside does not pay for a full-screen reflection pass
 		warm = maxi(warm - 1, 0); env.ssr_enabled = quality >= 2 and under < .5 and (warm > 0 or wet > .12 or indoor > .3 or region in ["The Frostspine", "Saltglass Flats", "Frostmarch"]) and (region != "Vantage City" or indoor > .3 or warm > 0) # the city has a mirror of its own
@@ -239,7 +239,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 var rich := false # indoors, where there is little to draw, High can have what Ultra has
 var plain := false # pictures only: without the lighting of 2026-12-31, to compare
 var soil := Color(.10, .105, .05)
-const SOIL := {"Embermesa": Color(.34, .15, .07), "The Frostspine": Color(.52, .58, .66), "The Vilemarch": Color(.05, .055, .045), "The Everkiln": Color(.09, .05, .04), "Vantage City": Color(.10, .10, .11), "Hollowcrown Keep": Color(.40, .355, .28), "The Verdance": Color(.05, .085, .03)}
+const SOIL := {"Embermesa": Color(.34, .15, .07), "The Frostspine": Color(.52, .58, .66), "The Vilemarch": Color(.15, .16, .135), "The Everkiln": Color(.09, .05, .04), "Vantage City": Color(.10, .10, .11), "Hollowcrown Keep": Color(.40, .355, .28), "The Verdance": Color(.05, .085, .03)}
 func _ground(p: Vector3, light: Color) -> void: # light that comes back up from what lies about us
 	var g: Color = SOIL.get(region, Color(.115, .115, .055))
 	if world.land and world.land.away(p.x, p.z): var x: float = p.x + world.land.org.x; var z: float = p.z + world.land.org.y; var a: Color = world.land.look(0, x, z); var b: Color = world.land.look(1, x, z); g = Color(b.r * b.r, b.g * b.g, b.b * b.b).lerp(Color(a.r * a.r, a.g * a.g, a.b * a.b), a.a)

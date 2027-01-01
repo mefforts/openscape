@@ -153,7 +153,7 @@ def study(country,shots):
         bpy.ops.render.render(write_still=True)
 
 import json
-from math import tau,ceil
+from math import tau,ceil,hypot
 def filename(k):return 'lm_'+country+('_'+k if k else '')
 angles={}
 framing=dict(golden=2.29,silver=1.61,halcyon=1.79,mother=1.95)
@@ -682,7 +682,8 @@ def erosion():
         x=u(-33,28);y=pick([3.1,10.4,17.2,32.9,50,65])+u(-1,1)
         p=tree.ray_cast((x,y,79),(0,0,-1))[0]
         if p is None:continue
-        b.rock(p,(u(.4,1.5),u(.33,.74),.28),'lightmoss',pick(['9d9653','807f42','8b8c57']),1,.93,smooth=True)
+        b.rock(p,(u(.4,1.5),u(.16,.34),.16),'lightmoss',pick(['9d9653','807f42','8b8c57']),1,.93,smooth=True)
+        if j%2:grass(A(p)+[0,.1,.1],u(.3,.7),pick(['a69b41',moss]),6)
 
 def orchard():
     from mathutils.bvhtree import BVHTree
@@ -695,11 +696,25 @@ def orchard():
         p=ground(x,z)
         if p is None:continue
         sapling(p,r)
-        for j in range(8):
-            v=ground(x+u(-3,3),z+u(-2,2))
-            if v is None or abs(v[1]-p[1])>3:continue
-            b.rock(v,(1.18,.41,.91),'lightmoss',pick(['8b884c','696c43','a8a058']),1)
-            if j%3==0:grass(v,u(.9,2.14),pick([moss,'c8a554']),7)
+        # a bed of moss that lies on the stone as cloth would, thickest about the roots and ragged at its edge
+        R=r*.72;M_=15;ph=u(0,tau);G=[[None]*M_ for _ in range(M_)]
+        for a in range(M_):
+            for d in range(M_):
+                X,Z=(a/(M_-1)*2-1)*R,(d/(M_-1)*2-1)*R*.8;an=atan2(Z,X);e=hypot(X,Z/.8)/(R*(.70+.17*sin(3*an+ph)+.11*sin(7*an-ph)+.05*sin(13*an)))
+                if e>1:continue
+                v=ground(x+X,z+Z)
+                if v is not None and abs(v[1]-p[1])<r*.62:G[a][d]=(v+[0,.03+.30*(1-e*e)*(.75+.25*sin(X*3.1+Z*2.3)),0],e)
+        T=[];C=[];E_=[hexc(c) for c in ('8f8b4b','6c7040','55602f')]
+        for a in range(M_-1):
+            for d in range(M_-1):
+                q=[G[a][d],G[a][d+1],G[a+1][d+1],G[a+1][d]]
+                for k in ((0,1,2),(0,2,3)):
+                    if any(q[m] is None for m in k):continue
+                    T.append([q[m][0] for m in k]);C.append([(E_[1]*(1-q[m][1])+E_[0]*q[m][1])*(1+.16*sin(a*2.3+d*1.7)) for m in k])
+        if T:b.tri(T,None,None,'lightmoss',C)
+        for j in range(16):
+            a=u(0,tau);d=R*u(.15,.9);v=ground(x+d*cos(a),z+d*.8*sin(a))
+            if v is not None and abs(v[1]-p[1])<r*.62:grass(v,u(.35,1.5)*(1.25-d/R*.6),pick([moss,'c8a554','8f9a48']),8)
     for x,y,z in [(14,52,18),(-6,27,18),(-5,26,19),(-4,26,17),(-17,21,29)]:
         p=ground(x,z)
         if p is None:continue
@@ -1241,19 +1256,35 @@ bark='805537';willow='b68b59';pitch='47322a';wine='983729'
 cloth=['836048','a47750','5e4c40','b19165','6b4d43','795545','4a4440']
 def pennant(p,d,w,c,phase,small=False):
     # Warp under tension at the root. Loose weft and split hems at the tail.
-    x,y,z=p;dx,dy,dz=d;R=[];C=[]
-    N=4 if far else (13 if small else 21);across=(-1,0,1) if far else (-1,-.72,-.38,0,.38,.72,1)
-    for i in range(N):
-        t=i/(N-1);row=[];colors=[]
-        for j in across:
-            r=t-((.11 if j==0 else .025*(1+j)) if far else .05+.055*sin(j*9+phase*3)+.03*sin(j*23+phase))*(i==N-1)
-            q=phase+8*r
-            wave=(.64*sin(q)+.25*sin(2*q+.51*j))*r
-            row.append((x+dx*r,y+dy*r+wave*min(w,4)+j*w*.5*(1-.34*t+.21*sin(q)),z+dz*r+sin(q*.79)*w*.29*t+w*(1-j*j)*.17+(0 if far else w*(.075*sin(j*5.2+q*1.3+phase)+.035*sin(j*11-q*2.1))*min(1,.35+t*1.6))))
-            fold=0 if far else .16*sin(j*5.2+q*1.3+phase+1.2)
-            colors.append(hue(c,(.49+.5*t+.23*(abs(j)<.5))*(1+.18*sin(q)+fold)*(.62 if not far and (abs(j)>.9 or i==N-1) else 1)))
-        R.append(row);C.append(colors)
-    mesh(R,c,F,both=True,colors=C)
+    # A flat cloth: it twists as one piece, pleats run down its length from the lashing, and the last third is torn into tongues.
+    x,y,z=p;dx,dy,dz=d
+    N=4 if far else (11 if small else 16);J=2 if far else 10
+    dye=pick(['d9b273','b9482f','2f6d6a','e0cfa4','8c3a2b'])
+    def at_(r,j):
+        q=phase+7*r;th=(.55*sin(q*.55+phase)+.35*sin(phase*2.3))*min(1,r*2.2)
+        W_=w*(.74+.34*min(1,r*3)-.30*r)
+        v=j*W_*.5
+        n=w*(.34*sin(q)+.13*sin(2.1*q+j*1.3))*r+w*(0 if far else .055*(1-.45*r)*sin(j*11+phase+r*2.4)+.035*sin(j*19-phase))
+        return (x+dx*r,y+dy*r+v*cos(th)-n*sin(th),z+dz*r+v*sin(th)+n*cos(th))
+    def tint(r,j):
+        q=phase+7*r
+        k=(.66+.34*r)*(1+.13*sin(q+.9)+(0 if far else .15*sin(j*11+phase+r*2.4+1.2)))
+        hem=abs(j)>.86
+        band=any(abs(r-m)<.033 for m in (.17,.27,.62))
+        return hue(dye if (hem or band) and not far else c,k*(.93 if hem else 1))
+    js=np.linspace(-1,1,J+1);cut=.66
+    rs=np.linspace(0,cut if not far else 1,N)
+    mesh([[at_(r,j) for j in js] for r in rs],c,F,both=True,colors=[[tint(r,j) for j in js] for r in rs])
+    if far:return
+    edges=[-1,-.42,.16,.62,1] if not small else [-1,-.15,1]
+    for k in range(len(edges)-1):
+        a,e=edges[k],edges[k+1];end=u(.80,1.06);m=(a+e)/2;drift=u(-.12,.12);R=[];C=[]
+        for r in np.linspace(cut,end,6):
+            s=(r-cut)/(end-cut);f=1-.9*s**2.2;row=[];cc=[]
+            for g in (-1,0,1):
+                J_=m+(e-a)*.5*f*g+drift*s;v=list(at_(r,J_));v[2]+=w*.10*s*sin(k*2.1+phase+r*9);row.append(v);cc.append(tint(r,m+(e-a)*.5*g))
+            R.append(row);C.append(cc)
+        mesh(R,c,F,both=True,colors=C)
 def windwheel():
     ring((0,0,0),16.9,.66,.5,bronze,n=24 if far else 64,vertical=True,m=3 if far else 6)
     line([(0,0,-2),(0,0,2.6)],2.4,bronze,n=7 if far else 32,cap=True)

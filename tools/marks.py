@@ -991,9 +991,21 @@ def skerrow(part,far):
 
 
 
+def causeway(b,i): # six-sided columns, as a lava flow leaves them, stepping up to the foot of a pillar from every side but the one the stair goes through; they can be climbed
+    R=1.34
+    for u in range(-13,14):
+        for w in range(-14,15):
+            x=(u+.5*(w%2))*R*1.732;z=30+w*R*1.5;d=(x*x+((z-31)*.92)**2)**.5
+            if d<9 or d>21 or abs(x)<5 and z<26 or z<17 or x*x+z*z<23**2:continue
+            n=.5+.5*sin(x*.7+i*2.1)*cos(z*.55-i)
+            if d>13+8*n:continue
+            h=max(.28,round((7.2*(1-(d-9)/(4.5+7.5*n))**1.5 if d<13.5+7.5*n else .3)+b.r.uniform(-.5,.5),1));m=b.r.random();c=fade(['6b6873','5c5a66','77717b','686a62'][int(m*4)],b.r.uniform(.86,1.14));t=b.r.uniform(-.05,.05)
+            with b.at((x,0,z)):
+                shell(b,[(R*.97,-3.5),(R*.97,h-.16),(R*.84,h)],c,'basalt',6);shell(b,[(R*.84,h),(.02,h-.05)],fade('7d8058' if m>.62 else c if isinstance(c,str) else '7b7780',1.),'mossrock' if m>.62 else 'basalt',6)
+            if h>.4:b.colbox((x,h*.5-.6,z),(R*1.66,h+1.2,R*1.66))
 def stormcrown(part,far):
     b=part();m=part('heart',(0,86,0));q=part('orbit',(0,86,0))
-    arc='889cbd'; core='bf98de'; black='3c3943'
+    arc='889cbd'; core='bf98de'; black='57535f'
     gem(m,O,(16,21,16),core,P,.55,8 if far else 32,4 if far else 18)
     with q.at(O,(29,0,0)):
         band(q,25,0,2,2.1,gold,n=10 if far else 48,e=0)
@@ -1021,11 +1033,10 @@ def stormcrown(part,far):
                 continue
             sweep(b,path[:3],[11,9.6,5.4],black,'basalt',24,steps=4)
             with b.at((0,0,30)):
-                talus(b,(0,0,2.5),8.8,'5e5050','basalt',22)
                 for j in (0,1,2,3,7,8,9):
                     with spin(b,j,10):
                         H=b.r.uniform(12,28)
-                        sweep(b,[(0,-4,10),(0,4,9),(0,H*.73,8),(0,H,6)],[3.41,3.2,2.32,.3],black,'basalt',7,steps=2,colors=['332e30','49444b','534747','947256'])
+                        sweep(b,[(0,-4,10),(0,4,9),(0,H*.73,8),(0,H,6)],[3.41,3.2,2.32,.3],black,'basalt',7,steps=2,colors=['4b4853','6b6774','7a7480','a98a6c'])
                         if j%3==1:
                             sweep(b,[(0,-2,12),(0,4,12),(0,9,10)],[.91,.63,.07],copper,M,8)
                             boss(b,(0,4,12.53),.56,gold)
@@ -1037,6 +1048,9 @@ def stormcrown(part,far):
                 with b.at((0,y,z),(9,0,0)):
                     shell(b,[(r-2,-1.9),(r,-1.31),(r+.17,-.92),(r+.17,.73),(r,1.32),(r-2,1.95)],green,M,24)
                     sweep(b,[(0,.43,0),(0,.94,0)],r+.27,'907655',M,24,cap=False)
+                    sweep(b,[(0,-.95,0),(0,-.62,0)],r+.24,'907655',M,24,cap=False)
+                    for k in range(18):
+                        with spin(b,k,18):gem(b,(0,-.1,r+.2),(.34,.46,.16),arc if k%3==0 else '2f6a60',P if k%3==0 else M,.35 if k%3==0 else 0,6,3)
             gem(b,(0,h-10,51),(3.18,6,3.18),green,M,0,9,4)
             for s in (-1,1):
                 with b.at((s*8,0,39),(0,s*22,0)):
@@ -1044,8 +1058,10 @@ def stormcrown(part,far):
                     gem(b,(0,6,0),(.85,2.4,.86),arc,P,.14,7,3)
                     b.colbox((0,1,0),(2,7,2))
                     for k in (1.3,3.5,5.4):disk(b,1.35-.1*k,k,.43,gold,M,8)
-            for j in range(3):
-                b.rock((j*6-6,1,38),(6,5+j,6),'crag','5a5c68',3,cuts=16)
+            causeway(b,i)
+            for s in (-1,0,1): # the storm runs down the pillars when it has to
+                pts=[(s*2.5+.35*sin(y*.31+s+i),y,z+.1) for y,z in [(9,41.3),(14,40.9),(21,39.6),(28,38.4),(36,38.0),(44,38.6),(h-44,42.9),(h-33,47.2)]]
+                sweep(b,pts[:6] if s else pts,[.05,.20,.27,.27,.20,.05] if s else [.05,.24,.34,.34,.34,.34,.25,.05],'a566e0',P,6,.34,steps=3)
             for j in range(6):
                 with b.at((0,5,30),(9,0,0)),spin(b,j,6):
                     for k in (-1,1):boss(b,(k*1.4,-.7,11.97),.47,'917655')
