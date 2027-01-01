@@ -211,14 +211,51 @@ func _drop(c: Vector2i) -> void:
 	if w.stream_cells.has(lc) and w.stream_cells[lc].is_empty(): w.stream_cells.erase(lc)
 	for id in range(t[2], t[2] + t[3]): w.hidden.erase(id); w.hidden.erase("felled%d" % id); if w.assets[w.inst_asset[id]].col != "": towns._unsolid(id)
 	free_.append(t[0])
+const NEARW := 2 # squares of wood nearer than this have the better of the two far shapes
+var plains := [{}, {}]
+func _far(k: int, c: Vector2i) -> RID: # the shape a wood is drawn with: beyond a kilometre its trees are a dozen dots high, and there are tens of thousands of them
+	var o := 0 if maxi(absi(c.x - lastw.x), absi(c.y - lastw.y)) <= NEARW else 1
+	if not plains[o].has(k):
+		var m: Mesh = w.lib[w.assets[k].name].imp; plains[o][k] = w.plainly(sparse(m) if o else m)
+	return (plains[o][k] as Mesh).get_rid()
+static func sparse(m: Mesh) -> Mesh: # the same outline out of a third of the triangles: half the sprays of leaves, each of them larger, and a trunk whose points have been drawn together
+	var out := ArrayMesh.new(); var box := m.get_aabb()
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var keep := PackedInt32Array(); var nv := v.duplicate()
+		if v.size() * 3 == ix.size() * 2 and ix.size() > 72: # sprays, four points and two triangles each
+			var all_ := []; var full := 0.
+			for q in range(0, v.size(), 4): var ar := (v[q + 1] - v[q]).cross(v[q + 2] - v[q]).length(); all_.append([ar, q]); full += ar
+			all_.sort_custom(func(x, y): return x[0] > y[0]); var some := all_.slice(0, ceili(all_.size() * .5)); var got := 0.
+			for q in some: got += q[0]
+			var k := minf(sqrt(full / got), 1.3); var use := {}
+			for q in some:
+				var mid := (v[q[1]] + v[q[1] + 1] + v[q[1] + 2] + v[q[1] + 3]) * .25; use[q[1] / 4] = true
+				for e in 4: nv[q[1] + e] = mid + (v[q[1] + e] - mid) * k
+			for e in ix: if use.has(e / 4): keep.append(e)
+		elif ix.size() > 60:
+			for cut: float in [7., 5., 4., 3.]:
+				var size := box.size.y / cut; var cell := {}; var at := PackedInt32Array(); var many := PackedInt32Array(); var sum := PackedVector3Array(); at.resize(v.size()); keep.clear(); var had := {}
+				for e in v.size():
+					var key := Vector3i(roundi((v[e].x - box.position.x) / size * 1.6), roundi((v[e].y - box.position.y) / size), roundi((v[e].z - box.position.z) / size * 1.6))
+					if not cell.has(key): cell[key] = many.size(); many.append(0); sum.append(Vector3.ZERO)
+					var c: int = cell[key]; at[e] = c; many[c] += 1; sum[c] += v[e]
+				for e in v.size(): nv[e] = sum[at[e]] / many[at[e]]
+				for e in range(0, ix.size(), 3):
+					var q := [at[ix[e]], at[ix[e + 1]], at[ix[e + 2]]]; q.sort(); if q[0] == q[1] or q[1] == q[2] or had.has(q): continue
+					had[q] = true; for o in 3: keep.append(ix[e + o])
+				if keep.size() <= 54: break
+		else: keep = ix
+		if keep.is_empty(): continue
+		a[Mesh.ARRAY_VERTEX] = nv; a[Mesh.ARRAY_INDEX] = keep; out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(s))
+	return out
 func _plant(c: Vector2i, by: Dictionary) -> void:
 	asked_w.erase(c); if woods.has(c): return
 	var p := Vector3(c.x * FT - land.org.x, 0, c.y * FT - land.org.y); var out := []; var b := land.broad(c.x * FT + 256., c.y * FT + 256.)
 	for k: int in by:
-		var d: PackedFloat32Array = by[k]; var mm := RenderingServer.multimesh_create(); var ct := d.size() / 16; RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, (w.lib[w.assets[k].name].imp as Mesh).get_rid()); RenderingServer.multimesh_set_buffer(mm, d)
+		var d: PackedFloat32Array = by[k]; var mm := RenderingServer.multimesh_create(); var ct := d.size() / 16; RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, _far(k, c)); RenderingServer.multimesh_set_buffer(mm, d)
 		var lo := 1e9; var hi := -1e9
 		for i in range(7, d.size(), 16): lo = minf(lo, d[i]); hi = maxf(hi, d[i])
-		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), p)); RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(-10, lo - 2., -10), Vector3(FT + 20, hi - lo + 50., FT + 20))); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF); out.append([mm, r])
+		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), p)); RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(-10, lo - 2., -10), Vector3(FT + 20, hi - lo + 50., FT + 20))); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF); out.append([mm, r, k])
 	woods[c] = [out, p]; var rs := []; for q in out: rs.append(q[1])
 	woods[c].append(rs); w._arrive(rs, AABB(Vector3(p.x, -500, p.z), Vector3(FT, 3000, FT)))
 func _fell(c: Vector2i) -> void:
@@ -242,7 +279,7 @@ func update(eye: Vector3, speed: float, all := false) -> void:
 			var k := c + Vector2i(x, y); if tiles.has(k) or asked.has(k) or not _dry(k, T) or asked.size() > (999 if all else 24): continue
 			if land.reads(k.x * T + 64., k.y * T + 64., 72.): asked[k] = WorkerThreadPool.add_task(sow.bind(k, g.duplicate()))
 	if fc != lastw or all or tick % 23 == 0:
-		lastw = fc
+		if fc != lastw: lastw = fc; for q in woods: for o in woods[q][0]: RenderingServer.multimesh_set_mesh(o[0], _far(o[2], q)) # some have come nearer
 		var cut := 0
 		for k in woods.keys(): if maxi(absi(k.x - fc.x), absi(k.y - fc.y)) > FR + 1:
 			if cut > 5 and not all: lastw = Vector2i(1 << 28, 0); break

@@ -239,7 +239,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 var rich := false # indoors, where there is little to draw, High can have what Ultra has
 var plain := false # pictures only: without the lighting of 2026-12-31, to compare
 var soil := Color(.10, .105, .05)
-const SOIL := {"Embermesa": Color(.34, .15, .07), "The Frostspine": Color(.52, .58, .66), "The Vilemarch": Color(.05, .055, .045), "The Everkiln": Color(.09, .05, .04), "Vantage City": Color(.10, .10, .11), "Hollowcrown Keep": Color(.17, .16, .13), "The Verdance": Color(.05, .085, .03)}
+const SOIL := {"Embermesa": Color(.34, .15, .07), "The Frostspine": Color(.52, .58, .66), "The Vilemarch": Color(.05, .055, .045), "The Everkiln": Color(.09, .05, .04), "Vantage City": Color(.10, .10, .11), "Hollowcrown Keep": Color(.40, .355, .28), "The Verdance": Color(.05, .085, .03)}
 func _ground(p: Vector3, light: Color) -> void: # light that comes back up from what lies about us
 	var g: Color = SOIL.get(region, Color(.115, .115, .055))
 	if world.land and world.land.away(p.x, p.z): var x: float = p.x + world.land.org.x; var z: float = p.z + world.land.org.y; var a: Color = world.land.look(0, x, z); var b: Color = world.land.look(1, x, z); g = Color(b.r * b.r, b.g * b.g, b.b * b.b).lerp(Color(a.r * a.r, a.g * a.g, a.b * a.b), a.a)

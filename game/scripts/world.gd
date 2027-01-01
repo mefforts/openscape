@@ -107,6 +107,8 @@ func load_asset(n: String) -> Dictionary:
 			e[key] = _afloat(c.mesh) if _drifts(n) else c.mesh
 		elif String(c.name).begins_with("at_"):
 			e.anchors.append([String(c.name).substr(3).rstrip("0123456789_#@"), c.position])
+	var hide := OS.get_environment("HIDE") # measuring only: HIDE=part:prefix,part:prefix
+	if hide != "": for q in hide.split(","): var a := q.split(":"); if n.begins_with(a[1]) and e[a[0]]: var tiny := ArrayMesh.new(); var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[0] = PackedVector3Array([Vector3.ZERO, Vector3(0, .001, 0), Vector3(.001, 0, 0)]); ar[1] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP]); ar[4] = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]); tiny.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); e[a[0]] = tiny
 	s.free(); lib[n] = e; return e
 
 func _drifts(n: String) -> bool: return n == "ring_shard" or n.begins_with("vl_float")
@@ -190,7 +192,9 @@ func _show(gi: int) -> void:
 	if a.cell > 1 and a.far > 0 and e.far and a.cell < 4096 and not a.name.begins_with("aq_") and not a.name.begins_with("ring"): _canopy(gi, a, e, buf, o); return
 	if lod_k != 1.: a = a.duplicate(); a.far = a.far * lod_k; a.view = a.view * lod_k if a.view <= 480 else a.view
 	var lods: Array = [[e.mesh, 0.0, float(a.view)]]
-	if a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]]
+	var fm: float = (a.far if a.far > 0 else 330.) * .38
+	if a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]] if not e.mid or e.has("parts") else [[e.mesh, 0.0, fm], [e.mid, fm, a.far], [e.far, a.far, a.view]]
+	elif e.mid and not e.far and a.view > 400. and not e.has("parts"): lods = [[e.mesh, 0.0, fm], [e.mid, fm, a.view]]
 	elif a.shadow != 0 and a.view >= 80 and a.view <= 700: # street furniture and the like stop casting where their shadow would be a few pixels; the object itself stays
 		var ma: AABB = e.mesh.get_aabb(); var sh_r := 45. + 14. * maxf(ma.position.length(), ma.end.length()); if sh_r < a.view - 20.: lods = [[e.mesh, 0.0, sh_r], [e.mesh, sh_r, float(a.view) + (0. if a.cell <= 1 else minf(a.cell * .5, 60.)), true]]
 	var tw: bool = _tall(a.name) and e.far != null; if tw: lods.append([e.far, 0.0, float(a.far)]) # plain massing casts the shadow of a detailed tower
@@ -314,6 +318,10 @@ func far_sight(k: float) -> void: # for the film: everything keeps its richest s
 	forest_.clear(); far_ref.clear(); _forest()
 	for gi in was: if int(groups[gi][2]) > 0: _show(gi)
 	last_cell = Vector2i(99999, 9); scan_c = Vector2i(99999, 9); calm_in = true; stream(true)
+func plainly(m: Mesh) -> Mesh: # the same shape in the lean materials of things far away
+	m = m.duplicate()
+	for s in m.get_surface_count(): m.surface_set_material(s, {mat("leaf"): mat("farleaf"), mat("surface"): mat("farbark")}.get(m.surface_get_material(s), m.surface_get_material(s)))
+	return m
 func _forest() -> void:
 	var cells := {}
 	for gi in (land.wilds.base_g if land and land.wilds else groups.size()):
@@ -323,7 +331,7 @@ func _forest() -> void:
 		cells[key].append(gi)
 	var fm := {}
 	for key in cells:
-		var a: Dictionary = assets[key.x]; if not fm.has(key.x): fm[key.x] = lib[a.name].imp
+		var a: Dictionary = assets[key.x]; if not fm.has(key.x): fm[key.x] = plainly(lib[a.name].imp)
 		var ct := 0
 		for gi in cells[key]: ct += int(groups[gi][2])
 		var buf := PackedFloat32Array(); buf.resize(ct * 16); var w := 0; var o := Vector3((key.y + .5) * 512., 0, (key.z + .5) * 512.); var bb := AABB(); var first := true; var mm := RenderingServer.multimesh_create()

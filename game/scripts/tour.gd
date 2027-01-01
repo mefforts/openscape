@@ -63,6 +63,9 @@ const FILM := [
 	{id = "x_garden", title = "The Greenhouse That Kept Going", sub = "it sank in a night, and the plants never noticed", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 5, arm = 2, wear = ["h_moth", "", "s_garden"]}]
 ## the world with no game in it: the great ones standing where they stand, the lit places under the ground, and the Patchwork. They take the place of the fights
 const QUIET := [
+	{id = "n_wagons", title = "The Ring of Wagons", sub = "they circled them against the dark, and the dark sat down with them", hour = 18.7, weather = "Clear", drift = .012, secs = 15, path = [], site = ["spot", -1052.5, NAN, -62.7, .29], keys = [[34, 9, 3.2, 0, 0, 2.], [22, 5, 2.5, 0, -1, 1.6], [12, 1, 2.6, 0, 0, 1.3], [7.5, 3.5, 6., -3, -1, .6]]},
+	{id = "n_lists", title = "The Lists", sub = "the last joust ended in a draw, and then in a picnic", hour = 9.2, weather = "Clear", drift = .012, secs = 15, path = [], site = ["spot", -852.3, NAN, -569.8, -.36], keys = [[50, 14, 4., 0, 0, 3.], [32, 9, 3., 0, -2, 2.], [14, 11, 3.4, -10, -3, 1.6], [-4, 19, 8., -6, -2, 1.]]},
+	{id = "n_last", title = "Last Showing", sub = "the film ended in the spring, and nobody has liked to say so", hour = 22.3, weather = "Clear", drift = .0, secs = 18, path = [], site = ["spot", 681., NAN, 1011.7, -2.72], keys = [[44, 22, 11., -14, 0, 7.], [30, 13, 6.5, -16, 0, 7.], [18, 8, 4.2, -18, 0, 7.5], [7, 1, 2.4, -22, 0, 8.5]]},
 	{id = "p_bridge", title = "The Patchwork", sub = "one square kilometre of every country, sewn together", hour = 9.3, weather = "Clear", drift = .012, secs = 24, path = [], wide = [.20, 1.5], yaw = 187., pitch = -.07, rush = [34., 46., 190., 190.]},
 	{id = "p_horn", title = "", sub = "", hour = 16.6, weather = "Clear", drift = .012, secs = 20, path = [], site = ["spot", 1640., 664., 7304., 0.], keys = [[-700, 2300, -330, 0, 0, -230], [250, 1900, -190, 0, 0, -190], [1050, 1300, -20, 0, 0, -150], [1250, 350, 150, 0, 0, -130], [900, -600, 290, 0, 0, -160]]},
 	{id = "p_door", title = "Any Door Will Do", sub = "the other side is two hundred kilometres away", hour = 10.2, weather = "Clear", drift = .0, secs = 9, path = [], site = ["door", 15, 0], keys = [[30, -11, 3.2, 0, 0, 4], [19, -4, 2.6, 0, 0, 3.6], [9, 0, 2.2, 0, 0, 3.], [2.4, 0, 2., -4, 0, 2.3]]},
@@ -336,6 +339,11 @@ func _fx(k: String, v: bool) -> void:
 		"folk": m.people.visible = v
 		"covers": for g in m.world.covers: g.layers = 1 if v else 0
 		"wear": m.world.mat("surface").set_shader_parameter("wear", 1. if v else 0.)
+		"lod2": get_viewport().mesh_lod_threshold = 1. if v else 2.
+		"lod3": get_viewport().mesh_lod_threshold = 1. if v else 3.
+		"lod6": get_viewport().mesh_lod_threshold = 1. if v else 6.
+		"wilds": m.world.land.wilds.visible = v
+		"life": m.life.visible = v
 		"nothing": m.get_viewport().disable_3d = not v
 		"half": get_viewport().scaling_3d_scale = 1. if v else .5
 		"msaa": get_viewport().msaa_3d = Viewport.MSAA_2X if v else Viewport.MSAA_DISABLED
@@ -352,6 +360,34 @@ func _gpu(n: int) -> float: # average over frames, after a few to let the change
 	return s / n
 var draw0 := 0
 var draw_ms := 0. # how long handing the last frame to the card took, waiting for it included
+func _tally() -> void: # which models of the islands hold the triangles in the picture
+	var W: World = m.world; var cam: Camera3D = m.pl.cam; var by := {}; var tri := {}
+	for gi in W.live:
+		var g: Array = W.groups[gi]; var a: Dictionary = W.assets[int(g[0])]; var e: Dictionary = W.lib[a.name]; var box: AABB = e.mesh.get_aabb(); var rad := box.size.length() * .5
+		for k in int(g[2]):
+			var t := W.xform(int(g[1]) + k); var c := t * box.get_center(); var d := c.distance_to(cam.global_position); var s := t.basis.x.length(); if d > rad * s and (c - cam.global_position).normalized().dot(-cam.global_basis.z) < .45: continue
+			var far: float = a.far if a.far > 0 else a.view; var q := "mesh"; if d > far * s and e.far: q = "far"
+			elif e.mid and d > far * .38 * s: q = "mid"
+			if d > maxf(a.view, a.imp) * s: continue
+			var ms: Mesh = e[q]; if not tri.has(ms): var n := 0; for i in ms.get_surface_count(): n += ms.surface_get_array_index_len(i) / 3; tri[ms] = n
+			var z: Array = by.get_or_add(a.name + " " + q, [0, 0, 1e9]); z[0] += tri[ms]; z[1] += 1; z[2] = minf(z[2], d)
+			if e.det and d < 60.: if not tri.has(e.det): var n := 0; for i in e.det.get_surface_count(): n += e.det.surface_get_array_index_len(i) / 3; tri[e.det] = n
+			if e.det and d < 60.: var y: Array = by.get_or_add(a.name + " det", [0, 0, 1e9]); y[0] += tri[e.det]; y[1] += 1; y[2] = minf(y[2], d)
+	var L := by.keys(); L.sort_custom(func(x, y): return by[x][0] > by[y][0]); print("tally ", "  |  ".join(L.slice(0, 26).map(func(x): return "%s %dk x%d from %d m" % [x, by[x][0] / 1000, by[x][1], by[x][2]])))
+func costs(only: PackedStringArray) -> void: ## -- --costs=vale,mere : at three moments of each chapter, what each thing costs the card when it alone is turned off
+	begin(false); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); m.env.lock = true; var what := ["grass", "sun", "ssao", "volumetric_fog", "glow", "msaa", "fine", "wear", "sky", "lamps", "terrain", "water", "filter", "blend", "splits", "pcss", "things", "rates", "folk", "covers", "parts", "half", "lod2", "lod3", "lod6", "wilds", "life"]
+	for c in data:
+		if not c.id in only: continue
+		enter(c); await _rehearse(c)
+		for s in [.2, .5, .8]:
+			pose(c, c.secs * s); black.color.a = 0.; sub.text = ""; title.text = ""
+			for i in 30: await get_tree().process_frame
+			if OS.has_environment("TALLY"): _tally(); continue
+			var b := await _gpu(40); var o := []
+			for w in what:
+				_fx(w, false); var v := await _gpu(24); var tr := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6; _fx(w, true); await _gpu(1); o.append([b - v, w, tr])
+			o.sort_custom(func(x, y): return x[0] > y[0]); print("costs %-8s %.1f  whole %.2f  tris %.2fM  draws %d   " % [c.id, s, b, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)], "  ".join(o.slice(0, 20).map(func(q): return "%s %.2f (%.1fM)" % [q[1], q[0], q[2]])))
+	get_tree().quit()
 func bench(rate := 2., probe := true, only := PackedStringArray()) -> void: ## same flight at double speed, uncapped; then each effect is switched off in turn to see what it costs
 	begin(false); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var id := get_viewport().get_viewport_rid(); var all: Array[float] = []; var line := "%-28s %5.0f fps   %5.2f ms   99%% %5.2f ms   gpu %5.2f   cpu %5.2f\n"
 	if only.size(): RenderingServer.frame_pre_draw.connect(func(): draw0 = Time.get_ticks_usec()); RenderingServer.frame_post_draw.connect(func(): draw_ms = (Time.get_ticks_usec() - draw0) / 1000.)

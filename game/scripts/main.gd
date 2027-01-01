@@ -48,6 +48,7 @@ func _ready() -> void:
 		if a.begins_with("--shots="): _shots(a.substr(8))
 		if a == "--bench": tour.bench()
 		if a.begins_with("--bench="): tour.bench(2., false, a.substr(8).split(",")) # only these chapters, with their slowest moments
+		if a.begins_with("--costs="): tour.costs(a.substr(8).split(","))
 		if a == "--tour": tour.play()
 		if a.begins_with("--tour="): tour.play(a.substr(7).split(","))
 		if a == "--selftest": SelfTest.new().run(self)

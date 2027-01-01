@@ -73,6 +73,10 @@ The owner had shown it round. What came back: impressive, but closer to Fable, W
 - The owner likes how close the look sits to Overwatch: clean chunky shapes, bold readable colour, a slightly painted finish. Keep that finish; Elden Ring still sets mood and scale.
 
 ## Speed
+**How to compare two versions.** The laptop's card is held at 60 W and its clock wanders, by up to 30 % right after a start, so one run against one older figure says nothing. Run both versions in turn, twice, with `--gpu-profile -- --screen=4 --bench=CHAPTER`, and put the logs side by side with `tools/win/passes.py LOG LOG…`: it averages every rendering pass and scales each run by the passes whose work never changes (tone mapping, glow). `-- --costs=CHAPTER,…` switches each effect off in turn; with `TALLY=1` in the environment it lists which models hold the triangles instead; `HIDE=part:prefix,…` leaves models out.
+
+**Where the time went on 2026-12-31** (found on 2027-01-01 by running the version of 08:10 beside the newest, same clock): 97 fps against 73 over the Keep, the lake and Blossom Vale. Not the shaders: with the old ones put back nothing changes. It is the geometry added that day (5 million triangles in view at the Keep then, 9 now), and contact shading, 0.4 ms. Taken back since: the woods in the distance have materials of their own (`farleaf`, `farbark`) and a plainer shape beyond a kilometre (`Wilds.sparse`), 1.3 ms in Blossom Vale; and models that were drawn in full from two kilometres off have far shapes made by `tools/thin.py` (run it after rebuilding one of those named in it).
+
 Tour benchmark, 1920x1009, quality 2 (High). Always name the graphics card with a figure.
 
 RTX 4050 Laptop GPU, 2026-12-31 at 21:00, **full screen at 2560x1080**, High, Vulkan, nothing else running (`tools/win/benchfull.sh`, that is `-- --screen=4 --bench=chapters`). 37% more pixels than the tables below, so not comparable with them. In every chapter the card is what limits.

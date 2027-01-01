@@ -135,7 +135,7 @@ def write(A,I):
         for s,e in zip(b_[:-1],b_[1:]): groups.append([ai,int(st+s),int(e-s)])
         out.append(a);st+=len(a)
     raw=np.vstack(out);open(GAME+'/world/instances.bin','wb').write(zlib.compress(raw.tobytes(),9))
-    json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[float(SPAWN[0]),float(SPAWN[1])],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240],Vilemarch=[-5468,-420],Everkiln=[-6948,380],Span=[-2604,-800])),open(GAME+'/world/world.json','w'))
+    import thin;[A[n].update(far=thin.FAR[n]) for n in names if n in thin.FAR and not A[n]['far']];json.dump(dict(assets=[dict(name=n,**A[n]) for n in names],groups=groups,count=len(raw),places=dict(Hearthfire=[float(SPAWN[0]),float(SPAWN[1])],Hollowcrown=[-480,-672],Vantage=[800,330],Larkspur=[520,470],Verdance=[-1050,600],Embermesa=[960,-800],Mirrormere=[-90,-215],Frostspine=[-250,-1240],Vilemarch=[-5468,-420],Everkiln=[-6948,380],Span=[-2604,-800])),open(GAME+'/world/world.json','w'))
     print('instances',len(raw),'groups',len(groups),{n:sum(map(len,I[n])) for n in names if I[n]})
 def chart(I): # the map: the eastern half as layout.py drew it, the western half with roads and works inked over the land
     from PIL import Image,ImageDraw

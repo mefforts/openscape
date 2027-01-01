@@ -1842,5 +1842,11 @@
 "np3":{"pos": [704.9, 1.7, 1006.9], "rel": true, "yaw": -207.5, "pitch": -6, "fov": 52, "h": 19.5},
 "np4":{"pos": [1497.4, 1.7, -282.7], "rel": true, "yaw": -108.3, "pitch": -6, "fov": 52, "h": 15},
 "zw1":{"pos":[0,0,0],"zone":[26,44,9],"yaw":25,"pitch":-3,"h":13,"fov":52},
-"zw2":{"pos":[0,0,0],"zone":[26,120,3],"yaw":150,"pitch":14,"h":17.3,"fov":60}
+"zw2":{"pos":[0,0,0],"zone":[26,120,3],"yaw":150,"pitch":14,"h":17.3,"fov":60},
+"fw_haywain":{"pos":[0,2,0],"tour":"haywain","at":0.5,"clock":0},
+"fw_lamps":{"pos":[0,2,0],"tour":"lamps","at":0.3,"clock":0},
+"fw_glow":{"pos":[0,2,0],"tour":"glow","at":0.6,"clock":0},
+"fw_steppe":{"pos":[0,2,0],"tour":"steppe","at":0.5,"clock":0},
+"fw_jungle":{"pos":[0,2,0],"tour":"jungle","at":0.5,"clock":0},
+"fw_keep":{"pos":[0,2,0],"tour":"keep","at":0.2,"clock":0}
 }
