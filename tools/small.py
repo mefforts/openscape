@@ -540,14 +540,14 @@ def render(mode):
     bpy.ops.render.render(write_still=True)
     for o in list(sc.objects):bpy.data.objects.remove(o,do_unlink=True)
 def build():
-    for i in range(28):
+    for i in range(11,18): # the birds and beasts are made by small2.py
         begin(i)
         if i<12:bird(i)
         elif i<18:flutter(i)
         else:grounded(i)
         finish()
     (ROOT/'joints.json').write_text('{\n'+',\n'.join('  '+json.dumps(n)+': '+json.dumps(v) for n,v in joints.items())+'\n}\n')
-    for i,nm in enumerate(names):
+    for i,nm in list(enumerate(names))[11:18]:
         t,c,ids=read(nm)
         lo,hi=(60,160) if 12<=i<18 or i==27 else (250,450) if i<12 or i==24 else (250,600)
         axis=0 if i<18 else 1 if i==24 else 2
@@ -874,7 +874,7 @@ def grounded(i):
 def audit():
     def hull(q):
         return BVHTree.FromPolygons(q.reshape(-1,3).tolist(),np.arange(q.size//3).reshape(-1,3).tolist(),all_triangles=True)
-    for i,nm in enumerate(names):
+    for i,nm in list(enumerate(names))[11:18]:
         t,c,ids=read(nm)
         for k in sorted(set(map(int,ids))-{0}):
             parent=k-2 if k in (3,4) and i not in (15,17) else 0
@@ -902,7 +902,7 @@ def notes():
        '|---|---:|---:|---|---:|---|---|---|---|---|---|']
     def triple(p):
         return ','.join('%g'%round(v*1000,1) for v in p) if any(p) else '-'
-    for i,nm in enumerate(names):
+    for i,nm in list(enumerate(names))[11:18]:
         j=joints[nm]
         for k in (1,3,7,9):assert np.allclose(np.array(j[k])*[-1,1,1],j[k+1])
         doc.append('|'+'|'.join([nm,str(sizes[i]),str(counts[nm]),places[i],str(hz[i])]+[triple(j[k]) for k in (1,3,5,6,7,9)])+'|')

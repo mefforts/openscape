@@ -2,7 +2,7 @@ class_name Towns extends Node3D
 ## Puts up the towns of the wide world (places: ways.gd) when somebody comes near, always the same way for the same town, and what stands beside the roads and over the rivers.
 ## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_*, hs_<way>_* and tk_gate_<way> (tools/town_<way>.py), tk_* (tools/streetware.py), fa_* (tools/farm.py); by the road br_* (tools/bridges3.py) and wy_* (tools/wayside2.py).
 const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay"]
-const POOL := [[3, 760, 112], [30, 48, 14], [5, 64, 26]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
+const POOL := [[3, 800, 112], [30, 48, 14], [5, 64, 26]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
 const TOWN_R := 3600.
 const ROAD_R := 2300.
 var w: World; var land: Land; var wl: Wilds
@@ -162,9 +162,9 @@ func fields(t: Dictionary) -> Array: # pieces of farmland, as _start wants them
 		var a := Vector2(q[0], q[1]); var b := Vector2(q[3], q[4]); var ln := a.distance_to(b); var u := (b - a) / ln; var c := Vector2(u.y, -u.x); var turn := atan2(c.x, c.y); var w2: float = q[5]; var crop: String = "fa_" + q[6]; var from := 0.
 		if first and ln > 50. and idx.has("fa_barn"): var p := a + u * 9.; L.append(["fa_barn", p.x, p.y, atan2(u.x, u.y), 1., .1, q[2], 0.]); from = 19.; first = false
 		elif not mill and ln > 38. and idx.has("fa_mill") and t.way in ["down", "north", "steppe", "lamp"]: var p := a + u * 6.; L.append(["fa_mill", p.x, p.y, turn, 1., .1, q[2], 0.]); from = 13.; mill = true
-		var n := int((ln - from) / 12.); var m := int(w2 * 2. / 4.)
+		var n := maxi(int((ln - from + 5.) / 12.), 1); var gap := (ln - from - 12.) / maxi(n - 1, 1); var m := int(w2 * 2. / 4.) # the last plot reaches the fence, laid a little over its neighbour if need be
 		if crop == "fa_vines": m = int(w2 * 2. / 2.8)
-		for i in n: for j in m: var p: Vector2 = a + u * (from + 6. + i * 12.) + c * (-w2 + (j + .5) * w2 * 2. / m); if idx.has(crop): L.append([crop, p.x, p.y, turn, 1., .03, q[2], 0.])
+		for i in n: for j in m: var p: Vector2 = a + u * (from + 6. + i * gap) + c * (-w2 + (j + .5) * w2 * 2. / m); if idx.has(crop): L.append([crop, p.x, p.y, turn, 1., .03, q[2], 0.])
 		if idx.has("fa_scare") and r.randf() < .5: var p := a + u * (from + 12.); L.append(["fa_scare", p.x, p.y, r.randf() * TAU, 1., 0., q[2], 0.])
 		var ex: String = ["fa_hay", "fa_bales", "fa_hives", "fa_trough", "fa_silo", "fa_orchard"][r.randi() % 6]; var e := a - u * 3. + c * w2 * r.randf_range(-.7, .7); if idx.has(ex): L.append([ex, e.x, e.y, r.randf() * TAU, 1., .05, NAN, 0.])
 		var fen := "fa_wall" if t.way in ["north", "sand", "kiln"] else "fa_fence"; if idx.has(fen):

@@ -93,8 +93,8 @@ var _refs: Array = []
 func _keep(t: Texture2D) -> Texture2D: _refs.append(t); return t
 
 func _tall(n: String) -> bool: return n.begins_with("tw_") or n.begins_with("lot_") # city buildings: plain massing far off and in the shadow pass
-const INDOORS := ["castle_library", "castle_hall", "castle_west", "castle_tower", "grocery"]
-const DET := {castle_library = 34., castle_hall = 75., castle_west = 45., castle_tower = 45., grocery = 60., lot_rooms = 60.}
+const INDOORS := ["castle_library", "castle_hall", "castle_within", "castle_west", "castle_tower", "grocery"]
+const DET := {castle_library = 34., castle_hall = 75., castle_within = 75., castle_west = 45., castle_tower = 45., grocery = 60., lot_rooms = 60.}
 func load_asset(n: String) -> Dictionary:
 	if lib.has(n): return lib[n]
 	var e := {mesh = null, mid = null, det = null, far = null, imp = null, shapes = [], anchors = []}

@@ -55,5 +55,6 @@ void fragment(){vec4 a=texture(atlas_alb,vec3(UV,layer));vec4 n=texture(atlas_nr
  vec3 alb=a.rgb*col;float ao=COLOR.a;vec2 nx=(n.xy*2.-1.)*(skin_>.5?.15:.60);float rough=mix(n.b,.52,skin_);float metal=METAL[int(layer)];weather(wp,wn,.6*smoothstep(.12,.45,ao),a.a,alb,rough,metal,nx,TIME);
  if(edge>.5)alb=mix(alb,alb*1.5+.02,.55*smoothstep(.30,.62,texture(noise_tex,UV*.83).r));
  vec3 dp1=dFdx(VERTEX),dp2=dFdy(VERTEX);vec2 d1=dFdx(UV),d2=dFdy(UV);vec3 p2=cross(dp2,NORMAL),p1=cross(NORMAL,dp1);vec3 T=p2*d1.x+p1*d2.x,Bt=p2*d1.y+p1*d2.y;float im=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-12));NORMAL=normalize(NORMAL+(T*nx.x-Bt*nx.y)*im);
- float hi=max(alb.r,max(alb.g,alb.b));alb*=min(1.,mix(1.,.40/max(hi,.001),smoothstep(.26,.62,hi)));/* no cloth is brighter than plaster in the sun */ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.4;AO=ao*n.a;AO_LIGHT_AFFECT=.35;RIM=.16;RIM_TINT=.7;BACKLIGHT=skin_*vec3(.16,.05,.03);
+ float hi=max(alb.r,max(alb.g,alb.b));float pure=1.-min(alb.r,min(alb.g,alb.b))/max(hi,.0001);alb=mix(alb,vec3(dot(alb,vec3(.3,.55,.15))),smoothstep(.62,1.,pure)*.42*(1.-skin_)*(1.-metal)); // plant dyes, not paint
+ alb*=min(1.,mix(1.,.40/max(hi,.001),smoothstep(.26,.62,hi)));/* no cloth is brighter than plaster in the sun */ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.4;AO=ao*n.a;AO_LIGHT_AFFECT=.35;RIM=.16;RIM_TINT=.7;BACKLIGHT=skin_*vec3(.16,.05,.03);
  EMISSION=col*max(UV2.y,0.)*(1.35+1.25*night)+alb*cityglow(wp,wn)*ao*1.2;}

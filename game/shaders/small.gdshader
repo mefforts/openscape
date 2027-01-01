@@ -36,6 +36,7 @@ void vertex(){
 		if(q==3||q==4){vec3 o=PIV[q];mat3 m=rz(s*(out_*air));v=m*(v-o)+o;n=m*n;if(fold>.5){v.x=o.x+(v.x-o.x)*-.82;v.y-=.01;}}
 		if(q>=1&&q<=4){int w=q>2?q-2:q;vec3 o=PIV[w];mat3 m=fold>.5?ry(-s*1.28)*rz(-s*.55):rz(s*up);v=m*(v-o)+o;n=m*n;}
 		if(q==5){float peck=smoothstep(.55,.7,sin(t*1.1+id*3.))*fold;h=vec3(-peck*(1.1+.3*sin(t*13.)),sin(floor(t*.9+id)*4.)*.7*fold,0.);v.y+=.02*fold;}
+		pitch+=fold*.16; // they sit up
 		if(fold>.5)v.y+=.11*(PIV[3].x+.05)*2.+.02;
 	}else if(kind==1){
 		p=hover(t,id);p2=hover(t+.05,id);vec3 d=p2.xyz-p.xyz;yaw=atan(-d.x,-d.z);pitch=.25;float b=sin(phase*6.2832);float s=(q==1||q==3)?1.:-1.;
@@ -57,6 +58,6 @@ void vertex(){
 }
 void fragment(){
 	if(al<.9&&fract(52.9829189*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))))>al+.25)discard;
-	vec3 a=col;float hi=max(a.r,max(a.g,a.b));a*=min(1.,mix(1.,.46/max(hi,.001),smoothstep(.30,.8,hi)));ALBEDO=a;ROUGHNESS=.62;SPECULAR=.35;RIM=.2;RIM_TINT=.6;BACKLIGHT=a*.25*float(kind==1);if(!FRONT_FACING)NORMAL=-NORMAL;
+	vec3 a=mix(vec3(dot(col,vec3(.3,.55,.15))),col,.78);float hi=max(a.r,max(a.g,a.b));a*=min(1.,mix(1.,.46/max(hi,.001),smoothstep(.30,.8,hi)));ALBEDO=a;ROUGHNESS=.62;SPECULAR=.35;RIM=.2;RIM_TINT=.6;BACKLIGHT=a*.25*float(kind==1);if(!FRONT_FACING)NORMAL=-NORMAL;
 	EMISSION=col*gl*(.5+2.2*night);
 }

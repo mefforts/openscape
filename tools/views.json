@@ -1686,5 +1686,12 @@
 "ty_6":{"town": ["Temur Bells", -34, 1.5, 1.8], "yaw": 196, "pitch": 6, "h": 18, "fov": 66, "pos": [0, 0, 0]},
 "fm_0":{"pos":[0,0,0],"town":["Applecross",-105,40,3],"yaw":150,"h":9,"fov":62,"pitch":-2},
 "fm_1":{"pos":[0,0,0],"town":["Applecross",120,-60,3],"yaw":250,"h":16,"fov":62,"pitch":-2},
-"fm_2":{"pos":[0,0,0],"town":["Applecross",-120,-70,12],"yaw":60,"h":10,"fov":62,"pitch":-8}
+"fm_2":{"pos":[0,0,0],"town":["Applecross",-120,-70,12],"yaw":60,"h":10,"fov":62,"pitch":-8},
+"cr_0":{"ship":["moor",0,80,-36],"yaw":30,"pitch":-14,"h":17,"fov":30},
+"cr_1":{"pos":[0,0,0],"town":["Applecross",-50,0,4],"yaw":130,"h":9,"fov":70,"pitch":-4},
+"cr_wheat":{"pos":[0,0,0],"wide":[51.6081,24.0842,2.4],"yaw":-7,"h":9,"fov":62,"pitch":-5},
+"cr_lavender":{"pos":[0,0,0],"wide":[91.1131,-199.3190,2.4],"yaw":95,"h":16,"fov":62,"pitch":-5},
+"cr_pumpkin":{"pos":[0,0,0],"wide":[51.6648,24.2324,2.4],"yaw":33,"h":11,"fov":62,"pitch":-5},
+"cr_vines":{"pos":[0,0,0],"wide":[-67.4313,40.4577,2.4],"yaw":47,"h":17,"fov":62,"pitch":-5},
+"hall_seat":{"pos":[-480,119.4,-826],"rel":false,"yaw":0,"pitch":6,"h":11}
 }
