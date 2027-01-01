@@ -24,7 +24,7 @@ var close := PackedInt32Array() # those near enough to matter to the ear and to 
 var din := 0. # how full of voices the air is, 0 to 1
 
 func setup(world: World) -> void:
-	w = world; var f := FileAccess.open("res://models/people.bin", FileAccess.READ); var n := f.get_32(); var raw := f.get_32(); var head: Array = JSON.parse_string(f.get_buffer(n).get_string_from_utf8()); var b := f.get_buffer(f.get_length() - 4 - n).decompress(raw, FileAccess.COMPRESSION_DEFLATE)
+	w = world; var got := load_meshes("res://models/people.bin"); var head: Array = got[0]; var b: PackedByteArray = got[1]
 	var paths: ImageTexture = null
 	if FileAccess.file_exists("res://world/crowd.bin"):
 		var g := FileAccess.get_file_as_bytes("res://world/crowd.bin").decompress_dynamic(64000000, FileAccess.COMPRESSION_DEFLATE); var pw := g.decode_u32(0); var ph := g.decode_u32(4); var e := 12 + pw * ph * 16; way = g.slice(12, e).to_float32_array(); wide = pw; paths = ImageTexture.create_from_image(Image.create_from_data(pw, ph, false, Image.FORMAT_RGBAF, g.slice(12, e))); folk = g.slice(e, e + g.decode_u32(8) * STRIDE * 4).to_float32_array()
@@ -59,6 +59,10 @@ func guests(slot: int, rows: Array, who: Array, at: Vector3) -> void: # rows: Pa
 func _way(row: int, i: int) -> Vector3:
 	if row >= 100000: var a := ((row - 100000) * GW + i % GW) * 4; return Vector3(g_way[a], g_way[a + 1], g_way[a + 2])
 	var o := (row * wide + i % wide) * 4; return Vector3(way[o], way[o + 1], way[o + 2])
+static func load_meshes(path: String) -> Array: # [what each mesh is, all of them unpacked]; the form is set down in tools/meshbin.py
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null: return [[], PackedByteArray()]
+	var n := f.get_32(); var raw := f.get_32(); var head: Array = JSON.parse_string(f.get_buffer(n).get_string_from_utf8()); return [head, f.get_buffer(f.get_length() - 8 - n).decompress(raw, FileAccess.COMPRESSION_DEFLATE)]
 func _mesh(b: PackedByteArray, h: Array) -> ArrayMesh: # position 3, normal 3, uv 2, layer and glow 2, colour 4, joints 4, each as one run
 	var nv := int(h[1]); var o := int(h[3])
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = b.slice(o, o + nv * 12).to_vector3_array(); a[Mesh.ARRAY_NORMAL] = b.slice(o + nv * 12, o + nv * 24).to_vector3_array(); a[Mesh.ARRAY_TEX_UV] = b.slice(o + nv * 24, o + nv * 32).to_vector2_array(); a[Mesh.ARRAY_TEX_UV2] = b.slice(o + nv * 32, o + nv * 40).to_vector2_array()

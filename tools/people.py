@@ -597,10 +597,9 @@ FOLK=[ # name, seed, what they wear. City first, then the castle
 ]
 if __name__=='__main__':
     from concurrent.futures import ThreadPoolExecutor
-    head_=[];blob=bytearray()
+    import meshbin;head_=[];M=[]
     for n,s,o in FOLK:
         _,L_=person(n,s,**o)
         for u,i in L_:
-            head_.append([n,len(u),len(i),len(blob)]);Q=lambda q,k:blob.extend((np.round(q*k)/k).astype('<f4').tobytes())
-            Q(u[:,0:3],8192);Q(u[:,3:6],256);Q(u[:,6:8],1024);Q(u[:,8:10],64);Q(u[:,10:14],256);Q(u[:,14:18],64);blob.extend(i.reshape(-1,3)[:,::-1].astype('<i4').tobytes())
-    h=json.dumps(head_).encode();h+=b' '*(-len(h)%4);import zlib;z=zlib.compress(bytes(blob),9);open(GAME+'/models/people.bin','wb').write(struct.pack('<II',len(h),len(blob))+h+z);print('people.bin',len(z)//1024,'KB of',len(blob)//1024)
+            head_.append([n]);M.append((u,i))
+    meshbin.write(GAME+'/models/people.bin',head_,M)

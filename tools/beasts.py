@@ -64,12 +64,12 @@ def graze(s,u): # how far the neck must bend for the mouth to reach the grass
 ORDER='puff moorback fleet frostelk dunehump cinderhog lanternback hillwalker tideling mirebuck prismback petalhart ironhorn duskmare sunstrider galecalf'.split() # as in scripts/beasts.gd; the animals themselves are in wild1.py and wild2.py
 if __name__=='__main__':
     import wild1,wild2;F={f.__name__:f for f in wild1.ALL+wild2.ALL};ALL=[F[n] for n in ORDER];GR={f.__name__:wild2.grazing_limits for f in wild2.ALL}
-    H=[];blob=bytearray()
+    import meshbin;H=[];M=[]
     for k,f in enumerate(ALL):
         row=[]
         for lo in(False,True):
-            s=Q(70+k,lo);f(s);u,i=done(s);piv=[[round(float(v),3) for v in s.piv.get(n,(0,s.piv['flu'][1],0))] for n in JN];H.append([f.__name__,len(u),len(i),len(blob),piv,round(float(u[:,1].max()),2),GR.get(f.__name__,graze)(s,u)]);blob.extend(u.tobytes());blob.extend(i.tobytes());row.append(len(i)//3)
-        print(f'{f.__name__:12s} near {row[0]:6d} far {row[1]:5d} tris, {H[-1][5]} m, bends {H[-1][6]}')
-    h=json.dumps(H).encode();h+=b' '*(-len(h)%4);open(GAME+'/models/beasts.bin','wb').write(struct.pack('<I',len(h))+h+bytes(blob));print('beasts.bin',len(blob)//1024,'KB')
+            s=Q(70+k,lo);f(s);u,i=done(s);piv=[[round(float(v),3) for v in s.piv.get(n,(0,s.piv['flu'][1],0))] for n in JN];H.append([f.__name__,piv,round(float(u[:,1].max()),2),GR.get(f.__name__,graze)(s,u)]);M.append((u,i));row.append(len(i)//3)
+        print(f'{f.__name__:12s} near {row[0]:6d} far {row[1]:5d} tris, {H[-1][2]} m, bends {H[-1][3]}')
+    meshbin.write(GAME+'/models/beasts.bin',H,M)
 
 

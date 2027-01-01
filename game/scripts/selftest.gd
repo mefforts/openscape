@@ -156,6 +156,7 @@ func run(main) -> void:
 	check("five notes and one blow mend the ring", rung == 5 and tolds == 5 and last_.contains("Strike") and showing and ME.whole and not m.tour.on and ME.spans[2].visible and P.global_position.distance_to(Vector3(-7360, P.global_position.y, 1010)) < 6. and ME.debris().size() == 9, "%d of 5 woken, %d prompts, anvil: %s, film %s, whole %s, %d loose pieces gone" % [rung, tolds, last_, showing, ME.whole, ME.debris().size()])
 	ME.busy = true; ME.whole = false; ME.woken = [false, false, false, false, false]; ME._state(); P.warp(Vector3(0, W.height(0, 300) + 1., 300)); await secs(.5)
 	MO.clock = c0; MO.leapt = -1.; check("the sea-whale leaps where the water is deep", top > 9. and shoal < -20., "%.1f m up, shallowest %.0f m" % [top, shoal])
+	_shapes(W)
 	if not "--east" in OS.get_cmdline_user_args(): await west(P, W)
 	# finding a landmark names it and inks the map
 	m.ui.found.clear(); m.ui.look_t = 0.; P.warp(Vector3(-42, W.height(-42, 250) + .5, 250)); await secs(5.2); check("landmarks announce themselves", m.ui.found.has("Chapel of the Last Lantern") and m.ui.region.text == "Chapel of the Last Lantern", str(m.ui.found.keys()))
@@ -405,7 +406,15 @@ func behind(P: Player, W: World) -> void: # through a door that stands alone in 
 	while E.gift and P.global_position.distance_to(to) > 3. and t < 14.: P.yaw = atan2(-(to.x - P.global_position.x), -(to.z - P.global_position.z)); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1); t += .1
 	P.auto_in = Vector2.ZERO; await pic("door2"); E.act(); await secs(.4); check("there is something to take home", Letters.gifts.size() == 1, "%s, after a walk of %.0f s" % [str(Letters.gifts.keys()), t])
 	P.warp(E.room.position + Vector3(0, .5, 27.5), PI); await secs(.4); E.act(); await secs(2.4); var s1: Vector3 = P.global_position + Vector3(W.land.org.x, 0, W.land.org.y); check("and the same door leads home", E.at < 0 and s1.distance_to(s0) < 3. and P.cam.far > 50000. and m.env.beyond.is_empty(), "%.1f m from where we went in" % s1.distance_to(s0)); await pic("door3"); Letters.gifts = had
+func _shapes(W: World) -> void: # is every animal and every figure the shape it was made? (people.bin and beasts.bin share a reader; one of them was once left in an older form and came out as splinters)
+	var bad := []; var n := 0; var B: Beasts = m.beasts
+	for k in B.kinds:
+		for l in 2: var q: AABB = (B.kinds[k].mm[l].multimesh as MultiMesh).mesh.get_aabb(); var t: float = B.kinds[k].tall; n += 1; if absf(q.end.y - t) > t * .12 or q.position.y < -t * .2 or maxf(q.size.x, q.size.z) > t * 4.: bad.append("%s %s" % [k, q])
+	for i in W.folk.mms.size():
+		for l in 2: var q: AABB = (W.folk.mms[i][l].multimesh as MultiMesh).mesh.get_aabb(); n += 1; if q.end.y < 1.1 or q.end.y > 2.7 or q.position.y < -.2 or maxf(q.size.x, q.size.z) > 2.6: bad.append("%s %s" % [W.folk.names[i], q])
+	check("every animal and every figure has its own shape", bad.is_empty() and n > 60, "%d meshes%s" % [n, "" if bad.is_empty() else ": " + str(bad.slice(0, 4))])
 func rides(P: Player, W: World) -> void: # animals that come to look at you, and one that does not notice
+	_shapes(W)
 	var L: Land = W.land; var B: Beasts = m.beasts; var got_ := ""; m.env.hour = 16.; m.env.speed = 0.; Letters.friends.clear(); Letters.steed = ""; m.ui.open("")
 	for i in range(L.zones.size()): # until something rideable grazes near
 		m.journey(L.zones[i].at[0] + 700., L.zones[i].at[1] + 900.); await secs(2.5)

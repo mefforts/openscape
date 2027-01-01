@@ -25,8 +25,8 @@ var close := 1e9 # the nearest animal, for whoever listens
 var heard := ""
 
 func setup(world: World, e) -> void:
-	w = world; land = w.land; env = e; var f := FileAccess.open("res://models/beasts.bin", FileAccess.READ); if f == null or land == null: return
-	var n := f.get_32(); var head: Array = JSON.parse_string(f.get_buffer(n).get_string_from_utf8()); var b := f.get_buffer(f.get_length() - 4 - n)
+	w = world; land = w.land; env = e; if land == null: return
+	var got := People.load_meshes("res://models/beasts.bin"); var head: Array = got[0]; var b: PackedByteArray = got[1]
 	for i in range(0, head.size(), 2):
 		var h: Array = head[i]; var piv := PackedVector3Array(); for q in h[4]: piv.append(Vector3(q[0], q[1], q[2]))
 		var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/beasts.gdshader"); mt.set_shader_parameter("PIV", piv); mt.set_shader_parameter("bend", h[6][0]); mt.set_shader_parameter("reach", h[6][1]); mt.set_shader_parameter("heavy", 1. if h[0] == "hillwalker" else (.5 if h[0] in ["moorback", "lanternback", "mirebuck", "ironhorn", "prismback"] else 0.))
