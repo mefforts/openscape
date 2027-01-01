@@ -105,7 +105,7 @@ The checks neither read nor change a player's own progress.
 
 ## Not done yet
 
-- **300 fps is not reached.** On an RTX 4050 Laptop GPU, full screen at 2560x1080 on High, the film's chapters run at 86 to 145 fps, about 112 on average. `HANDOFF.md` has the tables.
+- **300 fps is not reached.** On an RTX 4050 Laptop GPU, full screen at 2560x1080 on High, the film's chapters run at 65 to 120 fps, about 91 on average. `HANDOFF.md` has the tables.
 - There is no packaged build of the current state.
 - Behind the thousands of doors in the towns there are twenty-eight homes and seven shops, four homes and a shop for each way of building. In the city and Larkspur only some shops can be entered, and they sell nothing.
 - Apart from the thirty-two with errands, the people have remarks, trades, letters and directions, but no stories of their own.

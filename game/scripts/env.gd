@@ -105,7 +105,7 @@ void fragment(){vec2 q=UV-.5;float a=%s;ALBEDO=mix(tint.rgb,tint2.rgb,%s);ALPHA=
 	var g := MultiMeshInstance3D.new(); g.multimesh = mm; g.custom_aabb = AABB(Vector3(-9999, -9999, -9999), Vector3(19998, 19998, 19998)); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.visible = false; add_child(g); return g
 
 func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
-	quality = q; env.ssao_enabled = q >= 2; env.ssao_radius = 1.6; env.ssao_intensity = 2.0; env.ssao_power = 1.4; RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM if q == 3 else RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, true, .5, 2, 50., 300.); RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_MEDIUM if q == 3 else RenderingServer.ENV_SSIL_QUALITY_LOW, true, .5, 4, 50., 300.); env.ssil_enabled = q >= 3; env.ssil_intensity = .8
+	quality = q; env.ssao_enabled = q >= 3; env.ssao_radius = 1.6; env.ssao_intensity = 2.0; env.ssao_power = 1.4; RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, .5, 2, 50., 300.); RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_MEDIUM if q == 3 else RenderingServer.ENV_SSIL_QUALITY_LOW, true, .5, 4, 50., 300.); env.ssil_enabled = q >= 3; env.ssil_intensity = .8
 	env.ssr_enabled = q >= 2; env.ssr_max_steps = 40 if q == 2 else 72; env.ssr_fade_out = 1.6; env.volumetric_fog_enabled = q >= 2; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = 1.35; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
 	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 8192][q], q < 3); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
 	for l in [sun, moonl]: l.light_angular_distance = .5 if q == 3 else 0.; l.directional_shadow_blend_splits = q == 3 # penumbrae that widen with distance, and blended seams: 1 to 2 ms on a laptop card
@@ -121,13 +121,15 @@ func _streets() -> void:
 	wetroad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; wetroad.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; wetroad.sorting_offset = -400; wetroad.add_to_group("wetroad"); add_child(wetroad)
 
 var fine: Rates
+var touch: Contact ## High only: Ultra has the engine's own, and has to draw the slopes for its other light anyway
 func rates(lim: float, deep := .30) -> void: ## 0 shades every pixel; otherwise see rates.gd
 	var vp := get_viewport()
 	if lim <= 0.:
 		vp.vrs_mode = Viewport.VRS_DISABLED; we.compositor = null
 		return
 	if not fine: fine = Rates.new()
-	fine.lim = lim; fine.deep = deep; var c := Compositor.new(); c.compositor_effects = [fine]; we.compositor = c
+	fine.lim = lim; fine.deep = deep; var c := Compositor.new(); if not touch: touch = Contact.new()
+	touch.enabled = quality == 2; c.compositor_effects = [touch, fine]; we.compositor = c
 	vp.vrs_texture = fine.tex; vp.vrs_mode = Viewport.VRS_TEXTURE; vp.vrs_update_mode = Viewport.VRS_UPDATE_ALWAYS
 
 func sm(a: float, b: float, x: float) -> float: return smoothstep(a, b, x)

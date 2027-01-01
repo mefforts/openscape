@@ -1694,5 +1694,7 @@
 "cr_pumpkin":{"pos":[0,0,0],"wide":[51.6648,24.2324,2.4],"yaw":33,"h":11,"fov":62,"pitch":-5},
 "cr_vines":{"pos":[0,0,0],"wide":[-67.4313,40.4577,2.4],"yaw":47,"h":17,"fov":62,"pitch":-5},
 "hall_seat":{"pos":[-480,119.4,-826],"rel":false,"yaw":0,"pitch":6,"h":11},
-"bl_0":{"pos":[-640,130,-640],"rel":false,"yaw":-60,"pitch":-14,"h":15,"fov":36}
+"bl_0":{"pos":[-640,130,-640],"rel":false,"yaw":-60,"pitch":-14,"h":15,"fov":36},
+"d_vale":{"tour": "vale", "at": 0.5, "tris": 14},
+"d_lamps":{"tour": "lamps", "at": 0.5, "tris": 14}
 }

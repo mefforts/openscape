@@ -100,6 +100,7 @@ func load_asset(n: String) -> Dictionary:
 	var e := {mesh = null, mid = null, det = null, far = null, imp = null, shapes = [], anchors = []}
 	var ps: PackedScene = load("res://models/%s.glb" % n)
 	var s := ps.instantiate(); if s.has_meta("shape"): e.shapes.append(s.get_meta("shape"))
+	if s.has_meta("parts"): e.parts = s.get_meta("parts")
 	for c in s.get_children():
 		if c is MeshInstance3D:
 			var key := String(c.name)
@@ -201,10 +202,15 @@ func _show(gi: int) -> void:
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o))
 		RenderingServer.instance_set_custom_aabb(r, AABB(box.position - o, box.size)); var near: float = l[1]; var fr: float = l[2]
 		RenderingServer.instance_geometry_set_visibility_range(r, near, fr + (pad if near == 0.0 and lods.size() == 1 else 0.0), 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
-		if a.shadow == 0 or (l[0] == e.imp) or l.size() > 3: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+		if a.shadow == 0 or (l[0] == e.imp) or l.size() > 3 or a.name == "castle_within": RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		if tw and l[1] == 0.0: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF if l[0] == e.mesh else RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		if a.cell >= 4096 or _tall(a.name): RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
 		rids.append(r); mms.append(mm)
+	var chunks := 0
+	if e.has("parts") and lods.size() == 2 and ct == 1: # the near shape in blocks, so that neither the view nor the four shadow maps take in all of it. They show when the plain shape does not
+		RenderingServer.free_rid(rids.pop_at(rids.size() - 2)); RenderingServer.free_rid(mms.pop_at(mms.size() - 2))
+		for p in e.parts:
+			var r := RenderingServer.instance_create2(p.get_rid(), get_world_3d().scenario); RenderingServer.instance_set_transform(r, xform(st)); RenderingServer.instance_set_visibility_parent(r, rids[rids.size() - 1 - chunks]); RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true); rids.append(r); chunks += 1
 	live[gi] = rids; gmm[gi] = mms
 
 func _thinned(buf: PackedFloat32Array, st: int, ct: int, view: float, sparse: bool) -> PackedFloat32Array: # small things leave one at a time, the slightest first, so no line in the grass shows where they end
@@ -224,6 +230,7 @@ func _canopy(gi: int, a: Dictionary, e: Dictionary, buf: PackedFloat32Array, o: 
 	var st := int(groups[gi][1]); var ct := int(groups[gi][2]); var end: float = a.imp if a.imp > 0 and e.imp else a.view; var L := []; var f0: float = a.far
 	if e.mid and a.col == "mesh": L = [[e.mesh, 0., f0 * .38, true], [e.mid, f0 * .38, f0, true], [e.far, f0, end, false]] # crags and bluffs
 	elif e.mid: L = [[e.mesh, 0., f0 * .38, false], [e.mid, f0 * .38, f0, true], [e.far, f0, end, true], [e.mid, 0., f0 * .38, true, true]] # the richest level borrows its shadow from the next
+	elif a.col == "mesh": L = [[e.mesh, 0., f0 * .3, true], [e.mesh, f0 * .3, f0, false], [e.far, f0 * .3, f0, true, true], [e.far, f0, end, true]] # cliffs: beyond the nearest the plain shape's shadow will do
 	else: L = [[e.mesh, 0., f0, true], [e.far, f0, end, true]]
 	var box := _gbox(gi); var c := {o = o, ct = ct, st = st, c = box.get_center(), rad = 0., lods = [], at = Vector3(1e9, 0, 0)}; var rids := []; var mms := []
 	for k in ct: c.rad = maxf(c.rad, Vector3(inst[(st + k) * 8], inst[(st + k) * 8 + 1], inst[(st + k) * 8 + 2]).distance_to(c.c))

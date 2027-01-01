@@ -3,7 +3,7 @@
 Where the work stands, for whoever (person or agent) picks it up. `README.md` explains the game and the pipeline; this file covers what is in flight.
 
 ## State
-- 2026-12-31, 17:15: every standing check passes (`tools/win/check.sh`, 154, about nine minutes). Not run again since the hero, the creatures and the rocks were remade: fights with each creature, riding, the fortress from end to end, the twelve places.
+- 2026-12-31, 20:20: every standing check passes (`tools/win/check.sh`, 156, about nine minutes).
 - No packaged Windows build of anything after the first evening. Making one needs Godot's export templates.
 - Work happens on `claude/optimistic-goodall-juxxge`. No pull request has been opened.
 - Developed on Windows with the graphics card since 2026-12-30. `tools/win/` holds the scripts in daily use; the Linux ones (`tools/check.sh`, `test.sh`, `export.sh`) have not been run since.
@@ -39,7 +39,12 @@ The owner had shown it round. What came back: impressive, but closer to Fable, W
 - **Two dragons in the sky** (`tools/dragons.py`, `drakes.gd`, `drake.gdshader`): one long body each, bent along its path in the shader. They circle each other and follow the traveller about at a distance. The `drake` key in `views.json` photographs them.
 - **Towns rebuilt** (`tools/town_WAY.py`, seven modules; `tools/streetware.py` for what every street has): houses, halls, stalls, wells and gates of each people, eleven pieces a module. `plan()` in `towns.gd` sets lanterns down both sides of a street and fills the gaps between houses from `YARD`. Modules whose tints are finished colours call `b.even()` before `b.save()`. The older `hamlet.py`, `houses.py`, `houses2.py` and `townkit.py` are gone.
 - **The king's face** (`tools/visage.py`): one sculpted head, used by the drowned king, the kneeling king, the tomb (`tools/monuments.py`), the sea gate, the jungle temple and the wading giant. `monuments.npz` holds their collision and marks, unchanged from the older models.
-- **The first two islands' buildings, rebuilt (31 December, evening).** `castlefront.py` is one model of carved work laid over the old castle walls (rose window, kings' gallery, gate passage; same coordinates as `castle_walls`), `castletown.py` the town and market under it, `ruins2.py` gate, chapel, tower, cloister and aqueduct, `graves2.py` statues, shrines, graves, field walls, `halls2.py` the seven great halls (run `halls.py` afterwards to furnish them), `farm2.py` mill, barn and farmyard, `ships2.py` galleon and sky ship, `fel2.py` and `fire2.py` the works of the demon and fire island (`kiln_reference.npz` belongs to the second). `castle.py`, `ruins.py`, `legion.py`, `kiln.py`, `ships.py` and `farm.py` now make only what these do not.
+- **The first two islands' buildings, rebuilt (31 December, evening).** `castlefront.py` is one model of carved work laid over the old castle walls (rose window, kings' gallery, gate passage; same coordinates as `castle_walls`), `castletown.py` the town and market under it, `ruins2.py` gate, chapel, tower, cloister and aqueduct, `graves2.py` statues, shrines, graves, field walls, `halls2.py` the seven great halls (run `halls.py` afterwards to furnish them), `farm2.py` mill, barn and farmyard, `crops2.py` what grows in the fields, `ships2.py` galleon and sky ship, `harbour2.py` piers, crane, lighthouse and small boats, `fel2.py` and `fire2.py` the works of the demon and fire island (`kiln_reference.npz` belongs to the second), `ramp2.py` the causeway wall, the Frozen Vigil, sea gate, wreck, waking circle and the cliffs, `span2.py` what carries the long bridge, `within.py` the carved throne hall (laid inside `castle_hall`, drawn to 300 m). `castle.py`, `ruins.py`, `legion.py`, `kiln.py` and `span.py` make only what these do not; `farm.py`, `great.py` and `ships.py` are gone.
+- **Plain shapes by size** (`switches()` in `tools/west.py`): every heavy model that brings a plain shape is drawn in it from a distance worked out from its size, unless `layout.py` names a nearer one. New heavy pieces need no row of their own.
+- **Harbours** (`quay()` in `towns.gd`) have freight, racks, lamps and the paving of their country; the ground shader takes the nearer of town and harbour (`land.gd`, `land_v`).
+- **Contact shading of our own** (`contact.gd`, `contact.glsl`) on High: 0.37 ms against 2.2 for the engine's, which has every surface drawn a second time for its slopes. **Anything that wants the normal buffer brings that second drawing back**: `ssao`, `ssil`, and `ssr` (on only in the wet, indoors and in the three countries of ice and salt).
+- **Pieces too large for a shadow map** (`CUT` in `game/tools/import_model.gd`) are cut into blocks when imported; `world.gd` shows the blocks where the plain shape does not (`visibility_parent`). After changing `CUT`, run `tools/touch.py NAME` so that Godot imports the model again.
+- **Small animals** (`tools/small2.py`, same joints as before; `small.py` keeps the butterflies and the paper bird).
 - **Lanterns follow the hour.** Glass that glows warm in layer `paint` above .86 is a tenth as bright by day (`surface.gdshader`), and `World._lit()` turns the lights in the open down by day; `world.indoor` keeps them burning under a roof and underground.
 - **Paving** (`PAVE` in `terrain.gdshader`): a country's own stone for its towns, whole in the middle and broken up towards the edges.
 - **Ground grain from afar**: `LW` in `terrain.gdshader` turns the texture out of line with distance and lets it give way to broad patches, so that it does not show its grid. `cub()` in `land.glsl` reads the broad heights texel by texel: the card's own blending has 256 steps, which made ledges.
@@ -69,33 +74,33 @@ The owner had shown it round. What came back: impressive, but closer to Fable, W
 ## Speed
 Tour benchmark, 1920x1009, quality 2 (High). Always name the graphics card with a figure.
 
-RTX 4050 Laptop GPU, 2026-12-31, **full screen at 2560x1080**, High, Vulkan, nothing else running (`tools/win/benchfull.sh`, that is `-- --screen=4 --bench=chapters`). 37% more pixels than the tables below, so not comparable with them. In every chapter the card is what limits.
+RTX 4050 Laptop GPU, 2026-12-31 at 21:00, **full screen at 2560x1080**, High, Vulkan, nothing else running (`tools/win/benchfull.sh`, that is `-- --screen=4 --bench=chapters`). 37% more pixels than the tables below, so not comparable with them. In every chapter the card is what limits.
 
-| Chapter | fps | 99th percentile | card | processor, drawing |
-|---|---|---|---|---|
-| Hearthwood | 94 | 13.30 ms | 10.30 ms | 2.61 ms |
-| The Kneeling King | 120 | 11.42 ms | 7.85 ms | 2.56 ms |
-| Hollowcrown Keep | 113 | 12.52 ms | 8.45 ms | 2.33 ms |
-| The Long Hall | 105 | 13.44 ms | 8.77 ms | 1.57 ms |
-| Mirrormere | 102 | 12.14 ms | 9.46 ms | 2.48 ms |
-| Chapel of the Last Lantern | 145 | 10.30 ms | 6.58 ms | 2.12 ms |
-| Larkspur | 112 | 11.72 ms | 8.54 ms | 2.81 ms |
-| Vantage City | 110 | 12.92 ms | 8.65 ms | 2.66 ms |
-| Embermesa | 107 | 13.11 ms | 8.90 ms | 2.06 ms |
-| The Verdance | 86 | 14.63 ms | 11.08 ms | 3.27 ms |
-| The Frozen Vigil | 90 | 14.87 ms | 10.77 ms | 2.70 ms |
-| The Shallow Sea | 121 | 11.87 ms | 7.98 ms | 1.65 ms |
-| The Forsworn Span | 115 | 14.69 ms | 8.48 ms | 1.64 ms |
-| The Vilemarch | 138 | 10.20 ms | 6.78 ms | 1.50 ms |
-| The Everkiln | 132 | 11.35 ms | 6.96 ms | 1.46 ms |
-| Openscape | 100 | 16.10 ms | 9.40 ms | 3.07 ms |
-| The Windroad | 135 | 12.09 ms | 6.62 ms | 1.16 ms |
-| The Violet Steppe | 115 | 11.75 ms | 8.28 ms | 1.61 ms |
-| Blossom Vale | 97 | 14.31 ms | 10.04 ms | 1.45 ms |
-| The Hillwalkers | 124 | 12.38 ms | 7.69 ms | 1.81 ms |
-| Haywain | 105 | 12.38 ms | 9.32 ms | 2.27 ms |
-| Paper Bark | 89 | 14.47 ms | 10.92 ms | 2.46 ms |
-| Listening | 99 | 12.73 ms | 9.77 ms | 2.47 ms |
+| Chapter | fps | 99th percentile | card | processor, drawing | at 08:10 that day |
+|---|---|---|---|---|---|
+| Hearthwood | 82 | 14.74 ms | 11.97 ms | 2.75 ms | 94 |
+| The Kneeling King | 96 | 14.91 ms | 9.99 ms | 2.85 ms | 120 |
+| Hollowcrown Keep | 85 | 16.90 ms | 11.47 ms | 2.97 ms | 113 |
+| The Long Hall | 86 | 15.16 ms | 11.48 ms | 2.26 ms | 105 |
+| Mirrormere | 92 | 12.96 ms | 10.57 ms | 2.54 ms | 102 |
+| Chapel of the Last Lantern | 116 | 12.95 ms | 8.25 ms | 2.40 ms | 145 |
+| Larkspur | 96 | 13.34 ms | 10.14 ms | 2.79 ms | 112 |
+| Vantage City | 98 | 15.32 ms | 9.66 ms | 2.66 ms | 110 |
+| Embermesa | 93 | 14.56 ms | 10.37 ms | 2.03 ms | 107 |
+| The Verdance | 78 | 15.89 ms | 12.18 ms | 3.52 ms | 86 |
+| The Frozen Vigil | 72 | 17.29 ms | 13.69 ms | 2.71 ms | 90 |
+| The Shallow Sea | 108 | 12.86 ms | 8.97 ms | 1.66 ms | 121 |
+| The Forsworn Span | 93 | 17.41 ms | 10.55 ms | 1.62 ms | 115 |
+| The Vilemarch | 120 | 11.23 ms | 7.94 ms | 1.68 ms | 138 |
+| The Everkiln | 117 | 12.37 ms | 8.00 ms | 1.69 ms | 132 |
+| Openscape | 85 | 14.24 ms | 11.12 ms | 3.57 ms | 100 |
+| The Windroad | 111 | 13.86 ms | 8.06 ms | 1.35 ms | 135 |
+| The Violet Steppe | 90 | 15.28 ms | 10.74 ms | 1.66 ms | 115 |
+| Blossom Vale | 65 | 20.37 ms | 15.00 ms | 1.76 ms | 97 |
+| The Hillwalkers | 100 | 13.71 ms | 9.68 ms | 2.15 ms | 124 |
+| Haywain | 76 | 17.40 ms | 12.85 ms | 2.55 ms | 105 |
+| Paper Bark | 70 | 18.90 ms | 14.03 ms | 2.88 ms | 89 |
+| Listening | 71 | 18.40 ms | 13.84 ms | 3.17 ms | 99 |
 
 RTX 4050 Laptop GPU, 2026-12-30, start of the day and end:
 
@@ -244,7 +249,7 @@ Each system is one script with its tables at the top, so that adding to it is ad
 | `book.gd` | the lamplight book (J), pillars of light over lit lamps, and when everything is done | `book.cfg` |
 | `lamp.gd`, `tools/firstlamp.py` | the ending: the First Lamp rises between the islands. Its film is the `z_*` chapters in `tour.gd` | `book.cfg` |
 | `beasts.gd`, `tools/beasts.py` | sixteen kinds of herds in one file, `beasts.bin`; `HOMES` by country, `STEEDS` are those that carry you | |
-| `small.gd`, `tools/small.py`, `small.gdshader` | twenty-eight kinds of small life by 34 m squares; the shader does all the moving, the script only says who was startled and when | |
+| `small.gd`, `tools/small2.py`, `tools/small.py`, `small.gdshader` | twenty-eight kinds of small life by 34 m squares; the shader does all the moving, the script only says who was startled and when | |
 
 Other things made in the same night: every country's own rock (`tools/outcrops.py`, `Wilds.STONE`; crags can be climbed), plants (`tools/flora.py`) and sky (`env.gd`); 32 landmarks with names (`tools/marks.py` to `marks4.py`, places in `world/seats.json`); great buildings with furnished halls (`tools/great.py`, `roomkit.py`, `halls.py`); harbours; a new hero (since replaced, see above; the `hero()` in `creatures.py` is older still, do not run it).
 

@@ -262,9 +262,15 @@ func _fx(k: String, v: bool) -> void:
 		"splits": for l in [m.env.sun, m.env.moonl]: l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if v else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; l.directional_shadow_split_1 = .05 if v else .17
 		"aolow": RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if v else RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, true, .5, 2, 50., 300.)
 		"things": for gi in m.world.live: for r in m.world.live[gi]: RenderingServer.instance_set_visible(r, v)
-		"rates": get_viewport().vrs_mode = Viewport.VRS_TEXTURE if v else Viewport.VRS_DISABLED; m.env.we.compositor.compositor_effects[0].enabled = v
+		"rates": get_viewport().vrs_mode = Viewport.VRS_TEXTURE if v else Viewport.VRS_DISABLED; m.env.we.compositor.compositor_effects[1].enabled = v
+		"ssao":
+			if m.env.quality == 2: m.env.touch.enabled = v
+			else: m.env.env.ssao_enabled = v
+		"old": m.env.touch.enabled = v; m.env.env.ssao_enabled = not v
 		"parts": for q in m.find_children("*", "GPUParticles3D", true, false): q.visible = v
 		"folk": m.people.visible = v
+		"covers": for g in m.world.covers: g.layers = 1 if v else 0
+		"wear": m.world.mat("surface").set_shader_parameter("wear", 1. if v else 0.)
 		"nothing": m.get_viewport().disable_3d = not v
 		"half": get_viewport().scaling_3d_scale = 1. if v else .5
 		"msaa": get_viewport().msaa_3d = Viewport.MSAA_2X if v else Viewport.MSAA_DISABLED
