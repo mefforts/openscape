@@ -299,7 +299,7 @@ def build():
         lights=sum(len(q.anchor) for q,p in parts.values())
         print('COUNTS',country,near,low,'boxes',sum(len(q.col) for q,p in parts.values()),'lights',lights,flush=True)
         assert lights<=4 and all(len(c)==12 for q,p in parts.values() for c in q.col)
-        if '--quick' not in args:assert near<=60000 and low<=1600
+        if '--quick' not in args:assert near<=110000 and low<=1600,(near,low)
         points=[]
         for key,(q,p) in parts.items():
             for mesh in [q.k,q.farv]:
@@ -1353,10 +1353,30 @@ def wraith():
                         drape=max(0,1-y/28)
                         R=r+f*(.6+drape*.27)+max(0,1-y*.6)*(.6+sin(a*5+j)*.64)
                         row.append((s*drape+R*sin(a),y+lift,R*cos(a)-2.5*drape))
-                        col.append(hexc('857769' if i in (0,n) else veil if i in (1,n-1) else slate)*(1.04+.48*f+.31*drape))
+                        c_=hexc('857769' if i in (0,n) else veil if i in (1,n-1) else slate)*(1.04+.48*f+.31*drape)
+                        m_=np.clip((3.4+1.5*sin(i*.9+j)+1.1*sin(i*.37)-y)/3.2,0,1)*(.45+.55*max(0,-f+.4)/1.6) # damp and moss, up out of the grass
+                        col.append(c_*(1-m_*.8)+hexc('4f5f3c')*m_*.8)
                     rows.append(row);dyes.append(col)
                 weave(rows,dyes,wrap=False,both=True)
                 for k in (0,-1):line([r[k] for r in rows],.25,bone,F,5)
+                # the border: two cords, and a row of small flames worked in between, one for everybody they have walked behind
+                G_=A(rows,float);hy=[-.48,1,2.5,10,17,23,30,36,41,45,49]
+                def on(u,y,o=.1):
+                    k=int(np.clip(np.searchsorted(hy,y)-1,0,9));f=(y-hy[k])/(hy[k+1]-hy[k]);i=int(min(u*n,n-1e-6));w=u*n-i;q=lambda i_,w_:(G_[k][i_]*(1-f)+G_[k+1][i_]*f)*(1-w_)+(G_[k][i_+1]*(1-f)+G_[k+1][i_+1]*f)*w_
+                    p=q(i,w);d=q(i,min(1,w+.05))-q(i,max(0,w-.05));nn_=norm(np.cross(d,[0,1.,0]));c_=A([0,p[1],-2.5]);nn_=nn_ if nn_@(p-c_)>0 else -nn_
+                    return p+nn_*o
+                for y_,w_ in ((3.9,.13),(7.3,.10),(7.75,.07)):line([on(u,y_,.19) for u in np.linspace(.004,.996,2*n-9)],w_,'b79a62',M,4)
+                with b.detail():
+                    for i in range(60):
+                        u=(i+.5)/60;big=i%3==0;o=1/60*(.30 if big else .17);lo,hi=(4.35,6.95) if big else (4.6,5.7)
+                        for a_,b_,c_ in ((o,1.,'c8a768'),(o*.45,.62,'efe0b4')):
+                            H_=(hi-lo)*b_;L_=[on(u,lo,.12),on(u+a_,lo+H_*.34,.12),on(u+a_*.35,lo+H_*.7,.12),on(u,lo+H_,.12)];R_=[L_[0],on(u-a_,lo+H_*.34,.12),on(u-a_*.35,lo+H_*.7,.12),L_[3]];e_=.02 if a_==o else .05
+                            out=on(u,lo,1.)-on(u,lo,0.);skin([[p+out*e_ for p in L_],[p+out*e_ for p in R_]],c_,F,both=True)
+                    for q_ in range(5): # where it has been mended
+                        u=.12+.17*q_+.03*sin(q_*7+j);y0_=10.5+4.5*abs(sin(q_*3.1+j));w=.016+.006*(q_%2);h=2.2+1.2*abs(sin(q_+j))
+                        skin([[on(u-w+2*w*a_,y0_+h*b_+.3*sin(a_*3+q_),.10) for a_ in np.linspace(0,1,7)] for b_ in np.linspace(0,1,4)],['6c5f6b','4a5060','7b6a58'][q_%3],F,both=True)
+                        for k_ in range(9):
+                            a_=k_/8;line([on(u-w*1.12+2.24*w*a_,y0_-.22,.16),on(u-w*1.12+2.24*w*a_+.0012,y0_+.28,.16)],.045,bone,F,4);line([on(u-w*1.12+2.24*w*a_,y0_+h-.25,.16),on(u-w*1.12+2.24*w*a_-.0012,y0_+h+.25,.16)],.045,bone,F,4)
                 with b.detail():
                     for i in range(n):
                         a=A(rows[0][i]);d=A(rows[0][i+1])

@@ -7,7 +7,7 @@ def screen(): # the drive-in's: timber at the back, and the last picture still o
     b=B();r=np.random.default_rng(3);W,Y0,Y1=7.8,3.0,11.6;Z=.0
     def flat(P,z,tint,e): n=len(P);b.poly([(x,y,z) for x,y in P],[tuple(range(n))],'paint',tint,emit=e)
     # the picture: evening, a ring that had not fallen yet, and two people going home under it
-    sky=['2a2350','3a2b62','553274','743a7c','96437a','b85072','d5625f','ea7c4e','f59c4a','fbbd58','fdd877'];n=len(sky);H=(Y1-Y0-.5)
+    sky=['2a2350','3a2b62','553274','743a7c','96437a','b85072','d5625f','ea7c4e','f59c4a','fbbd58','fdd877'];k_=np.linspace(0,len(sky)-1,46);sky=[sum(((1-f)*hexc(sky[int(k)])+f*hexc(sky[min(int(k)+1,len(sky)-1)]) for f in [k-int(k)])) for k in k_];n=len(sky);H=(Y1-Y0-.5)
     for i,c in enumerate(sky): y=Y1-.25-H*.78*i/n;flat([(-W+.25,y-H*.78/n-.002),(W-.25,y-H*.78/n-.002),(W-.25,y),(-W+.25,y)],Z+.10,c,1.1)
     flat([(2.6+1.25*cos(a),Y0+2.55+1.25*sin(a)) for a in np.linspace(0,2*pi,40)[:-1]],Z+.115,'fff3c8',1.9)
     for k in range(40): # the ring, whole

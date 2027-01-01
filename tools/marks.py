@@ -2,6 +2,7 @@
 import os,sys,math
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import B, norm, hexc
+from icecourt import crystal
 import numpy as np
 from math import sin,cos,pi,tau,sqrt,atan2,degrees,ceil
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
@@ -169,7 +170,7 @@ def build(f):
         hi+=count(b.k)+count(b.detv);lo+=count(b.farv)
         b.even();b.save(name+('_'+s if s else ''),0 if draft else 11,16,ground=not s)
     print(name,hi,lo,len(parts[''].col),'boxes',flush=True)
-    if not draft:assert hi<=110000 and lo<=1600,(name,hi,lo)
+    if not draft:assert hi<=126000 and lo<=1600,(name,hi,lo)
 
 def weather(b,name,part):
     # Height wash and broken highlights applied before ambient occlusion.
@@ -261,8 +262,24 @@ def courses(b,w,y0,y1,z,c,l=S,stone=5,height=2.4,depth=.62):
             x+=a
         y+=h
 
+def fleece(b,top,wide,x0,x1,y0,hem,out,c,locks=12,nx=6,nt=12,seed=0,back=.5):
+    # One side of a long coat, as a single sheet: it lies over the back, hangs down the flank, and parts into locks as it goes.
+    g=np.random.default_rng(seed);n=locks*nx;x=np.linspace(x0,x1,n+1)[:,None];t=np.linspace(0,1,nt+1)[None,:]**.92
+    root,under,tip,rime=[hexc(k) for k in c]
+    k=(x-x0)/(x1-x0)*locks;k=k+.30*np.sin(t*3.1+k*1.7)*t+.16*np.sin(t*7+k*2.9)*t;j=np.clip(np.floor(k).astype(int),0,locks-1);q=np.sin(pi*(k-np.floor(k)));L=np.clip(q,0,1)**.6
+    long_=g.uniform(-1,1,locks);lift=g.uniform(0,1,locks);warm=g.uniform(.86,1.16,locks)
+    W=np.vectorize(wide)(x)+out;S=np.vectorize(top)(x)+out*.8;bot=hem+long_[j]*.75+(1-q**.8)*1.7;u=np.clip(t/.52,0,1);d=np.clip((t-.52)/.48,0,1);f=u*pi/2
+    bump=(.10+.36*t)*L*(.75+.5*lift[j])+.05*np.sin(k*pi*8+t*9)*t
+    z=(W+bump)*np.sin(f)+d*.16-.34*d**3*(1-q)+.10*d*lift[j];y=np.where(d>0,y0+(bot-y0)*d,y0+(S-y0+bump)*np.cos(f));X=x-back*d**1.4-.15*np.sin(k*2.1)*d
+    v=np.stack([X,y,z],-1);nn=np.cross(*np.gradient(v,axis=(0,1)));nn=norm(np.where((nn[...,1:2]*np.cos(f)[...,None]+nn[...,2:]*np.sin(f)[...,None])<0,-nn,nn))
+    a=(.30+.70*L)[...,None];m=np.clip(t*1.1-.15,0,1)[...,None]*np.ones_like(a);col=(under*(1-a)+(root*(1-m)+tip*m)*a)*warm[j][...,None]
+    w=(np.clip((t-.86)/.14,0,1)*q*(.35+.65*lift[j])*.75+np.clip(1-t/.16,0,1)*.55)[...,None];col=np.clip(col*(1-w)+rime*w,0,1)
+    p=v[:2,:2];flip=np.cross(p[1,0]-p[0,0],p[1,1]-p[0,0])@nn[0,0]<0
+    if flip:v,nn,col=[i[::-1] for i in (v,nn,col)]
+    surface(b,v,col,'fur',normals=nn)
+
 def ox(b,s,far):
-    coat='493837';mane='302932';frost='92acb6';fur='fur';tusk='c6b290'
+    coat='6e5242';mane='46352f';frost='92acb6';fur='fur';tusk='c6b290'
     if far:
         sweep(b,[(-6,6,0),(0,7,0),(4,9,0),(8,7,0)],[1.6,4.7,4,1.5],coat,fur,6)
         for j in (-1,1):
@@ -286,24 +303,22 @@ def ox(b,s,far):
                 talus(b,(x+shift,0,2),2.17,ice,'snow',4)
                 ring=x+shift
                 sweep(b,[(ring,-.52,1.88),(ring,.81,1.88),(ring,1.53,1.88)],[1.84,1.38,1.21],frost,'snow',8,colors=[ice,'778993',mane])
-                for i in range(5):
-                    a=i*.71
-                    rod(b,(x+1.19*cos(a),4,2+1.31*sin(a)),(ring+1.68*cos(a)-.21,1.53+.68*sin(i*8+k),2+1.47*sin(a)),[.56,.03],coat,fur,4)
+                A_=np.linspace(0,tau,31);H_=[];C_=[]
+                for h in np.linspace(0,1,5):
+                    f_=np.abs(np.sin(A_*2.5+h*.5+k));R_=(1.26+.62*h**1.3)*(1+.16*h*f_);H_.append(np.stack([x*(1-h)+ring*h+.1+R_*np.cos(A_),4.3-h*(3.3+.55*f_),1.95+R_*np.sin(A_)],1));C_.append(np.array([np.clip(hexc(mane)*(1-h)*(.7+.4*q)+hexc('8a6c58')*h*(.55+.5*q)+(hexc(ice)*.5*q if h==1 else 0),0,1) for q in f_]))
+                H_=A(H_);N_=norm(np.cross(*np.gradient(H_,axis=(0,1))));o_=H_-A([(x+ring)/2,2,1.95]);N_=np.where((N_*o_).sum(-1,keepdims=True)<0,-N_,N_);C_=A(C_)
+                p_=np.cross(H_[1,0]-H_[0,0],H_[1,1]-H_[0,0])@N_[0,0]<0
+                if p_:H_,N_,C_=H_[::-1],N_[::-1],C_[::-1]
+                surface(b,H_,C_,fur,normals=N_)
             sweep(b,[(3.9,10.21,1.62),(3,12,3),(1,14,3.4),(2,16,3.2),(5,17.92+.39*sin(b.M[0,3]+s),2.7)],[1.61,1.3,.88,.55,.024],tusk,'marble',10,steps=3,colors=[mane,'866855',tusk,ivory,'564642'])
             sweep(b,[(6,7.21,1.4),(6.83,5,2),(8,3.8,2.42),(9.34,4,2.67),(10,6.29,2.56)],[.84,.74,.54,.38,.02],ivory,'marble',9,steps=3,colors=['907252',tusk,ivory,'ded2b9',ivory])
             gem(b,(6.83,8.6,2.02),(.78,.52,.46),ink,'leather')
             gem(b,(7.06,8.58,2.34),(.31,.16,.16),'d88033',P,.56,7,4)
             tube(b,[(7.6,8.88,1.32),(6.7,9.29,2.3),(5.21,9.43,2.65)],[.15,.58,.27],mane,fur,8)
-            # Wind combed guard hairs, brown at the root and full of rime on the outside
-            for i in range(16):
-                x=-5+i*.71;y=8.72+x*.4+sin(i)*.4
-                z=3.58-.06*(x-.2)**2
-                end=b.r.uniform(1.33,4.15)
-                shade=b.r.choice([coat,'625052','4d4240',mane])
-                sweep(b,[(x,y,z-.76),(x-.36,y-.84,z+.19),(x-.54,(end+y)/2,z+.42),(x-1.12,end,z+.53)],[.74,.74,.45,.034],coat,fur,5,colors=[mane,shade,shade,frost if i%3 else ice])
-            for i in range(7):
-                x=5.5-i*.85
-                sweep(b,[(x,11.3,.81),(x-.17,11,2.4),(x-.64,9.2,3.56),(x-.84,6.25+b.r.random()*2,3.99)],[.82,1,.56,.02],mane,fur,6,colors=[coat,mane,'6b5752',frost])
+            # the coat: a long skirt, and a mantle over the shoulders with the rime on its ends
+            q_=lambda x,c,w:np.sqrt(max(0,1-((x-c)/w)**2));sd=int(abs(b.M[0,3])*7+j*3+s*5+50)
+            fleece(b,lambda x:max(6.5+4.3*q_(x,-.3,6.5),8.5+4.35*q_(x,2.5,4.5)),lambda x:max(3.62*q_(x,-.3,6.7),3.5*q_(x,2.5,4.6)),-6.55,6.3,7.2,1.9,.14,['73564a','2c2120','8d705c','c6d6d8'],13,6,11,sd,.7)
+            fleece(b,lambda x:8.7+4.35*q_(x,3.1,4.2),lambda x:3.62*q_(x,3.1,4.3),-.7,6.95,8.1,4.9,.42,['5b443c','241b1c','a08069','d2dfe0'],8,7,10,sd+1,.55)
             tube(b,[(-3,7,3.86),(1,7.3,4.13),(3.4,8,3.96)],.34,'802e28','leather')
             gem(b,(1,7.32,4.24),(.65,.65,.24),gold,M)
             tube(b,[(1,6.7,4.28),(.7,5.72,4.3),(1,4.7,4.23)],[.26,.31,.55],copper,M,8)
@@ -620,9 +635,10 @@ def highwinter(part,far):
                     with spin(b,i,8):
                         with b.at((0,0,12),(12,0,0)):
                             H=10+i%3*2.7
-                            sweep(b,[(0,-6,0),(0,.41,0),(0,3,0),(.54,H*.72,0),(1,H,.2)],[2.9,3.26,2.45,1.27,.05],ice,'marble',9,colors=['5b7d8c',snow,'86a8b5',ice,snow])
-                            if i%2==0:
-                                rod(b,(-1.75,-1,.4),(-2,H*.62,.8),[1.74,.024],snow,'snow',7)
+                            for q in range(5+i%3): # a stand of clear ice, every face of it flat and every one catching something else
+                                w=q*2.4+i;L=H*(1. if q==0 else b.r.uniform(.28,.72));d=0 if q==0 else b.r.uniform(1.5,3.3)
+                                crystal(b,(d*sin(w),-2.2,d*cos(w)*.6),(.16*d*sin(w)+b.r.normal()*.05,1,.10*d*cos(w)+.10),L+2.2,(1.35 if q==0 else .62+.055*L),['9ccfe4','c6ecf8','7fb6d2','b2dcee'][(i+q)%4],.10,6)
+                            b.rock((.3,-.6,.5),(3.4,1.5,2.1),'snow',snow,2)
                 block(b,13,-6,5)
         for i in range(2 if far else 9):
             t=i/(2 if far else 9);a=t*pi/2;u=(i+1)*pi/(4 if far else 18)
@@ -662,7 +678,7 @@ def highwinter(part,far):
             lamp(b,(13,90,-4),1.72)
         for j in range(6):
             with b.at((7+1.66*j,0,13-1.3*j),(0,37,0)):
-                rod(b,O,(0,3+j*.76,0),[1.13,.06],ice,'marble',8,.04)
+                crystal(b,(0,-.6,0),(.08*sin(j*2.),1,.06*cos(j*3.)),3.6+j*.76,.62,ice,.10,6);crystal(b,(.7,-.5,.3),(.3,1,.16),1.9+j*.2,.36,'c6ecf8',.10,6);crystal(b,(-.6,-.5,.35),(-.28,1,.2),1.5,.33,'9ccfe4',.10,6)
                 b.colbox((0,1,0),(1.72,3,1.76))
         for j in range(5):
             box(b,(-50-j*.8,94+2.5*j,0),(4+j*1.5,2.55,19-j),stone,'castle',.24)
