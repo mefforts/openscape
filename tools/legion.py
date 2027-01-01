@@ -37,60 +37,15 @@ def spire(b,c,h,r,seed,lite=False,lit=True):
         a=k*np.pi/2+.4;d=np.array([np.cos(a),0,np.sin(a)]);o=np.array([x,y,z]);rr=r*.44;tube(b,[o+d*rr,o+d*rr*1.9+[0,h*.06,0],o+d*rr*1.75+[0,h*.15,0],o+d*rr*.55+[0,h*(.25+.02*k),0]],[r*.17,r*.16,r*.11,.02],OB,DARK,4 if lite else 7,0 if lite else 3)
     b.loft([((x,y+h*.03,z),.02,.02),((x,y+h*.10,z),r*.24,r*.24),((x,y+h*.19,z),.02,.02)],PT,GLOW,4,smooth=False,emit=2.0)
     if not lite: b.mark('fel',(x,y+h*.1,z))
-@family('vl_tower_{:d}',3)
-def towers_(i):
-    b=B(20+i);h,r=[(58,6.2),(44,7.4),(74,7.0)][i]
-    with b.collide(): b.box((0,-2.,0),(r*2.7,4.6,r*2.7),FR,'a8a494',.3)
-    spire(b,(0,0),h,r,i);b.colbox((0,h*.4,0),(r*1.8,h*.9,r*1.8))
-    if i==1: [spire(b,(np.cos(a)*r*1.5,np.sin(a)*r*1.5),h*.5,r*.42,9,lit=False) for a in(.6,2.7,4.8)]
-    if i==2: # a gallery of cages
-        for k in range(5): a=k*1.2566;d=np.array([np.cos(a),0,np.sin(a)]);p=d*r*2.3+[0,h*.52,0];tube(b,[d*r*.7+[0,h*.60,0],d*r*1.6+[0,h*.645,0],p+[0,h*.10,0]],[.5,.42,.2],HB,IRON,5);cage(b,p-np.array([0,k%2*4.,0]),1.5,h*.10+k%2*4.)
-    with b.far(): spire(b,(0,0),h,r,i,True)
-    b.save(f'vl_tower_{i}',5,14,split=6.)
 def cage(b,p,s=1.,drop=4.):
     p=np.array(p,float);n=7
     for k in range(n): a=k*2*np.pi/n;d=np.array([np.cos(a),0,np.sin(a)]);tube(b,[p+d*s*.95,p+d*s*1.05+[0,s*1.1,0],p+d*s*.75+[0,s*1.9,0],p+[0,s*2.4,0]],[.07*s]*4,HB,IRON,4,smooth=False)
     ring8(b,s*1.12,s*1.12,p[1]-.12*s,p[1]+.10*s,HB,IRON,8,(p[0],p[2]));tube(b,[p+[0,s*2.3,0],p+[0,s*2.3+drop,0]],[.06*s]*2,HB,'6a6668',4,smooth=False);b.rock(p+[0,.35*s,0],(.45*s,.3*s,.4*s),BNL,BONE,1,.3,.6,4)
-@family('vl_wall_{:d}',2)
-def wall_(i):
-    b=B(30+i);L=24.
-    with b.collide():
-        b.poly([(x,y,z) for x in(-L/2,L/2) for y,z in((-3,-2.6),(-3,2.6),(9.5,1.6),(9.5,-1.6))],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],OB,DARK)
-    for k in range(5): x=-L/2+2.4+k*4.8;b.poly([(x+q*w,y,z) for q in(-1,1) for y,z,w in((-3,3.2,1.0),(6,2.3,.8),(10.5+(k%2)*1.6,1.7,.5),(10.5+(k%2)*1.6,-1.7,.5),(6,-2.3,.8),(-3,-3.2,1.0))],[(0,1,2,3,4,5),(6,7,8,9,10,11),(0,1,7,6),(1,2,8,7),(2,3,9,8),(3,4,10,9),(4,5,11,10)],HB,IRON);[horn(b,(x,9.8+(k%2)*1.4,q*1.2),(0,.5,q),3.4,.42,(0,1.1,-q*.2),OB,DARK) for q in(-1,1)]
-    for q in(-1,1):
-        for k in range(4): x=-L/2+4.8+k*4.8;b.box((x,4.2,q*2.12),(2.6,3.4,.2),HB,'7a7678',.06);b.box((x,4.2,q*2.26),(.34,2.4,.1),PT,GLOW,.03,emit=1.4) if (k+i)%2 else None
-        b.box((0,8.3,q*1.86),(L,.45,.4),GD,BRZ,.08)
-    if i: # a breach, mended with whatever was left
-        for k in range(6): x=-4+k*1.6;tube(b,[(x,8.5,1.6),(x+.6*np.sin(k),12+k%3,2.4),(x+1.,15+k%2*2,.6)],[.4,.3,.02],BNL,BONE,5,2)
-    with b.far(): b.box((0,4,0),(L,14,4.6),OB,DARK,taper=1.);[horn(b,(-L/2+2.4+k*4.8,10,0),(0,1,0),4.,.8,(0,.6,0),HB,IRON,4) for k in range(5)]
-    b.save(f'vl_wall_{i}',4,14,split=5.)
 def swirl(b,R,z=0.,tint=FEL,e=1.4,n=36,m=7): # a disc of the running-light material, wound tight in the middle
     for j in range(m):
         r0,r1=R*(j/m)**1.0,R*((j+1)/m)**1.0
         for i in range(n):
             a0,a1=i*2*np.pi/n,(i+1)*2*np.pi/n;f=lambda r,a:(np.cos(a)*r,np.sin(a)*r,z+.6*(1-r/R)**2);w=lambda r,a:(a*10/(2*np.pi)+4.*np.log(r/R+.12),r/R*1.7);k=1.4-.75*j/m;P=[f(r0,a0),f(r1,a0),f(r1,a1),f(r0,a1)];U=[w(r0,a0),w(r1,a0),w(r1,a1),w(r0,a1)];b.poly(P,[(0,1,2),(0,2,3)] if j else [(0,1,2)],PT,tint,'e',e*k,orient=False,uv=U)
-@family('vl_portal_{:d}',2)
-def portals(i):
-    b=B(40+i);R=[7.5,13.][i];cy=R+1.6;n=26
-    with b.collide(): b.prism([(np.cos(a)*R*1.35,np.sin(a)*R*.72) for a in np.arange(10)*.62832],-3,.9,FR,'a8a494');b.prism([(np.cos(a)*R*1.05,np.sin(a)*R*.5) for a in np.arange(8)*.7854],.8,1.7,OB,DARK)
-    A=np.linspace(-np.pi/2+.2,1.5*np.pi-.2,n+1)
-    for k in range(n):
-        a0,a1=A[k],A[k+1];w=R*(.15+.05*(k%2));V=[(np.cos(a)*(R+d),cy+np.sin(a)*(R+d),zz) for a in(a0,a1) for d,zz in((-w*.5,-w*.8),(-w*.5,w*.8),(w,w*.6),(w,-w*.6))];b.poly(V,[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],OB if k%2 else HB,DARK if k%2 else IRON)
-        if k%3==1: a=(a0+a1)/2;d=np.array([np.cos(a),np.sin(a),0]);horn(b,d*(R+w*.8)+[0,cy,0],d,R*.42,R*.055,(0,.9 if d[1]>-.3 else .2,0),HB,IRON)
-        if k%3==0: a=(a0+a1)/2;[b.box((np.cos(a)*(R+w*.2),cy+np.sin(a)*(R+w*.2),q*w*.82),(w*.5,w*.5,.12),PT,GLOW,.05,emit=1.8) for q in(-1,1)]
-    for q in(-1,1): tube(b,[(q*R*1.25,-1,0),(q*R*1.55,R*.5,0),(q*R*1.38,R*1.3,.4),(q*R*.98,R*1.9,.8)],[R*.17,R*.14,R*.09,.03],OB,DARK,8,4);brazier(b,(q*R*.95,1.,R*.62),R/8.)
-    with b.at((0,cy,0)): swirl(b,R*.93)
-    b.mark('fel',(0,cy,3));flow(b,[(np.cos(a)*R*.95,cy+np.sin(a)*R*.95,0) for a in np.linspace(0,2*np.pi,30)],R*.02,e=2.)
-    with b.collide(False): k_=b.cur;b.cur={};b.solid=True;[b.box((q*R*1.1,R,0),(R*.3,R*2,R*.3),OB) for q in(-1,1)];b.solid=False;b.cur=k_
-    b.save(f'vl_portal_{i}',4,14,split=4.)
-@family('vl_spikes_{:d}',4)
-def spikes(i): # black glass that came up through the ground
-    b=B(50+i);r=b.r;n=[7,9,5,11][i];S=[1.,1.6,2.6,.7][i]
-    with b.collide():
-        for k in range(n):
-            a=k*2.4;d=S*(.4+.9*np.sqrt(k)*.8);h=S*(6.5-3.2*k/n)*(.7+.5*r.random());p=np.array([np.cos(a)*d,-S*.6,np.sin(a)*d]);t=np.array([np.cos(a)*.42*k/n+.1,1,np.sin(a)*.42*k/n]);w=S*(.75-.3*k/n);b.loft([(p,w,w*.8),(p+t*h*.55,w*.72,w*.6),(p+t*h*.92+[.0,0,.0],w*.28,w*.22),(p+t*h*1.05,.02,.02)],OB,DARK,5,smooth=False,phase=k)
-    for k in range(3): a=k*2.1+1;b.rock((np.cos(a)*S*2,0,np.sin(a)*S*2),(S*.9,S*.5,S*.8),FR,'a8a494',1,.3,.5)
-    b.save(f'vl_spikes_{i}',3,12)
 @family('vl_crystal_{:d}',3)
 def crystals(i):
     b=B(60+i);r=b.r;S=[1.,1.9,.6][i]
@@ -154,38 +109,6 @@ def floats(i): # ground that let go
     for k in range(4): a=k*1.7+i;horn(b,(np.cos(a)*S*.5,-S*.25,np.sin(a)*S*.45),(np.cos(a)*.2,1,np.sin(a)*.2),S*.35,S*.06,(0,.4,0))
     for k in range(5): a=k*1.26;flow(b,catm([(np.cos(a)*S*.9,-S*.5,np.sin(a)*S*.76),(np.cos(a+.3)*S*.72,-S*.9,np.sin(a+.3)*S*.6),(np.cos(a+.2)*S*.35,-S*1.4,np.sin(a+.2)*S*.3)],4),S*.018)
     b.mark('fel',(0,-S*1.2,0));b.save(f'vl_float_{i}',4,10,split=6.)
-def pylon(): # three claws and the thing they were told to hold
-    b=B(7)
-    with b.collide(): ring8(b,4.2,3.6,-2,.9,FR,'a8a494');ring8(b,3.0,2.6,.8,1.8,OB,DARK,6)
-    for a in np.arange(3)*2.0944: d=np.array([np.cos(a),0,np.sin(a)]);tube(b,[d*2.4,d*4.1+[0,3.5,0],d*3.7+[0,8.5,0],d*1.6+[0,13.4,0]],[.85,.72,.46,.03],HB,IRON,7,4);flow(b,catm([d*1.9+[0,1.5,0],d*3.45+[0,4,0],d*3.1+[0,8.3,0],d*1.5+[0,12.4,0]],4),.11);tube(b,[d*3.6+[0,3.0,0],d*4.6+[0,3.6,0]],[(.9,.9),(1.0,1.0)],GD,BRZ,6,smooth=False)
-    b.loft([((0,2.8,0),.02,.02),((0,5.4,0),1.35,1.35),((0,8.,0),1.1,1.1),((0,11.,0),.02,.02)],PT,'66ea22',6,smooth=False,emit=1.0);b.loft([((0,2.4,0),.02,.02),((0,5.4,0),1.6,1.6),((0,8.,0),1.35,1.35),((0,11.6,0),.02,.02)],PT,FEL,6,smooth=False,kind='e',emit=1.0,cap=False);b.mark('fel',(0,7,0));b.save('vl_pylon',4,14)
-def brazier_(): b=B(1);ring8(b,1.5,1.2,-1,.35,OB,DARK,6);brazier(b,(0,.2,0),1.35);b.colbox((0,1.2,0),(1.8,2.4,1.8));b.save('vl_brazier',2,14)
-def banner():
-    b=B(2);tube(b,[(0,-1,0),(0,9,0)],[.22,.16],HB,IRON,6);tube(b,[(-2.2,9.4,0),(0,8.6,0),(2.2,9.4,0)],[.05,.2,.05],HB,IRON,5,3);horn(b,(0,8.8,0),(0,1,0),2.4,.2,(0,.6,0))
-    for i in range(6):
-        y0,y1=8.4-i*1.05,8.4-(i+1)*1.05;w0,w1=1.6-.05*i,1.6-.05*(i+1);z0,z1=.25+.16*np.sin(i*.9),.25+.16*np.sin((i+1)*.9);V=[(-w0,y0,z0),(w0,y0,z0),(w1,y1,z1),(-w1,y1,z1)];b.poly(V,[(0,1,2,3)],'fabric','7a2024',orient=False);b.poly(V[::-1],[(0,1,2,3)],'fabric','7a2024',orient=False)
-    for q in(-1,1):
-        for s in(-1,1): b.poly([(s*.12,6.6,q*.05+.40),(s*1.05,7.4,q*.05+.40),(s*.55,5.6,q*.05+.40),(s*.10,4.2,q*.05+.40)],[(0,1,2,3)],PT,GLOW,emit=.9,orient=False);b.poly([(s*.10,4.2,q*.05+.40),(s*.55,5.6,q*.05+.40),(s*1.05,7.4,q*.05+.40),(s*.12,6.6,q*.05+.40)],[(0,1,2,3)],PT,GLOW,emit=.9,orient=False)
-    b.save('vl_banner',2,10)
-def gate():
-    """the first thing you meet: two towers leaning in, and a face over the road"""
-    b=B(9)
-    with b.collide():
-        for q in(-1,1): b.box((0,2,q*13),(12,8,9),FR,'a8a494',.4);b.loft([((0,5,q*13),5.6,4.8),((0,20,q*12.4),4.2,3.6),((0,31,q*11),3.2,2.8)],OB,DARK,6,smooth=False,phase=.52)
-    for q in(-1,1):
-        for y,r in((5.4,6.1),(13,5.2),(21,4.5),(30.6,3.7)): b.loft([((0,y,q*(13-y*.06)),r,r*.86),((0,y+1.1,q*(13-y*.06)),r*.97,r*.83)],HB,IRON,6,smooth=False,phase=.52)
-        tube(b,[(0,30,q*11),(-.5,38,q*14.5),(0,46,q*13.4),(1.5,53,q*7.5)],[2.7,2.3,1.5,.05],OB,DARK,9,5);tube(b,[(0,24,q*14),(0,28,q*20),(0,35,q*21.5)],[1.6,1.1,.04],HB,IRON,7,4);tube(b,[(0,12,q*16),(0,14.5,q*21),(0,19.5,q*22)],[1.4,.9,.04],HB,IRON,7,4)
-        for sx in(-1,1): slit(b,(sx*3.55,16.5,q*12.2),1.1,6.5,90*sx);flow(b,[(sx*4.2,y,q*(12.9-y*.07)-q*3.2) for y in np.linspace(6,29,8)],.14);brazier(b,(sx*6.8,1,q*8.2),1.5)
-        for k in range(5): cp=(0,31-k*1.2,q*(9.5-k*2.0));b.rock(cp,(1.7,1.3,1.5),HB,IRON,1,.2,.9,6)
-    b.loft([((0,33.5,0),2.6,4.4),((0,29,0),3.1,4.9),((0,24.5,0),2.6,3.6),((0,20.5,0),1.4,1.7),((0,18.4,0),.5,.6)],OB,DARK,8,smooth=False) # the face
-    for sx in(-1,1):
-        for q in(-1,1): b.poly([(sx*3.15,28.4,q*.8),(sx*2.7,29.8,q*3.3),(sx*2.95,27.7,q*3.0),(sx*3.2,27.2,q*1.4)],[(0,1,2,3)],PT,GLOW,emit=2.6,orient=False);b.poly([(sx*3.2,27.2,q*1.4),(sx*2.95,27.7,q*3.0),(sx*2.7,29.8,q*3.3),(sx*3.15,28.4,q*.8)],[(0,1,2,3)],PT,GLOW,emit=2.6,orient=False);horn(b,(sx*1.5,31.5,q*3.6),(sx*.3,.5,q),8,.95,(0,1.,-q*.3),HB,IRON,8)
-        for k in range(-3,4): b.loft([((sx*2.2,24.6-abs(k)*.2,k*.95),.42,.38),((sx*2.6,22.6+abs(k)*.4,k*.9),.02,.02)],BNL,'c4bca8',5)
-    b.mark('fel',(6,20,0));b.mark('fel',(-6,20,0));b.mark('fel',(0,8,0))
-    with b.far():
-        for q in(-1,1): b.loft([((0,-2,q*13),6,5),((0,31,q*11),3.2,2.8)],OB,DARK,5,smooth=False);tube(b,[(0,30,q*11),(-.5,38,q*14.5),(0,46,q*13.4),(1.5,53,q*7.5)],[2.7,2.3,1.5,.05],OB,DARK,5)
-        b.loft([((0,33.5,0),2.6,9),((0,28,0),3.1,5),((0,18.4,0),.5,.6)],OB,DARK,6,smooth=False);[b.box((s*2.8,28.4,q*2.1),(.8,1.6,2.),PT,GLOW,emit=2.6) for s in(-1,1) for q in(-1,1)]
-    b.save('vl_gate',5,14,split=5.)
 def throne():
     """The Unmade Throne. The keep is a hollow drum: the light goes up through it. Doors front (+z) and back"""
     b=B(11);n=16;Y=14.
@@ -234,30 +157,6 @@ def beam(): # the light that goes up through the throne: a model of its own, bec
     H=1650.;YS=(Y+16.4,Y+23,Y+36,60,120,260,600,1100,H);b.loft([((0,y,0),q,q) for y,q in zip(YS,(.05,1.2,2.8,3.4,3.4,3.4,3.6,4.,4.4))],PT,FEL,12,kind='e',emit=.8,cap=False);b.loft([((0,y,0),q,q) for y,q in zip(YS,(.05,.7,1.3,1.5,1.5,1.5,1.6,1.8,2.))],PT,(.75,1.,.45),8,kind='e',emit=1.3,cap=False)
     for k in range(3): rr=lambda y:min(1.,(y-Y-16)/30)*6.4+(y-Y-16)*.016;b.loft([((np.cos(y*.05+k*2.09)*rr(y),y,np.sin(y*.05+k*2.09)*rr(y)),q,q) for y in np.arange(Y+16.4,420,6.) for q in [.05+.50*min(1,(y-Y-16)/34)]],PT,FEL,6,kind='e',emit=1.2,cap=False)
     b.save('vl_beam',0)
-def forge():
-    b=B(12)
-    with b.collide():
-        b.box((0,-1,0),(44,3,34),FR,'a8a494',.3);b.box((0,8,-10),(34,15,12),OB,DARK,.5,taper=.92)
-        for q in(-1,1): b.box((q*17,5,2),(5,10,12),HB,IRON,.4)
-        ring8(b,6.4,5.2,.4,4.4,HB,IRON,10,(0,6))
-    ring8(b,5.6,5.6,4.2,4.8,GD,BRZ,10,(0,6));b.prism([(np.cos(a)*4.9,6+np.sin(a)*4.9) for a in np.arange(12)*.5236],4.1,4.45,PT,'66ea22',emit=1.6);[flow(b,catm([(q*4.6,4.7,6),(q*8,3.2,8),(q*11,.9,12),(q*15,.75,16)],4),.45) for q in(-1,1)];b.flame((0,4.3,6),5.,7.);b.mark('fel',(0,8,8))
-    for k,(x,h) in enumerate(((-12,30),(-4,38),(5,33),(13,26))): ring8(b,3.0,1.9,14,h,HB,IRON,8,(x,-11));ring8(b,2.5,2.7,h-1,h+.8,GD,BRZ,8,(x,-11));[horn(b,(x+np.cos(a)*2,h-.5,-11+np.sin(a)*2),(np.cos(a),.4,np.sin(a)),4.4,.4,(0,1.1,0)) for a in np.arange(4)*1.571+.4];b.flame((x,h,-11),2.6,6.)
-    for x in(-11,-3.7,3.7,11): slit(b,(x,7.5,-3.7),2.2,6.5,0,1.9)
-    for q in(-1,1): tube(b,[(q*17,10,2),(q*20,17,3),(q*15,24,5),(q*4,25,6)],[2.,1.7,1.2,.5],OB,DARK,8,4);tube(b,[(q*4,24.6,6),(q*3,9.,6)],[.18,.18],HB,'6a6668',5);[b.box((q*17,10.2,2+z),(5.4,.5,1.2),GD,BRZ,.1) for z in(-5,0,5)]
-    for x,z,a in((-13,13,.3),(13,14,-.4)): # anvils
-        with b.at((x,.5,z),(0,np.degrees(a),0)): b.box((0,.9,0),(1.6,1.8,1.4),HB,IRON,.15,taper=.7);b.box((0,2.1,0),(3.4,.8,1.7),HB,'a8a4a4',.15);b.loft([((1.6,2.2,0),.55,.38),((3.2,2.35,0),.03,.03)],HB,'a8a4a4',6);b.box((-.3,2.56,0),(1.7,.10,.5),PT,GLOW,.03,emit=1.7)
-    for x in(-19,19): brazier(b,(x,.5,14),1.6)
-    with b.far(): b.box((0,7,-10),(34,17,12),OB,DARK);[b.box((q*17,5,2),(5,10,12),HB,IRON) for q in(-1,1)];ring8(b,6.4,5.2,.4,4.4,HB,IRON,6,(0,6));[ring8(b,3.0,1.9,14,h,HB,IRON,5,(x,-11)) for x,h in((-12,30),(-4,38),(5,33),(13,26))];b.box((0,7.5,-3.6),(26,5,.3),PT,GLOW,emit=.6)
-    b.save('vl_forge',5,14,split=5.)
-def engine(): # it threw things at a wall once, and is waiting to be asked again
-    b=B(13);F=[(-5,3.0),(5,3.0)]
-    with b.collide():
-        b.poly([(x,y,z) for z in(-3.4,3.4) for x,y in((-9,2.2),(8,2.2),(10,4.6),(7,7.),(-7,6.4),(-10,4.4))],[tuple(range(6)),tuple(range(6,12))]+[(i,(i+1)%6,(i+1)%6+6,i+6) for i in range(6)],HB,IRON)
-        for x,_ in F:
-            for q in(-1,1): b.cyl((x,2.6,q*3.6),(x,2.6,q*5.2),2.7,2.7,OB,DARK,12,smooth=False);b.cyl((x,2.6,q*5.1),(x,2.6,q*5.5),1.2,1.0,GD,BRZ,8,smooth=False);[horn(b,(x+np.cos(a)*2.6,2.6+np.sin(a)*2.6,q*4.4),(np.cos(a),np.sin(a),0),1.1,.26,(0,0,0),HB,IRON,4) for a in np.arange(8)*.7854]
-    tube(b,[(-2,6.4,0),(1,9.5,0),(6,12.5,0),(11,13.5,0)],[2.2,1.9,1.6,1.9],OB,DARK,10,3);b.loft([((11,13.5,0),2.1,2.1),((12.4,13.8,0),2.4,2.4),((12.5,13.8,0),1.6,1.6)],GD,BRZ,10,smooth=False);b.rock((12.2,13.7,0),(.9,1.4,1.4),PT,GLOW,1,.1,.95,3,emit=2.);b.mark('fel',(14,13,0))
-    for q in(-1,1): horn(b,(9,5,q*2),(1,.1,q*.4),6,.7,(.3,.9,0),HB,IRON);slit(b,(0,4.6,q*3.42),3.,1.0,0 if q>0 else 180);horn(b,(-6,6.6,q*2.6),(-.4,1,q*.5),5,.5,(-.6,.6,0))
-    b.save('vl_engine',4,14,split=4.)
 @family('vl_tree_{:d}',2)
 def trees_(i):
     b=B(100+i);r=b.r;H=[11,16][i];T=catm([(0,-1,0),(.5,H*.3,.3),(-.4,H*.55,-.2),(.6,H*.75,.4)],4)
@@ -277,4 +176,4 @@ def vl_stele():
             q=.035+.075*r.random();z=.235-.028*(y-.9)*0+.02;b.box((x+q/2,y,z),(q,.018 if r.random()<.6 else .075,.03),PT,GLOW,0,emit=1.9);r.random()<.4 and b.box((x+q/2,y-.045,z),(.016,.075,.03),PT,GLOW,0,emit=1.9);x+=q+.03+(.07 if r.random()<.22 else 0)
     b.mark('tale',(0,1.3,.3));b.save('vl_stele',.8,16)
 def ore_fel(): __import__('nature').ore('ore_fel',74,'8cff3c',1.1)
-if __name__=='__main__': run([pylon,brazier_,banner,gate,throne,beam,forge,engine,vl_stele,ore_fel])
+if __name__=='__main__': run([beam,ore_fel])

@@ -20,7 +20,7 @@ for n in('ore_gold','ore_azure','ore_ember'): asset(n,96,260,col='mesh',g='ore')
 for n,v in dict(shelter=170,scooters=110,terminal=130,roadworks=140,vent=120,rubbish=90,cables=300).items(): asset(n,100,v,col='mesh' if n!='cables' else '',shadow=int(n!='cables'))
 _r3=np.random.default_rng(31)
 asset('larkwalk',4096,520,col='mesh',shadow=0);asset('ring_seg',256,9000,700,col='mesh');asset('ring_shard',4096,9000,col='mesh')
-for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village','castle_market'): asset(n,4096,3200,0 if n=='castle_library' else 360,col='mesh')
+for n in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village','castle_market','castle_front'): asset(n,4096,3200,0 if n=='castle_library' else 360,col='mesh')
 for n,v in dict(bridge=1600,ruin_ring=600,ruin_wall=350,camp=250).items(): asset(n,4096,v,col='mesh')
 for i in 'abcdefghij': asset('tw_'+i,1,4500,150,0,0,'mesh')
 ROOMS={(-1,0):(1,-1),(-4,-1):(1,1),(1,-4):(-1,-1),(2,3):(1,1),(-2,4):(1,1),(4,2):(-1,1),(-5,0):(1,-1),(2,1):(-1,1)} # the lots with doors that open, each in place of a row of old houses
@@ -251,7 +251,7 @@ for i in range(n):
     else: I['ring_seg'].append(np.array([[p[0],y,p[1],*rq(yaw0,roll+(.05 if i in(5,8,11,13) else 0)*(1 if i%2 else -1)),K*1.012]]))
 for x,z,sk,yw,s in FALLEN: hh=float(H(x,z));I['ring_seg'].append(np.array([[x,hh-sk*.1+1,z,*rq(yw,.13),s*.55]]))
 for x,z in((-20,330),(-110,420),(330,-370),(-880,-380)): put('ring_shard',x,z,rng.random()*6,.32,sink=2)
-for n_ in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village','castle_market'): put(n_,CASTLE[0],CASTLE[1],y=CASTLE_Y+(0 if n_ in('castle_walls','castle_court','castle_garden','castle_village','castle_market') else 12.4))
+for n_ in('castle_walls','castle_hall','castle_library','castle_west','castle_tower','castle_court','castle_spires','castle_garden','castle_terrace','castle_village','castle_market','castle_front'): put(n_,CASTLE[0],CASTLE[1],y=CASTLE_Y+(0 if n_ in('castle_walls','castle_court','castle_garden','castle_village','castle_market','castle_front') else 12.4))
 put('bridge',BRIDGE[0],BRIDGE[1],y=0.)
 for x,z,n_ in((-30,30,'blossom'),(30,30,'blossom'),(-34,48,'oak_a'),(34,54,'maple'),(-44,72,'birch'),(46,78,'birch'),(-84,80,'pine_c'),(84,-30,'pine_a'),(-84,-60,'pine_a'),(80,-74,'pine_b'),(-60,-84,'pine_c')): put(n_,CASTLE[0]+x,CASTLE[1]+z,rng.random()*6,.85,y=CASTLE_Y)
 # ---- Vantage City

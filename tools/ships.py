@@ -955,7 +955,7 @@ if __name__=='__main__':
     if 'proof' in sys.argv:proof()
     elif 'closeups' in sys.argv:closeups()
     elif 'framed' in sys.argv:framed()
-    else:build([galleon,skyship,skyship_prop,skiff,sloop,barge,pier,pier_end,crane,crane_wheel,lighthouse_small])
+    else:build([skiff,sloop,barge,pier,pier_end,crane,crane_wheel,lighthouse_small])
 
 
 

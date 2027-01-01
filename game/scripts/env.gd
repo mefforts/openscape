@@ -175,7 +175,7 @@ func snap(cam: Camera3D, p: Vector3) -> void:
 
 func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	var a := (hour - 6.) / 24. * TAU; var sd := Vector3(cos(a) * .86, sin(a), .32 + .22 * cos(a)).normalized(); var md := Vector3(-cos(a) * .8, -sin(a) * .8 + .12, .55).normalized()
-	night = sm(.10, -.12, sd.y); world.night = night; var gold := sm(.36, .03, absf(sd.y - .02)); var occ: float = 1. - cur[0] * .30 - cur[1] * .52 - cur[5] * .3
+	night = sm(.10, -.12, sd.y); world.night = night; world.indoor = 1. if beyond.size() else maxf(indoor, under); var gold := sm(.36, .03, absf(sd.y - .02)); var occ: float = 1. - cur[0] * .30 - cur[1] * .52 - cur[5] * .3
 	if sd.y > -.09: sun.look_at_from_position(sd * 10., Vector3.ZERO)
 	if md.y > -.05: moonl.look_at_from_position(md * 10., Vector3.ZERO)
 	sun.visible = sd.y > -.07; moonl.visible = sd.y <= -.07 and md.y > 0

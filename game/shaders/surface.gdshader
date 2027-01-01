@@ -39,5 +39,6 @@ void fragment(){
   float cur=smoothstep(.46,.54,texture(noise_tex,vec2(q.x*.9,who*7.)).r)*step(.55,who);wall_=mix(wall_,.62+.20*sin(q.x*46.),cur*.7*fade);wall_=mix(.62,wall_,fade);
   float on=mix(.014,1.,smoothstep(.12,.6,night))*(who>.86?.16:1.);vec3 lampc=COLOR.rgb*vec3(1.,.92,.84);em=0.;ALBEDO=mix(vec3(.010,.015,.020)+lampc*.006*wall_,vec3(.045,.042,.040),lead);ROUGHNESS=mix(.12,.5,lead);METALLIC=lead*.6;SPECULAR=mix(.38,.45,lead);
   NORMAL=normalize((VIEW_MATRIX*vec4(normalize(wn+tilt*fade*(1.-lead)),0.)).xyz);em=UV2.y*1.05*wall_*on*(1.-lead*.93)*(.9+.2*hv)/((.72+1.88*night)*(.75+.25*a.a))*mix(1.,2.3,night);AO=max(ao,.6);alb=vec3(0.);}if(wp.y>3150.&&abs(UV2.y-.5)<.03&&COLOR.b>COLOR.r*1.15&&COLOR.g>COLOR.r){float dk=1.-clamp((roof_v.w-3260.)/1000.,0.,1.);em*=mix(1.,.05,dk);ALBEDO*=mix(vec3(1.),vec3(.10,.15,.30),dk);} // the panes of a home show the hour outside
+ if(layer==20.&&UV2.y>.86&&COLOR.r>COLOR.b*1.35&&inside<.5)em*=mix(.10,1.,smoothstep(.08,.45,night)); // lanterns are lit at dusk
  EMISSION=COLOR.rgb*em*(.72+1.88*night)*(.75+.25*a.a)+alb*cityglow(wp,wn)*ao*(1.-inside)+alb*ao*inside*gi_fill*vec3(1.,.90,.78)*(.8+.35*wn.y);
 }

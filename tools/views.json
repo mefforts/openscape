@@ -1683,5 +1683,8 @@
 "tx_5":{"town": ["Tinderhold", 34, -1.5, 1.8], "yaw": 10, "pitch": 4, "h": 17.6, "fov": 66, "pos": [0, 0, 0]},
 "ty_5":{"town": ["Tinderhold", -34, 1.5, 1.8], "yaw": 196, "pitch": 6, "h": 11, "fov": 66, "pos": [0, 0, 0]},
 "tx_6":{"town": ["Temur Bells", 34, -1.5, 1.8], "yaw": 10, "pitch": 4, "h": 8.5, "fov": 66, "pos": [0, 0, 0]},
-"ty_6":{"town": ["Temur Bells", -34, 1.5, 1.8], "yaw": 196, "pitch": 6, "h": 18, "fov": 66, "pos": [0, 0, 0]}
+"ty_6":{"town": ["Temur Bells", -34, 1.5, 1.8], "yaw": 196, "pitch": 6, "h": 18, "fov": 66, "pos": [0, 0, 0]},
+"fm_0":{"pos":[0,0,0],"town":["Applecross",-105,40,3],"yaw":150,"h":9,"fov":62,"pitch":-2},
+"fm_1":{"pos":[0,0,0],"town":["Applecross",120,-60,3],"yaw":250,"h":16,"fov":62,"pitch":-2},
+"fm_2":{"pos":[0,0,0],"town":["Applecross",-120,-70,12],"yaw":60,"h":10,"fov":62,"pitch":-8}
 }

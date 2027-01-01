@@ -42,33 +42,6 @@ def mourner(b,p,yaw,k=1.,lantern=True,rk='cliff',st=ST):
         b.loft([((0,4.25,.02),.22,.22),((0,4.55,.08),.31,.34),((0,4.85,.12),.30,.36),((0,5.12,.08),.18,.24),((0,5.25,-.02),.02,.02)],rk,'d8d0c0',9);b.box((0,4.62,.40),(.30,.36,.12),'glassdark','101010',.05)
         for s in(-1,1): b.loft([((s*.48,3.95,.05),.17,.17),((s*.62,3.35,.25),.20,.20),((s*.30,2.95,.62),.15,.17),((s*.08,2.95,.78),.09,.10)],rk,'d0c8b8',7)
         if lantern: b.box((0,2.66,.80),(.26,.34,.26),'paint','ffc878',.03,emit=2.4);[b.box((0,2.66+q*.21,.80),(.36,.06,.36),'gold','a08050',.02) for q in(-1,1)];b.mark('lantern',(0,2.7,1.0))
-def chapel():
-    b=B(200);r=b.r;w,L_=5.6,12.5
-    with b.collide():
-        b.box((0,-.6,0),(w*2+1.4,1.5,L_*2+1.2),'flagstone','c0b8a8',.1)
-        broken(b,(-w,L_),(w,L_),lambda u:12.8-abs(u-.42)*15-(3.6 if u>.70 else 0),1.2,[(5.6,3.0,0,5.4)],y0=.1) # west front, right shoulder fallen
-        broken(b,(-w,-L_),(-w,L_),lambda u:3.2+4.1*smooth(.05,.75,u)+.5*np.sin(u*19),1.,[(4.2,1.5,1.7,3.6),(9.2,1.5,1.7,4.),(14.2,1.5,1.7,4.2),(19.4,1.5,1.7,4.2)],y0=.1)
-        broken(b,(w,-L_),(w,L_),lambda u:7.4-5.4*smooth(.40,.62,u)+3.6*smooth(.80,.97,u)+.4*np.sin(u*23),1.,[(4.2,1.5,1.7,4.),(9.2,1.5,1.7,4.),(19.4,1.5,1.7,3.)],y0=.1)
-        for i,z in enumerate((-10.8,-5.8,-.8,4.4,9.6)):
-            for s in(-1,1):
-                h=[6.2,6.6,6.8,6.8,7.0][i] if s<0 else [7.0,6.6,3.,1.6,5.4][i];b.box((s*(w+.95),h*.36,z),(1.1,h*.72+1.,.95),ST,W[i%4],.05);b.box((s*(w+.72),h*.72+.3,z),(.7,h*.45,.8),ST,W[(i+1)%4],.05)
-        for i in range(7): a=np.pi*(i+.5)/7;a2=np.pi/7;p=lambda t:(w*np.cos(t),-L_-w*.8*np.sin(t));broken(b,p(np.pi*i/7),p(np.pi*(i+1)/7),lambda u,i=i:[2.4,4.6,7.4,8.2,7.2,3.4,1.8][i],.95,[(1.25,1.0,2.0,4.4)] if i in(2,3,4) else [],y0=.1,step=.6)
-        for i,z in enumerate((-8.4,-3.4,1.6,6.8)):
-            for s in(-1,1): brk=(i,s) in((2,1),(1,1),(3,-1));column(b,(s*2.9,.15,z),[1.9,2.6][i%2] if brk else 5.6,.42,brk)
-    for z,full in((-8.4,1),(-3.4,0),(6.8,0)): # surviving ribs of the vault
-        for s in(-1,1):
-            if not full and s>0: continue
-            b.loft([((s*(2.9-2.9*q),6.6+3.6*(1-(1-q)**2.),z),.24,.28) for q in np.linspace(0,1 if full else .72,8)],ST,'e0dacb',4,smooth=False,phase=.785)
-    b.loft([((-.0+np.cos(a)*1.25,8.9+np.sin(a)*1.25,L_),.17,.42) for a in np.linspace(.35,5.4,19)],ST,'e8e2d4',4,smooth=False,phase=.785)
-    b.box((0,.95,-11.2),(3.2,1.3,1.3),ST,'d4cec0',.08);b.box((0,1.65,-11.2),(3.7,.18,1.6),ST,'e4decf',.04);mourner(b,(0,.15,-14.),0,.86)
-    for i in range(16): x=-1.5+3*r.random();candle(b,(x,1.74,-11.6+.8*r.random()),.10+.22*r.random())
-    b.mark('warm',(0,2.4,-10.6));b.mark('fire',(0,2.2,-11.0))
-    for i in range(5):
-        with b.at(((-1)**i*1.75,.38,-4.5+i*2.3),(0,r.normal()*9,(0,0,14,0,-8)[i])): b.box((0,.26,0),(1.9,.09,.42),'planks','8c7660',.02);b.box((0,.6,-.22),(1.9,.5,.07),'planks','7c6a56',.02);[b.box((q*.82,.0,0),(.09,.5,.42),'planks','7c6a56') for q in(-1,1)]
-    for i in range(5):
-        with b.at((-1.5+r.random()*4,.7+.5*r.random(),1+r.random()*8),(10+r.random()*22,r.random()*180,0)): b.box((0,0,0),(.26,.3,5+2*r.random()),'planks','6c5a48',.03)
-    with b.collide(): rubble(b,(5.4,.2,3.6),3.6,26);rubble(b,(4.6,0,14.4),3.2,18);rubble(b,(-1.5,.2,-13),4,12,.3,.7)
-    b.save('rn_chapel',3.,16,split=3.2)
 def tower():
     b=B(201);R=4.6;n=22
     top=lambda a:16.5+4.5*np.cos(a-1.1)-6.5*max(0,np.cos(a+1.9))**2
@@ -92,98 +65,15 @@ def tower():
         rubble(b,(-3.2,.0,-7.2),4.6,40,.4,1.6)
     for i in range(4): a=.4+i*.75;b.box((np.cos(a)*1.8,11.1,np.sin(a)*1.8),(.3,.34,4.),'planks','6c5a48',.03)
     b.mark('fire',(0,.9,0));b.save('rn_tower',3.,16,split=3.)
-def arcade():
-    b=B(202)
-    with b.collide():
-        b.box((0,-.6,0),(31,1.4,4.6),'flagstone','bcb4a4',.1)
-        for i in range(6): x=-15+i*6;h=[7.4,7.4,7.4,7.4,3.1,1.7][i];column(b,(x,0,0),h,.66,i>3)
-        for i in range(3):
-            x=-12+i*6;half=i==2
-            for s in((-1,1) if not half else(-1,)):
-                P=[(s*2.75,8.4),(s*2.6,9.6),(s*1.9,10.9),(s*.9,11.9),(0,12.4)][:None if not half else 4]
-                b.loft([((x+q,y,0),.5,.62) for q,y in P],ST,'dcd6c8',4,smooth=False,phase=.785)
-            n=7
-            for k in range(n):
-                u=-3+6*(k+.5)/n;
-                if half and u>-.6: continue
-                ya=8.4+4.2*(1-abs(u)/2.9)**.6 if abs(u)<2.75 else 8.3;ht=13.7-(.9 if (i,k) in((0,0),(1,3)) else 0);b.box((x+u,(ya+ht)/2,0),(6/n,ht-ya,1.05),ST,W[(i*3+k)%4])
-            if not half: b.box((x,13.9,0),(6.1,.42,1.7),ST,'dcd6c8',.06)
-        with b.at((9.6,.75,3.6),(0,24,0)): [b.cyl((q*1.75,0,0),(q*1.75+1.66,0,0),.64,.60,ST,W[q%4],9) for q in range(4)]
-        rubble(b,(6.6,0,-1.6),3.4,24);rubble(b,(14,0,2.),3,16)
-    b.save('rn_arcade',3.,14,split=3.2)
-def aqueduct():
-    for nm,sd,kind in(('aq_full',203,0),('aq_stub',204,1),('aq_pier',205,2)):
-        b=B(sd);H=30.;S=18.
-        with b.collide():
-            hp=H-3.4 if kind<2 else 17.
-            for y0,y1,k in((-26,2,1.25),(2,12,1.08),(12,hp if kind==2 else H-7.5,.94)): b.box((0,(y0+y1)/2,0),(3.6*k,y1-y0,4.4*k),ST,W[k>1],.10);b.box((0,y1,0),(3.6*k+.7,.5,4.4*k+.7),ST,'dcd6c8',.08)
-            if kind==2: [b.box((b.r.normal()*1.1,hp+.6+.5*b.r.random(),b.r.normal()*1.4),(1.2,1.1+b.r.random(),1.4),ST,W[i%4],.08) for i in range(5)];rubble(b,(4,-1,3),7,18,.8,2.4)
-            else:
-                m=9;f=1. if kind==0 else .46
-                for k in range(int(m*2*f)): # voussoirs of the great arch, springing from this pier to the next
-                    u=(k+.5)/(m*2);x=u*S;q=abs(x-S/2)/(S/2-1.6);ya=H-7.5+5.*np.sqrt(max(0,1-min(q,1)**2));b.box((x,(ya+H-.6)/2,0),(S/(m*2)+.01,H-.6-ya,3.6),ST,W[(k*5)%4]);q<1 and b.box((x,ya+.28,0),(S/(m*2)+.01,.6,3.95),ST,'dcd6c8',.03)
-                Lx=S*f;[b.box((Lx/2-.1*(kind==0),H+.35,s*1.65),(Lx,1.9,.5),ST,W[1+(s>0)],.05) for s in(-1,1)];b.box((Lx/2,H-.35,0),(Lx,.5,3.7),ST,'bcb4a4');b.box((Lx/2,H+1.4,0),(Lx,.3,4.3),ST,'dcd6c8',.05) if kind==0 else [b.box((Lx+b.r.random(),H-1.5-i*.8,b.r.normal()),(1.3,.9,1.6),ST,W[i%4],.07) for i in range(4)]
-        with b.far(): b.box((0,2,0),(3.6,H*1.86-4 if kind<2 else 40,4.4),ST,W[0]) if kind<2 else b.box((0,-4.5,0),(3.6,43,4.4),ST,W[0]);kind<2 and b.box((S*(1. if kind==0 else .46)/2,H-.4,0),(S*(1. if kind==0 else .46),3.4,3.7),ST,W[1])
-        b.save(nm,4.,14,split=5.)
-def gateruin():
-    b=B(206)
-    with b.collide():
-        for s in(-1,1):
-            h=[11.5,8.2][s>0];b.box((s*5.4,h/2-1,0),(3.0,h+2,3.4),ST,W[0],.08)
-            for y in(3.4,7.): y<h and b.box((s*5.4,y,0),(3.5,.5,3.9),ST,'dcd6c8',.07)
-            broken(b,(s*6.9,0),(s*15,-.6*s),lambda u,s=s:(6.6 if s<0 else 4.6)*(1-u)**.8+.6,1.5)
-            b.box((s*4.0,1.1,2.4),(1.1,3.2,1.1),ST,W[2],.06)
-        for k in range(9):
-            q=k/8*1.62-.0;a=np.pi-q;x,y=np.cos(a)*4.1,7.6+np.sin(a)*3.3
-            with b.at((x,y,0),(0,0,np.degrees(a)-90)): b.box((0,.45,0),(.86,1.1,2.4),ST,W[k%4],.05)
-        rubble(b,(4.5,0,3.4),3.4,22,.4,1.5);rubble(b,(-10,0,2),4,12)
-    [banner(b,(-5.4,8.6,1.75),0,1.5,4.2,'5a2a28','8a7a58')];b.save('rn_gate',3.,14,split=3.2)
 def grave(b,p,yaw,kind,tint,lean=(0,0)):
     with b.at(p,(lean[0],yaw,lean[1])):
         if kind==0: b.box((0,.45,0),(.72,1.3,.18),ST,tint,.05);b.lathe([(.36,-.09),(.36,.09)],ST,tint,10,(0,0,0)) if 0 else b.loft([((0,1.08,-.09),.36,.30),((0,1.08,.09),.36,.30)],ST,tint,10,smooth=False)
         elif kind==1: b.box((0,.7,0),(.26,1.8,.22),ST,tint,.04);b.box((0,1.12,0),(.96,.24,.2),ST,tint,.04);b.box((0,.02,0),(.7,.36,.5),ST,tint,.05)
         elif kind==2: b.box((0,.35,0),(.85,.95,.24),ST,tint,.06);b.box((0,.06,1.0),(.95,.2,1.9),ST,tint,.05)
         else: b.box((0,.25,0),(1.1,.7,1.1),ST,tint,.06);b.box((0,1.4,0),(.62,1.9,.62),ST,tint,.05,taper=.72);b.box((0,2.5,0),(.8,.3,.8),ST,tint,.05)
-def graves():
-    for nm,sd in(('graves_a',207),('graves_b',208)):
-        b=B(sd);r=b.r
-        with b.collide():
-            for i in range(4):
-                for j in range(3):
-                    if r.random()<.16: continue
-                    grave(b,(-4.2+i*2.7+r.normal()*.22,-.05,-3.4+j*3.4+r.normal()*.25),r.normal()*7,[0,1,2,0,1][r.integers(5)] if (i,j)!=(1,1) else 3,W[r.integers(4)],(r.normal()*6,r.normal()*7))
-        for i in range(7): x,z=-4.2+r.integers(4)*2.7+.5,-3.4+r.integers(3)*3.4+.7;candle(b,(x,.02,z),.12+.1*r.random())
-        b.save(nm,1.6,14)
 def plinth(b,w=2.2): b.box((0,.35,0),(w,.7,w),ST,'c6c0b2',.08);b.box((0,.95,0),(w-.5,.55,w-.5),ST,'d4cec0',.07)
 def hood(b,y,z,k=1.,tilt=0.):
     with b.at((0,y,z),(tilt,0,0),k): b.loft([((0,0,.02),.22,.22),((0,.3,.08),.31,.34),((0,.6,.12),.30,.36),((0,.87,.08),.18,.24),((0,1.,-.02),.02,.02)],'cliff','d8d0c0',9);b.box((0,.37,.40),(.30,.36,.12),'glassdark','101010',.05)
-def statues():
-    """the rest of the procession: one on its knees, one with a sword, one that lost its head, one that holds the lantern up"""
-    ck=dict(layer='cliff',tint='d8d0c0')
-    b=B(231);b.solid=True;plinth(b,2.6) # kneeling
-    b.loft([((0,1.2,-.1),.86,.95),((0,1.75,-.05),.78,.90),((0,2.4,0),.52,.55),((0,3.1,.12),.46,.40),((0,3.45,.18),.42,.32),((0,3.62,.2),.22,.22)],n=12,**ck);[b.loft([((np.cos(a)*x,y,np.sin(a)*z_-.05),.07,.07) for y,x,z_ in((1.2,.86,.95),(1.8,.78,.9),(2.4,.52,.55),(3.1,.46,.42))],'cliff','c0b8a8',4) for a in np.arange(9)*.7];hood(b,3.45,.2,1.,22)
-    for s in(-1,1): b.loft([((s*.46,3.3,.2),.17,.17),((s*.55,2.7,.62),.19,.19),((s*.18,2.5,1.08),.13,.14)],'cliff','d0c8b8',7)
-    b.box((0,2.35,1.15),(.26,.34,.26),'paint','ffc878',.03,emit=2.4);[b.box((0,2.35+q*.21,1.15),(.36,.06,.36),'gold','a08050',.02) for q in(-1,1)];b.mark('lantern',(0,2.4,1.4));b.solid=False;b.save('mourner_b',2.,18)
-    b=B(232);b.solid=True;plinth(b) # the knight
-    b.loft([((0,1.2,0),.70,.52),((0,2.3,0),.56,.42),((0,3.2,0),.46,.36),((0,3.6,.02),.56,.40),((0,4.1,0),.60,.36),((0,4.35,0),.26,.24)],n=10,smooth=False,**ck);b.lathe([(.24,4.3),(.34,4.5),(.34,4.95),(.24,5.2),(.04,5.36)],'cliff','d8d0c0',8,smooth=False);b.box((0,4.76,.32),(.44,.07,.08),'glassdark','101010');b.loft([((0,5.2,.05),.05,.12),((0,5.65,-.1),.06,.30),((0,5.5,-.5),.03,.1)],'cliff','c8c0b0',6)
-    for s in(-1,1): b.rock((s*.62,4.12,0),(.34,.28,.36),'cliff','d0c8b8',2,.05,2,3);b.loft([((s*.66,4.,.02),.17,.17),((s*.70,3.45,.26),.17,.17),((s*.12,3.05,.62),.12,.12)],'cliff','d0c8b8',6);b.box((s*.27,1.75,.42),(.34,1.2,.16),'cliff','c8c0b0',.05)
-    b.box((0,2.1,.66),(.24,2.0,.07),'cliff','c8c0b0',.03);b.box((0,3.1,.66),(1.05,.13,.15),'cliff','c8c0b0',.03);b.cyl((0,3.1,.66),(0,3.62,.66),.07,.07,'cliff','c8c0b0',6);b.rock((0,3.7,.66),(.13,.13,.13),'cliff','c8c0b0',1,0,2,3);b.poly([(-.62,4.2,-.3),(.62,4.2,-.3),(.86,1.2,-.72),(-.86,1.2,-.72),(0,1.2,-.95),(0,4.2,-.42)],[(0,5,4,3),(5,1,2,4),(3,4,5,0),(4,2,1,5)],'cliff','b8b0a0',orient=False);b.solid=False;b.save('mourner_c',2.,18)
-    b=B(233);b.solid=True;plinth(b) # broken at the waist; the rest lies where it fell
-    b.loft([((0,1.2,0),.72,.66),((0,1.5,0),.66,.60),((0,2.4,.03),.52,.50),((.05,2.95,.06),.49,.45),((.10,3.05,.1),.30,.28)],n=12,**ck);[b.loft([((np.cos(a)*x,y,np.sin(a)*z_),.075,.075) for y,x,z_ in((1.2,.72,.66),(1.5,.66,.6),(2.4,.52,.5),(2.85,.49,.45))],'cliff','c0b8a8',4) for a in np.arange(9)*.7+.2]
-    with b.at((1.7,.30,1.1),(74,35,18)): b.loft([((0,-.7,0),.47,.42),((0,0,0),.50,.38),((0,.5,0),.42,.34),((0,.72,0),.2,.2)],n=12,**ck);hood(b,.55,0)
-    rubble(b,(.6,0,1.2),1.9,9,.14,.42);[b.card((np.cos(a)*1.15,0,np.sin(a)*1.15),(np.cos(a)*.4,1,np.sin(a)*.4),(-np.sin(a),0,np.cos(a)),.7,.7,'fern',hexc('66743e')*(.7+.1*(i%5)),(0,1,0),.9,.3,.4,2) for i,a in enumerate(np.arange(11)*.57)];b.solid=False;b.save('mourner_d',2.,18)
-    b=B(234);b.solid=True;plinth(b) # the light held high
-    R=[(1.2,.70,.64),(1.5,.64,.58),(2.4,.50,.48),(3.3,.45,.41),(3.9,.52,.38),(4.25,.42,.34),(4.45,.24,.24)];b.loft([((0,y,0),x,z_) for y,x,z_ in R],n=12,**ck);[b.loft([((np.cos(a)*x,y,np.sin(a)*z_),.075,.075) for y,x,z_ in R[:4]],'cliff','c0b8a8',4) for a in np.arange(9)*.7+.2];hood(b,4.25,.02,1.,-10)
-    b.loft([((.46,3.95,.05),.18,.18),((.74,4.5,.28),.19,.19),((.62,5.25,.42),.13,.13)],'cliff','d0c8b8',7);b.loft([((-.46,3.95,.05),.17,.17),((-.60,3.3,.2),.19,.19),((-.36,2.9,.52),.12,.13)],'cliff','d0c8b8',7);b.box((.62,5.55,.42),(.3,.4,.3),'paint','ffc878',.03,emit=2.4);[b.box((.62,5.55+q*.25,.42),(.42,.07,.42),'gold','a08050',.02) for q in(-1,1)];b.mark('lantern',(.62,5.6,.8));b.cyl((-.36,1.2,.62),(-.36,4.2,.56),.05,.05,'cliff','c0b8a8',5);b.solid=False;b.save('mourner_e',2.,18)
-def wayshrines():
-    b=B(235) # a niche under a little roof, the broken ring inside it
-    with b.collide(): b.box((0,.15,0),(2.1,.7,1.5),'rubble','d0c8b8',.08);b.box((0,1.5,-.30),(1.7,2.2,.6),'rubble','d8d0c0');[b.box((s*.68,1.5,.18),(.34,2.2,.5),ST,'d8d0c0',.04) for s in(-1,1)]
-    b.poly([(sx*1.15,2.6,z) for sx in(-1,1) for z in(-.75,.75)]+[(0,3.5,z) for z in(-.75,.75)],[(0,4,5,1),(2,3,5,4),(0,2,4),(1,3,5),(0,1,3,2)],'shingle','a8a098');ringmark(b,(0,1.75,.06),.42,.06,'e8c070',emit=.5);[candle(b,(-.4+.2*i,.5,.45+.06*(i%2)),.12+.05*(i%3)) for i in range(5)];b.mark('lantern',(0,1.5,.8));b.box((0,.56,.42),(1.1,.10,.5),ST,'e0d8c8',.02);b.save('wayshrine_b',1.4,18)
-    b=B(236) # a cairn, a leaning lantern post, ribbons
-    with b.collide(): [b.rock((.1*np.sin(i*2.),.15+.34*i,.1*np.cos(i*2.3)),(.95-.13*i,.28,.85-.12*i),'mossrock' if i<3 else 'cliff','d8d0c0',1,.2,4,4) for i in range(6)]
-    b.loft([((.85,-.2,.1),.10,.10),((1.05,2.0,.14),.08,.08),((1.0,3.1,.15),.07,.07)],WD_,'6a5846',6);b.loft([((1.02,2.95,.15),.05,.05),((.3,3.15,.2),.04,.04)],WD_,'6a5846',5);b.cyl((.36,3.12,.2),(.36,2.8,.2),.012,.012,'brushed','4a464c',3);b.lathe([(.12,0),(.17,.06),(.17,.34),(.05,.46)],'brushed','4a464c',6,(.36,2.34,.2),smooth=False);b.box((.36,2.54,.2),(.2,.22,.2),'paint','ffc060',.02,emit=2.6);b.mark('lantern',(.36,2.5,.6))
-    for i in range(6): a=i*1.05;b.card((np.cos(a)*.28,2.0-.12*(i%2),np.sin(a)*.28),(.2*np.cos(a),-1,.2*np.sin(a)),(-np.sin(a),0,np.cos(a)),.16,.9,'vine',['c8483c','e8d8b0','3c6a8a'][i%3],(np.cos(a),.3,np.sin(a)),1.,.7,0,2)
-    b.save('wayshrine_c',1.4,18)
 WD_='planks'
 def wayshrine():
     b=B(210)
@@ -445,4 +335,4 @@ def crown():
             for q in range(3): s=np.array([np.cos(a+q*2.1),0,np.sin(a+q*2.1)]);p=np.array([x,-.02,z])+s*.05;t=p+[s[0]*.12+r.normal()*.05,h,s[2]*.12+r.normal()*.05];w=np.array([-s[2],0,s[0]])*.022;T=[[p-w,p+w,t],[p+w,p-w,t]];b.tri(T,np.tile([0,1.,0],(2,3,1)),None,'fabric',np.array([[c*.35,c*.35,c]]*2))
         for i in range(9): sd_=(-1)**i;b.rock((sd_*(1.35+.35*r.random()),.0,-2+4*r.random()),(.05+.07*r.random(),.045,.05+.06*r.random()),'cliff',hexc('b8b0a0')*(.6+.4*r.random()),1,.15,.8,3)
         b.save(nm,0)
-if __name__=='__main__': run([statues,wayshrines,ramparts,watch,seagate,wreck,waking,oldpave,crown,chapel,tower,arcade,aqueduct,gateruin,graves,wayshrine,drywall,bluff,rampart,battlefield,greatsword])
+if __name__=='__main__': run([ramparts,watch,seagate,wreck,waking,oldpave,crown,bluff,rampart])

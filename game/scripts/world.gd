@@ -36,6 +36,7 @@ var grass_n: Array = []
 var grass_f: Array = []
 var last_cell := Vector2i(99999, 0)
 var night := 0.0
+var indoor := 0.0 # under a roof, underground or in a place of its own: lamps burn whatever the hour
 var time_acc := 0.0
 var stream_q: Array = []
 const SC := 128.0
@@ -612,8 +613,14 @@ func update(cam: Vector3, delta: float) -> void:
 		elif l.has_meta("next"): var nx: Array = l.get_meta("next"); l.remove_meta("next"); _assign(l, nx)
 
 const LK := {holy = [Color(1, .84, .52), 24., 3.6], fel = [Color(.42, 1, .14), 24., 4.4], lava = [Color(1, .40, .10), 26., 4.6], deep = [Color(1, .60, .26), 40., 16.], beacon = [Color(1, .60, .30), 62., 9.], fire = [Color(1, .58, .26), 13., 3.4], warm = [Color(1, .72, .42), 15., 2.2], cool = [Color(.45, .85, 1), 17., 2.4], street = [Color(1, .82, .60), 15., 3.6], home = [Color(1, .76, .46), 9., 1.7], shop = [Color(1, .95, .86), 17., 1.7], stall = [Color(1, .55, .35), 9., 2.4], lantern = [Color(1, .8, .5), 9., 1.]}
+func _lit(k: String) -> float: # lanterns in the open are lit at dusk
+	match k:
+		"street": return night
+		"beacon": return .12 + .88 * night
+		"warm", "cool": return lerpf(.22, 1., maxf(smoothstep(.05, .45, night), indoor))
+	return 1.
 func _assign(l: OmniLight3D, q: Array) -> void:
-	var k: Array = LK.get(q[1], LK.warm); l.position = q[0]; l.light_color = k[0]; l.omni_range = k[1]; l.set_meta("k", q[1]); l.set_meta("q", q); l.set_meta("t", k[2] * (night if q[1] == "street" else .12 + .88 * night if q[1] == "beacon" else 1.0))
+	var k: Array = LK.get(q[1], LK.warm); l.position = q[0]; l.light_color = k[0]; l.omni_range = k[1]; l.set_meta("k", q[1]); l.set_meta("q", q); l.set_meta("t", k[2] * _lit(q[1]))
 
 func _lights() -> void:
 	var c := Vector2i(floori(focus.x / 32.), floori(focus.z / 32.)); var a := []
@@ -625,7 +632,7 @@ func _lights() -> void:
 	for q in a: want[q[1]] = true
 	var freep: Array[OmniLight3D] = []
 	for l in pool:
-		if l.get_meta("t", 0.0) > 0 and want.has(l.get_meta("q", [])): want.erase(l.get_meta("q")); l.set_meta("t", LK.get(l.get_meta("k"), LK.warm)[2] * (night if l.get_meta("k") == "street" else 1.0))
+		if l.get_meta("t", 0.0) > 0 and want.has(l.get_meta("q", [])): want.erase(l.get_meta("q")); l.set_meta("t", LK.get(l.get_meta("k"), LK.warm)[2] * _lit(l.get_meta("k")))
 		else: l.set_meta("t", 0.0); l.remove_meta("next") if l.has_meta("next") else null; freep.append(l)
 	for q in a:
 		if want.has(q[1]) and freep.size() > 0:

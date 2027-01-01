@@ -1,5 +1,5 @@
 """Furnishes the great buildings of the first towns: finds their walls and floors from the models themselves, and stands the pieces of tools/roomkit.py against them.
-Output: game/world/halls.json, building -> rows of [model, x, y, z, turned], read by game/scripts/towns.gd. Run after great.py and roomkit.py:  python tools/halls.py"""
+Output: game/world/halls.json, building -> rows of [model, x, y, z, turned], read by game/scripts/towns.gd. Run after halls2.py and roomkit.py:  python tools/halls.py"""
 import json,struct,os,sys
 import numpy as np
 M=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','game')

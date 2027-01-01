@@ -84,6 +84,12 @@ def out(b,name):
     n=count(b.k)+count(b.detv)
     print('BUDGET',name,n,count(b.farv),flush=True)
     assert n<=near and count(b.farv)<=far
+    if name=='kingtomb': # hewn out of the red cliff it stands in
+        red=hexc('c98a5e');red=red/red.mean()
+        for s in (b.k,b.detv,b.farv):
+            for d in s.get('s',[]):
+                m=np.isin(d['u2'][...,0].astype(int),[L[STONE],L[FL],L[ST]])[...,None];c=d['c'][...,:3];g_=c.mean(-1,keepdims=True)
+                d['c']=np.concatenate([np.where(m,g_*(.35*c/np.maximum(g_,1e-6)+.65*red)*1.12,c),d['c'][...,3:]],-1)
     b.even();b.save(name,dist,14)
 
 def shaft(b,rows,t=ASH,n=14,l=STONE,sq=.86,cap=True):

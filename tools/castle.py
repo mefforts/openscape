@@ -1097,4 +1097,4 @@ def ice():
         for i in range(4): a=i*np.pi/2;p=(np.cos(a)*5.1,.86,np.sin(a)*5.1);b.lathe([(.34,0),(.26,.5),(.5,.95),(.52,1.1)],ST,'d8e0f0',9,p);[b.loft([((p[0]+q*.12,p[1]+1.0,p[2]),.18,.18),((p[0]+q*.09,p[1]+1.5,p[2]),.16,.16),((p[0],p[1]+2.0,p[2]),.01,.01)],'paint','60c8ff',6,emit=2.4) for q in(-1,1)]
         for i in range(3): b.box((0,-.12-.42*i,10.7+.8*i),(4.6,.42,1.0),ST,'dce4f4',.04)
     b.mark('cool',(0,5,0));b.mark('cool',(4,3,4));b.save('ice_shrine',3.,14,split=4.)
-if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,castle_spires,castle_garden,castle_terrace,castle_village,castle_market,temple,ice,bridge])
+if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,castle_spires,castle_garden,castle_terrace,temple,ice,bridge])
