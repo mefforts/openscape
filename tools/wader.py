@@ -4,7 +4,7 @@ from kit import *
 import json
 from creatures import J,tube,stick
 from nature import weathered
-from castle import visage
+from visage import visage
 from common import smooth,ROOT
 MR='mossrock';MT='e6e2d0';BLUE='7fd8ff';GO='94845a'
 GX,GZ,GR0,GR1=0.,5.,27.,15.5 # the garden: middle and half-widths

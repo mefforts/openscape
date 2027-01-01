@@ -1,6 +1,6 @@
 class_name Towns extends Node3D
 ## Puts up the towns of the wide world (places: ways.gd) when somebody comes near, always the same way for the same town, and what stands beside the roads and over the rivers.
-## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_* (tools/hamlet.py), tk_* (tools/townkit.py), fa_* (tools/farm.py); by the road br_* (tools/bridges.py) and wy_* (tools/wayside.py).
+## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_*, hs_<way>_* and tk_gate_<way> (tools/town_<way>.py), tk_* (tools/streetware.py), fa_* (tools/farm.py); by the road br_* (tools/bridges3.py) and wy_* (tools/wayside2.py).
 const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay"]
 const POOL := [[3, 760, 112], [30, 48, 14], [5, 34, 16]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
 const TOWN_R := 3600.
@@ -36,6 +36,7 @@ func setup(world: World, l: Land, wilds: Wilds) -> void:
 
 # ---------------------------------------------------------------- what stands where
 ## [model, s, c, turned (0 = its front looks along +s), size, sunk]
+const YARD := ["tk_cart", "tk_loaded", "tk_stack", "tk_casks", "tk_logs", "tk_rack", "tk_plot", "tk_trough", "tk_awning", "tk_bench", "tk_sacks", "tk_coop", "tk_stack", "tk_logs", "tk_plot"]
 func plan(t: Dictionary) -> Array:
 	var r := RandomNumberGenerator.new(); r.seed = int(t.i) * 7919 + 13; var P := []; var B: Array[Rect2] = []; var hm: String = "hm_%s_0" % t.way; var R: float = t.r; var big := bool(t.main)
 	var put := func(n: String, s: float, c: float, a: float, k := 1., gap := .8, sink := .06) -> bool: # false if something is already there
@@ -73,13 +74,30 @@ func plan(t: Dictionary) -> Array:
 			var b: AABB = size[n]; var wd := b.size.x; s += wd * .5; var c: float = sd * (rows[row] + r.randf_range(0., 1.6 if row == 0 else 5.) + b.end.z)
 			if Vector2(s + wd * .5, absf(c)).length() < R - 3.: put.call(n, dr * s, c, -sd * PI / 2. + (r.randf_range(-.08, .08) if row == 0 else r.randf_range(-.25, .25)), r.randf_range(.94, 1.06))
 			s += wd * .5 + (r.randf_range(1.6, 5.) if row == 0 else r.randf_range(4., 11.))
+	# lanterns down both sides of the street, and in the gaps between the houses what people leave standing about
+	var ls := 21.
+	while ls < R - 4.:
+		for e in 2: if t.ends & (1 << e) or ls < R - 16.: var sg := 1. if (int(ls / 13.) + e) & 1 else -1.; put.call("wy_lamp", ls * (1. if e == 0 else -1.), sg * 5.5, PI if sg > 0. else 0., .92, .05)
+		ls += 13.
+	var yard := YARD.duplicate(); var yi := 0
+	for i in (40 if big else 24): # round the square, backs to the houses
+		var an := r.randf() * TAU; var rr := r.randf_range(15.5, 21.); if absf(rr * sin(an)) > 6.6 and put.call(yard[yi % yard.size()], cos(an) * rr, sin(an) * rr, atan2(-sin(an), -cos(an)) + r.randf_range(-.25, .25), r.randf_range(.92, 1.05), .3): yi += 1
+		if yi > (9 if big else 6): break
+	for sg in [1., -1.]: for dr in [1., -1.]: # along the street, wherever two houses leave room
+		var s := 20.
+		while s < R - 6.:
+			if r.randf() < .8 and put.call(yard[yi % yard.size()], dr * s, sg * r.randf_range(7.4, 8.8), -sg * PI / 2. + r.randf_range(-.2, .2), r.randf_range(.92, 1.05), .12): yi += 1; s += 3.
+			s += 1.1
+	for i in (70 if big else 30): # and behind them
+		var cs := r.randf_range(8., R - 5.) * (1. if r.randf() < .5 else -1.); var cc := (1. if r.randf() < .5 else -1.) * r.randf_range(14., 50. if big else 32.)
+		if Vector2(cs, cc).length() < R - 3. and put.call(yard[yi % yard.size()], cs, cc, [0., PI / 2., PI, -PI / 2.][r.randi() % 4] + r.randf_range(-.3, .3), r.randf_range(.92, 1.05), .3): yi += 1
 	# trees, and whatever the fields give
 	var tr: Array = land.zones[int(t.z)].trees
 	for i in (26 if big else 16):
 		var an := r.randf() * TAU; var rr := R * sqrt(r.randf_range(.10, 1.02)); if tr.size() and absf(rr * sin(an)) > 7.: put.call(tr[r.randi() % tr.size()], cos(an) * rr, sin(an) * rr, r.randf() * TAU, r.randf_range(.55, .85), -1.2, .1)
 	return P
 ## people: loops to walk, and who stands where. In the town's own s and c; P is what plan() put up
-const LOOKS := {down = [["7a4a2c", "8a6a3c", "5c6a3c", "a8583c"], ["d8cbb0", "4a5a6a", "6a4a34"]], north = [["3c5a78", "6a3436", "4a5a4c", "8a8478"], ["2c3444", "5a4636", "c8c0b0"]], sand = [["e0b060", "d8d0bc", "3f8f9a", "c8683c"], ["f0e4cc", "8a5a34", "2c5a7a"]], lamp = [["6a3a6a", "8a3040", "3a4a6a", "c88aa0"], ["2c2a3a", "4a3a4a", "d8c8b0"]], kiln = [["8a3a20", "3c3836", "b0702c", "5a4a44"], ["2a2626", "6a4a34", "4a4a50"]], glow = [["4a7a6a", "6a5a9a", "3c5a44", "8a6aa8"], ["2c3a34", "4a4460", "c0c8a8"]], steppe = [["c83a2c", "2e6ab0", "e8b23c", "3f8a5a"], ["7a5a3c", "d8c8a0", "8a2c28"]]}
+const LOOKS := {down = [["6a4630", "6f5c3c", "4c5638", "7c4634"], ["b0a58e", "3f4a55", "54402f"]], north = [["34485a", "5a3436", "3f4a42", "6f695c"], ["282e3a", "4a3a2e", "9a9284"]], sand = [["b08a54", "b0a68c", "3a5a66", "96563a"], ["c4b496", "6e4a30", "2e4658"]], lamp = [["4c3248", "6a2c34", "34405a", "8a6470"], ["26242e", "3e3440", "b0a48e"]], kiln = [["6a3424", "34302e", "84583a", "4c4038"], ["262322", "56402f", "403f42"]], glow = [["3c5a50", "4c465e", "3a4c3c", "5e5068"], ["2a332e", "3c3a4a", "8c937a"]], steppe = [["6e3a2c", "3a4a5e", "8a7044", "4a5844"], ["63503a", "a89a7c", "642c28"]]} # dyes made of roots, rust and bark
 const HAIR := ["14100e", "2a1c14", "3a2418", "5a3220", "7a4a28", "a86a34", "c89858", "8a8478"]
 const SKIN := ["f2cdb0", "ecbc98", "e0ac86", "d29a72", "b87c56", "9a6240", "7a4c30", "5a3622"]
 const WHO := [9, 10, 11, 13, 14, 7, 10, 9, 7, 14, 13] # figures of people.py. Each way of living has its own dress, and a few strangers passing through
@@ -205,6 +223,7 @@ func _step(key: String) -> bool: # one kind of thing, or two of them shown; true
 			for an in w.lib[nm].anchors:
 				if World.LK.has(an[0]): u.lamps.append([tf * an[1], an[0]])
 				elif an[0] == "core" and idx.has("tk_waystone_core"): u.turn.append(_part("tk_waystone_core", tf * an[1], "y", .42, u))
+				elif an[0] == "wheel" and nm in ["tk_cart", "tk_loaded"]: u.turn.append(_part("tk_cart_wheel", tf * an[1], "x", 0., u, tf.basis)) # a parked cart stands still
 				elif an[0] == "wheel": u.turn.append(_part("sh_crane_wheel", tf * an[1], "x", .25, u, tf.basis))
 				elif an[0] == "hub" and idx.has("fa_mill_sails"): u.turn.append(_part("fa_mill_sails", tf * an[1], "z", .5, u, tf.basis))
 		w.groups[gi] = [ai, u.at + u.n, ct]; w.reach_[gi] = 99999.; w.leaves_[gi] = 0; u.gs.append(gi); u.show.append(gi); u.n += ct; return false

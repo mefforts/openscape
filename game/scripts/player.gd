@@ -59,6 +59,7 @@ var rode := false
 var coyote := 0.
 var cam_free := false
 var auto_in := Vector2.ZERO
+var auto_run := false # middle click: keep going forward until told otherwise
 var eye := Vector3.ZERO
 var shake := 0.0
 var push := Vector3.ZERO # thrown, or throwing ourselves, forward (fray.gd)
@@ -81,6 +82,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_RIGHT:
 			rmb = e.pressed
 			if rmb: yaw = cyaw
+		if e.pressed and e.button_index == MOUSE_BUTTON_MIDDLE and not ui_open and not busy: auto_run = not auto_run; msg.emit("Auto-run on" if auto_run else "Auto-run off")
 		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: zoom_t = maxf(zoom_t * .87, 1.6)
 		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom_t = minf(zoom_t * 1.15, 26.)
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if (lmb or rmb) and not ui_open else Input.MOUSE_MODE_VISIBLE
@@ -89,6 +91,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if rmb: yaw = cyaw
 	elif e is InputEventKey and e.pressed and not e.echo and not ui_open:
 		match e.physical_keycode:
+			KEY_W, KEY_UP, KEY_S, KEY_DOWN: auto_run = false
 			KEY_H: set_mount("horse" if mount != "horse" else "")
 			KEY_G: set_mount("griffin" if mount != "griffin" else "")
 			KEY_F: blink()
@@ -134,15 +137,18 @@ func blink() -> void:
 	Fx.flash(get_parent(), to + Vector3.UP, Color(.5, .8, 1), 5., 9., .35); global_position = to; velocity.y = maxf(velocity.y, 0); Fx.sound(self, "blink", -8)
 
 func warp(p: Vector3, y := NAN) -> void:
-	global_position = p; velocity = Vector3.ZERO; world.focus = p; world.stream(true); if not is_nan(y): yaw = y; cyaw = y
+	auto_run = false; global_position = p; velocity = Vector3.ZERO; world.focus = p; world.stream(true); if not is_nan(y): yaw = y; cyaw = y
 	eye = p + Vector3.UP * 1.6
 
 func _process(d: float) -> void:
 	d = minf(d, .05); blink_cd = maxf(0, blink_cd - d); var k := Input.is_physical_key_pressed; var inp := Vector2.ZERO; var tn := 0.
 	if not ui_open and not busy:
 		inp.y = float(k.call(KEY_W) or k.call(KEY_UP) or (lmb and rmb)) - float(k.call(KEY_S) or k.call(KEY_DOWN)); var ad := float(k.call(KEY_D) or k.call(KEY_RIGHT)) - float(k.call(KEY_A) or k.call(KEY_LEFT))
+		if lmb and rmb: auto_run = false
+		if auto_run: inp.y = 1.
 		if rmb or facing != null: inp.x = ad
 		else: tn = -ad
+	elif busy: auto_run = false
 	inp += auto_in; var pyaw := yaw
 	yaw += tn * 2.5 * d
 	if facing != null and is_instance_valid(facing) and not cam_free:

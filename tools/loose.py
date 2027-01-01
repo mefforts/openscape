@@ -2,13 +2,13 @@
 blender -b --factory-startup --python-exit-code 1 --python loose.py [-- names]. game/scripts/loose.gd shatters them along their own pieces, so every plank is a solid of its own"""
 import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
-W=dict(down=dict(clay='a8623c',band='e4d4b0',wood='a87c50',iron='5c5a58',lid='7c5434'),north=dict(clay='6c7c88',band='c8d0d0',wood='7c6450',iron='4c5054',lid='4c4440'),sand=dict(clay='e0d4bc',band='2c6c94',wood='b8945c',iron='a87c3c',lid='2c7c8c'),
- lamp=dict(clay='8c2c28',band='d0a04c',wood='7c3430',iron='c8983c',lid='2c2428'),kiln=dict(clay='4c4448',band='c46c34',wood='5c4c44',iron='b0683c',lid='8c4c30'),glow=dict(clay='3c7c78',band='a0e8d0',wood='6c7058',iron='7c9c8c',lid='54407c'),steppe=dict(clay='c08848',band='7c3468',wood='9c6c48',iron='8c7c60',lid='b84c3c'))
+W=dict(down=dict(clay='8a5a40',band='6e4430',wood='8a6a4a',iron='5c5a58',lid='64462f'),north=dict(clay='5a6064',band='7c8286',wood='6c5a4a',iron='4c5054',lid='463e38'),sand=dict(clay='b09a78',band='8a6a48',wood='94774f',iron='8a7048',lid='3e5264'),
+ lamp=dict(clay='4c3a34',band='7a5c40',wood='6a4438',iron='8a7444',lid='2c2624'),kiln=dict(clay='443e40',band='8a5636',wood='544842',iron='8a5a3c',lid='6a4430'),glow=dict(clay='4a5448',band='7c8468',wood='5c5a48',iron='6c7468',lid='3e4438'),steppe=dict(clay='8a6240',band='5c3a34',wood='7c5c42',iron='7c7060',lid='6e3c30'))
 def pot(b,s,tall,ruin=False):
     c=W[s] if s in W else dict(clay='a09c90',band='78746c',lid='8c887c');la='plaster' if not ruin else 'concrete';la='marble' if s in('sand','lamp','glow') else la
     P=[(.10,0),(.17,.015),(.19,.05),(.27,.28),(.31,.50),(.28,.68),(.17,.82),(.115,.90),(.12,.99),(.165,1.03),(.165,1.06),(.125,1.05),(.085,.98),(.085,.90),(.14,.80),(.25,.66),(.27,.50),(.23,.28),(.12,.06)] if tall else [(.18,0),(.25,.02),(.27,.06),(.38,.22),(.42,.38),(.38,.52),(.27,.60),(.25,.64),(.285,.665),(.28,.69),(.23,.685),(.20,.64),(.22,.58),(.34,.50),(.38,.38),(.34,.22),(.22,.06)]
-    b.lathe(P,la,c['clay'],18)
-    for y,r in ((.42,.312),(.57,.310)) if tall else ((.30,.412),(.44,.418)): b.lathe([(r-.012,y),(r+.010,y+.012),(r+.010,y+.040),(r-.012,y+.052)],la,c['band'],18)
+    b.lathe(P,la,c['clay'],32)
+    for y,r in ((.42,.312),(.57,.310)) if tall else ((.30,.412),(.44,.418)): b.lathe([(r-.012,y),(r+.010,y+.012),(r+.010,y+.040),(r-.012,y+.052)],la,c['band'],32)
     if tall:
         for sg in(-1,1): b.loft([((sg*.12,.93,0),.022,.022),((sg*.25,.95,0),.024,.024),((sg*.31,.84,0),.024,.024),((sg*.27,.68,0),.022,.022)],la,c['clay'],7)
         for k in range(9): a=k*2*np.pi/9;b.box((np.cos(a)*.300,.52,np.sin(a)*.300),(.05,.05,.05),la,c['lid'])
@@ -18,22 +18,22 @@ def crate(b,s):
     c=W[s];w,h=.78,.62;t=.045
     for sg in(-1,1):
         for i in range(4):
-            y=.06+i*(h-.06)/4+(h-.06)/8;j=b.r.uniform(-.008,.008);b.box((j,y,sg*(w/2-t/2)),(w-.10,(h-.06)/4-.012,t),'planks',hexc(c['wood'])*b.r.uniform(.8,1.15));b.box((sg*(w/2-t/2),y,j),(t,(h-.06)/4-.012,w-.10),'planks',hexc(c['wood'])*b.r.uniform(.8,1.15))
-        for sz in(-1,1): b.box((sg*(w/2-.035),h/2,sz*(w/2-.035)),(.085,h,.085),'planks',hexc(c['wood'])*.7)
-        b.box((0,.30,sg*(w/2+.012)),(w*.98,.07,.03),'planks',hexc(c['lid'])*1.1);b.box((sg*.22,h*.5,sg*(w/2+.030)),(.06,h*.94,.018),'brushed',c['iron'])
-    for i in range(5): b.box((-w/2+.08+i*(w-.16)/4,h+.012,0),((w-.16)/4-.012,.035,w-.03),'planks',hexc(c['wood'])*b.r.uniform(.85,1.2))
-    b.box((0,h+.045,0),(w*.9,.035,.09),'planks',hexc(c['lid']));b.box((0,.03,0),(w-.1,.05,w-.1),'planks',hexc(c['wood'])*.6)
+            y=.06+i*(h-.06)/4+(h-.06)/8;j=b.r.uniform(-.008,.008);b.box((j,y,sg*(w/2-t/2)),(w-.10,(h-.06)/4-.012,t),'planks',hexc(c['wood'])*b.r.uniform(.8,1.15),.012);b.box((sg*(w/2-t/2),y,j),(t,(h-.06)/4-.012,w-.10),'planks',hexc(c['wood'])*b.r.uniform(.8,1.15),.012)
+        for sz in(-1,1): b.box((sg*(w/2-.035),h/2,sz*(w/2-.035)),(.085,h,.085),'planks',hexc(c['wood'])*.7,.012)
+        b.box((0,.30,sg*(w/2+.012)),(w*.98,.07,.03),'planks',hexc(c['lid'])*1.1,.012);b.box((sg*.22,h*.5,sg*(w/2+.030)),(.06,h*.94,.018),'brushed',c['iron'])
+    for i in range(5): b.box((-w/2+.08+i*(w-.16)/4,h+.012,0),((w-.16)/4-.012,.035,w-.03),'planks',hexc(c['wood'])*b.r.uniform(.85,1.2),.012)
+    b.box((0,h+.045,0),(w*.9,.035,.09),'planks',hexc(c['lid']),.012);b.box((0,.03,0),(w-.1,.05,w-.1),'planks',hexc(c['wood'])*.6,.012)
 def barrel(b,s):
-    c=W[s];n=12;ys=[0,.2,.46,.72,.92];rs=[.27,.325,.35,.325,.27]
+    c=W[s];n=16;ys=[0,.10,.2,.33,.46,.59,.72,.82,.92];rs=[.27,.302,.325,.343,.35,.343,.325,.302,.27]
     for k in range(n): # staves
         a=(k+.5)*2*np.pi/n;col=hexc(c['wood'])*b.r.uniform(.78,1.15)
-        for i in range(4):
+        for i in range(8):
             q=[]
             for y,r in((ys[i],rs[i]),(ys[i+1],rs[i+1])):
                 for rr in(r,r-.035):
                     hw=np.tan(np.pi/n)*rr-.003;q+=[(np.cos(a)*rr-np.sin(a)*sg*hw,y,np.sin(a)*rr+np.cos(a)*sg*hw) for sg in(-1,1)]
             b.poly(q,[(0,1,5,4),(2,3,7,6),(0,2,6,4),(1,3,7,5),(0,1,3,2),(4,5,7,6)],'planks',col)
-    for y,r in((.10,.302),(.30,.342),(.62,.342),(.82,.302)): b.lathe([(r-.01,y-.028),(r+.012,y-.026),(r+.012,y+.026),(r-.01,y+.028)],'brushed',c['iron'],24)
+    for y,r in((.10,.302),(.30,.342),(.62,.342),(.82,.302)): b.lathe([(r-.01,y-.028),(r+.012,y-.026),(r+.012,y+.026),(r-.01,y+.028)],'brushed',c['iron'],32)
     for y in(.05,.86): b.cyl((0,y,0),(0,y+.03,0),.27,.27,'planks',hexc(c['lid'])*1.05,16)
 def bell(b,big):
     k=1.5 if big else .8

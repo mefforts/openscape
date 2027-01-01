@@ -16,11 +16,12 @@ vec3 noi(ivec2 q,vec2 f,int m,uint s){q+=ivec2(int(s)*3571+911,int(s)*2753+377);
  vec2 a=gr(c,s),b=gr(c+ivec2(1,0),s),d=gr(c+ivec2(0,1),s),e=gr(c+ivec2(1,1),s);float va=dot(a,x),vb=dot(b,x-vec2(1,0)),vd=dot(d,x-vec2(0,1)),ve=dot(e,x-1.);
  vec2 u=x*x*x*(x*(x*6.-15.)+10.),du=30.*x*x*(x*(x-2.)+1.);float v=mix(mix(va,vb,u.x),mix(vd,ve,u.x),u.y);
  vec2 g=mix(mix(a,b,u.x),mix(d,e,u.x),u.y)+du*(u.yx*(va-vb-vd+ve)+vec2(vb,vd)-va);return vec3(v,g/L)*1.45;}
-vec4 cub(int l,vec2 uv){vec2 s=vec2(textureSize(form,0).xy);vec2 q=uv*s-.5;vec2 f=fract(q);q-=f;vec2 a=(1.-f)*(1.-f)*(1.-f)/6.,d=f*f*f/6.,b=(4.-6.*f*f+3.*f*f*f)/6.,c=1.-a-b-d;vec2 g0=a+b,g1=c+d;vec2 h0=(q-.5+b/g0)/s,h1=(q+1.5+d/g1)/s;
- return mix(mix(textureLod(form,vec3(h1.x,h1.y,l),0.),textureLod(form,vec3(h0.x,h1.y,l),0.),g0.x),mix(textureLod(form,vec3(h1.x,h0.y,l),0.),textureLod(form,vec3(h0,l),0.),g0.x),g0.y);}
-float ground(ivec2 q,float cell){vec2 uv=(vec2(q)+HALF)/(2.*HALF);
+// read cell by cell: the card's own blending between texels has only 256 steps, and a texel here is a kilometre, so it left a ledge every four metres on every steep hillside
+vec4 cub(int l,vec2 q){ivec2 n=textureSize(form,0).xy-1;ivec2 i=ivec2(floor(q));vec2 f=q-vec2(i),g=1.-f;vec2 w[4]=vec2[4](g*g*g/6.,(4.-6.*f*f+3.*f*f*f)/6.,(4.-6.*g*g+3.*g*g*g)/6.,f*f*f/6.);
+ vec4 r=vec4(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++)r+=texelFetch(form,ivec3(clamp(i+ivec2(x-1,y-1),ivec2(0),n),l),0)*(w[x].x*w[y].y);return r;}
+float ground(ivec2 q,float cell){float T=2.*HALF/float(textureSize(form,0).x);vec2 uv=(vec2(q)+HALF)/T-.5;
  // broad things lean and wander, so that no border or ridge follows the grid
- vec3 w0=noi(q,vec2(0),13,31u),w1=noi(q,vec2(0),13,32u);vec2 wp=vec2(w0.x,w1.x)*2600.;vec4 A=cub(0,uv+wp/(2.*HALF)),B=cub(1,uv+wp/(2.*HALF));
+ vec3 w0=noi(q,vec2(0),13,31u),w1=noi(q,vec2(0),13,32u);vec2 wp=vec2(w0.x,w1.x)*2600.;vec4 A=cub(0,uv+wp/T),B=cub(1,uv+wp/T);
  float base=A.x,amp=A.y,rid=clamp(A.z,0.,1.),rou=clamp(A.w,0.,1.);
  vec2 wv=vec2(noi(q,vec2(0),11,33u).x,noi(q,vec2(0),11,34u).x)*420.;ivec2 wi=ivec2(floor(wv));vec2 wf=wv-vec2(wi);ivec2 r=q+wi;
  // hills whose steep sides shed the finer detail, as rain would have done

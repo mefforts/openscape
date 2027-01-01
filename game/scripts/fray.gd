@@ -284,7 +284,6 @@ func draw_arm(n: int) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if pl == null or pl.ui_open or down > 0. or barred(): return
 	if e is InputEventMouseMotion: moved += e.relative.length()
-	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_MIDDLE and e.pressed: lock_on()
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and arm >= 0:
 		if e.pressed: press = 0.; moved = 0.
 		elif press < .26 and moved < 14.: swing()

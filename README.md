@@ -52,13 +52,14 @@ Install [Godot 4.8](https://godotengine.org/download), import `game/project.godo
 | Hold right mouse | turn camera and character together |
 | Hold left mouse | look around without turning |
 | Both buttons | run forward |
+| Middle click | auto-run, on foot, riding or flying; again, or forward or back, to stop |
 | Wheel | zoom |
 | W S / A D | move / turn (strafe while right mouse is held) |
 | Shift, Space, F | sprint, jump (again for double jump), blink |
 | 1 2 3 | axe, pick, rod (press again to swap variant) |
 | 4 / 5 | draw a blade (again for the next) / put it or the tool away |
 | Click, Ctrl, Q, R | with a blade drawn: strike, roll, Daybreak (when the light is full), drink from the flask |
-| V or middle click | with a blade drawn: keep a foe in view, or let it go. A gold diamond over a foe means that the next blow finishes it |
+| V | with a blade drawn: keep a foe in view, or let it go. A gold diamond over a foe means that the next blow finishes it |
 | E | gather, hook a fish, read, speak, open a door, light, ride a friend, play an arcade machine |
 | Z X C | toggle Skyhop Boots, Featherfall Mantle, Blink Stone |
 | H / G | call what runs / what flies |
@@ -90,7 +91,7 @@ The checks neither read nor change a player's own progress.
 
 `tools/` needs Python 3 with numpy and Pillow, a C compiler for the erosion step, and Blender for the modelling scripts. On Windows, run them with the `python.exe` inside a Blender 5.3 folder (`5.3/python/bin`), with Pillow and `ziglang` installed into it.
 
-`build.py` rebuilds the older models whose generator changed (`build.py oak house` for a few by name). Newer modules use `kit.py` and are run inside Blender one at a time: `blender -b --factory-startup --python houses.py`. `HANDOFF.md` lists what each script makes and the order for the world's data.
+`build.py` rebuilds the older models whose generator changed (`build.py oak house` for a few by name). Newer modules use `kit.py` and are run inside Blender one at a time: `blender -b --factory-startup --python town_down.py`. `HANDOFF.md` lists what each script makes and the order for the world's data.
 
 ## How it holds together
 
