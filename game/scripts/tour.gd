@@ -198,6 +198,7 @@ func _ready() -> void:
 	for c in WIDE + NEAR + FILM + ([] if Play.game else QUIET):
 		if Play.game: data.insert(data.size() - 1, c.duplicate())
 		elif c.get("live", "keeper") == "keeper" and not c.has("rise"): data.insert(data.size() - 1, c.duplicate())
+	data.insert(data.find_custom(func(c): return c.id == "vale") + 1, {id = "n_two", title = "The Two at Home", sub = "they have nowhere to be, and all day to get there", hour = 18.35, weather = "Clear", drift = .008, secs = 24, path = [], wide = [Drakes.HOME.x / 1000., Drakes.HOME.z / 1000.], two = true})
 	if not Play.game: for c in FILM: if c.has("rise"): data.append(c.duplicate()) # the sea opens at the very end
 	black.color = Color(0, 0, 0, 0); black.set_anchors_preset(Control.PRESET_FULL_RECT); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(black); visible = false
 
@@ -216,6 +217,7 @@ func begin(cinema: bool) -> void:
 	if cinema: m.world.land.shift(Vector2.ZERO); m.world.far_sight(FAR)
 	for b in bars: b.visible = cinema
 func finish() -> void:
+	m.drakes.film = -1.
 	if m.errand: m.errand.guise = -1
 	_strike(); if not Play.game: m.lamp.stand()
 	elif m.lamp.made and not FirstLamp.risen: m.lamp.up = 0.; m.lamp._wet(false); m.lamp.update(0.)
@@ -279,6 +281,10 @@ func _rush(c: Dictionary, t: float) -> void: # over the wide world: a straight l
 		var g := .16 * sin(t * .55 + 1.); m.pl.global_position = p + Basis(Vector3.UP, ya) * Vector3(2.2 * sin(t * .4), -3.6 + .5 * sin(t * .9), -12.5); m.pl.body.rotation = Vector3(-.04 + .05 * sin(t * .7), ya + .12 * sin(t * .55), g)
 		var S := {speed = 40., vel = Vector3(0, 0, -40.), vy = 0., ground = false, mount = "griffin", glide = false, swim = false, turn = 0., tool = "", tp = 0., bob = 0., lean = .6}; m.pl.grif.griffin(dt, S); m.pl._ride(m.pl.grif); m.pl.hero.hero(dt, S)
 func pose(c: Dictionary, t: float) -> void:
+	m.drakes.film = clampf(t / c.secs, 0., 1.) if c.has("two") else -1.
+	if c.has("two"):
+		if t == 0.: m.pl.cam.global_position = Vector3(Drakes.HOME.x - m.world.land.org.x + 430., Drakes.HOME.y + 200., Drakes.HOME.z - m.world.land.org.y); m.drakes.cue()
+		return
 	if c.has("rush"): _rush(c, t); return
 	if c.has("den"): _peek(c, t); return
 	if c.has("stand"): _portrait(c, t); return

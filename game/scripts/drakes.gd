@@ -15,6 +15,12 @@ var up_n := Vector3.UP
 var awake := false
 var hum := 0.
 var show_ := [] # for photographs
+var film := -1. # how far through its shot of them the tour is, or less than nought
+func cue() -> void: # from the top: a few seconds of winding, then the ring
+	awake = false; clock = 66.; c = Vector3(430, 260, 0); v = Vector3(0, 0, 9.); phi = 0.; visit = 400.; up_n = Vector3.UP
+func _shot(pl: Player) -> void: # from under them, out of the petals, up alongside, and round to look down on the two of them over their own valley
+	var u := film * film * (3. - 2. * film); var out := atan2(c.x, c.z); var a := out + lerpf(-1.15, 1.35, u); var r := lerpf(lerpf(150., 112., smoothstep(0., .5, film)), 165., smoothstep(.55, 1., film)); var y := lerpf(lerpf(-75., -14., smoothstep(0., .5, film)), 48., smoothstep(.5, 1., film))
+	var p := position + c + Vector3(sin(a) * r, y, cos(a) * r); p.y = maxf(p.y, w.height(p.x, p.z) + 9.); pl.cam.global_position = p; pl.cam.look_at(position + c + Vector3.UP * lerpf(-16., 0., smoothstep(.2, .35, film))); pl.global_position = p + Vector3.DOWN * 400.
 func setup(m) -> void: main = m; w = m.world
 func _wake() -> void:
 	awake = true
@@ -66,6 +72,7 @@ func update(d: float) -> void:
 	if not awake: _wake()
 	_fly(minf(d, .1), pl.global_position - position if not pl.cam_free else Vector3.INF); _bend()
 	if show_.size(): var sa := deg_to_rad(show_[1]); pl.cam.global_position = position + c + Vector3(sin(sa) * show_[0], show_[2], cos(sa) * show_[0]); pl.cam.look_at(position + c); p = pl.cam.global_position
+	if film >= 0.: _shot(pl); p = pl.cam.global_position
 	for q in D:
 		var near: bool = (q.head + position).distance_to(p) < 1100.; q.mi[0].visible = near; q.mi[1].visible = near and (q.head + position).distance_to(p) < 420.; q.mi[2].visible = not near
 	var s := smoothstep(-.35, .35, sin(clock * .23)); var A: Dictionary = D[0]; var B: Dictionary = D[1]; pearl.position = (A.head + A.dir * 11.).lerp(B.head + B.dir * 11., s) + Vector3.UP * 14. * sin(s * PI); pearl.rotation = Vector3(clock * .7, clock * .5, 0); glow.visible = l < 1800. and w.night > .2
