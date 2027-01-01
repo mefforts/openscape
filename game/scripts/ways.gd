@@ -42,6 +42,9 @@ func within(x: float, z: float, r: float) -> PackedFloat32Array: # what shaders/
 		if r < 1000.: for q in [[118., 30.], [152., 27.], [184., 24.], [-60., 60.]]: out.append_array([H.x + sin(H.yaw) * q[0], H.y, H.z + cos(H.yaw) * q[0], 1000. + q[1]]) # nothing grows where one first sees it
 		out.append_array([H.x - sin(H.yaw) * 21., H.level, H.z - cos(H.yaw) * 21., (3000. if r >= 1000. else 1000.) + 135.]); for q in H.track: out.append_array(q)
 	if r < 1000.: for i: int in Vistas.near(x, z, r + 90.): var q: Array = Vistas.at[i]; out.append_array([q[1], 0., q[2], 1000. + 44. * float(q[5])]); if q.size() > 7: out.append_array([q[6], 0., q[7], 1030.]) # no trees inside the shapes of the land
+	for q: Dictionary in Corners.load_(): if absf(q.x - x) < r + 480. and absf(q.z - z) < r + 480.: # the corners of the Patchwork: level ground, a trodden yard, and the path to it
+		out.append_array([q.x, q.y, q.z, (3000. if r >= 1000. else 1000.) + float(q.r) * .92]); if r >= 1000.: out.append_array([q.x, q.y, q.z, 1000. + float(q.r) * .34])
+		for v in q.track: out.append_array(v)
 	for q: Dictionary in Quarters.load_(): if absf(q.x - x) < r + 480. and absf(q.z - z) < r + 480.: # the six places
 		out.append_array([q.x, q.y - .14, q.z, (3000. if r >= 1000. else 1000.) + (q.r if q.up <= 0. else 18.)]); if q.up <= 0. and r >= 1000.: out.append_array([q.x, q.y - .14, q.z, 1056.]) # a hand lower than the paving, or the soil shows through it; # and nothing grows inside it
 		for v in q.track: out.append_array(v)
@@ -73,6 +76,7 @@ func spots(p: int) -> Array:
 		var o := (a + i) * 4; if pts[o + 3] <= 0. or pts[o - 1] < 0.: return
 		var d := Vector2(pts[o + 4] - pts[o - 4], pts[o + 6] - pts[o - 2]).normalized(); var c := Vector2(d.y, -d.x) * side; var at := Vector2(pts[o], pts[o + 2]) + c * off
 		var t = town_at(at.x, at.y, 400.); if t != null and Vector2(t.x - at.x, t.q - at.y).length() < t.r + 34.: return
+		if Corners.in_way(at.x, at.y): return
 		out.append([nm, at.x, at.y, atan2(-c.x, -c.y), pts[o + 1], 13. if nm.begins_with("sc_") else ROOM.get(nm, 3.)])
 	if a > 0 and pts[a * 4 - 1] == 0. and h & 1: put.call("wy_sign", 1, 1., 5.2) # where a road begins, others meet it
 	if (h >> 2 & 7) < 3: var k: String = HERO[(h >> 5 & 255) % HERO.size()]; put.call(k, 6 + (h >> 13 & 15), 1. if h >> 17 & 1 else -1., ROOM[k] * .5 + 5.4)

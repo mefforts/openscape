@@ -22,6 +22,7 @@ func run(main) -> void:
 	if "--pops" in OS.get_cmdline_user_args(): await pops(P, W); m.get_tree().quit(); return
 	if "--quiet" in OS.get_cmdline_user_args(): await quiet(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--gates" in OS.get_cmdline_user_args(): await gates(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--corners" in OS.get_cmdline_user_args(): await corners(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--champs" in OS.get_cmdline_user_args(): await champs(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--six" in OS.get_cmdline_user_args(): await six(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--doors" in OS.get_cmdline_user_args(): await behind(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -660,6 +661,24 @@ func quiet(P: Player, W: World) -> void: # the world with no game in it: run wit
 	check("the places under the ground stand open", bad_.is_empty(), "; ".join(bad_))
 	m.journey(Hold.D.x, Hold.D.z + 30., 0.); P.set_mount(""); await secs(4.); P.warp(m.hold.root.transform * Vector3(0, 1., 40)); await secs(4.); await pic("q_hold"); check("nobody keeps the Stillwatch", not R.all().any(func(q): return not q[1].D.has("boss")), str(R.all().size()))
 	var live: Array = m.tour.data.filter(func(c): return c.has("live") and c.live != "keeper").map(func(c): return c.id); check("there are no fights in the tour", live.is_empty(), str(live))
+func corners(P: Player, W: World) -> void: # from the road along the path into every corner of the Patchwork, on foot
+	var C: Corners = m.corners; m.ui.open(""); m.env.hour = 15.; m.env.speed = 0.; Corners.seen.clear(); var lost := []; var off := []; var slow := []
+	for i in Corners.D.size():
+		var q: Dictionary = Corners.D[i]; var T: Array = q.track; m.journey(T[0][0], T[0][2], q.yaw + PI); P.set_mount(""); await secs(2.); var t := 0.
+		while (not C.up.has(i) or C.up[i].todo.size() or C.up[i].body == null) and t < 12.: await secs(.25); t += .25
+		if t >= 12.: slow.append(q.id); continue
+		var k := 1; t = 0.
+		while k < T.size() and t < 45.:
+			var to := Vector2(T[k][0] - W.land.org.x - P.global_position.x, T[k][2] - W.land.org.y - P.global_position.z)
+			if to.length() < 2.2: k += 1; continue
+			P.yaw = atan2(-to.x, -to.y); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1); t += .1
+		P.auto_in = Vector2.ZERO; var l := Vector2(q.x - W.land.org.x - P.global_position.x, q.z - W.land.org.y - P.global_position.z).length()
+		if not Corners.seen.has(q.id): lost.append("%s (%d of %d, %.0f m off)" % [q.id, k, T.size(), l])
+		for v: Array in C.up[i].parts: var y: float = v[0].global_position.y - W.height(v[0].global_position.x, v[0].global_position.z) - float(v[2][5]); if absf(y) > .35: off.append("%s in %s %.1f" % [v[2][0], q.id, y])
+		if i % 4 == 0: await pic("corner_%d" % i)
+	check("every corner of the Patchwork can be walked to, and knows its name", lost.is_empty() and slow.is_empty(), "%d of %d%s%s" % [Corners.seen.size(), Corners.D.size(), "" if lost.is_empty() else "; not reached: " + str(lost), "" if slow.is_empty() else "; never stood up: " + str(slow)])
+	check("and everything in them stands on the ground", off.is_empty(), str(off.slice(0, 8)) if off.size() else "")
+	m.journey(20000., 20000.); await secs(1.); check("and they go when one has gone", C.up.is_empty() and C.get_child_count() == 0, "%d left" % C.up.size())
 func gates(P: Player, W: World) -> void: # through the doors on foot, out on the other side and back; then over the long bridge, feeling for the floor
 	var G: Gates = m.gates; m.ui.open(""); var lost := []; m.env.hour = 10.; m.env.speed = 0.
 	for i: int in [64, 65, 0, 32, 9, 20, 47, 27, 59]:

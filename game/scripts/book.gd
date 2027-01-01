@@ -108,6 +108,7 @@ func _places() -> void: # while there is no game: only where you have been, and 
 	var vs := Vistas.stood.keys().filter(func(k): return Vistas.KEY.find(k) < 32).size(); _line("The shapes of the land", "you have looked out from the top of %d of 32. Every country has one that grows nowhere else" % vs, vs == 32, vs > 0)
 	_line("Words cut in stone", "read in %d of the %d great ruins. Go round the back" % [Greats.told.size(), Greats.at.size()], Greats.told.size() == Greats.at.size(), Greats.told.size() > 0)
 	_line("By the roadside", "%d of the 16 places where something happened" % Tales.seen.size(), Tales.seen.size() == 16, Tales.seen.size() > 0)
+	_line("Corners of the Patchwork", "%d of %d. There is one in every square, and nobody will admit to having put it there" % [Corners.seen.size(), Corners.load_().size()], Corners.seen.size() == Corners.load_().size(), Corners.seen.size() > 0)
 	_line("Doors with no house", "%d of %d gone through, and something brought home" % [Letters.gifts.size(), Elsewhere.PLACES.size()], Letters.gifts.size() == Elsewhere.PLACES.size(), Letters.gifts.size() > 0)
 	ui.head(box, "The great interiors, and under the ground")
 	for q in Quarters.on_map(): _line(q[0], "%s.  %s" % [q[1], _bear(q[2], q[3])], q[6])

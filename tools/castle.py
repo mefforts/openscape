@@ -716,7 +716,35 @@ def camp():
     for i in range(5): a=i*1.26;b.cyl((np.cos(a)*.5,.05,np.sin(a)*.5),(np.cos(a)*-.05,.55,np.sin(a)*-.05),.07,.06,'bark','8a7060',6)
     [b.rock((.2*np.cos(q),.12,.2*np.sin(q)),(.14,.08,.14),'paint','ff6a20',1,.3,3,3,emit=1.6) for q in range(6)];b.flame((0,.08,0),1.0,1.5);b.mark('fire',(0,.8,0))
     with b.at((3.6,0,-1.6),(0,-50,0)):
-        V=[(-1.5,0,-1.8),(1.5,0,-1.8),(0,2.1,-1.8),(-1.5,0,1.8),(1.5,0,1.8),(0,2.1,1.8)];[b.poly([V[i] for i in f],[tuple(range(len(f))),tuple(range(len(f)))[::-1]],'fabric','d8b878',orient=False) for f in((0,2,5,3),(1,4,5,2),(0,1,2))];b.box((0,.12,.2),(.9,.2,2.4),'fabric','8a3a34',.08);b.box((0,.27,-.8),(.6,.16,.4),'fabric','f0e8d8',.07);[b.cyl((s*.08,1.95,z),(-s*.1,2.4,z),.03,.03,WD,'8a5c3c',4) for s in(-1,1) for z in(-1.8,1.8)];b.colbox((0,1,0),(1.6,2,3.4))
+        # canvas: it hangs from a ridge pole that gives a little, is pulled out to its pegs, and sags between them
+        lerp=lambda q,r,k:q+(r-q)*k;ridge=lambda z:2.12-.13*(1-(z/1.95)**2)
+        def side(s):
+            def at(u,v): z=(u*2-1)*(1.95+.10*v);peg=abs(np.cos(u*np.pi*3));foot=1.56+.16*peg;x=s*(.02+foot*v)*(1-.10*np.sin(v*np.pi)*(1+.35*np.sin(u*np.pi*6)**2));y=lerp(ridge(z),.05+.13*(1-peg),v)-.15*np.sin(np.pi*v)*(1-.45*peg);return np.array([x,max(y,.03),z])
+            return at
+        def end(z,out): # the back wall: laced shut, hanging in folds
+            def at(u,v): x=(u*2-1)*(.03+1.5*v)*(1-.09*np.sin(v*np.pi));return np.array([x,lerp(ridge(z)-.02,.04,v)-.10*np.sin(np.pi*v)*abs(u*2-1),z+out*(.05*np.sin(u*np.pi*7)*v+.03)])
+            return at
+        def flap(s): # the front: each half tied back to its pole
+            def at(u,v): w=(.03+1.5*v)*(1-.09*np.sin(v*np.pi));k=.30+.62*abs(v-.52)**.8;x=s*(w-(w*k)*u);return np.array([x,lerp(ridge(1.9)-.03,.05,v)-.09*np.sin(np.pi*v)*(1-u),1.90+.11*np.sin(u*np.pi*3.2)*min(1,v*2.5)+.10*u*v])
+            return at
+        def canvas(f,nu,nv,tint,dark,hem=0):
+            G=np.array([[f(i/nu,j/nv) for j in range(nv+1)] for i in range(nu+1)]);du=np.gradient(G,axis=0);dv=np.gradient(G,axis=1);N=np.cross(du,dv);N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6)
+            for sg,tc in((1,tint),(-1,dark)):
+                for band in(False,True):
+                    T=[];M=[]
+                    for i in range(nu):
+                        for j in range(nv):
+                            if (hem and (j==nv-1 or i in(0,nu-1)))!=band: continue
+                            for q in(((i,j),(i+1,j),(i+1,j+1)),((i,j),(i+1,j+1),(i,j+1))): q=q if sg>0 else q[::-1];T.append([G[c]+N[c]*sg*.006 for c in q]);M.append([N[c]*sg for c in q])
+                    if T: b.tri(np.array(T),np.array(M),None,'fabric',('a8743c' if sg>0 else '7a5228') if band else tc)
+        [canvas(side(s),24,9,'dcc090','8a6c48',1) if s>0 else canvas(lambda u,v,g=side(s):g(1-u,v),24,9,'d4b684','8a6c48',1) for s in(-1,1)]
+        canvas(end(-1.9,-1),18,7,'8a6c48','ccac78');canvas(lambda u,v:flap(1)(1-u,v),8,9,'d8ba88','8a6c48');canvas(flap(-1),8,9,'d8ba88','8a6c48')
+        b.cyl((0,2.05,-2.2),(0,2.05,2.3),.035,.03,WD,'7a5238',7)
+        for s in(-1,1):
+            for k,z in enumerate((-1.95,-.65,.65,1.95)):
+                b.cyl((s*1.66,.10,z),(s*2.25,.02,z*1.12),.012,.012,'fabric','e8dcc0',4);b.cyl((s*2.20,-.06,z*1.11),(s*2.32,.16,z*1.13),.022,.03,WD,'6a4630',5)
+            b.cyl((0,2.08,s*2.15),(0,.02,s*3.1),.013,.013,'fabric','e8dcc0',4);b.cyl((0,-.06,s*3.05),(0,.17,s*3.17),.024,.032,WD,'6a4630',5)
+        b.box((0,.12,.2),(.9,.2,2.4),'fabric','8a3a34',.08);b.box((0,.27,-.8),(.6,.16,.4),'fabric','f0e8d8',.07);[b.cyl((s*.08,1.95,z),(-s*.1,2.4,z),.03,.03,WD,'8a5c3c',4) for s in(-1,1) for z in(-1.8,1.8)];b.colbox((0,1,0),(1.6,2,3.4))
     b.box((-2.4,.32,1.2),(1.1,.64,.7),WD,'a87850',.04);b.lathe([(.05,.64),(.12,.7),(.1,.8),(.09,.82)],'brushed','c0c4c8',8,(-2.4,0,1.2));[b.cyl((np.cos(a)*1.1,0,np.sin(a)*1.1),(0,2.0,0),.035,.03,WD,'8a6a4c',5) for a in(.3,2.4,4.5)];b.cyl((0,2,0),(0,1.35,0),.01,.01,'brushed','404040',3);b.lathe([(.05,1.0),(.2,1.05),(.23,1.25),(.19,1.38)],'brushed','4a464c',10);[b.cyl((x,.28,2.3),(x+1.6,.28,2.5),.24,.22,'bark','ffffff',8) for x in(-1.4,)]
     b.save('camp',1.2,16)
 def spire(b,c,w,h0,h1,h2,sb,ban=None,face=1):

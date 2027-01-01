@@ -1,6 +1,6 @@
 {"jobs":{
 "castle:bridge":{"hash":"caf0a61de7631bfc","makes":["bridge"],"sec":1.1},
-"castle:camp":{"hash":"e8e08f791cf33249","makes":["camp"],"sec":0.2},
+"castle:camp":{"hash":"b504a32f72cff557","makes":["camp"],"sec":0.6},
 "castle:castle_court":{"hash":"a31754853f215d5a","makes":["castle_court"],"sec":6.3},
 "castle:castle_garden":{"hash":"f500467edf0ad201","makes":["castle_garden"],"sec":3.4},
 "castle:castle_hall":{"hash":"377bd11eabbc14e9","makes":["castle_hall"],"sec":15.0},
@@ -260,7 +260,7 @@
 "bush_c":{"tris":{"mesh":230,"det":0,"mid":0,"far":0,"imp":0,"col":0},"lo":[-1.48,-0.13,-1.13],"hi":[1.05,2.25,1.29],"kinds":"ls","marks":[],"job":"nature:bush_c"},
 "cables":{"tris":{"mesh":2492,"det":0,"mid":0,"far":0,"imp":0,"col":0},"lo":[-15.0,5.59,-0.62],"hi":[15.0,9.02,1.09],"kinds":"s","marks":[],"job":"city:clutter"},
 "cactus":{"tris":{"mesh":3072,"det":0,"mid":0,"far":0,"imp":0,"col":0},"lo":[-1.02,-0.21,-0.38],"hi":[1.02,3.58,0.38],"kinds":"s","marks":[],"job":"nature:cactus"},
-"camp":{"tris":{"mesh":1286,"det":0,"mid":0,"far":0,"imp":0,"col":12},"lo":[-2.99,-0.04,-3.91],"hi":[5.94,2.41,2.71],"kinds":"s","marks":["f100x150e","fire"],"job":"castle:camp"},
+"camp":{"tris":{"mesh":4600,"det":0,"mid":0,"far":0,"imp":0,"col":12},"lo":[-2.99,-0.07,-4.82],"hi":[6.8,2.41,2.71],"kinds":"s","marks":["f100x150e","fire"],"job":"castle:camp"},
 "canalbridge":{"tris":{"mesh":3420,"det":0,"mid":0,"far":0,"imp":0,"col":124},"lo":[-19.05,-5.5,-10.15],"hi":[19.05,1.8,10.15],"kinds":"s","marks":[],"job":"city:canalbridge"},
 "castle_court":{"tris":{"mesh":33428,"det":4709,"mid":0,"far":5664,"imp":0,"col":27885},"lo":[-71.0,-0.1,-2.8],"hi":[70.35,29.7,84.3],"kinds":"s","marks":["cool","f170x90e","f62x105e","fire","pool","pour","warm"],"job":"castle:castle_court"},
 "castle_garden":{"tris":{"mesh":28476,"det":0,"mid":0,"far":4056,"imp":0,"col":3624},"lo":[-50.37,-0.39,13.7],"hi":[50.19,6.55,48.31],"kinds":"ls","marks":[],"job":"castle:castle_garden"},

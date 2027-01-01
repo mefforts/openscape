@@ -6,7 +6,7 @@ A world to walk about in: three islands in the middle of a continent the size of
 
 **The bridge and the west.** From the castle's west gate the Forsworn Span climbs two kilometres out over the open sea in white stone and gold, winds down round itself to a stone barely above the waves, and there meets the other half of the bridge, which is made of something else. It comes down in the Vilemarch, a demon country under a hole in the sky. West of that the ground turns to basalt and lava: the Everkiln.
 
-**The Patchwork.** South of the first island, over a long wooden bridge: a third island of thirty-two squares, one square kilometre of every country in the world, sewn together by one road round a 665 m mountain. In every square stands a door, and behind the door is the country itself, up to three hundred kilometres away.
+**The Patchwork.** South of the first island, over a long wooden bridge: a third island of thirty-two squares, one square kilometre of every country in the world, sewn together by one road round a 665 m mountain. In every square stands a door, and behind the door is the country itself, up to three hundred kilometres away. A path turns off to one small scene in each: a library without walls in the birches, a ship set down on the ice, an armchair and a fire on a mountain top.
 
 **The sea between.** The First Lamp, 349 m of stone flower with three rings turning in it, lit at night.
 

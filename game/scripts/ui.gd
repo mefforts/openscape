@@ -173,6 +173,7 @@ func _patch() -> void: # the third island: thirty-two squares, one road, and the
 		for k in range(0, n, 3): var j := a + k; var j1 := a + mini(k + 3, n); web.append(at.call(W.pts[j * 4], W.pts[j * 4 + 2])); web.append(at.call(W.pts[j1 * 4], W.pts[j1 * 4 + 2]))
 	var near := []; for q in W.towns: if q.x > E[0] and q.x < E[0] + E[2] and q.q > E[1] and q.q < E[1] + E[2]: near.append([q.x, q.q, 0, q.n + ",  a town", q.a])
 	for q in D.here: near.append([q[1], q[2], 1, "A door to %s" % world.land.zones[int(q[0])].name, q[4]])
+	for q in Corners.on_map(): near.append([q[2], q[3], 3, q[0], q[4], q[5], q[1]])
 	for i in Finds.all.size(): var q: Array = Finds.all[i]; if q[2] > E[0] and q[2] < E[0] + E[2] and q[3] > E[1] and q[3] < E[1] + E[2]: near.append([q[2], q[3], 2, i, q[4]])
 	var ov := Control.new(); ov.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.add_child(ov); t.move_child(ov, 0)
 	ov.draw.connect(func():
@@ -181,15 +182,16 @@ func _patch() -> void: # the third island: thirty-two squares, one road, and the
 			var c: Vector2 = at.call(q[0], q[1])
 			if q[2] == 0: ov.draw_circle(c, 4.8, Color(.95, .88, .70)); ov.draw_circle(c, 3.4, Color(.55, .08, .04))
 			elif q[2] == 1: ov.draw_rect(Rect2(c - Vector2(3.6, 5.4), Vector2(7.2, 10.4)), Color(.95, .88, .70)); ov.draw_rect(Rect2(c - Vector2(2.3, 4.1), Vector2(4.6, 9.1)), Color(.06, .40, .52))
+			elif q[2] == 3: ov.draw_circle(c, 4.4, Color(.95, .88, .70)); ov.draw_arc(c, 4.4, 0., TAU, 18, Color(.34, .17, .05), 1.3, true); if Corners.named(q[3]): ov.draw_circle(c, 2.6, Color(.80, .42, .06))
 			else: var R := [c + Vector2(0, -5.4), c + Vector2(4., 0), c + Vector2(0, 5.4), c + Vector2(-4., 0), c + Vector2(0, -5.4)]; ov.draw_colored_polygon(PackedVector2Array(R.slice(0, 4)), Color(.05, .38, .42) if Finds.seen.has(q[3]) else Color(.95, .88, .70, .55)); ov.draw_polyline(PackedVector2Array(R), Color(.05, .24, .28), 1.2, true))
 	var me := lab(Label.new(), 26, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 7); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; t.add_child(me); t.draw.connect(func(): me.position = at.call(pl.global_position.x + world.land.org.x, pl.global_position.z + world.land.org.y) - Vector2(11, 18); me.visible = Rect2(0, 0, MS, MS).has_point(me.position); ov.queue_redraw())
 	t.gui_input.connect(func(e):
 		if not e is InputEventMouse: return
 		var best := []; var bd := 9.; for q in near: var l: float = (at.call(q[0], q[1]) as Vector2).distance_to(e.position); if l < bd: bd = l; best = q
-		fo.text = line if best.is_empty() else best[3] if best[2] < 2 else Finds.title(best[3]) if Finds.seen.has(best[3]) else "Not seen yet:  " + Finds.hint(best[3])
+		fo.text = line if best.is_empty() else best[3] if best[2] < 2 else ("%s,  %s" % [best[3], best[6]] if Corners.named(best[3]) else "Not seen yet:  something somebody set down here") if best[2] == 3 else Finds.title(best[3]) if Finds.seen.has(best[3]) else "Not seen yet:  " + Finds.hint(best[3])
 		if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
 		open("patch"); if best.is_empty(): var p: Vector2 = e.position / MS * float(E[2]) + Vector2(E[0], E[1]); get_parent().journey(p.x, p.y); return
-		var s: float = [60., 12., 46.][best[2]]; get_parent().journey(best[0] + sin(best[4]) * s, best[1] + cos(best[4]) * s, best[4]))
+		var s: float = best[5] if best[2] == 3 else [60., 12., 46.][best[2]]; get_parent().journey(best[0] + sin(best[4]) * s, best[1] + cos(best[4]) * s, best[4]))
 var chart_o: Control
 func _chart(x: float, z: float) -> Vector2: return Vector2(x - World.X0, z + 2048.) / 4096. * 480.
 func _ink(n: String) -> void: # a found place, drawn on the chart in the mapmaker's red
