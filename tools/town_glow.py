@@ -1,4 +1,4 @@
-﻿"""Houses of the drowned wood. Blender -b --factory-startup --python town_glow.py
+"""Houses of the drowned wood. Blender -b --factory-startup --python town_glow.py
 Optional arguments after -- : a list of model suffixes, or 'review' and a view.
 """
 import os,sys,math,random

@@ -1,4 +1,4 @@
-﻿# The ferrymen's road. Coordinates are metres, Y up.
+# The ferrymen's road. Coordinates are metres, Y up.
 import os,sys,random
 from math import pi,sin,cos,atan2,degrees,hypot
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))

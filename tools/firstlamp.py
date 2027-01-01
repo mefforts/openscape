@@ -1,4 +1,4 @@
-﻿"""First Lamp | background Blender. Build all, or -- --draft --views=study
+"""First Lamp | background Blender. Build all, or -- --draft --views=study
 --check just audits, --review uses existing exports, --views=all for the plates.
 Coordinates throughout are metres in game space. No generated dependencies."""
 import sys,os,math,runpy

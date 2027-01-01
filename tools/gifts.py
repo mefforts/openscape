@@ -1,4 +1,4 @@
-﻿"""Lamplight reliquaries. Build with Blender -b -P gifts.py.
+"""Lamplight reliquaries. Build with Blender -b -P gifts.py.
 Optional -- sheet front high back night far for the inspection boards.
 Design units are centimetres until packing. Positive Z faces the viewer.
 """

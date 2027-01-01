@@ -110,7 +110,22 @@ def place(asset,I):
     g_=S['grove'];scat(fam('kn_tree',3),17,lambda X,Z,h,sl,K,A_,B_: dry(B_)*(sl<.6)*(.55*(np.hypot(X-g_[0],Z-g_[1])<230)+.05*(K>.5)*(vn(X,Z+200,100)>.6)),.8,1.35,.1)
     print()
 
+def switches(A):
+    """From what distance each thing is drawn in its plain shape: by its size, for everything that is heavy near by and brings a plain shape. What layout.py says holds if it is nearer."""
+    import struct
+    for n,a in A.items():
+        p=GAME+f'/models/{n}.glb'
+        if a['imp'] or n.startswith(('castle_','span_','ring','temple')) or not os.path.exists(p): continue
+        d=open(p,'rb').read();J=json.loads(d[20:20+struct.unpack('<I',d[12:16])[0]]);T={};big=0.
+        for x in J['nodes']:
+            if 'mesh' not in x: continue
+            P=J['meshes'][x['mesh']]['primitives'];T[x['name']]=sum(J['accessors'][q['indices']]['count']//3 for q in P)
+            if x['name']=='mesh': big=max(hi-lo for q in P for lo,hi in zip(J['accessors'][q['attributes']['POSITION']]['min'],J['accessors'][q['attributes']['POSITION']]['max']))
+        if 'far' not in T or T.get('mesh',0)+T.get('det',0)<3000: continue
+        want=int(min(330,max(50,(2.4 if n.startswith("rampart") else 6.)*big+30)))
+        if want<a['view'] and (not a['far'] or a['far']>want): a['far']=want
 def write(A,I):
+    switches(A)
     json.dump({n:[[round(float(x)+X2,1),round(float(z),1)] for x,z in catmull(q,2.)[::9]]+[[q[-1][0]+X2,q[-1][1]]] for n,q in ROADS2.items()},open(GAME+'/world/roads.json','w')) # for the ride the checks take
     """instances.bin and world.json, for both islands"""
     out=[];groups=[];names=list(A);st=0

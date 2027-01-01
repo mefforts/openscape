@@ -195,8 +195,19 @@ def castle_walls():
         for i in range(n): u=i/n;ww=w*(1-.45*abs(2*u-1.1))*(.9+.2*r.random());b.box((x+r.normal()*.2,y0+(i+.5)*.8,1.72),(ww,.82,.34),m,c)
     def bartizan(x):
         b.lathe([(.2,5.0),(.8,6.4),(1.7,8.6),(1.7,13.2),(2.0,13.6),(2.0,14.2)],ST,'ece4d8',10,(x,0,1.9),smooth=False);cone(b,(x,1.9),14.1,1.9,6.5,10);b.box((x,11.2,3.62),(.34,1.5,.12),'glassdark','201c20')
-    def ivy(x0,x1,h):
-        for i in range(int((x1-x0)*2.2)): x=x0+(x1-x0)*r.random();y=h*r.random()**1.4*(1-.5*abs(2*(x-x0)/(x1-x0)-1));b.card((x,y-.6,1.84),(.12*r.normal(),1,.04),(1,0,0),1.7,1.6,'broad' if i%3 else 'vine',hexc(['55683a','5c6636','6e5a34','7a3c28'][r.integers(4)])*(.65+.5*r.random()),(0,.25,1),.8,.12)
+    def ivy(x0,x1,h): # old stems fan out from a few roots, and the leaf hangs on them in layers, thickest where they are oldest
+        L=x1-x0
+        for q in range(max(2,int(L/5))):
+            tip=[(x0+L*(q+.25+.5*r.random())/max(2,int(L/5)),-.4,r.normal()*.25,1.,.16)]
+            while tip:
+                x,y,a,k,w_=tip.pop();p=[((x,y,1.72),w_,w_*.8)];top_=h*(1-.45*abs(2*(x-x0)/L-1))*(.75+.4*r.random())
+                while y<top_ and w_>.02 and len(p)<16:
+                    a=np.clip(a+r.normal()*.22,-1.1,1.1);s_=.8;x=float(np.clip(x+np.sin(a)*s_,x0-1,x1+1));y+=np.cos(a)*s_;w_*=.89;p.append(((x,y,1.74),w_,w_*.8))
+                    for c_ in range(5 if w_>.035 else 4):
+                        u=.72+.5*r.random();d_=hexc(['3c4a2a','465532','525c34','3a4630','5e5a34'][min(4,int(r.random()*4.3))])*(.7+.55*r.random())
+                        b.card((x+r.normal()*.55,y+.25+r.normal()*.42,1.80+.16*r.random()),(.35*r.normal(),-1,.10+.12*r.random()),(1,.2*r.normal(),.25*r.normal()),u,u*1.05,'broad' if c_%3 else 'vine',d_,(.25*r.normal(),.35,1),.62+.35*r.random(),.10)
+                    if r.random()<.34*k and len(tip)<14: tip.append((x,y,a+(.8 if r.random()<.5 else -.8),k*.72,w_*.75))
+                if len(p)>2: b.loft(p,'bark','4c4034',5)
     with b.collide(False):
         with side(0,Z,0): loops((-84,-70,-56,-30,34,60,74,88));hoarding(-52,-34);patch(48,7,-1,7,'rubble','d0c4b0');bartizan(-24);bartizan(24);ivy(-98,-76,9);ivy(28,44,6);ivy(78,97,8)
         with side(X,0,90): loops((-88,-72,-40,-24,24,56,72));hoarding(30,50);patch(-56,9,1,9,BRK,'c8a898');ivy(-34,-18,10);ivy(64,92,7);bartizan(-30)

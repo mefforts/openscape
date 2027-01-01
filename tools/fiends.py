@@ -1,4 +1,4 @@
-﻿"""Western island adversaries. Blender -b --factory-startup --python-exit-code 1
+"""Western island adversaries. Blender -b --factory-startup --python-exit-code 1
 --python fiends.py [-- review] . Optional individual names, motion, turn, play,
 lineup, quick (proof quality), reuse (do not overwrite models).
 """

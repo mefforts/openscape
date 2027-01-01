@@ -1,4 +1,4 @@
-﻿"""The Down country. Y up, metres. Run in Blender, optional -- 01 a ..."""
+"""The Down country. Y up, metres. Run in Blender, optional -- 01 a ..."""
 import sys, os, random, math
 from math import sin, cos, pi, atan2, degrees, hypot
 from contextlib import nullcontext

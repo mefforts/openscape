@@ -1,4 +1,4 @@
-﻿"""Vantage City • street shops. Local coordinates are metres, Y up, Z to the street."""
+"""Vantage City • street shops. Local coordinates are metres, Y up, Z to the street."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import B, hexc

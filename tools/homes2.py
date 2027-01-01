@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """The other side of town. Run with Blender -b, optionally pass keys after --.
 draft review four sheet    quick pictures, skipping the AO bake
 read review four sheet     proof the existing game files

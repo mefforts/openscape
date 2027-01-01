@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Fourteen doorways. Background Blender, no switches builds all.
 Examples after the -- separator
   down_a sand_b                 rebuild a subset

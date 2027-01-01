@@ -1,4 +1,4 @@
-﻿"""Iron of the fallen roads. Positive Z forward, Y up. Workshop dimensions in mm.
+"""Iron of the fallen roads. Positive Z forward, Y up. Workshop dimensions in mm.
 Blender -b --factory-startup --python-exit-code 1 --python armour.py
 """
 import os,sys,math

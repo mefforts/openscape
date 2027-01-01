@@ -1,4 +1,4 @@
-﻿"""Pocket worlds. Blender -b --factory-startup --python hidden.py [-- library ...]
+"""Pocket worlds. Blender -b --factory-startup --python hidden.py [-- library ...]
 Optional --draft skips AO. --review renders the exported assets from in-game cameras.
 """
 import os, sys, math, random

@@ -1,4 +1,4 @@
-﻿"""Street furnishings. Run in background Blender. Optional -- proof 1 (or 2, 3) to render the current files."""
+"""Street furnishings. Run in background Blender. Optional -- proof 1 (or 2, 3) to render the current files."""
 import os, sys, json, struct, random
 from math import sin,cos,pi,atan2,degrees,radians,sqrt
 from contextlib import contextmanager

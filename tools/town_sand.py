@@ -1,4 +1,4 @@
-﻿"""Salt road. Run with Blender from tools. +Y up, +Z road.
+"""Salt road. Run with Blender from tools. +Y up, +Z road.
 Optional function or asset names following -- restrict a bake to those pieces.
 """
 import sys, os, math, itertools

@@ -1,4 +1,4 @@
-﻿"""Street furniture for the spaces between houses. Y up, south is +Z."""
+"""Street furniture for the spaces between houses. Y up, south is +Z."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import B, norm, hexc

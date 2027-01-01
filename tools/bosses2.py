@@ -1,4 +1,4 @@
-﻿"""Masters of the deeps. Blender background. Append -- review motion for plates and clearance checks.
+"""Masters of the deeps. Blender background. Append -- review motion for plates and clearance checks.
 Drawing units mm, Y up, +Z front. Drawing and Cycles helpers adapted from TROPHIES.py."""
 import sys
 sys.dont_write_bytecode=True

@@ -1,4 +1,4 @@
-﻿"""Winter quarters of the riders. Y up. Run in background Blender.
+"""Winter quarters of the riders. Y up. Run in background Blender.
 Optional arguments after -- : short names, draft, eye, reverse, dusk, distant, street.
 """
 import os, sys

@@ -1,4 +1,4 @@
-﻿"""Curbside fleet. Y up, +Z is the nose. Run in background Blender from tools."""
+"""Curbside fleet. Y up, +Z is the nose. Run in background Blender from tools."""
 import os, sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from math import pi, cos, sin, atan2, degrees

@@ -1,4 +1,4 @@
-﻿"""The Narrows. Run in Blender, or append -- review 1 (2, 3) to inspect saved GLBs."""
+"""The Narrows. Run in Blender, or append -- review 1 (2, 3) to inspect saved GLBs."""
 import sys, os, math, runpy
 from math import sin, cos, pi, tau, radians, degrees, atan2
 from contextlib import contextmanager

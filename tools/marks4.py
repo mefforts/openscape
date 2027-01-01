@@ -1,4 +1,4 @@
-﻿"""The four late monuments. Blender -b --factory-startup --python marks4.py
+"""The four late monuments. Blender -b --factory-startup --python marks4.py
 Optional after -- : country names, --quick, --check, --review (render existing),
 --round=5/6/7/8 (six views), --motion. Preview and assembly adapted from MARKS3_EXAMPLE.
 """

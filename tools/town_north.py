@@ -1,4 +1,4 @@
-﻿"""Stone tide. The north coast kit. Run from Blender with optional short names after --."""
+"""Stone tide. The north coast kit. Run from Blender with optional short names after --."""
 import sys, os, math, random
 from math import sin, cos, pi, atan2, degrees, ceil, hypot
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

@@ -1,4 +1,4 @@
-﻿"""Lantern Quay. Y up, +Z out of the shop or nose."""
+"""Lantern Quay. Y up, +Z out of the shop or nose."""
 import os, sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np

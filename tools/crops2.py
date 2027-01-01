@@ -1,4 +1,4 @@
-﻿"""Late summer. Run with the bundled Blender, optionally -- wheat corn ..."""
+"""Late summer. Run with the bundled Blender, optionally -- wheat corn ..."""
 import os
 import sys
 from math import sin, cos, pi, tau, sqrt, hypot

@@ -1,4 +1,4 @@
-﻿"""The Seven Shops. Blender -b --factory-startup --python wares.py [-- build check proofs ranges --night --far lineup]
+"""The Seven Shops. Blender -b --factory-startup --python wares.py [-- build check proofs ranges --night --far lineup]
 Same Y-up millimetre workbench and Cycles studio as the boss rewards.
 """
 import os,sys,json

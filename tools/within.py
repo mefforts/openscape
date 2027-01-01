@@ -1,4 +1,4 @@
-﻿"""The vigil of the ash kings. Overlay at castle_hall's local origin, Y up."""
+"""The vigil of the ash kings. Overlay at castle_hall's local origin, Y up."""
 import os
 import sys
 from math import sin, cos, pi, atan2, degrees, hypot

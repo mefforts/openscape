@@ -1,4 +1,4 @@
-﻿"""Old road. Run in background Blender. Optional -- shrine inn ..."""
+"""Old road. Run in background Blender. Optional -- shrine inn ..."""
 import os, sys
 from math import atan2, degrees, hypot, pi, sin, cos, sqrt
 HERE=os.path.dirname(os.path.abspath(__file__))

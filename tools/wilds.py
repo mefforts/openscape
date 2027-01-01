@@ -1,4 +1,4 @@
-﻿"""Wilds | Blender background build. Append -- review for proofs, -- draft for
+"""Wilds | Blender background build. Append -- review for proofs, -- draft for
 fast checks only, -- reuse to review existing GLBs. Optional names filter builds. Use -- update
 with names to re-export those models and refresh the complete tables.
 Y up, +Z forward. Authoring units are local to each sculpt.

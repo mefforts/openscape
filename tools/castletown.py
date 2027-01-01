@@ -1,4 +1,4 @@
-﻿"""The gate ward. Build in Blender, optionally append -- review for street views."""
+"""The gate ward. Build in Blender, optionally append -- review for street views."""
 import os, sys, types, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0,HERE)

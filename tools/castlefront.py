@@ -1,4 +1,4 @@
-﻿"""Relief masonry for Hollowcrown. Every wall frame has local +Z facing out."""
+"""Relief masonry for Hollowcrown. Every wall frame has local +Z facing out."""
 import os
 import sys
 from math import pi, sin, cos, atan2, degrees, hypot, acos

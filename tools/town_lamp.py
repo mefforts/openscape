@@ -1,4 +1,4 @@
-﻿"""Lamp towns. Run in Blender background. Optional arguments after --:
+"""Lamp towns. Run in Blender background. Optional arguments after --:
 piece suffixes to build a subset, and/or eye, high, rear, night, distant, street
 to photograph the exports. 'look' skips rebuilding, 'draft' skips AO for studies.
 """
