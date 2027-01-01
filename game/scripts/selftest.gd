@@ -241,13 +241,16 @@ func wide(P: Player, W: World) -> void: # the land made as you travel; wants a g
 	var tp := Vector3(W.inst[tree * 8], 0, W.inst[tree * 8 + 2]); P.warp(Vector3(tp.x, W.height(tp.x, tp.z + 5.) + .2, tp.z + 5.), 0.); await secs(.8); P.auto_in = Vector2(0, 1); await secs(1.6); P.auto_in = Vector2.ZERO
 	check("trees stand in the way", P.global_position.z > tp.z + .2 or absf(P.global_position.x - tp.x) > .3, "%s, %.1f m short" % [W.assets[W.inst_asset[tree]].name, P.global_position.z - tp.z])
 	# the windroad, and the ground sliding back under it
-	m.journey(-22000., -100000.); P.set_mount("griffin"); P.warp(P.global_position + Vector3.UP * 700., 0.); P.auto_in = Vector2(0, 1); hold(KEY_SHIFT, true); var o0 := L.org; var jump := 0.; var last := P.global_position + Vector3(L.org.x, 0, L.org.y); var top := 0.; var low := 1e9; var cost := 0.; var costs := []; var t := 0.; var shifts := 0; var o1 := L.org
+	m.journey(-22000., -100000.); P.set_mount("griffin"); P.warp(P.global_position + Vector3.UP * 700., 0.); P.auto_in = Vector2(0, 1); hold(KEY_SHIFT, true); var o0 := L.org; var jump := 0.; var last := P.global_position + Vector3(L.org.x, 0, L.org.y); var top := 0.; var low := 1e9; var cost := 0.; var costs := []; var t := 0.; var shifts := 0; var o1 := L.org; var d0 := .05; var old_ := 0.; var at_ := ""; var slow_ := 0; var atshift := 0.
 	while t < 34.:
-		await m.get_tree().process_frame; var d: float = minf(m.get_process_delta_time(), .05); t += d; var now := P.global_position + Vector3(L.org.x, 0, L.org.y); jump = maxf(jump, (now - last).length() - P.velocity.length() * d * 1.5); last = now; top = maxf(top, P.velocity.length()); low = minf(low, P.global_position.y - W.height(P.global_position.x, P.global_position.z)); costs.append(L.spent); if L.spent > 4.: print("   slow frame %.1f ms: %s%s" % [L.spent, L.wilds.why, ", shifted" if L.org != o1 else ""])
+		await m.get_tree().process_frame; var d: float = minf(m.get_process_delta_time(), .05); t += d; var now := P.global_position + Vector3(L.org.x, 0, L.org.y); var gone := (now - last).length(); old_ = maxf(old_, gone - P.velocity.length() * d * 1.5); var j_ := gone - P.velocity.length() * maxf(d, d0) * 1.5; slow_ += int(d >= .05) # a step is as long as the frame before this one was
+		if j_ > jump: jump = j_; at_ = "%.0f m in a step of %.0f ms, then %.0f ms%s" % [gone, d0 * 1000., d * 1000., ", as the middle moved" if L.org != o1 else ""]
+		if L.org != o1: atshift = maxf(atshift, j_)
+		d0 = d; last = now; top = maxf(top, P.velocity.length()); low = minf(low, P.global_position.y - W.height(P.global_position.x, P.global_position.z)); costs.append(L.spent); if L.spent > 4.: print("   slow frame %.1f ms: %s%s" % [L.spent, L.wilds.why, ", shifted" if L.org != o1 else ""])
 		if L.org != o1: shifts += 1; o1 = L.org
 	hold(KEY_SHIFT, false); costs.sort()
 	check("the windroad carries at 900 m/s", top > 850., "%.0f m/s; edge to edge in %.0f minutes" % [top, 512000. / top / 60.])
-	check("the middle of the world moves and nobody notices", shifts >= 1 and jump < 25., "%d shifts, worst jump %.1f m, %d km gone" % [shifts, jump, (last - Vector3(-22000, last.y, -100000)).length() / 1000.])
+	check("the middle of the world moves and nobody notices", shifts >= 1 and jump < 2., "%d shifts, worst jump %.1f m (%.1f at a shift; %.1f by the old sum; %s; %d frames of 50 ms or more), %d km gone" % [shifts, jump, atshift, old_, at_, slow_, (last - Vector3(-22000, last.y, -100000)).length() / 1000.])
 	check("it keeps off the mountains", low > 20., "%.0f m at the lowest" % low)
 	check("making land costs little", costs[int(costs.size() * .99)] < 3., "script %.2f ms on average, 99%% %.2f ms, worst %.2f ms" % [costs.reduce(func(x, y): return x + y) / costs.size(), costs[int(costs.size() * .99)], costs[-1]])
 	P.auto_in = Vector2.ZERO; await secs(4.); check("and lets go", P.velocity.length() < 5. and P.road < 1.)
