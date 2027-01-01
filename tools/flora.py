@@ -73,6 +73,18 @@ def sweep(b,P,R,c,n=6,e=0,mat='paint',soft=.18,phase=0,axis=None,
             k=(1-ribs*(j%2))*(1+jitter*sin(j*47.3+i*5.9))
             V.append(p+k*(rx*cos(a)*x+rz*sin(a)*z))
             C.append(col*(1-ribs*1.45*(j%2))*(.95+.05*cos(j*27)))
+    sub=1
+    if mat=='wood' and not b.lod and n>=6: # looked at from arm's length: between the ridges as they stand, a curve instead of a flat
+        big=max(r if np.isscalar(r) else max(r) for r in R);sub=2 if big>.34 else 1
+    if sub>1:
+        V=np.array(V);C=np.array(C);W=[];D=[];new=[];B_=np.arange(n)
+        for l in rings:
+            if l[0]==l[1]: new.append([len(W)]*(n*sub));W.append(V[l[0]]);D.append(C[l[0]]);continue
+            q=V[l];k=C[l];new.append(list(range(len(W),len(W)+n*sub)))
+            for j in range(n):
+                a0,a1,a2,a3=q[j-1],q[j],q[(j+1)%n],q[(j+2)%n]
+                for h in range(sub): t=h/sub;W.append(.5*(2*a1+(a2-a0)*t+(2*a0-5*a1+4*a2-a3)*t*t+(3*a1-a0-3*a2+a3)*t**3));D.append(k[j]*(1-t)+k[(j+1)%n]*t)
+        V,C,rings=W,D,new;n*=sub
     for l,h in zip(rings,rings[1:]):
         for j in range(n):
             a,d=l[j-1],l[j]; q,w=h[j-1],h[j]
@@ -133,6 +145,12 @@ def moss_(b,p,a,l,c,w=.9):
     b.card(p,v(0,-1),rad(a),w,l,'vine',np.clip(hexc(c)/.36,0,1),rad(a+pi/2,1,.7),.85,.35)
 def calm(c): # leaves are never as loud as paint
     c=np.array(hexc(c) if isinstance(c,str) else c,float);g=c.mean();return (g+(c-g)*.78)*.86
+def heart(b,p,x,y,z,seed,C,cell,two,n=9):
+    """the shade inside a crown: dark sprays crossing each other, so that wherever the coat is thin one sees more leaves, not a lump"""
+    q=np.random.default_rng(int(seed*53)+11)
+    for j in range(n):
+        d=norm(q.normal(size=3)*v(1,.7,1));o=p+d*v(x,y,z)*.26+v(0,y*.08);nn=norm(d+q.normal(size=3)*.5);sd=norm(np.cross(nn,Y)+q.normal(size=3)*.2);up=norm(np.cross(sd,nn));w=min(x,z)*(.95+.35*q.random())
+        b.card(o-up*w*.5,up,sd,w,min(w,y*1.5+.3*w),cell,np.clip(ramp(C,.15+.3*q.random())*(.34+.16*q.random())/two,0,1),norm(d+Y*.5),.42,-.35)
 def cloud(b,p,r,c,seed,n=10,frill=5,shear=0,far=5,full=False):
     """Scalloped sun decks with satellite clumps sharing the crown's colour ramp."""
     x,y,z=r
@@ -153,11 +171,13 @@ def cloud(b,p,r,c,seed,n=10,frill=5,shear=0,far=5,full=False):
         pod(b,p,(x*1.22,y*1.22,z*1.22),c,far,roundness=.92 if full else 0,lean=shear,phase=seed,soft=.52)
         return
     if LEAF.get(b.land): # a dark heart, and a coat of real leaves over it, lighter towards the sun
-        dk=[ramp(c,u)*.42 for u in(0,.35,.7)]
-        sweep(b,[p+v(t*shear,t*y) for t in (-.8,-.25,.30,.64,.80)],[0,(x*.40,z*.40),(x*.52,z*.52),(x*.30,z*.30),0],dk,7,phase=seed,twist=.12,jitter=.2,plane=True,soft=.6,mat='forest')
-        cell,size,dens=LEAF[b.land];q=np.random.default_rng(int(seed*31)+5);num=int(np.clip(dens*(x*z+1.6*y*(x+z)),14,130))
-        for j in range(num):
-            t=1-2*(j+.5)/num;a=j*2.39996+seed;h=(1-t*t)**.5;d=v(h*cos(a),t,h*sin(a));k=.62 if j%3==1 else 1.;o=p+v(d[0]*x*.90*k+d[1]*shear,d[1]*y*.95*k,d[2]*z*.90*k)
+        dk=[ramp(c,u)*.24 for u in(0,.35,.7)]
+        sweep(b,[p+v(t*shear,t*y) for t in (-.4,-.1,.25,.45,.6)],[0,(x*.20,z*.20),(x*.27,z*.27),(x*.16,z*.16),0],dk,7,phase=seed,twist=.12,jitter=.13,plane=True,soft=1.,mat='forest')
+        cell,size,dens=LEAF[b.land];q=np.random.default_rng(int(seed*31)+5);num=int(np.clip(dens*(x*z+1.6*y*(x+z)),14,130));low=max(5,num//7);heart(b,p+v(0,y*.1),x,y,z,seed,c,cell,.40) # the last few hang close under the heart, where one looks up into it
+        for j in range(num+low):
+            t=1-2*(j+.5)/num if j<num else -.35-.5*(j-num)/low;a=j*2.39996+seed;h=(1-t*t)**.5;d=v(h*cos(a),t,h*sin(a));k=.62 if j%3==1 else 1.;
+            if j>=num: k=.55
+            o=p+v(d[0]*x*.90*k+d[1]*shear,d[1]*y*.95*k,d[2]*z*.90*k)
             nn=norm(d*v(.8,1.,.8)+Y*.45);sd=norm(np.cross(nn+q.normal(size=3)*.45,Y)+q.normal(size=3)*.25);up=norm(np.cross(sd,nn)+q.normal(size=3)*.45)
             if up[1]>.2 and d[1]<.3: up=-up
             w=size*(.75+.6*q.random())*min(1.25,.55+.22*x);tint=np.clip(ramp(c,.5+.5*t+q.normal()*.13)*(.8+.45*q.random())/.40,0,1)
@@ -1098,7 +1118,7 @@ def build(country,small):
     if 'study' in args:
         study(b,name,lo,hi,float(args[-1]))
     else:
-        assert near<=(1800 if small else 22000) and far<=(80 if small else 460),name
+        assert near<=(2600 if small else 32000) and far<=(80 if small else 460),name
         if not small and country not in LEAF:
             b.impv=crude(b,6 if country=='salt' else 4)
             if country=='wraith':

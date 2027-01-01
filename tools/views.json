@@ -939,9 +939,9 @@
 "ha1":{"hero": [-190, 0, 150], "pos": [-191.0, 1.75, 154.6], "yaw": -12, "pitch": -8, "h": 17.4, "fov": 50, "face": 0},
 "ha2":{"hero": [-190, 0, 150], "pos": [-188.6, 1.65, 147.6], "yaw": 150, "pitch": -4, "h": 9.5, "fov": 44, "face": 0},
 "ha3":{"hero": [-190, 0, 150], "pos": [-188.4, 1.5, 146.9], "yaw": 152, "pitch": -4, "h": 10, "fov": 46, "face": 0, "arm": "key", "tool": "ready"},
-"gt1":{"town": ["Octobermarket", -52, -6, 7], "yaw": 180, "pitch": 6, "h": 10},
-"gt2":{"town": ["Hrimgard", -60, -8, 9], "yaw": 180, "pitch": 6, "h": 16},
-"gt3":{"town": ["Listening", -52, 5, 7], "yaw": 180, "pitch": 7, "h": 21},
+"gt1":{"herd": ["hillwalker", "Goldenmere Downs", 0, 100, 2], "yaw": 60, "pitch": 6, "h": 15, "fov": 30},
+"gt2":{"herd": ["hillwalker", "Goldenmere Downs", 0, 130, 2], "yaw": 60, "pitch": 6, "h": 15, "fov": 30},
+"gt3":{"pos":[0,0,0],"zone":[19,62,3],"yaw":70,"pitch":9,"h":13,"fov":40},
 "ha4":{"hero": [-190, 0, 150], "pos": [-187.9, 1.6, 146.1], "yaw": 152, "pitch": -2, "h": 10, "fov": 46, "face": 0, "arm": "kite", "tool": "ready"},
 "ha5":{"hero": [-190, 0, 150], "pos": [-187.9, 1.6, 146.1], "yaw": 152, "pitch": -2, "h": 20.4, "fov": 46, "face": 0, "arm": "anvil", "tool": "ready"},
 "ha6":{"hero": [-190, 0, 150], "pos": [-187.9, 1.6, 146.1], "yaw": 152, "pitch": -2, "h": 10, "fov": 46, "face": 0, "arm": "clock", "tool": "smash", "tp": 0.3},
@@ -1792,5 +1792,6 @@
 "ze_1":{"pos":[0,0,0],"zone":[20,40,9],"yaw":25,"pitch":14,"h":13,"fov":40},
 "ze_2":{"pos":[0,0,0],"zone":[30,46,6],"yaw":5,"pitch":14,"h":13,"fov":45},
 "fr_in":{"pos":[-728,0,-1184],"rel":true,"yaw":0,"pitch":6,"h":11,"fov":60},
-"fr_n":{"pos":[-716,0,-1190],"rel":true,"yaw":45,"pitch":10,"h":22,"fov":62}
+"fr_n":{"pos":[-716,0,-1190],"rel":true,"yaw":45,"pitch":10,"h":22,"fov":62},
+"gt4":{"pos":[0,0,0],"zone":[14,90,3],"yaw":120,"pitch":9,"h":13,"fov":50}
 }

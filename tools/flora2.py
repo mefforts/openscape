@@ -73,6 +73,18 @@ def sweep(b,P,R,c,n=6,e=0,mat='paint',soft=.18,phase=0,axis=None,
             k=(1-ribs*(j%2))*(1+jitter*sin(j*47.3+i*5.9))
             V.append(p+k*(rx*cos(a)*x+rz*sin(a)*z))
             C.append(col*(1-ribs*1.45*(j%2))*(.95+.05*cos(j*27)))
+    sub=1
+    if mat=='wood' and stage=='near' and n>=6: # looked at from arm's length: between the ridges as they stand, a curve instead of a flat
+        big=max(r if np.isscalar(r) else max(r) for r in R);sub=3 if big>.55 else 2 if big>.16 else 1
+    if sub>1:
+        V=np.array(V);C=np.array(C);W=[];D=[];new=[];B_=np.arange(n)
+        for l in rings:
+            if l[0]==l[1]: new.append([len(W)]*(n*sub));W.append(V[l[0]]);D.append(C[l[0]]);continue
+            q=V[l];k=C[l];new.append(list(range(len(W),len(W)+n*sub)))
+            for j in range(n):
+                a0,a1,a2,a3=q[j-1],q[j],q[(j+1)%n],q[(j+2)%n]
+                for h in range(sub): t=h/sub;W.append(.5*(2*a1+(a2-a0)*t+(2*a0-5*a1+4*a2-a3)*t*t+(3*a1-a0-3*a2+a3)*t**3));D.append(k[j]*(1-t)+k[(j+1)%n]*t)
+        V,C,rings=W,D,new;n*=sub
     for l,h in zip(rings,rings[1:]):
         for j in range(n):
             a,d=l[j-1],l[j]; q,w=h[j-1],h[j]
@@ -82,7 +94,7 @@ def sweep(b,P,R,c,n=6,e=0,mat='paint',soft=.18,phase=0,axis=None,
         for l in [rings[0],rings[-1][::-1]]:
             if l[0]!=l[1]: F.extend((l[0],l[j],l[j+1]) for j in range(1,n-1))
     surfaces(b,V,F,C,e,mat,soft)
-    return np.array(V)[np.array(rings)]
+    return np.array(V)[np.array(rings)[:,::sub]]
 def pod(b,p,r,c,n=6,e=0,mat='paint',roundness=0,soft=.24,phase=0,lean=0):
     x,y,z=r
     def pt(t): return p+v(t*lean,t*y)
@@ -160,12 +172,20 @@ def spur(p,d,w,c=None,keep='',sign=1):
 LEAF={'golden':('broad',1.9,1.15),'bell':('broad',1.35,2.1),'high':('broad',.95,3.4),'copper':('broad',1.05,3.),'silver':('broad',1.5,2.3),'lion':('broad',1.5,2.),'amber':('broad',2.4,.72),
       'blossom':('bloom',1.75,2.2),'crown':('broad',2.7,.68),'jade':('broad',3.2,.48),'grey':('broad',1.3,2.2),'fold':('broad',2.1,.9),'last':('broad',1.8,1.35)}
 TWO=dict(broad=.40,bigleaf=.40,bloom=.42,pine=.40) # how bright each leaf picture is by itself
+def heart(b,p,x,y,z,seed,C,cell,two,n=9):
+    """the shade inside a crown: dark sprays crossing each other, so that wherever the coat is thin one sees more leaves, not a lump"""
+    q=np.random.default_rng(int(seed*53)+11)
+    for j in range(n):
+        d=norm(q.normal(size=3)*v(1,.7,1));o=p+d*v(x,y,z)*.26+v(0,y*.08);nn=norm(d+q.normal(size=3)*.5);sd=norm(np.cross(nn,Y)+q.normal(size=3)*.2);up=norm(np.cross(sd,nn));w=min(x,z)*(.95+.35*q.random())
+        b.card(o-up*w*.5,up,sd,w,min(w,y*1.5+.3*w),cell,np.clip(ramp(C,.15+.3*q.random())*(.34+.16*q.random())/two,0,1),norm(d+Y*.5),.42,-.35)
 def coat(p,x,h,z,seed,C,cell,size,dens,lo,hi,tilt=0,drift=0,face=.45):
     """a coat of real leaves over a dark heart, lighter towards the sun, ragged at the hem"""
     q=np.random.default_rng(int(seed*31)+5);num=int(np.clip(dens*(x*z+1.6*h*(x+z)),lo,hi))
-    for j in range(num):
-        t=1-1.86*(j+.5)/num;a=j*2.39996+seed;r=(1-min(1,t*t))**.5
+    low=max(4,num//6) if stage=='near' else 0 # the last few hang close under the heart, where one looks up into it
+    for j in range(num+low):
+        t=1-1.86*(j+.5)/num if j<num else -.30-.5*(j-num)/low;a=j*2.39996+seed;r=(1-min(1,t*t))**.5
         d=v(r*cos(a),t,r*sin(a));k=(1+.16*q.normal())*(.60 if j%3==1 else 1.)
+        if j>=num: k=.5
         o=p+v(d[0]*x*.96*k+drift*t,h*(d[1]*.92 if t>0 else d[1]*.72)+tilt*d[0],d[2]*z*.96*k)
         nn=norm(d*v(.8,1.,.8)+Y*face);sd=norm(np.cross(nn+q.normal(size=3)*.45,Y)+q.normal(size=3)*.25);up=norm(np.cross(sd,nn)+q.normal(size=3)*.45)
         if up[1]>.2 and d[1]<.3: up=-up
@@ -178,8 +198,9 @@ def plate(p,x,h,z,seed,n=6,fill=7,tilt=0,drift=0,gain=1):
     if stage=='imp': # two leaves for a whole pad: one lying, one standing
         a=seed*2.4;u=rad(a);t=ramp(C,.62)*.95/TWO[cell];s=ramp(C,.35)*.9/TWO[cell];w=2.5*(x*z)**.5
         b.card(p+v(drift*.4,h*.45)-u*w*.5,u,rad(a+pi/2),w,w,cell,np.clip(t,0,1),v(.1*cos(a),1,.1*sin(a)),1.,.1);b.card(p-Y*h*1.15,Y,rad(a+.8),w*1.05,h*2.6,cell,np.clip(s,0,1),norm(rad(a-.77)*.5+Y),.75,.1);return
-    dk=[ramp(C,u)*(.30 if not far else .5) for u in (0,.35,.7)]
-    sweep(b,[p+v(t*drift,t*h) for t in ((-.40,-.1,.32,.62,.76) if not far else (-.4,.2,.74))],[0,(x*.34,z*.34),(x*.44,z*.44),(x*.26,z*.26),0] if not far else [0,(x*.5,z*.5),0],dk,7 if not far else 4,phase=seed,twist=.12,jitter=.2,plane=True,soft=.6,mat='forest')
+    dk=[ramp(C,u)*(.17 if not far else .5) for u in (0,.35,.7)]
+    sweep(b,[p+v(t*drift,t*h) for t in ((-.30,-.1,.24,.42,.56) if not far else (-.4,.2,.74))],[0,(x*.18,z*.18),(x*.24,z*.24),(x*.14,z*.14),0] if not far else [0,(x*.5,z*.5),0],dk,7 if not far else 4,phase=seed,twist=.12,jitter=.13 if not far else .2,plane=True,soft=1. if not far else .6,mat='forest')
+    if stage in('near','mid'): heart(b,p+v(0,h*.12),x,h,z,seed,C,cell,TWO[cell],9 if stage=='near' else 6)
     if stage=='near': coat(p,x,h,z,seed,C,cell,size,dens,12,96,tilt,drift)
     elif stage=='mid': coat(p,x,h,z,seed,C,cell,size*1.5,dens*.42,8,42,tilt,drift)
     else: coat(p,x,h,z,seed,C,cell,max(size*2.1,x*.72),dens*.16,5,12,tilt,drift,.6)
