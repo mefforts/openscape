@@ -157,8 +157,9 @@ def bake():
     col=lambda k:np.tensordot(np.stack([lin(z['look'][k]) for z in ZONES]).T,W,1);sc=lambda k:np.tensordot(np.array([float(z['look'][k]) for z in ZONES]),W,1)
     heart=[] # where each zone's landmark stands: dry ground well inside it, as near as may be to the place named above
     for i,z in enumerate(ZONES): s=np.where((own==i)&(sd>5),np.hypot(X-z['at'][0],Y-z['at'][1])-1.2*np.minimum(sd,14)-.9*np.minimum(reach(own!=i)*PX,12),1e9);k=int(s.argmin());heart.append([float(X.flat[k]*1000),float(Y.flat[k]*1000)])
+    from patchwork import lay;snowy=lay(ZONES,W,own,base,amp,rid,rough,step,dune,sd) # the third island: one square of every country
     q=lambda rgb,a:np.concatenate([np.sqrt(np.clip(rgb,0,1)),a[None]],0).transpose(1,2,0)
-    snow=np.tensordot(np.array([min(z['look'][6],3000)/3000. for z in ZONES]),W,1)
+    snow=np.tensordot(np.array([min(z['look'][6],3000)/3000. for z in ZONES]),W,1);snow=np.where(snowy>0,snowy/3000.,snow)
     C=[q(col(0),sc(4)),q(col(1),sc(5)),q(col(2),snow),q(col(3),np.clip(np.where(own==0,0,own)/255.,0,1))]
     A=np.stack([base,amp,rid,rough],-1).astype('<f2');A2=np.stack([step,dune,sm(18,0,sd)*0+np.clip(sd/40,-1,1),sm(150,40,base)*sm(1.,5.,sd)],-1).astype('<f2') # how near the coast; whether rivers run
     C8=[(np.clip(x,0,1)*255+.5).astype('u1') for x in C];O=own.astype('u1')

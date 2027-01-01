@@ -242,7 +242,9 @@ func update(d: float) -> void:
 	hush = maxf(hush - d, 0.); talk.visible = hush > 0.; talk.modulate.a = minf(hush * 2., 1.)
 	wait_ = wait_ + d if env.region != seen else 0.
 	if wait_ > .35: # not for a border grazed, nor while the world is being moved
-		seen = env.region; announce(seen, SUBT.get(seen, _sub(seen))); look_t = 4.
+		seen = env.region; var lo: Vector2 = world.land.org if world.land else Vector2.ZERO; var sq: bool = world.land != null and world.land.away(get_parent().pl.global_position.x, get_parent().pl.global_position.z) and world.land.zone_i >= 0 and Land.sewn(get_parent().pl.global_position.x + lo.x, get_parent().pl.global_position.z + lo.y) < .2
+		if sq: announce("A Square of " + seen, "a kilometre of it, sewn in with the rest", 58)
+		else: announce(seen, SUBT.get(seen, _sub(seen))); look_t = 4.
 	var tn: Dictionary = world.land.town; var here: bool = not tn.is_empty() and world.land.away(pl.global_position.x, pl.global_position.z) and Vector2(tn.x - world.land.org.x - pl.global_position.x, tn.q - world.land.org.y - pl.global_position.z).length() < tn.r + 25. and pl.global_position.y < tn.y + 60.
 	if here and seen_town != tn.n: seen_town = tn.n; announce(tn.n, Talk.greeting(tn, world.land.zones[int(tn.z)]), 66); look_t = 5.
 	elif not here and env.beyond.is_empty(): seen_town = ""

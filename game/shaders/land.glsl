@@ -21,14 +21,17 @@ vec4 cub(int l,vec2 q){ivec2 n=textureSize(form,0).xy-1;ivec2 i=ivec2(floor(q));
  vec4 r=vec4(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++)r+=texelFetch(form,ivec3(clamp(i+ivec2(x-1,y-1),ivec2(0),n),l),0)*(w[x].x*w[y].y);return r;}
 float ground(ivec2 q,float cell){float T=2.*HALF/float(textureSize(form,0).x);vec2 uv=(vec2(q)+HALF)/T-.5;
  // broad things lean and wander, so that no border or ridge follows the grid
- vec3 w0=noi(q,vec2(0),13,31u),w1=noi(q,vec2(0),13,32u);vec2 wp=vec2(w0.x,w1.x)*2600.;vec4 A=cub(0,uv+wp/T),B=cub(1,uv+wp/T);
+ vec3 w0=noi(q,vec2(0),13,31u),w1=noi(q,vec2(0),13,32u);vec2 wp=vec2(w0.x,w1.x)*2600.;vec2 sq=abs(vec2(q)-vec2(2048.,8192.))-3072.;float sew=smoothstep(600.,1800.,max(sq.x,sq.y));wp*=mix(.07,1.,sew);
+ vec2 cu=uv+wp/T;if(sew<1.){vec2 i0=floor(cu),f0=cu-i0;cu=mix(i0+smoothstep(.22,.78,f0),cu,sew);} // on the Patchwork every square kilometre is a country, and keeps to itself
+ vec4 A=cub(0,cu),B=cub(1,cu);
  float base=A.x,amp=A.y,rid=clamp(A.z,0.,1.),rou=clamp(A.w,0.,1.);
  vec2 wv=vec2(noi(q,vec2(0),11,33u).x,noi(q,vec2(0),11,34u).x)*420.;ivec2 wi=ivec2(floor(wv));vec2 wf=wv-vec2(wi);ivec2 r=q+wi;
  // hills whose steep sides shed the finer detail, as rain would have done
  float a=1.,sum=0.,rs=0.;vec2 d=vec2(0);float G=mix(.34,.52,rou);float keep=1.;
  for(int i=0;i<11;i++){int m=13-i;float L=float(1<<m);if(L<cell*1.5)break;vec3 n=noi(r,wf,m,uint(i+1));d+=n.yz*a;float e=1./(1.+dot(d,d)*L*L*mix(.05,.55,rou)*.10+dot(d,d)*8e5);
-  float v=n.x;float rv=1.-abs(n.x)*2.1;rv=max(rv,0.);rv*=rv;sum+=a*mix(v,(rv-.42)*keep,rid)*mix(1.,e,.75);keep=mix(1.,clamp(rv*1.5,0.,1.),.75);a*=i<4?mix(.94,.60,rid):G;}
+  float v=n.x;float rv=1.-abs(n.x)*2.1;rv=max(rv,0.);rv*=rv;sum+=a*mix(v,(rv-.42)*keep,rid)*mix(1.,e,.75)*mix(i<3?.22:i<6?2.3:1.5,1.,sew);keep=mix(1.,clamp(rv*1.5,0.,1.),.75);a*=i<4?mix(.94,.60,rid):G;}
  float h=base+amp*sum*mix(.40,.62,rid);
+ if(sew<1.){vec2 e=vec2(q)-vec2(1620.,7740.);float r=length(e);if(r<2600.){float an=atan(e.y,e.x);vec3 n1=noi(q,vec2(0),8,71u),n2=noi(q,vec2(0),6,72u);float c=1.-abs(sin(an*2.5+.9*sin(r/210.)+n1.x*1.1));r=sqrt(r*r+90.)+n1.x*46.+abs(n2.x)*26.;h+=(600.*exp(-r/mix(215.,430.,c*c))+70.*exp(-r/900.))*(1.-smoothstep(1700.,2600.,r));}} // the horn in the middle of it, with five arms
  // steps: broad treads, steep and slightly broken risers
  if(B.x>.02){float S=mix(38.,74.,clamp(amp/900.,0.,1.));float y=(h+26.*noi(q,vec2(0),10,41u).x)/S;float f=fract(y);float st=(floor(y)+smoothstep(.52,.92,f)+f*.10)*S;h=mix(h,st,clamp(B.x,0.,1.)*smoothstep(2.,30.,h)*.88);}
  // dunes: one long wind, sharp crests, the lee side steeper

@@ -5,6 +5,8 @@ const MOST := 6000 # points sent to the graphics card for one tile
 const HALF := 262144.
 var towns: Array = []
 var styles: Array = [] # how each zone builds
+var doors := [] # those of gates.gd: country, x, z, height, turned
+var span: Array = [-1, 0] # the bridge to the Patchwork: its first piece, and how many
 var pts: PackedFloat32Array
 var piece: PackedInt32Array # start, count of each piece of road
 var box: PackedFloat32Array # and the box round it: x0 z0 x1 z1
@@ -14,9 +16,10 @@ var near_towns := {} # square of 16 km -> towns
 
 func setup() -> void:
 	if not FileAccess.file_exists("res://world/ways.bin"): off.resize(4097); return
-	var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/ways.json")); towns = js.towns; styles = js.ways
+	var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/ways.json")); towns = js.towns; styles = js.ways; span = js.get("span", [-1, 0])
 	var f := FileAccess.get_file_as_bytes("res://world/ways.bin"); var b := f.slice(4).decompress(f.decode_s32(0), FileAccess.COMPRESSION_DEFLATE); var n := b.decode_s32(0); var c := b.decode_s32(4); var o := 16
 	pts = b.slice(o, o + n * 16).to_float32_array(); o += n * 16; piece = b.slice(o, o + c * 8).to_int32_array(); o += c * 8; box = b.slice(o, o + c * 16).to_float32_array(); o += c * 16; off = b.slice(o, o + 4097 * 4).to_int32_array(); ids = b.slice(o + 4097 * 4).to_int32_array()
+	if FileAccess.file_exists("res://world/patchwork.json"): var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/patchwork.json")); doors = J.here + J.there + J.get("more", [])
 	for i in towns.size(): towns[i].i = i; towns[i].ends = int(towns[i].ends); near_towns.get_or_add(Vector2i(floori(towns[i].x / 16384.), floori(towns[i].q / 16384.)), []).append(towns[i])
 func pieces(x: float, z: float, r: float) -> Dictionary: # those whose box comes within r of a place
 	var out := {}; if ids.is_empty(): return out
@@ -29,6 +32,7 @@ func within(x: float, z: float, r: float) -> PackedFloat32Array: # what shaders/
 	for t in towns: if absf(t.x - x) < r + 200. and absf(t.q - z) < r + 200.: 
 		out.append_array([t.x, t.y, t.q, 1000. + t.r]); for q in t.f: out.append_array([q[0], q[2], q[1], q[5], q[3], q[2], q[4], 0.]) # a field is a short, wide, level road
 	if r < 1000.: for p: int in pieces(x, z, r + 30.): for s in spots(p): out.append_array([s[1], 0., s[2], 1000. + s[5] * .5]) # trees keep off what stands by the road; the ground is not told
+	for q: Array in doors: if absf(q[1] - x) < r + 60. and absf(q[2] - z) < r + 60.: out.append_array([q[1] + sin(q[4]) * 3., q[3], q[2] + cos(q[4]) * 3., (1000. if r < 1000. else 3000.) + 11.]) # level ground before every door, and no tree in the way
 	if r < 1000.: for i in range(12, 16): var L: Vector2 = Fray.OLD[i][0]; if absf(L.x - x) < r + 60. and absf(L.y - z) < r + 60.: out.append_array([L.x, 0., L.y, 1036.]) # room to fight in, round the lamps of the lords
 	if r < 1000.: for i: int in Finds.near(x, z, r + 560.):
 		if Finds.great(i): var g: Array = Finds.all[i]; for q in Greats.FOOT[g[0]]: out.append_array([g[2] + cos(g[4]) * q[0] + sin(g[4]) * q[1], 0., g[3] - sin(g[4]) * q[0] + cos(g[4]) * q[1], 1000. + q[2]]) # along its own outline

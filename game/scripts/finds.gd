@@ -60,6 +60,7 @@ const MARK := [["The Reaper's Rest", "a stone giant sitting down in the corn, wi
 	["The House of Every Lamp", "a tower built of lamps that came home", "There is a place kept free at the top. Ask who has the last one. Go on."]]
 static var all: Array = [] # [kind, name, x, z, turned, height]
 static var by := {} # square of 16 km -> which
+static var great_n := 0
 static var seen := {} # number -> true
 static func setup() -> void:
 	if not all.is_empty() or not FileAccess.file_exists("res://world/finds.json"): return
@@ -67,7 +68,8 @@ static func setup() -> void:
 	if FileAccess.file_exists("res://world/seats.json"): for q in JSON.parse_string(FileAccess.get_file_as_string("res://world/seats.json")): all.append(["mark", int(q[0]), q[1], q[2], 0., q[3], q[4]])
 	if FileAccess.file_exists("res://world/stairs.json"): all.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://world/stairs.json")))
 	if FileAccess.file_exists("res://world/finds2.json"): all.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://world/finds2.json"))) # last, so that the numbers of the rest stay
-	Greats.first = all.size(); all.append_array(Greats.load_())
+	Greats.first = all.size(); all.append_array(Greats.load_()); great_n = all.size()
+	if FileAccess.file_exists("res://world/patchwork.json"): all.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://world/patchwork.json")).finds) # the Patchwork's own, after everything
 	for i in all.size(): (by.get_or_add(Vector2i(floori(all[i][2] / 16384.), floori(all[i][3] / 16384.)), []) as Array).append(i)
 static func near(x: float, z: float, r: float) -> Array:
 	var out := []; var c := Vector2i(floori(x / 16384.), floori(z / 16384.)); var k := ceili(r / 16384.)
@@ -80,7 +82,7 @@ static func title(i: int) -> String:
 	if great(i): return Greats.OF[all[i][0]][0][int(all[i][1])]
 	var n: Array = OF[all[i][0]][0]; return n[int(all[i][1]) % n.size()]
 static func room(i: int) -> float: return all[i][6] if all[i][0] == "mark" or great(i) else 22. # how far its level ground goes
-static func great(i: int) -> bool: return Greats.first >= 0 and i >= Greats.first
+static func great(i: int) -> bool: return Greats.first >= 0 and i >= Greats.first and i < great_n
 static func lore(i: int) -> String: return Greats.OF[all[i][0]][2][int(all[i][1]) % 2] if great(i) else MARK[int(all[i][1])][2] if all[i][0] == "mark" else OF[all[i][0]][2][i % 2]
 static func rumour(x: float, z: float) -> Array: # the nearest nobody has shown you: [what it looks like, where, how far]
 	var best := -1; var bd := 60000.

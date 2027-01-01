@@ -16,7 +16,10 @@ global uniform sampler2DArray atlas_alb : source_color, filter_linear_mipmap_ani
 global uniform sampler2DArray atlas_nra : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable; // r fbm, g cells, ba wave normal
 global uniform float wetness; global uniform float raining; global uniform float snowfall; global uniform float night; global uniform vec3 wind; global uniform vec3 player_pos; global uniform vec4 pet_pos;
-vec2 lcu(vec2 p){vec2 w=vec2(textureLod(noise_tex,p*4./8192.,0.).r,textureLod(noise_tex,p*4./8192.+.37,0.).r)-.5;return (p+land_f.xy+w*2600.+262144.)/524288.;}
+// 0 on the Patchwork (tools/patchwork.py), where a country is one square of a kilometre and its borders are sharp; 1 everywhere else
+float sewn(vec2 t){vec2 e=abs(t-vec2(2048.,8192.))-3072.;return smoothstep(600.,1800.,max(e.x,e.y));}
+vec2 lcu(vec2 p){vec2 w=vec2(textureLod(noise_tex,p*4./8192.,0.).r,textureLod(noise_tex,p*4./8192.+.37,0.).r)-.5;vec2 t=p+land_f.xy;float s=sewn(t);if(s>.999)return (t+w*2600.+262144.)/524288.;
+ vec2 f2=vec2(textureLod(noise_tex,p*53./8192.,0.).r,textureLod(noise_tex,p*53./8192.+.37,0.).r)-.5;vec2 r=(t+w*mix(260.,2600.,s)+f2*110.+262144.)/1024.-.5;vec2 q=floor(r),f=r-q;return (mix(q+clamp((f-.5)*9.+.5,0.,1.),r,s)+.5)/512.;}
 // level of detail per instance. c = (begins to appear, fully here, begins to leave, gone), metres from the eye; all zero = always drawn
 bool lod_out(vec4 c,vec3 o,vec3 eye){if(c.y+c.w<=0.)return false;float d=distance(o,eye);return d<c.x||(c.w>0.&&d>c.w);}
 float lod_fade(vec4 c,vec3 o,vec3 eye){if(c.y+c.w<=0.)return 2.;float d=distance(o,eye);return c.y>0.&&d<c.y?1.+clamp((d-c.x)/max(c.y-c.x,.01),0.,1.):(c.w>0.?1.-clamp((d-c.z)/max(c.w-c.z,.01),0.,1.):2.);} // 0..1 leaving, 1..2 arriving: complementary halves of one dither pattern

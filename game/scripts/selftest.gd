@@ -18,6 +18,7 @@ func run(main) -> void:
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--vistas" in OS.get_cmdline_user_args(): await shapes(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--climbs" in OS.get_cmdline_user_args(): await climbs(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--gates" in OS.get_cmdline_user_args(): await gates(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--champs" in OS.get_cmdline_user_args(): await champs(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--six" in OS.get_cmdline_user_args(): await six(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--doors" in OS.get_cmdline_user_args(): await behind(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -577,6 +578,27 @@ func six(P: Player, W: World) -> void: # the six places people remember: walked 
 		if m.people.close.size() < 6: lost.append("%s: %d people" % [id, m.people.close.size()])
 		m.env.hour = 21.5; await secs(1.); await pic("place_%s_night" % id)
 	check("places to remember, each walked into and set going", lost.is_empty(), "%s; %s" % [str(said), str(lost)]); Trade.coin = coin
+func gates(P: Player, W: World) -> void: # through the doors on foot, out on the other side and back; then over the long bridge, feeling for the floor
+	var G: Gates = m.gates; m.ui.open(""); var lost := []; m.env.hour = 10.; m.env.speed = 0.
+	for i: int in [64, 65, 0, 32, 9, 20, 47, 27, 59]:
+		var a: Array = Gates.at[i]; var s := Vector2(sin(a[4]), cos(a[4])); m.journey(a[1] + s.x * 7., a[2] + s.y * 7., a[4]); P.set_mount(""); await secs(2.2)
+		if not G.up.has(i) or G.up[i][1] == null: lost.append("%d does not stand" % i); continue
+		if absf(P.global_position.y - a[3]) > 2.5: lost.append("%d: %.1f m off the level %s" % [i, P.global_position.y - a[3], str(range(-12, 24, 3).map(func(e): return snappedf(W.land.height(a[1] + s.x * e - W.land.org.x, a[2] + s.y * e - W.land.org.y) - a[3], .1)))])
+		P.yaw = a[4]; P.cyaw = P.yaw; await secs(.2); await pic("gate_%02d" % i); P.auto_in = Vector2(0, 1.); var t := 0.
+		while t < 4. and not G.busy: await m.get_tree().process_frame; t += m.get_process_delta_time()
+		P.auto_in = Vector2.ZERO; if not G.busy: lost.append("%d: walked into it and nothing happened" % i); continue
+		await secs(2.); var b: Array = Gates.at[a[7]]; var d := Vector2(P.global_position.x + W.land.org.x - b[1], P.global_position.z + W.land.org.y - b[2]).length(); await pic("gate_%02d_other" % i)
+		if d > 9.: lost.append("%d: came out %.0f m from the other side" % [i, d])
+		elif absf(P.global_position.y - b[3]) > 2.5: lost.append("%d: came out %.1f m off the level" % [i, P.global_position.y - b[3]])
+	check("the doors lead where they show", lost.is_empty(), "; ".join(lost))
+	var Y: Ways = W.land.ways; var gaps := []; var n := 0; var o := Y.piece[int(Y.span[0]) * 2]; var last: int = int(Y.span[0]) + int(Y.span[1]) - 1; var end := Y.piece[last * 2] + Y.piece[last * 2 + 1] - 1
+	for k in range(o, end, 1):
+		var x := (Y.pts[k * 4] + Y.pts[k * 4 + 4]) * .5; var z := (Y.pts[k * 4 + 2] + Y.pts[k * 4 + 6]) * .5; var y := (Y.pts[k * 4 + 1] + Y.pts[k * 4 + 5]) * .5
+		if (k - o) % 5 == 0: m.journey(x, z); P.warp(Vector3(x - W.land.org.x, y + 1., z - W.land.org.y), atan2(Y.pts[k * 4] - Y.pts[k * 4 + 4], Y.pts[k * 4 + 2] - Y.pts[k * 4 + 6])); await secs(1.6); if k == o: await secs(2.)
+		if k == o + 45: await pic("gate_bridge")
+		var q := PhysicsRayQueryParameters3D.create(Vector3(x - W.land.org.x, y + 3., z - W.land.org.y), Vector3(x - W.land.org.x, y - 4., z - W.land.org.y), 1, [P.get_rid()]); var r := W.get_world_3d().direct_space_state.intersect_ray(q); n += 1
+		if r.is_empty() or absf(r.position.y - y) > .6: gaps.append("%d%s" % [k - o, "" if r.is_empty() else " %.1f" % (r.position.y - y)])
+	check("the long bridge holds all the way over", gaps.is_empty(), "%d of %d: %s" % [gaps.size(), n, ", ".join(gaps.slice(0, 12))])
 func climbs(P: Player, W: World) -> void: # the ways up that nobody made, each jumped from the first ledge to the last with the hero's own legs. `--who=needles_red,stump_brown` only those
 	var V: Vistas = m.vistas; m.ui.open(""); Letters.quiet = true; Vistas.stood = {}; Vistas.read_ = {}; Trade.maps = {}; var lost := []; var only := []; var n := 0
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): only = Array(a.get_slice("=", 1).split(","))

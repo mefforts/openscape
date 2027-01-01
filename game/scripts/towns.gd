@@ -186,8 +186,9 @@ func quay(q: Array, i: int) -> Array: # [as plan() has it, and a height; the tow
 	put.call("tk_rack", 20., 13., -PI / 2. + .2); put.call("tk_rack", 16.2, 14.6, -PI / 2. - .25); put.call("wy_bench", -8., -6.3, PI / 2.); put.call("tk_cart", 9.5, 6.2, .5)
 	return [L, {i = 5000 + i, x = q[2], y = q[5], q = q[3], a = a, r = 24., way = way, main = false, ends = 0, pier = n, m = m}]
 func stretch(p: int) -> Array: # what belongs to one piece of road: bridges, and what stands beside it
-	var W := land.ways; var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1]; var o := a * 4; var L := []; var br := "br_" + String(W.styles[wl.zone_of(W.pts[o], W.pts[o + 2])]); var P := W.pts
+	var W := land.ways; var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1]; var o := a * 4; var L := []; var br := "br_" + String(W.styles[wl.zone_of(W.pts[o], W.pts[o + 2])]); var P := W.pts; var long: bool = p >= int(W.span[0]) and p < int(W.span[0]) + int(W.span[1])
 	for i in n - 1:
+		if long: br = "br_" + ["down", "sand", "lamp", "north", "steppe", "glow", "kiln"][(p * 32 + i) / 15 % 7] # the long bridge: seven peoples came, and each built as they always had
 		var k := (a + i) * 4; if P[k + 3] >= 0. or not idx.has(br): continue
 		var d := Vector3(P[k + 4] - P[k], P[k + 5] - P[k + 1], P[k + 6] - P[k + 2]); var l := d.length(); var yaw := atan2(d.x, d.z); L.append([br, P[k] + d.x * .5, P[k + 2] + d.z * .5, yaw, l / 32., -.03, P[k + 1] + d.y * .5, -asin(d.y / l)])
 		if idx.has("br_end"):

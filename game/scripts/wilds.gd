@@ -66,21 +66,25 @@ func noise(u: float, v: float) -> float: # the red of noise_tex, as the shaders 
 	return lerpf(lerpf(nz[(a + c) * 4], nz[(a + d) * 4], f), lerpf(nz[(b + c) * 4], nz[(b + d) * 4], f), g) / 255.
 const K := 1. / 8192.
 const VEIN := {"Emberfall": "ore_ember", "Cinder Barrens": "ore_ember", "Ochre Reach": "ore_ember", "Suncradle": "ore_ember", "Ironmoor": "ore_heart", "Titan's Steps": "ore_heart", "Wraithwood": "ore_fel", "Mossgrave Fen": "ore_fel", "Duskmire": "ore_fel", "Glimmerdeep": "ore_azure", "Frostmarch": "ore_azure", "Highwinter": "ore_azure", "Skerrow Fjords": "ore_azure", "Violet Steppe": "ore_azure"}
+func bend(tx: float, tz: float) -> Vector2: # borders wander
+	var s := Land.sewn(tx, tz); var r := Vector2(noise(tx * 4. * K, tz * 4. * K) - .5, noise(tx * 4. * K + .37, tz * 4. * K + .37) - .5) * lerpf(260., 2600., s)
+	return r if s > .999 else r + Vector2(noise(tx * 53. * K, tz * 53. * K) - .5, noise(tx * 53. * K + .37, tz * 53. * K + .37) - .5) * 110.
 func wooded(tx: float, tz: float) -> Vector2: # (how thick the wood stands here, how far the ground is grown over): the same sums as terrain.gdshader
-	var wx := (noise(tx * 4. * K, tz * 4. * K) - .5) * 2600.; var wz := (noise(tx * 4. * K + .37, tz * 4. * K + .37) - .5) * 2600.; var a := land.look(1, tx + wx, tz + wz).a; var c := land.look(0, tx + wx, tz + wz).a; var n1 := noise(tx * 75. * K, tz * 75. * K); var n4 := noise(tx * 19. * K + .2, tz * 19. * K + .2); var n5 := noise(tx * 7. * K, tz * 7. * K)
+	var wo := bend(tx, tz); var wx := wo.x; var wz := wo.y; var a := land.look(1, tx + wx, tz + wz).a; var c := land.look(0, tx + wx, tz + wz).a; var n1 := noise(tx * 75. * K, tz * 75. * K); var n4 := noise(tx * 19. * K + .2, tz * 19. * K + .2); var n5 := noise(tx * 7. * K, tz * 7. * K)
 	return Vector2(a * smoothstep(.62 - a * .55, .80 - a * .55, n1 * .55 + n4 * .45 + .10 * (n5 - .5)), c)
 static func scene(n: String) -> bool: return n.begins_with("fl_") and n.ends_with("_b") or n == "vl_bones_0"
 static func plain(low: Array, n: String, h: int) -> String: # the little scenes of a country (fl_*_b) stay rare enough to be found
 	if not scene(n) or h % 9 < 2: return n
 	var o := low.filter(func(q): return not scene(q)); return o[(h >> 5 & 255) % o.size()] if o.size() else (n if h % 9 == 2 else "")
 func zone_of(tx: float, tz: float) -> int:
-	var wx := (noise(tx * 4. * K, tz * 4. * K) - .5) * 2600.; var wz := (noise(tx * 4. * K + .37, tz * 4. * K + .37) - .5) * 2600.; return land.own[clampi(int((tz + wz + Land.HALF) / 1024.), 0, 511) * 512 + clampi(int((tx + wx + Land.HALF) / 1024.), 0, 511)]
+	var wo := bend(tx, tz); var wx := wo.x; var wz := wo.y; return land.own[clampi(int((tz + wz + Land.HALF) / 1024.), 0, 511) * 512 + clampi(int((tx + wx + Land.HALF) / 1024.), 0, 511)]
 
 ## which country a plant takes after. Not always the one it stands in: it looks some way off, near or far by chance, so that two neighbours thin out into one another over three kilometres
 func kin(tx: float, tz: float, h: int) -> int:
-	var d := pow((h & 255) / 255., 1.7) * 1700.; var a := (h >> 8 & 255) / 255. * TAU; return zone_of(tx + cos(a) * d, tz + sin(a) * d)
+	var d := pow((h & 255) / 255., 1.7) * (1700. if Land.sewn(tx, tz) > .5 else 70.); var a := (h >> 8 & 255) / 255. * TAU; return zone_of(tx + cos(a) * d, tz + sin(a) * d)
 func edge(tx: float, tz: float, zi: int) -> bool: # is another country anywhere near?
-	for q in [Vector2(1700, 0), Vector2(-1700, 0), Vector2(0, 1700), Vector2(0, -1700), Vector2(1200, 1200), Vector2(-1200, -1200)]: if zone_of(tx + q.x, tz + q.y) != zi: return true
+	var s := 1. if Land.sewn(tx, tz) > .5 else .10
+	for q in [Vector2(1700, 0), Vector2(-1700, 0), Vector2(0, 1700), Vector2(0, -1700), Vector2(1200, 1200), Vector2(-1200, -1200)]: if zone_of(tx + q.x * s, tz + q.y * s) != zi: return true
 	return false
 ## the great formation of a square, if it has one: asset, x, y, z from the corner, turn, size. One square in eleven, on ground that is nearly level and well off the roads
 func crag(c: Vector2i, g: Dictionary, zi: int, near: Array) -> PackedFloat32Array:

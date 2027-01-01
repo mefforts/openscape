@@ -129,8 +129,9 @@ func zone_at(x: float, z: float) -> int: # which zone; -1 = the sea, or the isla
 	if not away(x, z): return -1
 	var i := clampi(int((x + org.x + HALF) / 1024.), 0, 511); var j := clampi(int((z + org.y + HALF) / 1024.), 0, 511)
 	return own[j * 512 + i] if form[(j * 512 + i) * 4] > -14. or height(x, z) > 1.5 else -1 # the square may be mostly sea and the place itself dry
+static func sewn(tx: float, tz: float) -> float: return smoothstep(600., 1800., maxf(absf(tx - 2048.), absf(tz - 8192.)) - 3072.) # 0 on the Patchwork, as in common.gdshaderinc
 func look(i: int, tx: float, tz: float) -> Color: # one of the four maps of colours: grown over + how much; soil + woods; rock + snow line; leaves
-	var u := clampf((tx + HALF) / 1024. - .5, 0., 510.); var v := clampf((tz + HALF) / 1024. - .5, 0., 510.); var a := int(u); var b := int(v); var m := cols[i]
+	var u := clampf((tx + HALF) / 1024. - .5, 0., 510.); var v := clampf((tz + HALF) / 1024. - .5, 0., 510.); var a := int(u); var b := int(v); var m := cols[i]; var s := sewn(tx, tz); if s < 1.: u = lerpf(a + clampf((u - a - .5) * 9. + .5, 0., 1.), u, s); v = lerpf(b + clampf((v - b - .5) * 9. + .5, 0., 1.), v, s)
 	return m.get_pixel(a, b).lerp(m.get_pixel(a + 1, b), u - a).lerp(m.get_pixel(a, b + 1).lerp(m.get_pixel(a + 1, b + 1), u - a), v - b)
 
 ## what `org` should be for someone whose true position this is. Nothing within 20 km of the middle; beyond that they are kept 12 to 20 km out along their longer axis, and near nought on the other
