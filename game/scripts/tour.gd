@@ -141,7 +141,9 @@ func _act(c: Dictionary, t: float) -> void: # the camera finds its own way round
 	var want := h.lerp(best, .4 if best.distance_to(h) < 24. else 0.); want.y = h.y + tall * .34; mid = want if mid == Vector3.INF else mid.lerp(want, .045)
 	var back := atan2(h.x - best.x, h.z - best.z); turn = back if t < .1 else lerp_angle(turn, back, .025)
 	var a: float = turn + .75 * sin(t * .22 + .6) if big else (.5 if big else 2.4) + t * (.13 if big else .10); var r: float = 13.5 if c.live == "deep" else 17. + (3. if c.get("lamp", 0) > 11 else 0.) if big else 8.5; var p := mid + Vector3(sin(a) * r, (1.7 if big else 1.2) + .6 * sin(t * .3), cos(a) * r)
-	if c.live == "deep": var hit: Dictionary = m.deep._cast(mid, p); if hit.size(): p = mid.lerp(hit.position, .92)
+	if c.live == "deep":
+		var hit: Dictionary = m.deep._cast(mid, p)
+		if hit.size(): p = mid.lerp(hit.position, .92)
 	else: p.y = maxf(p.y, m.world.height(p.x, p.z) + 1.1)
 	cam.global_position = p; var to := mid - p; cam.rotation = Vector3(atan2(to.y, Vector2(to.x, to.z).length()), atan2(-to.x, -to.z), 0.)
 var ground: Callable # where the thing of this chapter is, so many seconds in: true x, height, true z, which way it faces
@@ -340,6 +342,16 @@ func _fx(k: String, v: bool) -> void:
 		"ssao":
 			if m.env.quality == 2: m.env.touch.enabled = v
 			else: m.env.env.ssao_enabled = v
+		"lean3": RenderingServer.directional_soft_shadow_filter_set_quality(4 if v else 3)
+		"lean_b": for l in [m.env.sun, m.env.moonl]: l.directional_shadow_blend_splits = v
+		"lean_b3": _fx("lean3", v); _fx("lean_b", v)
+		"lean_b2": RenderingServer.directional_soft_shadow_filter_set_quality(4 if v else 2); _fx("lean_b", v)
+		"lean_b3d": _fx("lean_b3", v); for l in [m.env.sun, m.env.moonl]: l.directional_shadow_max_distance = 420. if v else 300.
+		"lean_all": _fx("lean_b3d", v); RenderingServer.directional_shadow_atlas_set_size(8192 if v else 6144, not v)
+		"sdfgi": m.env.env.sdfgi_enabled = v
+		"ssil": m.env.env.ssil_enabled = v
+		"msaa4": get_viewport().msaa_3d = Viewport.MSAA_4X if v else Viewport.MSAA_2X
+		"far_sun": for l in [m.env.sun, m.env.moonl]: l.directional_shadow_max_distance = 420. if v else 220.
 		"old": m.env.touch.enabled = v; m.env.env.ssao_enabled = not v
 		"parts": for q in m.find_children("*", "GPUParticles3D", true, false): q.visible = v
 		"folk": m.people.visible = v
@@ -381,7 +393,7 @@ func _tally() -> void: # which models of the islands hold the triangles in the p
 			if e.det and d < 60.: var y: Array = by.get_or_add(a.name + " det", [0, 0, 1e9]); y[0] += tri[e.det]; y[1] += 1; y[2] = minf(y[2], d)
 	var L := by.keys(); L.sort_custom(func(x, y): return by[x][0] > by[y][0]); print("tally ", "  |  ".join(L.slice(0, 26).map(func(x): return "%s %dk x%d from %d m" % [x, by[x][0] / 1000, by[x][1], by[x][2]])))
 func costs(only: PackedStringArray) -> void: ## -- --costs=vale,mere : at three moments of each chapter, what each thing costs the card when it alone is turned off
-	begin(false); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); m.env.lock = true; var what := ["grass", "sun", "ssao", "volumetric_fog", "glow", "msaa", "fine", "wear", "sky", "lamps", "terrain", "water", "filter", "blend", "splits", "pcss", "things", "rates", "folk", "covers", "parts", "half", "lod2", "lod3", "lod6", "wilds", "life"]
+	begin(false); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); m.env.lock = true; var what := ["grass", "sun", "ssao", "volumetric_fog", "glow", "msaa", "fine", "wear", "sky", "lamps", "terrain", "water", "filter", "blend", "splits", "pcss", "things", "rates", "folk", "covers", "parts", "half", "lod2", "lod3", "lod6", "wilds", "life"]; if m.env.quality == 3: what.append_array(["sdfgi", "ssil", "msaa4", "far_sun"]); if OS.has_environment("ONLY"): what = Array(OS.get_environment("ONLY").split(","))
 	for c in data:
 		if not c.id in only: continue
 		enter(c); await _rehearse(c)
@@ -394,12 +406,17 @@ func costs(only: PackedStringArray) -> void: ## -- --costs=vale,mere : at three 
 				_fx(w, false); var v := await _gpu(24); var tr := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6; _fx(w, true); await _gpu(1); o.append([b - v, w, tr])
 			o.sort_custom(func(x, y): return x[0] > y[0]); print("costs %-8s %.1f  whole %.2f  tris %.2fM  draws %d   " % [c.id, s, b, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)], "  ".join(o.slice(0, 20).map(func(q): return "%s %.2f (%.1fM)" % [q[1], q[0], q[2]])))
 	get_tree().quit()
+func _raced(c: Dictionary) -> bool: return not (c.id[1] == "_" and c.id[0] in ["x", "m", "z", "p", "g", "u", "n"]) # what was added after the first benchmarks is left out, so that they can be compared
+func bench_mins() -> int: # how long the benchmark takes: every stop at double speed, a little loading before each, and then the effects one at a time
+	var s := 45.
+	for c in data: if _raced(c): s += c.secs * .5 + 1.5
+	return ceili(s / 60.)
 func bench(rate := 2., probe := true, only := PackedStringArray()) -> void: ## same flight at double speed, uncapped; then each effect is switched off in turn to see what it costs
 	begin(false); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var id := get_viewport().get_viewport_rid(); var all: Array[float] = []; var line := "%-28s %5.0f fps   %5.2f ms   99%% %5.2f ms   gpu %5.2f   cpu %5.2f\n"
 	if only.size(): RenderingServer.frame_pre_draw.connect(func(): draw0 = Time.get_ticks_usec()); RenderingServer.frame_post_draw.connect(func(): draw_ms = (Time.get_ticks_usec() - draw0) / 1000.)
-	var out := "Openscape benchmark 2\nGPU: %s\nResolution: %s   Quality: %d\nCaptured %s\n\n" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size(), m.env.quality, Time.get_datetime_string_from_system(false, true)]
+	var out := "Openscape benchmark 2\nGPU: %s\nCPU: %s, %d threads   Memory: %.0f GB\nResolution: %s   Quality: %d, %s\nCaptured %s\n\n" % [RenderingServer.get_video_adapter_name(), OS.get_processor_name(), OS.get_processor_count(), OS.get_memory_info().physical / 1073741824., DisplayServer.window_get_size(), m.env.quality, ["Low", "Medium", "High", "Ultra"][m.env.quality], Time.get_datetime_string_from_system(false, true)]
 	for c in data:
-		if only.size() and not c.id in only or only.is_empty() and c.id[1] == "_" and c.id[0] in ["x", "m", "z", "p", "g", "u"]: continue # what was added after the first benchmarks is left out, so that they can be compared
+		if only.size() and not c.id in only or only.is_empty() and not _raced(c): continue
 		var log_ := []; m.world.slow_log = [] if only.size() else null
 		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 1.; sub.text = c.title; enter(c)
 		for i in 20: await get_tree().process_frame
@@ -408,7 +425,7 @@ func bench(rate := 2., probe := true, only := PackedStringArray()) -> void: ## s
 			await get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000.; last = now; t += d * .001 * rate; pose(c, t); m.env.hour = c.hour + c.drift * t; ms.append(d); if only.size(): log_.append([d, t, RenderingServer.viewport_get_measured_render_time_gpu(id), Performance.get_monitor(Performance.TIME_PROCESS) * 1000., m.world.stream_q.size(), _pipes(), "physics %.1f   draw %.1f   " % [Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000., draw_ms] + str(m.world.slow_log)]); m.world.slow_log.clear()
 			g += RenderingServer.viewport_get_measured_render_time_gpu(id); cp += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu()
 		if stop: break
-		all.append_array(ms); ms.sort(); var a: float = ms.reduce(func(x, y): return x + y) / ms.size(); out += line % [c.title, 1000. / a, a, ms[int(ms.size() * .99)], g / ms.size(), cp / ms.size()]
+		all.append_array(ms); ms.sort(); var a: float = ms.reduce(func(x, y): return x + y) / ms.size(); out += line % [c.title if c.title else "  " + c.id.substr(2), 1000. / a, a, ms[int(ms.size() * .99)], g / ms.size(), cp / ms.size()]
 		for q in range(log_.size() - 1, 0, -1): log_[q][5] -= log_[q - 1][5]
 		if log_.size(): log_[0][5] = 0
 		m.world.slow_log = null
@@ -429,4 +446,4 @@ func bench(rate := 2., probe := true, only := PackedStringArray()) -> void: ## s
 		m.env.lock = false; m.env.set_quality(m.env.quality)
 	print(out); var f := FileAccess.open("user://benchmark.txt", FileAccess.WRITE); f.store_string(out); f.close(); DisplayServer.window_set_vsync_mode(saved.vs); finish()
 	if only.size() or "--bench" in OS.get_cmdline_user_args(): get_tree().quit(); return
-	var v: VBoxContainer = m.ui.panel("bench%d" % Time.get_ticks_msec(), "Benchmark", 860); var l: Label = m.ui.lab(Label.new(), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); var fo := SystemFont.new(); fo.font_names = PackedStringArray(["Consolas", "DejaVu Sans Mono", "monospace"]); l.add_theme_font_override("font", fo); l.text = out + "\n\nSaved to " + ProjectSettings.globalize_path("user://benchmark.txt"); v.add_child(l); m.ui.open(m.ui.panels.keys()[-1])
+	m.ui.result(out)

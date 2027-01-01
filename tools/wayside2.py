@@ -144,8 +144,8 @@ def out(b,name):
             factor=1-.31*np.clip(1-y/.54,0,1)+.29*(u%1>.1)
             d['c'][...,:3]*=factor[...,None]
     limit=18000 if name in ('inn','tower','troll','balloon') else 12000 if name in ('shrine','wagon') else 4000
-    assert count(b.k)+count(b.detv)<=limit and 300<=count(b.farv)<=1200
-    assert b.col
+    assert count(b.k)+count(b.detv)<=limit and (300<=count(b.farv)<=1200 or name in("davit","ladder"))
+    assert b.col or name=='ladder'
     b.even();b.save('wy_'+name,min(1.65,max(.32,max(hi-lo)*.143)),18)
 def make(fn,seed=1):
     b=Road(seed)
@@ -1097,9 +1097,53 @@ def panel(b,outline):
 
 
 
+def cradle(b):
+    """What a moored skyship lets down: a slatted floor on four ropes, open to both sides. The floor is y=0, the ring it hangs by 5.2 above"""
+    lo=b.low
+    for s in D:
+        b.block((0,-.20,s*1.52),(3.62,.20,.24),heart,W,.03);b.block((s*.95,-.20,0),(.20,.16,3.1),heart,W,.02)
+        for t in D:
+            x,z=s*1.66,t*1.52
+            b.block((x,.52,z),(.17,1.28,.17),oak,W,.025);b.block((x,1.19,z),(.23,.09,.23),iron,M,.012);b.block((x,-.06,z),(.24,.13,.24),iron,M,.012)
+            b.rope([(x,1.2,z),(x*.80,2.3,z*.79),(x*.42,3.8,z*.41),(0,5.18,0)],.034,'8c6f50',n=5 if lo else 8)
+    n=6 if lo else 13
+    for i in range(n):
+        w=3.56/n
+        b.block((-1.78+w*(i+.5),-.055,b.u()*.03),(w*.93,.11,3.34+b.u()*.05),b.vary('8a5f3c'),W,.012)
+        if not lo:
+            for s in D:b.rod((-1.78+w*(i+.5),-.01,s*1.50),(-1.78+w*(i+.5),.012,s*1.50),.022,edge,M,8)
+    for t in D:
+        for y,r in((1.04,.040),(.56,.030)):b.rope([(-1.66,y,t*1.52),(-.8,y-.07,t*1.54),(0,y-.09,t*1.55),(.8,y-.07,t*1.54),(1.66,y,t*1.52)],r,n=5 if lo else 8)
+        if not lo:
+            for x in(-1.05,-.35,.35,1.05):b.rope([(x,-.02,t*1.53),(x,.95,t*1.55)],.020,'a5875f',n=6)
+    b.lat((0,5.08,0),[(.05,0),(.17,.04),(.17,.18),(.05,.22)],iron,M,8 if lo else 20)
+    b.rod((0,5.28,0),(0,5.62,0),.045,brass,M,6 if lo else 10)
+    b.block((1.66,1.36,-1.52),(.16,.26,.16),honey,P,.02,e=2.2);b.block((1.66,1.52,-1.52),(.23,.06,.23),iron,M,.01)
+    if not lo:
+        b.mark('warm',(1.66,1.4,-1.52))
+        b.block((-1.15,.24,-.98),(.72,.48,.62),b.vary('7c5636'),W,.03);b.lump((-1.1,.60,-.95),(.34,.16,.27),'b49a6c','fabric',14)
+        b.colbox((0,-.15,0),(3.6,.30,3.4))
+        for t in D:b.colbox((0,.55,t*1.56),(3.6,1.1,.08))
+        b.colbox((-1.15,.24,-.98),(.72,.48,.62))
+def davit(b):
+    """The arm it hangs from: foot on the deck at y=0, the rope runs off the end of the arm 2.75 out and 6.9 up"""
+    lo=b.low
+    b.block((0,.14,0),(.72,.28,.72),heart,W,.03);b.beam((0,.1,0),(0,6.5,0),.30,oak,W,v=.035);b.beam((-.55,6.72,0),(2.95,6.92,0),.25,oak,W,v=.03);b.beam((0,4.4,0),(1.75,6.72,0),.17,heart,W,v=.02)
+    for y in(.55,2.6,5.9):b.block((0,y,0),(.35,.12,.35),iron,M,.012)
+    b.disk((2.75,6.84,0),.27,.13,brass,M,10 if lo else 26);b.disk((0,1.15,.24),.30,.34,heart,W,10 if lo else 22)
+    b.rope([(2.75,7.12,0),(1.2,7.03,0),(.05,6.98,.02),(.06,4.,.19),(.05,1.45,.24)],.030,n=5 if lo else 8)
+    if not lo:
+        b.beam((0,1.15,.42),(.34,1.44,.42),.055,iron,M);b.colbox((0,3.2,0),(.34,6.4,.34))
+def ladder(b):
+    """A rope ladder over the side of a ship: the rail is y=0, it hangs seven metres, its rungs look along x"""
+    lo=b.low
+    for s in D:b.rope([(s*.24,.06,-.10),(s*.24,.10,.03),(s*.245,-.5,.09),(s*.25,-3.5,.13),(s*.25,-7.,.10)],.022,n=4 if lo else 7)
+    for i in range(20 if not lo else 10):
+        k=1 if not lo else 2;y=-.30-i*.34*k;b.rod((-.31,y+b.u()*.012,.10),(.31,y+b.u()*.012,.10),.024,b.vary('9a7448'),W,5 if lo else 9)
+
 if __name__=='__main__':
     selected={s.removeprefix('wy_') for s in sys.argv[sys.argv.index('--')+1:]} if '--' in sys.argv else set()
-    for model in (shrine,inn,tower,troll,wagon,balloon,bench,broken,cairn,mile):
+    for model in (shrine,inn,tower,troll,wagon,balloon,bench,broken,cairn,mile,cradle,davit,ladder):
         if not selected or model.__name__ in selected:make(model)
 
 

@@ -30,7 +30,7 @@ static var LAND := [ # places that announce themselves once, and are inked on th
 	["The Kneeling King", "he put the crown down himself", -420, -148, 46], ["Chapel of the Last Lantern", "someone still trims the wick", -42, 232, 30], ["The Lantern Oak", "older than the ring, and in better health", 330, -190, 42],
 	["The Sleeper of Mirrormere", "the water rose to his lip, and thought better of it", -95, -385, 95], ["The Drowned Arcade", "the lake took the other half", -84, -232, 28], ["The Planted Sword", "nobody has asked for it back", -506, 262, 24], ["Fountain of the Drowned Kings", "four of them pour, and it never fills", -480, -752, 15],
 	["Tomb of the Last King", "he would not lie down", 1040, -878, 44], ["Temple of Four Faces", "it sleeps with its eyes closed in every direction", -1140, 380, 48], ["Veilfall", "you hear it before you believe it", -1180, 556, 52],
-	["The Frozen Vigil", "a watch with nobody left to relieve it", -728, -1202, 44], ["Larkspur Green", "they built the houses round the piece that fell", 503, 596, 26], ["The Counting Gate", "it opens for everyone, and it remembers", 660, 530, 30],
+	["The Frozen Vigil", "a watch with nobody left to relieve it", -728, -1202, 44], ["Larkspur Green", "they built the houses round the piece that fell", 503, 596, 26], ["The Round Ferry", "never once on time, and never once missed", 458, 402, 26], ["The Counting Gate", "it opens for everyone, and it remembers", 660, 530, 30],
 	["The Turning", "where the light was talked out of itself", -2588, -800, 112], ["The Gate That Smiles", "it has been expecting company", -4614, -800, 34], ["The Unmade Throne", "whoever sat here has not finished arriving", -5844, 150, 84], ["The Warforge", "it has never once gone out", -5134, -1010, 62],
 	["The Five Doors", "one of them is looking back", -5384, 960, 62], ["The Hanging Cells", "nobody remembers what they were for", -4874, 240, 52], ["The First Thing They Killed", "it took nine days, and it was singing", -5244, 560, 70], ["The Hungry Crystal", "six wardens, and none of them facing out", -5524, -1330, 48],
 	["The Basalt Door", "the green stops here. So does mercy", -6689, 335, 36], ["Hall of the Everkiln", "the mouth that fed the sun", -7004, 700, 76], ["The Banked Smith", "asleep, the way coals are asleep", -7151, 641, 62], ["The Last Anvil", "one blow left in the hammer", -7384, 1010, 46],
@@ -96,6 +96,7 @@ func say(t: String) -> void: toast.text = t; var tw := create_tween(); toast.mod
 func panel(n: String, title: String, w := 460.) -> VBoxContainer:
 	var p := PanelContainer.new(); p.set_anchors_preset(Control.PRESET_CENTER); p.grow_horizontal = Control.GROW_DIRECTION_BOTH; p.grow_vertical = Control.GROW_DIRECTION_BOTH; p.custom_minimum_size.x = w; p.visible = false; root.add_child(p); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 9); p.add_child(v); var fr := Ornament.frame(); p.add_child(fr); fr.top_level = false; p.sort_children.connect(func(): fr.position = Vector2.ZERO; fr.size = p.size); var l := big(Label.new(), 33, Color(.95, .84, .60), 3); l.text = title; v.add_child(l); v.add_child(Ornament.rule(w * .72)); panels[n] = p; return v
 func open(n: String) -> void:
+	if Atlas.LEAVES.has(n): atlas.toggle(n); return # the map is a window of its own, and nothing stops for it
 	var on: bool = not panels[n].visible if panels.has(n) else false
 	for k in panels: panels[k].visible = false
 	if on: panels[n].visible = true; if n == "bag": _fill()
@@ -104,75 +105,74 @@ func open(n: String) -> void:
 	if on and n == "skills": get_parent().skills.fill(panels.skills.get_meta("v"))
 	pl.ui_open = on; pl.lmb = false; pl.rmb = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 func _map() -> void:
-	var v := panel("map", "The Known World", 1220); var t := TextureRect.new(); t.texture = load("res://world/map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(1200, 480); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); t.material = cm; _leaves(v, "map"); v.add_child(t); t.set_meta("map", true); panels.map.set_meta("t", t); var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = "Click anywhere to travel there"; v.add_child(fo); t.set_meta("foot", fo); t.mouse_filter = Control.MOUSE_FILTER_STOP
-	for n in world.places: var a: Array = world.places[n]; var l := big(Label.new(), 20, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(.84, .74, .55, .85)); l.text = "◆ " + n; l.position = _chart(a[0], a[1]) - Vector2(7, 30 if n == "Frostspine" else 14); t.add_child(l)
+	atlas = Atlas.new(self); var Z := atlas.leafs("map"); var am := func(x: float, z: float) -> Vector2: return _chart(x, z) * Z.z / Z.s # where a mark goes that keeps its size
+	var t := TextureRect.new(); t.texture = load("res://world/map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(1200, 480); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); t.material = cm; t.set_meta("map", true); var fo := lab(Label.new(), 17, Color(.74, .69, .58)); t.set_meta("foot", fo);
+	for n in world.places: var a: Array = world.places[n]; var l := big(Label.new(), 20, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(.84, .74, .55, .85)); l.text = "◆ " + n; l.position = _chart(a[0], a[1]); atlas.fit(l, Vector2.ZERO); l.set_meta("off", Vector2(7, 30 if n == "Frostspine" else 14)); t.add_child(l)
 	var ov := Control.new(); ov.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.add_child(ov); t.move_child(ov, 0) # the trails, in dashes
 	ov.draw.connect(func():
 		for q in Corners.isles():
-			var T: Array = q.track; for k in range(0, T.size() - 1, 4): ov.draw_line(_chart(T[k][0], T[k][1]), _chart(T[mini(k + 2, T.size() - 1)][0], T[mini(k + 2, T.size() - 1)][1]), Color(.96, .86, .62, .8), 2.6, true); ov.draw_line(_chart(T[k][0], T[k][1]), _chart(T[mini(k + 2, T.size() - 1)][0], T[mini(k + 2, T.size() - 1)][1]), Color(.30, .12, .05, .95), 1.3, true)
-			if q.name != "" and not found.has(q.name): ov.draw_arc(_chart(q.x, q.z), 3.4, 0., TAU, 16, Color(.30, .12, .05), 1.5, true))
+			var T: Array = q.track; for k in range(0, T.size() - 1, 4): ov.draw_line(am.call(T[k][0], T[k][1]), am.call(T[mini(k + 2, T.size() - 1)][0], T[mini(k + 2, T.size() - 1)][1]), Color(.96, .86, .62, .8), 2.6, true); ov.draw_line(am.call(T[k][0], T[k][1]), am.call(T[mini(k + 2, T.size() - 1)][0], T[mini(k + 2, T.size() - 1)][1]), Color(.30, .12, .05, .95), 1.3, true)
+			if q.name != "" and not found.has(q.name): ov.draw_arc(am.call(q.x, q.z), 3.4, 0., TAU, 16, Color(.30, .12, .05), 1.5, true))
 	map_t = t; _wide(); _patch()
 	for n in found: _ink(n)
-	var me := lab(Label.new(), 24, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 6); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; me.name = "me"; t.add_child(me); me.set_meta("t", t); t.set_meta("me", me); t.draw.connect(func(): ov.queue_redraw(); me.position = _chart(pl.global_position.x, pl.global_position.z) - Vector2(11, 18))
-	t.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: var p: Vector2 = e.position / 480. * 4096. + Vector2(World.X0, -2048.); go(p); open("map"))
-func _leaves(v: VBoxContainer, here: String) -> void: # the map has two leaves, and it is plain that it has
-	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 10); v.add_child(h)
-	for q in [["map", "The Two Islands", "where it starts"], ["patch", "The Patchwork", "one square of everywhere"], ["wide", "The Wide World", "thirty-two countries"]]:
-		var b := Button.new(); b.toggle_mode = true; b.button_pressed = q[0] == here; b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(250, 54); h.add_child(b)
-		var a := big(Label.new(), 23, Color(1., .90, .64) if q[0] == here else Color(.82, .76, .64)); a.text = q[1]; a.set_anchors_preset(Control.PRESET_TOP_WIDE); a.offset_top = 4; a.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(a)
-		var s := lab(Label.new(), 14, Color(.74, .69, .58)); s.text = q[2]; s.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); s.offset_top = -23; s.offset_bottom = -4; s.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(s)
-		b.pressed.connect(func(): b.set_pressed_no_signal(q[0] == here); if q[0] != here: open(q[0]))
+	t.gui_input.connect(func(e): if atlas.travelled(e): var p: Vector2 = e.position / 480. * 4096. + Vector2(World.X0, -2048.); go(p))
+	fo.text = _tally(); atlas.add_leaf("map", t, ov, _chart, 9., fo); root.add_child(atlas)
+const Atlas := preload("res://scripts/atlas.gd")
+var atlas: Atlas
 var map_t: TextureRect
 const MS := 650.
 func _wide() -> void: # the chart of everything
-	var v := panel("wide", "The Known World", 860); var t := TextureRect.new(); t.texture = load("res://world/land_map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(MS, MS); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); cm.set_shader_parameter("wide", true); t.material = cm; _leaves(v, "wide"); v.add_child(t); panels.wide.set_meta("t", t); t.mouse_filter = Control.MOUSE_FILTER_STOP
+	var Z := atlas.leafs("wide"); var t := TextureRect.new(); t.texture = load("res://world/land_map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(MS, MS); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); cm.set_shader_parameter("wide", true); t.material = cm; 
 	var at := func(x: float, z: float) -> Vector2: return Vector2(x + Land.HALF, z + Land.HALF) / (2. * Land.HALF) * MS
+	var am := func(x: float, z: float) -> Vector2: return (at.call(x, z) as Vector2) * Z.z / Z.s
 	for z in world.land.zones + [{name = "The Islands", at = [-3072., 0.], sub = "home"}]:
-		var l := big(Label.new(), 15, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Color(.88, .79, .60, .9)); l.text = z.name.replace(" ", "\n"); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_constant_override("line_spacing", -5); l.size = Vector2(120, 40); l.position = at.call(z.at[0], z.at[1]) - Vector2(60, 20); t.add_child(l)
-	var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = wide_line(); v.add_child(fo);
-	var me := lab(Label.new(), 26, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 7); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; t.add_child(me); t.draw.connect(func(): me.position = at.call(pl.global_position.x + world.land.org.x, pl.global_position.z + world.land.org.y) - Vector2(11, 18)); t.set_meta("me", me)
+		var l := big(Label.new(), 15, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Color(.88, .79, .60, .9)); l.text = z.name.replace(" ", "\n"); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_constant_override("line_spacing", -5); l.size = Vector2(120, 40); l.position = at.call(z.at[0], z.at[1]); atlas.fit(l, Vector2.ZERO); l.set_meta("off", Vector2(60, 20)); t.add_child(l)
+	var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = wide_line()
 	var W: Ways = world.land.ways; var web := PackedVector2Array()
 	for p in W.piece.size() / 2: # the roads
 		var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1] - 1; var q0: Vector2 = at.call(W.pts[a * 4], W.pts[a * 4 + 2])
-		for k in range(1, 5): var j := a + n * k / 4; var q1: Vector2 = at.call(W.pts[j * 4], W.pts[j * 4 + 2]); web.append(q0); web.append(q1); q0 = q1
+		var far_ := Vector2(W.pts[a * 4] - W.pts[(a + n) * 4], W.pts[a * 4 + 2] - W.pts[(a + n) * 4 + 2]).length(); var cuts := clampi(roundi(far_ / 650.), 1, mini(n, 6)) # a drawing of more than some 200,000 points is not drawn at all
+		for k in range(1, cuts + 1): var j := a + n * k / cuts; var q1: Vector2 = at.call(W.pts[j * 4], W.pts[j * 4 + 2]); web.append(q0); web.append(q1); q0 = q1
 	var ov := Control.new(); chart_o = ov; ov.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.add_child(ov); t.move_child(ov, 0) # its own sheet: the parchment's shader would paint over it
 	ov.draw.connect(func():
-		for q in Fray.lit.values(): if q is Array: for k in 7: ov.draw_circle(at.call(q[0], q[1]), 27. - k * 3.7, Color(1., .80, .34, .105)) # every lamp you have lit warms the paper
-		if web.size(): ov.draw_multiline(web, Color(.33, .10, .04, .72), 1.1, true)
-		for q in Fray.lit.values(): if q is Array: var c: Vector2 = at.call(q[0], q[1]); ov.draw_colored_polygon([c + Vector2(0, -12.5), c + Vector2(4.9, -2), c + Vector2(3.2, 4.6), c + Vector2(-3.2, 4.6), c + Vector2(-4.9, -2)], Color(.80, .28, .03)); ov.draw_circle(c + Vector2(0, .4), 2.7, Color(1., .90, .55))
-		for i: int in Errand.got: if Errand.got[i][0] == Errand.END: var s_: Array = get_parent().errand.seat(i); var c: Vector2 = at.call(s_[0], s_[1]) + Vector2(0, 15); ov.draw_colored_polygon([c + Vector2(-6, -7), c + Vector2(6, -7), c + Vector2(4.2, 7), c + Vector2(-4.2, 7)], Color(1., .66, .20)); ov.draw_line(c + Vector2(0, -7), c + Vector2(0, 7), Color(.62, .22, .05), 1.2, true); ov.draw_line(c + Vector2(-6.8, -7), c + Vector2(6.8, -7), Color(.30, .10, .04), 2.4, true); ov.draw_line(c + Vector2(-5, 7), c + Vector2(5, 7), Color(.30, .10, .04), 2.4, true)
-		for q in W.towns: var c: Vector2 = at.call(q.x, q.q); var r := 3.2 if q.main else 1.9; ov.draw_circle(c, r + 1.2, Color(.95, .88, .70)); ov.draw_circle(c, r, Color(.55, .08, .04) if q.main else Color(.16, .09, .05))
-		for i: int in Letters.stamps: var c: Vector2 = at.call(W.towns[i].x, W.towns[i].q); ov.draw_circle(c, 2.1, Color(.98, .74, .22))
-		for l in Letters.held: var c: Vector2 = at.call(W.towns[int(l.to)].x, W.towns[int(l.to)].q); ov.draw_arc(c, 8., 0., TAU, 24, Color(.10, .22, .55), 2.4, true)
-		for i: int in Errand.got: if Errand.got[i][0] != Errand.END: var g: Vector2 = get_parent().errand.goal(i); var c: Vector2 = at.call(g.x, g.y); ov.draw_arc(c, 11., 0., TAU, 24, Color(.72, .26, .06), 2.6, true); ov.draw_circle(c, 2.4, Color(.72, .26, .06))
+		for q in Fray.lit.values(): if q is Array: for k in 7: ov.draw_circle(am.call(q[0], q[1]), 27. - k * 3.7, Color(1., .80, .34, .105)) # every lamp you have lit warms the paper
+		var big_: float = Z.z / Z.s; if web.size(): ov.draw_set_transform(Vector2.ZERO, 0., Vector2.ONE * big_); ov.draw_multiline(web, Color(.33, .10, .04, .72), 1.1 / big_, true); ov.draw_set_transform(Vector2.ZERO)
+		for q in Fray.lit.values(): if q is Array: var c: Vector2 = am.call(q[0], q[1]); ov.draw_colored_polygon([c + Vector2(0, -12.5), c + Vector2(4.9, -2), c + Vector2(3.2, 4.6), c + Vector2(-3.2, 4.6), c + Vector2(-4.9, -2)], Color(.80, .28, .03)); ov.draw_circle(c + Vector2(0, .4), 2.7, Color(1., .90, .55))
+		for i: int in Errand.got: if Errand.got[i][0] == Errand.END: var s_: Array = get_parent().errand.seat(i); var c: Vector2 = am.call(s_[0], s_[1]) + Vector2(0, 15); ov.draw_colored_polygon([c + Vector2(-6, -7), c + Vector2(6, -7), c + Vector2(4.2, 7), c + Vector2(-4.2, 7)], Color(1., .66, .20)); ov.draw_line(c + Vector2(0, -7), c + Vector2(0, 7), Color(.62, .22, .05), 1.2, true); ov.draw_line(c + Vector2(-6.8, -7), c + Vector2(6.8, -7), Color(.30, .10, .04), 2.4, true); ov.draw_line(c + Vector2(-5, 7), c + Vector2(5, 7), Color(.30, .10, .04), 2.4, true)
+		for q in W.towns: var c: Vector2 = am.call(q.x, q.q); var r := 3.2 if q.main else 1.9; ov.draw_circle(c, r + 1.2, Color(.95, .88, .70)); ov.draw_circle(c, r, Color(.55, .08, .04) if q.main else Color(.16, .09, .05))
+		for i: int in Letters.stamps: var c: Vector2 = am.call(W.towns[i].x, W.towns[i].q); ov.draw_circle(c, 2.1, Color(.98, .74, .22))
+		for l in Letters.held: var c: Vector2 = am.call(W.towns[int(l.to)].x, W.towns[int(l.to)].q); ov.draw_arc(c, 8., 0., TAU, 24, Color(.10, .22, .55), 2.4, true)
+		for i: int in Errand.got: if Errand.got[i][0] != Errand.END: var g: Vector2 = get_parent().errand.goal(i); var c: Vector2 = am.call(g.x, g.y); ov.draw_arc(c, 11., 0., TAU, 24, Color(.72, .26, .06), 2.6, true); ov.draw_circle(c, 2.4, Color(.72, .26, .06))
 		for q in Quarters.on_map(): # the great fortress, and the six places: a little keep in ink, red once one has been there
-			var c: Vector2 = at.call(q[2], q[3]); var k := Color(.93, .85, .66); for s in [1.35, 1.]: ov.draw_colored_polygon([Vector2(-8, 7), Vector2(-8, -5), Vector2(-4.6, -5), Vector2(-4.6, -1.6), Vector2(-2.4, -1.6), Vector2(-2.4, -10), Vector2(0, -13), Vector2(2.4, -10), Vector2(2.4, -1.6), Vector2(4.6, -1.6), Vector2(4.6, -5), Vector2(8, -5), Vector2(8, 7)].map(func(v): return c + v * s), k); k = Color(.62, .06, .04) if q[6] else Color(.16, .09, .05)
+			var c: Vector2 = am.call(q[2], q[3]); var k := Color(.93, .85, .66); for s in [1.35, 1.]: ov.draw_colored_polygon([Vector2(-8, 7), Vector2(-8, -5), Vector2(-4.6, -5), Vector2(-4.6, -1.6), Vector2(-2.4, -1.6), Vector2(-2.4, -10), Vector2(0, -13), Vector2(2.4, -10), Vector2(2.4, -1.6), Vector2(4.6, -1.6), Vector2(4.6, -5), Vector2(8, -5), Vector2(8, 7)].map(func(v): return c + v * s), k); k = Color(.62, .06, .04) if q[6] else Color(.16, .09, .05)
 		for q in Vistas.on_map(): # the shapes of the land: a leaning peak, red once whoever stood there is at rest
-			var c: Vector2 = at.call(q[2], q[3]); var k := Color(.93, .85, .66); for s in [1.4, 1.]: ov.draw_colored_polygon([Vector2(-6.4, 5), Vector2(-1.2, -8.5), Vector2(1.4, -3.4), Vector2(2.8, -5.2), Vector2(6.4, 5)].map(func(v): return c + v * s), k); k = Color(.62, .06, .04) if q[6] else Color(.16, .09, .05)
-		for i: int in Trade.maps: if not Finds.seen.has(i): var c: Vector2 = at.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_arc(c, 6.5, .3, TAU - .5, 20, Color(.62, .06, .04), 2.2, true); ov.draw_line(c + Vector2(-2.4, -2.4), c + Vector2(2.4, 2.4), Color(.62, .06, .04), 1.8, true); ov.draw_line(c + Vector2(-2.4, 2.4), c + Vector2(2.4, -2.4), Color(.62, .06, .04), 1.8, true)
-		if not Play.game: for i in Finds.all.size(): if not Finds.seen.has(i) and Finds.all[i][0] != "harbour": var c: Vector2 = at.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_polyline([c + Vector2(0, -4.2), c + Vector2(3., 0), c + Vector2(0, 4.2), c + Vector2(-3., 0), c + Vector2(0, -4.2)], Color(.05, .30, .36, .62), 1.2, true) # said to be there: an empty mark until you have stood in front of it
-		for i: int in Finds.seen: if i < Finds.all.size(): var c: Vector2 = at.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_colored_polygon([c + Vector2(0, -6), c + Vector2(4.4, 0), c + Vector2(0, 6), c + Vector2(-4.4, 0)], Color(.95, .88, .70)); ov.draw_colored_polygon([c + Vector2(0, -4.4), c + Vector2(3.1, 0), c + Vector2(0, 4.4), c + Vector2(-3.1, 0)], Color(.05, .38, .42)))
+			var c: Vector2 = am.call(q[2], q[3]); var k := Color(.93, .85, .66); for s in [1.4, 1.]: ov.draw_colored_polygon([Vector2(-6.4, 5), Vector2(-1.2, -8.5), Vector2(1.4, -3.4), Vector2(2.8, -5.2), Vector2(6.4, 5)].map(func(v): return c + v * s), k); k = Color(.62, .06, .04) if q[6] else Color(.16, .09, .05)
+		for i: int in Trade.maps: if not Finds.seen.has(i): var c: Vector2 = am.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_arc(c, 6.5, .3, TAU - .5, 20, Color(.62, .06, .04), 2.2, true); ov.draw_line(c + Vector2(-2.4, -2.4), c + Vector2(2.4, 2.4), Color(.62, .06, .04), 1.8, true); ov.draw_line(c + Vector2(-2.4, 2.4), c + Vector2(2.4, -2.4), Color(.62, .06, .04), 1.8, true)
+		if not Play.game: for i in Finds.all.size(): if not Finds.seen.has(i) and Finds.all[i][0] != "harbour": var c: Vector2 = am.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_polyline([c + Vector2(0, -4.2), c + Vector2(3., 0), c + Vector2(0, 4.2), c + Vector2(-3., 0), c + Vector2(0, -4.2)], Color(.05, .30, .36, .62), 1.2, true) # said to be there: an empty mark until you have stood in front of it
+		for i: int in Finds.seen: if i < Finds.all.size(): var c: Vector2 = am.call(Finds.all[i][2], Finds.all[i][3]); ov.draw_colored_polygon([c + Vector2(0, -6), c + Vector2(4.4, 0), c + Vector2(0, 6), c + Vector2(-4.4, 0)], Color(.95, .88, .70)); ov.draw_colored_polygon([c + Vector2(0, -4.4), c + Vector2(3.1, 0), c + Vector2(0, 4.4), c + Vector2(-3.1, 0)], Color(.05, .38, .42)))
 	t.gui_input.connect(func(e):
 		if not e is InputEventMouse: return
-		var best = null; var bd := 8.
+		var r_: float = atlas.near("wide"); var best = null; var bd := 8. * r_
 		for q in W.towns: var l: float = (at.call(q.x, q.q) as Vector2).distance_to(e.position); if l < bd: bd = l; best = q
 		var won := -1
 		for i: int in Finds.seen: if i < Finds.all.size(): var l: float = (at.call(Finds.all[i][2], Finds.all[i][3]) as Vector2).distance_to(e.position); if l < bd: bd = l; won = i
 		var said := -1
-		if won < 0 and not Play.game: for i in Finds.all.size(): if not Finds.seen.has(i) and Finds.all[i][0] != "harbour": var l: float = (at.call(Finds.all[i][2], Finds.all[i][3]) as Vector2).distance_to(e.position); if l < minf(bd, 6.): bd = l; won = i; said = i
-		var pl_ := []; for q in Vistas.on_map() + Quarters.on_map(): var l: float = (at.call(q[2], q[3]) as Vector2).distance_to(e.position) - 4.; if l < bd: bd = l; pl_ = q
+		if won < 0 and not Play.game: for i in Finds.all.size(): if not Finds.seen.has(i) and Finds.all[i][0] != "harbour": var l: float = (at.call(Finds.all[i][2], Finds.all[i][3]) as Vector2).distance_to(e.position); if l < minf(bd, 6. * r_): bd = l; won = i; said = i
+		var pl_ := []; for q in Vistas.on_map() + Quarters.on_map(): var l: float = (at.call(q[2], q[3]) as Vector2).distance_to(e.position) - 4. * r_; if l < bd: bd = l; pl_ = q
 		fo.text = "%s,  %s" % [pl_[0], pl_[1]] if pl_.size() else "Not seen yet:  " + Finds.hint(said) if said >= 0 else Finds.title(won) if won >= 0 else wide_line() if best == null else "%s,  %s" % [best.n, Talk.greeting(best, world.land.zones[int(best.z)])]
-		if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
-		if pl_.size(): open("wide"); get_parent().journey(pl_[2] + sin(pl_[4]) * pl_[5], pl_[3] + cos(pl_[4]) * pl_[5], pl_[4]); return
-		open("wide"); if won >= 0: var w: Array = Finds.all[won]; var off := (26. + Finds.room(won) if w[0] == "mark" or Finds.great(won) else 48.) if w[0] != "harbour" else -34.; get_parent().journey(w[2] + sin(w[4]) * off, w[3] + cos(w[4]) * off, w[4])
+		if not atlas.travelled(e): return
+		if pl_.size(): get_parent().journey(pl_[2] + sin(pl_[4]) * pl_[5], pl_[3] + cos(pl_[4]) * pl_[5], pl_[4]); return
+		if won >= 0: var w: Array = Finds.all[won]; var off := (26. + Finds.room(won) if w[0] == "mark" or Finds.great(won) else 48.) if w[0] != "harbour" else -34.; get_parent().journey(w[2] + sin(w[4]) * off, w[3] + cos(w[4]) * off, w[4])
 		elif best != null: var s: float = (best.r + 26.) * (1. if int(best.ends) & 1 else -1.); get_parent().journey(best.x + sin(best.a) * s, best.q + cos(best.a) * s, best.a + (0. if s > 0. else PI))
 		else: var p: Vector2 = e.position / MS * 2. * Land.HALF - Vector2.ONE * Land.HALF; get_parent().journey(p.x, p.y))
+	atlas.add_leaf("wide", t, ov, at, 16., fo)
 func _patch() -> void: # the third island: thirty-two squares, one road, and the doors
-	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/patchwork.json")); var v := panel("patch", "The Known World", 860); _leaves(v, "patch"); var E: Array = D.chart
-	var t := TextureRect.new(); t.texture = load("res://world/patch_map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(MS, MS); t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; t.mouse_filter = Control.MOUSE_FILTER_STOP; var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); cm.set_shader_parameter("wide", true); t.material = cm; v.add_child(t); panels.patch.set_meta("t", t)
+	var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/patchwork.json")); var Z := atlas.leafs("patch"); var E: Array = D.chart
+	var t := TextureRect.new(); t.texture = load("res://world/patch_map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(MS, MS); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); cm.set_shader_parameter("wide", true); t.material = cm;
 	var at := func(x: float, z: float) -> Vector2: return Vector2(x - E[0], z - E[1]) / float(E[2]) * MS
-	for r in 6: for c in 6: if D.names[r][c]: var l := big(Label.new(), 13, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 5); l.add_theme_color_override("font_outline_color", Color(.88, .79, .60, .9)); l.text = String(D.names[r][c]).replace(" ", "\n"); l.add_theme_constant_override("line_spacing", -5); l.size = Vector2(100, 30); l.position = at.call(-1024. + c * 1024. + 512., 5120. + r * 1024. + 430.) - Vector2(50, 15); t.add_child(l)
-	var fo := lab(Label.new(), 17, Color(.74, .69, .58)); var line := "One square kilometre of every country, sewn together.  Click anywhere to travel there"; fo.text = line; v.add_child(fo); var W: Ways = world.land.ways; var web := PackedVector2Array()
+	var am := func(x: float, z: float) -> Vector2: return (at.call(x, z) as Vector2) * Z.z / Z.s
+	for r in 6: for c in 6: if D.names[r][c]: var l := big(Label.new(), 13, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 5); l.add_theme_color_override("font_outline_color", Color(.88, .79, .60, .9)); l.text = String(D.names[r][c]).replace(" ", "\n"); l.add_theme_constant_override("line_spacing", -5); l.size = Vector2(100, 30); l.position = at.call(-1024. + c * 1024. + 512., 5120. + r * 1024. + 430.); atlas.fit(l, Vector2.ZERO); l.set_meta("off", Vector2(50, 15)); t.add_child(l)
+	var fo := lab(Label.new(), 17, Color(.74, .69, .58)); var line := "One square kilometre of every country, sewn together.  Double-click to travel"; fo.text = line; var W: Ways = world.land.ways; var web := PackedVector2Array()
 	for p in W.piece.size() / 2:
 		var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1] - 1; if W.pts[a * 4] < E[0] - 600. or W.pts[a * 4] > E[0] + E[2] + 600. or W.pts[a * 4 + 2] < E[1] or W.pts[a * 4 + 2] > E[1] + E[2] + 600.: continue
 		for k in range(0, n, 3): var j := a + k; var j1 := a + mini(k + 3, n); web.append(at.call(W.pts[j * 4], W.pts[j * 4 + 2])); web.append(at.call(W.pts[j1 * 4], W.pts[j1 * 4 + 2]))
@@ -182,31 +182,33 @@ func _patch() -> void: # the third island: thirty-two squares, one road, and the
 	for i in Finds.all.size(): var q: Array = Finds.all[i]; if q[2] > E[0] and q[2] < E[0] + E[2] and q[3] > E[1] and q[3] < E[1] + E[2]: near.append([q[2], q[3], 2, i, q[4]])
 	var ov := Control.new(); ov.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.add_child(ov); t.move_child(ov, 0)
 	ov.draw.connect(func():
-		if web.size(): ov.draw_multiline(web, Color(.95, .86, .62, .9), 3.4, true); ov.draw_multiline(web, Color(.48, .08, .04, .95), 1.6, true)
+		var big_: float = Z.z / Z.s; if web.size(): ov.draw_set_transform(Vector2.ZERO, 0., Vector2.ONE * big_); ov.draw_multiline(web, Color(.95, .86, .62, .9), 3.4 / big_, true); ov.draw_multiline(web, Color(.48, .08, .04, .95), 1.6 / big_, true); ov.draw_set_transform(Vector2.ZERO)
 		for q in near:
-			var c: Vector2 = at.call(q[0], q[1])
+			var c: Vector2 = am.call(q[0], q[1])
 			if q[2] == 0: ov.draw_circle(c, 4.8, Color(.95, .88, .70)); ov.draw_circle(c, 3.4, Color(.55, .08, .04))
 			elif q[2] == 1: ov.draw_rect(Rect2(c - Vector2(3.6, 5.4), Vector2(7.2, 10.4)), Color(.95, .88, .70)); ov.draw_rect(Rect2(c - Vector2(2.3, 4.1), Vector2(4.6, 9.1)), Color(.06, .40, .52))
-			elif q[2] == 3: ov.draw_circle(c, 4.4, Color(.95, .88, .70)); ov.draw_arc(c, 4.4, 0., TAU, 18, Color(.34, .17, .05), 1.3, true); if Corners.named(q[3]): ov.draw_circle(c, 2.6, Color(.80, .42, .06))
+			elif q[2] == 3:
+				ov.draw_circle(c, 4.4, Color(.95, .88, .70)); ov.draw_arc(c, 4.4, 0., TAU, 18, Color(.34, .17, .05), 1.3, true)
+				if Corners.named(q[3]): ov.draw_circle(c, 2.6, Color(.80, .42, .06))
 			else: var R := [c + Vector2(0, -5.4), c + Vector2(4., 0), c + Vector2(0, 5.4), c + Vector2(-4., 0), c + Vector2(0, -5.4)]; ov.draw_colored_polygon(PackedVector2Array(R.slice(0, 4)), Color(.05, .38, .42) if Finds.seen.has(q[3]) else Color(.95, .88, .70, .55)); ov.draw_polyline(PackedVector2Array(R), Color(.05, .24, .28), 1.2, true))
-	var me := lab(Label.new(), 26, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 7); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; t.add_child(me); t.draw.connect(func(): me.position = at.call(pl.global_position.x + world.land.org.x, pl.global_position.z + world.land.org.y) - Vector2(11, 18); me.visible = Rect2(0, 0, MS, MS).has_point(me.position); ov.queue_redraw())
 	t.gui_input.connect(func(e):
 		if not e is InputEventMouse: return
-		var best := []; var bd := 9.; for q in near: var l: float = (at.call(q[0], q[1]) as Vector2).distance_to(e.position); if l < bd: bd = l; best = q
+		var best := []; var bd := 9. * atlas.near("patch"); for q in near: var l: float = (at.call(q[0], q[1]) as Vector2).distance_to(e.position); if l < bd: bd = l; best = q
 		fo.text = line if best.is_empty() else best[3] if best[2] < 2 else ("%s,  %s" % [best[3], best[6]] if Corners.named(best[3]) else "Not seen yet:  something somebody set down here") if best[2] == 3 else Finds.title(best[3]) if Finds.seen.has(best[3]) else "Not seen yet:  " + Finds.hint(best[3])
-		if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
-		open("patch"); if best.is_empty(): var p: Vector2 = e.position / MS * float(E[2]) + Vector2(E[0], E[1]); get_parent().journey(p.x, p.y); return
+		if not atlas.travelled(e): return
+		if best.is_empty(): var p: Vector2 = e.position / MS * float(E[2]) + Vector2(E[0], E[1]); get_parent().journey(p.x, p.y); return
 		var s: float = best[5] if best[2] == 3 else [60., 12., 46.][best[2]]; get_parent().journey(best[0] + sin(best[4]) * s, best[1] + cos(best[4]) * s, best[4]))
+	atlas.add_leaf("patch", t, ov, at, 9., fo)
 var chart_o: Control
 func _chart(x: float, z: float) -> Vector2: return Vector2(x - World.X0, z + 2048.) / 4096. * 480.
 func _ink(n: String) -> void: # a found place, drawn on the chart in the mapmaker's red
 	for q in LAND:
 		if q[0] != n: continue
-		var l := big(Label.new(), 26, Color(.66, .07, .04)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(.93, .85, .66)); l.text = "◆"; l.size = Vector2(26, 30); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.position = _chart(q[2], q[3]) - Vector2(13, 15); map_t.add_child(l)
+		var l := big(Label.new(), 26, Color(.66, .07, .04)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(.93, .85, .66)); l.text = "◆"; l.size = Vector2(26, 30); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.position = _chart(q[2], q[3]); atlas.fit(l, Vector2.ZERO); l.set_meta("off", Vector2(13, 15)); map_t.add_child(l); atlas._write_on(l, atlas.near("map"))
 		l.mouse_filter = Control.MOUSE_FILTER_PASS; var fo: Label = map_t.get_meta("foot"); l.mouse_entered.connect(func(): fo.text = "%s,  %s" % [q[0], q[1]]); l.mouse_exited.connect(func(): fo.text = _tally())
 	(map_t.get_meta("foot") as Label).text = _tally()
-func wide_line() -> String: return "512 km from edge to edge.  %sClick anywhere to travel there" % ("%d of %d wonders seen.  " % [Finds.seen.size(), Finds.all.size()] if Finds.seen.size() else "")
-func _tally() -> String: return "%d of %d places found%s.  Click anywhere to travel there" % [found.size(), LAND.size(), ",  %d of 5 notes woken" % (5 - Talk.notes.size()) if Play.game and Talk.notes.size() < 5 and not Talk.whole else ""]
+func wide_line() -> String: return "512 km from edge to edge.  %sDouble-click to travel" % ("%d of %d wonders seen.  " % [Finds.seen.size(), Finds.all.size()] if Finds.seen.size() else "")
+func _tally() -> String: return "%d of %d places found%s.  Double-click to travel" % [found.size(), LAND.size(), ",  %d of 5 notes woken" % (5 - Talk.notes.size()) if Play.game and Talk.notes.size() < 5 and not Talk.whole else ""]
 func announce(t: String, line: String, size := 72) -> void:
 	region.text = t; region.add_theme_font_size_override("font_size", size); sub.text = line; if title_tw: title_tw.kill()
 	title_tw = create_tween().set_parallel(); var w := 0.
@@ -223,15 +225,26 @@ func _world() -> void:
 	var v := panel("world", "World", 560); head(v, "Weather"); row(v, ["Automatic"] + Env.W.keys(), func(i): env.auto_weather = i == "Automatic"; if i != "Automatic": env.weather = i, func(): return "Automatic")
 	head(v, "Time of day"); var s := HSlider.new(); s.max_value = 24; s.step = .05; s.value = env.hour; v.add_child(s); s.value_changed.connect(func(x): env.hour = x); s.set_meta("live", true); panels.world.set_meta("s", s); row(v, ["Paused", "Slow", "Fast"], func(i): env.speed = {"Paused": 0., "Slow": .02, "Fast": .35}[i], func(): return "Slow")
 	head(v, "Graphics"); var Q := ["Performance", "Balanced", "High", "Ultra (global illumination)"]; row(v, Q, func(i): env.set_quality(Q.find(i)); _save(), func(): return Q[env.quality])
-	var h := HBoxContainer.new(); v.add_child(h); var b := Button.new(); b.text = "Play the tour"; b.focus_mode = Control.FOCUS_NONE; h.add_child(b); b.pressed.connect(func(): get_parent().tour.play()); var bb := Button.new(); bb.text = "Benchmark (2 min)"; bb.focus_mode = Control.FOCUS_NONE; h.add_child(bb); bb.pressed.connect(func(): get_parent().tour.bench()); var x := Button.new(); x.text = "Full screen or window (F11)"; x.focus_mode = Control.FOCUS_NONE; h.add_child(x); x.pressed.connect(func(): get_parent().fill_screen(DisplayServer.window_get_mode() < 3)); var z := Button.new(); z.text = "Quit"; z.focus_mode = Control.FOCUS_NONE; h.add_child(z); z.pressed.connect(func(): get_tree().quit())
+	var h := HBoxContainer.new(); v.add_child(h); var b := Button.new(); b.text = "Play the tour"; b.focus_mode = Control.FOCUS_NONE; h.add_child(b); b.pressed.connect(func(): get_parent().tour.play()); var bb := Button.new(); bb.text = "Benchmark"; (func(): bb.text = "Benchmark (about %d min)" % get_parent().tour.bench_mins()).call_deferred(); bb.focus_mode = Control.FOCUS_NONE; h.add_child(bb); bb.pressed.connect(func(): get_parent().tour.bench()); var x := Button.new(); x.text = "Full screen or window (F11)"; x.focus_mode = Control.FOCUS_NONE; h.add_child(x); x.pressed.connect(func(): get_parent().fill_screen(DisplayServer.window_get_mode() < 3)); var z := Button.new(); z.text = "Quit"; z.focus_mode = Control.FOCUS_NONE; h.add_child(z); z.pressed.connect(func(): get_tree().quit())
 func _save() -> void:
 	if "--selftest" in OS.get_cmdline_user_args(): return # checks neither read a player's settings nor leave their own behind
 	var c := ConfigFile.new(); c.set_value("g", "q", env.quality); c.set_value("g", "found", found.keys()); c.set_value("g", "wonders", Finds.seen.keys()); c.set_value("g", "stage", pl.stage); c.set_value("g", "window", DisplayServer.window_get_mode() < 3); c.save("user://settings.cfg")
+func result(out: String) -> void: ## what the benchmark found: the gist, the whole of it to scroll through, and a way to get at the file. Never larger than the screen
+	var at := ProjectSettings.globalize_path("user://benchmark.txt"); var n := "result"; if panels.has(n): panels[n].queue_free(); panels.erase(n)
+	var v := panel(n, "Benchmark", 900); var all := ""; for l in out.split("\n"): if l.begins_with("Overall"): all = l.substr(8).strip_edges()
+	var g := lab(Label.new(), 22, Color.WHITE); g.text = all.get_slice("fps", 0).strip_edges() + " frames a second overall" if all else "Stopped early"; v.add_child(g)
+	var s := ScrollContainer.new(); s.custom_minimum_size = Vector2(860, minf(620., root.get_viewport_rect().size.y - 330.)); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(s)
+	var l := lab(Label.new(), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT); var fo := SystemFont.new(); fo.font_names = PackedStringArray(["Consolas", "DejaVu Sans Mono", "monospace"]); l.add_theme_font_override("font", fo); l.text = out; s.add_child(l)
+	var w := lab(Label.new(), 15, Color(.85, .78, .62)); w.text = "Saved as " + at; w.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; w.custom_minimum_size.x = 860; v.add_child(w)
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 14); v.add_child(h)
+	for q in [["Show the file", func(): OS.shell_show_in_file_manager(at)], ["Copy the results", func(): DisplayServer.clipboard_set(out)], ["Close", func(): open("")]]:
+		var b := Button.new(); b.text = q[0]; b.focus_mode = Control.FOCUS_NONE; h.add_child(b); b.pressed.connect(q[1]); if q[0].begins_with("Copy"): b.pressed.connect(func(): b.text = "Copied")
+	open(n)
 func _help() -> void:
 	var v := panel("help", "Controls", 880); var g := HBoxContainer.new(); g.add_theme_constant_override("separation", 44); v.add_child(g)
 	var cols := [[["Mouse", ""], ["Hold right", "turn camera and character"], ["Hold left", "look around freely"], ["Both", "run forward"], ["Middle click", "auto-run, on or off"], ["Wheel", "zoom"], ["On foot", ""], ["W  S", "forward, back"], ["A  D", "turn, or strafe with right mouse"], ["Shift", "sprint"], ["Space", "jump, twice for double jump"], ["F", "blink forward"], ["Ctrl", "dive in water, Space to rise"]],
-		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "draw a blade; again for the next"], ["Click  Ctrl  Q", "with a blade: strike, roll, Daybreak"], ["V", "with a blade: keep your eye on one"], ["R", "with a blade: drink from the flask"], ["5", "put it away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["F11", "full screen or window"], ["M", "map and travel"], ["Tab", "weather, time, graphics"], ["J", "what there is to do"], ["I  K  O", "satchel, skills, wardrobe"], ["F3   F10", "performance, hide interface"]]]
-	if not Play.game: cols[1] = [["Looking", ""], ["E", "open, read, look closer, ride, say hello"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["M", "map: the islands, and the wide world"], ["J", "places found, and what is near"], ["T", "watch the guided tour"], ["Tab", "weather, time, graphics"], ["I   O", "satchel, wardrobe"], ["F11", "full screen or window"], ["F3   F10", "performance, hide interface"]]
+		[["Tools", ""], ["1  2  3", "axe, pick, rod; again to swap type"], ["4", "draw a blade; again for the next"], ["Click  Ctrl  Q", "with a blade: strike, roll, Daybreak"], ["V", "with a blade: keep your eye on one"], ["R", "with a blade: drink from the flask"], ["5", "put it away"], ["E", "gather, hook a fish, read, talk, play"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["T", "watch the guided tour"], ["F11", "full screen or window"], ["M", "map: stays open as you go"], ["N", "small map, large map"], ["Tab", "weather, time, graphics"], ["J", "what there is to do"], ["I  K  O", "satchel, skills, wardrobe"], ["F3   F10", "performance, hide interface"]]]
+	if not Play.game: cols[1] = [["Looking", ""], ["E", "open, read, look closer, ride, say hello"], ["Z  X  C", "Skyhop, Featherfall, Blink charms"], ["Mounts", ""], ["H", "horse"], ["G", "griffin"], ["R", "speed stage, Shift R back"], ["Space  Ctrl", "climb, descend"], ["Hold right", "fly where you look"], ["Shift", "high up: ride the windroad"], ["Menus", ""], ["M", "map: stays open as you go"], ["N", "small map, large map"], ["J", "places found, and what is near"], ["T", "watch the guided tour"], ["Tab", "weather, time, graphics"], ["I   O", "satchel, wardrobe"], ["F11", "full screen or window"], ["F3   F10", "performance, hide interface"]]
 	for c in cols:
 		var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 18); gr.add_theme_constant_override("v_separation", 3); g.add_child(gr)
 		for r in c: var hd: bool = r[1] == ""; for i in 2: var l := big(Label.new(), 19, Color(.84, .72, .48)) if hd else lab(Label.new(), 18, Color(.95, .84, .60) if i == 0 else Color(.86, .82, .74)); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.text = r[i]; l.custom_minimum_size.x = [96, 270][i]; gr.add_child(l)
@@ -275,7 +288,8 @@ func page(title: String, text: String) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
-			KEY_M: open(panels.keys().filter(func(k): return k in ["map", "patch", "wide"] and panels[k].visible).front() if panels.map.visible or panels.patch.visible or panels.wide.visible else "map" if not world.land.away(pl.global_position.x, pl.global_position.z) else "patch" if Land.sewn(pl.global_position.x + world.land.org.x, pl.global_position.z + world.land.org.y) < .2 else "wide")
+			KEY_M: atlas.toggle()
+			KEY_N: atlas.resize_()
 			KEY_TAB: open("world")
 			KEY_I, KEY_B: open("bag")
 			KEY_K: if Play.game: open("skills")
@@ -283,7 +297,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_J: open("book_")
 			KEY_F1: open("help")
 			KEY_F10: root.visible = not root.visible
-			KEY_ESCAPE: open("")
+			KEY_ESCAPE:
+				if atlas.visible and not pl.ui_open: atlas.hide()
+				else: open("")
 			KEY_E: if panels.has("book") and panels.book.visible: open("book"); get_viewport().set_input_as_handled()
 var told_ := 0.
 func _far(d: float) -> void: # somebody who has never left the islands is told, once in a while, that there is more
@@ -312,7 +328,7 @@ func update(d: float) -> void:
 	hint.modulate.a = lerpf(hint.modulate.a, 1. if Time.get_ticks_msec() < 90000 or pl.ui_open else 0., 1. - exp(-d * .8)) # gone once you have settled in
 	for k in slots: var on: bool = pl.charms.get(k, false) or pl.mount == k or ga.kind == k or k == "blade" and pl.blade; slots[k].modulate = Color(1.2, 1.12, .95) if on else Color(.66, .66, .66, .72)
 	if panels.world.visible: (panels.world.get_meta("s") as HSlider).set_value_no_signal(env.hour)
-	if panels.map.visible: panels.map.get_meta("t").queue_redraw()
+	atlas.update(d)
 	frames.append(d * 1000.); if frames.size() > 240: frames.remove_at(0)
 	if perf.visible and Engine.get_process_frames() % 15 == 0:
 		var s := frames.duplicate(); s.sort(); var av := 0.; for x in s: av += x

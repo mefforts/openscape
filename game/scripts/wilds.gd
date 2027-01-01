@@ -213,8 +213,16 @@ func _drop(c: Vector2i) -> void:
 	free_.append(t[0])
 const NEARW := 2 # squares of wood nearer than this have the better of the two far shapes
 var plains := [{}, {}]
+var recut: Array = [] # woods that should be drawn with their other shape, one a frame
+func _plainer(c: Vector2i) -> int: return 0 if maxi(absi(c.x - lastw.x), absi(c.y - lastw.y)) <= NEARW else 1
+func _many(k: int, c: Vector2i, d: PackedFloat32Array, box: AABB) -> RID:
+	var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, d.size() / 16, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_custom_aabb(mm, box); RenderingServer.multimesh_set_mesh(mm, _far(k, c)); RenderingServer.multimesh_set_buffer(mm, d); return mm
+func _recut(c: Vector2i) -> void: # a new list from the one kept here: giving the old one another mesh makes the engine fetch it back from the card, and fifty of those stopped the picture for 25 ms at every half kilometre
+	if not woods.has(c) or woods[c][3] == _plainer(c): return
+	woods[c][3] = _plainer(c)
+	for q in woods[c][0]: var mm := _many(q[2], c, q[3], q[4]); RenderingServer.instance_set_base(q[1], mm); RenderingServer.free_rid(q[0]); q[0] = mm
 func _far(k: int, c: Vector2i) -> RID: # the shape a wood is drawn with: beyond a kilometre its trees are a dozen dots high, and there are tens of thousands of them
-	var o := 0 if maxi(absi(c.x - lastw.x), absi(c.y - lastw.y)) <= NEARW else 1
+	var o := _plainer(c)
 	if not plains[o].has(k):
 		var m: Mesh = w.lib[w.assets[k].name].imp; plains[o][k] = w.plainly(sparse(m) if o else m)
 	return (plains[o][k] as Mesh).get_rid()
@@ -252,12 +260,12 @@ func _plant(c: Vector2i, by: Dictionary) -> void:
 	asked_w.erase(c); if woods.has(c): return
 	var p := Vector3(c.x * FT - land.org.x, 0, c.y * FT - land.org.y); var out := []; var b := land.broad(c.x * FT + 256., c.y * FT + 256.)
 	for k: int in by:
-		var d: PackedFloat32Array = by[k]; var mm := RenderingServer.multimesh_create(); var ct := d.size() / 16; RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, _far(k, c)); RenderingServer.multimesh_set_buffer(mm, d)
-		var lo := 1e9; var hi := -1e9
+		var d: PackedFloat32Array = by[k]; var lo := 1e9; var hi := -1e9
 		for i in range(7, d.size(), 16): lo = minf(lo, d[i]); hi = maxf(hi, d[i])
-		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), p)); RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(-10, lo - 2., -10), Vector3(FT + 20, hi - lo + 50., FT + 20))); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF); out.append([mm, r, k])
+		var box := AABB(Vector3(-10, lo - 2., -10), Vector3(FT + 20, hi - lo + 50., FT + 20)); var mm := _many(k, c, d, box)
+		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), p)); RenderingServer.instance_set_custom_aabb(r, box); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF); out.append([mm, r, k, d, box])
 	woods[c] = [out, p]; var rs := []; for q in out: rs.append(q[1])
-	woods[c].append(rs); w._arrive(rs, AABB(Vector3(p.x, -500, p.z), Vector3(FT, 3000, FT)))
+	woods[c].append(rs); woods[c].append(_plainer(c)); w._arrive(rs, AABB(Vector3(p.x, -500, p.z), Vector3(FT, 3000, FT)))
 func _fell(c: Vector2i) -> void:
 	(woods[c][2] as Array).clear()
 	for q in woods[c][0]: RenderingServer.free_rid(q[1]); RenderingServer.free_rid(q[0])
@@ -279,15 +287,16 @@ func update(eye: Vector3, speed: float, all := false) -> void:
 			var k := c + Vector2i(x, y); if tiles.has(k) or asked.has(k) or not _dry(k, T) or asked.size() > (999 if all else 24): continue
 			if land.reads(k.x * T + 64., k.y * T + 64., 72.): asked[k] = WorkerThreadPool.add_task(sow.bind(k, g.duplicate()))
 	if fc != lastw or all or tick % 23 == 0:
-		if fc != lastw: lastw = fc; for q in woods: for o in woods[q][0]: RenderingServer.multimesh_set_mesh(o[0], _far(o[2], q)) # some have come nearer
+		if fc != lastw: lastw = fc; recut.clear(); for q in woods: if woods[q][3] != _plainer(q): recut.append(q) # some have come nearer
 		var cut := 0
 		for k in woods.keys(): if maxi(absi(k.x - fc.x), absi(k.y - fc.y)) > FR + 1:
-			if cut > 5 and not all: lastw = Vector2i(1 << 28, 0); break
+			if cut > 1 and not all: lastw = Vector2i(1 << 28, 0); break
 			cut += 1; _fell(k)
 		if speed < 400.: for r in range(0, FR + 1): for y in range(-r, r + 1): for x in range(-r, r + 1):
 			if maxi(absi(x), absi(y)) != r: continue
 			var k := fc + Vector2i(x, y); if woods.has(k) or asked_w.has(k) or not _dry(k, FT) or asked_w.size() > (999 if all else 8): continue
 			if land.reads(k.x * FT + 256., k.y * FT + 256., 262.): asked_w[k] = WorkerThreadPool.add_task(wood.bind(k, g.duplicate()))
+	if recut.size(): _recut(recut.pop_back()); while all and recut.size(): _recut(recut.pop_back())
 	if all: for q in asked.values() + asked_w.values(): WorkerThreadPool.wait_for_task_completion(q)
 	var t0 := w.slow(tb, "squares")
 	while true:

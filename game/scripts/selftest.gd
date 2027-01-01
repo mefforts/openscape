@@ -23,6 +23,9 @@ func run(main) -> void:
 	if "--quiet" in OS.get_cmdline_user_args(): await quiet(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--gates" in OS.get_cmdline_user_args(): await gates(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--trails" in OS.get_cmdline_user_args(): await trails(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--sails" in OS.get_cmdline_user_args(): await sails(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--swift" in OS.get_cmdline_user_args(): await swift(P, W); m.get_tree().quit(); return
+	if "--atlas" in OS.get_cmdline_user_args(): await atlas(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--corners" in OS.get_cmdline_user_args(): await corners(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--champs" in OS.get_cmdline_user_args(): await champs(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--six" in OS.get_cmdline_user_args(): await six(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -126,6 +129,7 @@ func run(main) -> void:
 	MO.clock = c0; check("the sky-whales keep clear of hills and arch, and swim through it", low > 40. and near_ > 25. and thru and fastest < 32., "lowest %.0f m, nearest the arch %.0f m, through %s, %.1f m/s at most" % [low, near_, thru, fastest])
 	# and one can land on the big one and be carried
 	P.set_mount(""); MO._swim(0.); var bk: Transform3D = MO.whales[0][0].transform; P.warp(bk * Vector3(0, 11.5, -6)); P.deck = -1; await secs(6.); var on1: bool = P.on_deck; var q0 := P.global_position; var l0: Vector3 = MO.whales[0][0].transform.affine_inverse() * q0; await secs(5.); var l1: Vector3 = MO.whales[0][0].transform.affine_inverse() * P.global_position; var went := q0.distance_to(P.global_position)
+	var spine: Vector3 = MO.whales[0][0].transform.basis.z; P.yaw = atan2(-spine.x, -spine.z); P.cyaw = P.yaw # along its back, not over its side
 	P.auto_in = Vector2(0, 1); await secs(1.); P.auto_in = Vector2.ZERO; var l2: Vector3 = MO.whales[0][0].transform.affine_inverse() * P.global_position; var still: bool = P.on_deck; P.jump(); await secs(.35); var air: bool = not P.on_deck; await secs(2.6)
 	var slid := Vector2(l0.x - l1.x, l0.z - l1.z).length() * 2.3 # its back heaves as it swims, so only across it
 	check("a sky-whale will carry you", on1 and still and air and P.on_deck and went > 60. and slid < .3 and l1.distance_to(l2) > 1.2, "standing %s, after a walk %s, jumped %s, went %.0f m, slid %.2f, walked %.1f, landed again %s" % [on1, still, air, went, slid, l1.distance_to(l2) * 2.3, P.on_deck])
@@ -639,7 +643,7 @@ func pops(P: Player, W: World) -> void: # what is not there yet when it ought to
 	print("PASS  late in all %.2f%%" % (all_ / maxi(of, 1)))
 func quiet(P: Player, W: World) -> void: # the world with no game in it: run with --world
 	check("there is no game", not Play.game); var R: Fray = m.fray; R.hard = true; m.env.speed = 0.; m.env.hour = 15.; m.ui.open(""); var u := func(n: String): m.ui.open(""); m.ui.open(n)
-	u.call("help"); await secs(.4); await pic("q_help"); m.ui.open("map"); await secs(.4); await pic("q_map"); m.ui.open("patch"); await secs(.4); await pic("q_patch"); m.ui.open("wide"); await secs(.4); await pic("q_wide"); m.ui.open("book_"); await secs(.4); await pic("q_places"); m.ui.open("bag"); await secs(.4); await pic("q_bag"); m.ui.open("")
+	u.call("help"); await secs(.4); await pic("q_help"); m.ui.open("map"); await secs(.4); await pic("q_map"); m.ui.open("patch"); await secs(.4); await pic("q_patch"); m.ui.open("wide"); await secs(.4); await pic("q_wide"); m.ui.atlas.hide(); m.ui.open("book_"); await secs(.4); await pic("q_places"); m.ui.open("bag"); await secs(.4); await pic("q_bag"); m.ui.open("")
 	await secs(1.); await pic("q_start"); check("four blades and tools are off the bar", m.ui.slots.size() == 5, str(m.ui.slots.keys()))
 	for k in [KEY_1, KEY_4, KEY_K]: var e := InputEventKey.new(); e.physical_keycode = k; e.pressed = true; Input.parse_input_event(e)
 	await secs(.3); check("no blade, no axe, no skills", R.arm < 0 and m.ga.kind == "" and not m.ui.panels.skills.visible)
@@ -927,3 +931,93 @@ func lords(P: Player, W: World) -> void: # the four lords of the wide world, eac
 			if f.state != last: last = f.state; if last == "blow": blows[f.mv[0]] = blows.get(f.mv[0], 0) + 1; if blows.size() == 2 and not has_meta(O[2]): set_meta(O[2], 1); pic("lord_%s1" % O[2])
 		var won := not is_instance_valid(f) or f.state == "dead"; R.bot = 0.; P.auto_in = Vector2.ZERO; await secs(3.); check(nm + " can be beaten, and its lamp burns", won and Fray.lit.has(k), "%.0f s, %d falls, %d harm %s, blows %s%s" % [t, falls, int(R.taken), str(R.by), str(blows), "" if won else "; %.0f%% left of it; %s" % [left * 100., str(spent)]]); await pic("lord_%s2" % O[2])
 	Skills.xp = had; Fray.lit = was; R.hard = false; R.draw_arm(-1)
+func _ship(kind: int, line := -1) -> Array: # a ship of this sort that is about: [name, what is known of it]
+	for k in m.ships.up: if m.ships.want.has(k) and int(m.ships.want[k][0]) == kind: return [k, m.ships.up[k]]
+	return []
+func _still(P: Player, no: int, t: float) -> Array: # does it keep one where one stands? [metres slid across the deck, metres gone over the ground, always on its feet]
+	var S: Ships = m.ships; var l0: Vector3 = S.carrier(no).affine_inverse() * P.global_position; var a := P.global_position + Vector3(W_().x, 0, W_().y); var feet := true; var s := 0.
+	while s < t: await m.get_tree().process_frame; s += minf(m.get_process_delta_time(), .05); feet = feet and P.on_g and P.deck == no
+	if not S.carries(no): return [999., 0., false]
+	return [l0.distance_to(S.carrier(no).affine_inverse() * P.global_position), a.distance_to(P.global_position + Vector3(W_().x, 0, W_().y)), feet]
+func W_() -> Vector2: return m.world.land.org
+func sails(P: Player, W: World) -> void: # boats and skyships carry people: every way aboard, and every sort of deck
+	var S: Ships = m.ships; P.set_mount(""); m.env.speed = 0.; var all: float = TAU * Ships.HOME[0][2] / Ships.STOP[4] + Ships.STOP[3] + Ships.STOP[2]
+	S.clock = all * 3. - 12.; var st := S.stop(17., -4.); var sq := S.stop(); P.warp(Vector3(st.x, W.height(st.x, st.y) + .1, st.y), atan2(st.x - sq.x, st.y - sq.y)); m.ui.open(""); m.env.hour = 16.5; P.cpitch = .22; P.zoom_t = 7.; await secs(6.); m.ui.open(""); await secs(.2); await pic("sail_come"); await secs(9.); await pic("sail_stop"); P.cpitch = -.2
+	var f := _ship(4); check("the ferry stops outside the city", f.size() > 0 and S.ferry(S.want[f[0]][1])[2] >= 0. if f.size() else false); if f.is_empty(): return
+	while S.lowered(S.want[f[0]], 0) < 1.: await m.get_tree().process_frame
+	var c: Node3D = f[1][5][0]; var g := W.height(c.position.x, c.position.z); check("its cradle comes down to the ground", absf(c.position.y - g - .31) < .12, "%.2f m up" % (c.position.y - g))
+	var side := c.transform * Vector3(4., 0, 0); P.warp(Vector3(side.x, W.height(side.x, side.z) + .1, side.z)); await secs(.3); var to := c.position - P.global_position; P.yaw = atan2(-to.x, -to.z); P.auto_in = Vector2(0, 1); await secs(.66); P.auto_in = Vector2.ZERO; await secs(.3); await pic("sail_cradle")
+	var no: int = f[1][3]; check("one can step on", P.deck == no + 1 and P.on_g, "deck %d, %.2f above its floor" % [P.deck, P.global_position.y - c.position.y])
+	while S.lowered(S.want[f[0]], 0) > .5: await m.get_tree().process_frame
+	await pic("sail_rise"); while S.lowered(S.want[f[0]], 0) > 0.: await m.get_tree().process_frame
+	await secs(.3); check("and is lifted to the rail", P.deck == no + 1 and P.on_g and P.global_position.y > g + 30., "%.1f m up" % (P.global_position.y - g)); await pic("sail_rail")
+	to = (f[1][0] as Node3D).transform * Vector3(0, 6, -11.) - P.global_position; P.yaw = atan2(-to.x, -to.z); P.auto_in = Vector2(0, 1); await secs(.9); P.auto_in = Vector2.ZERO; await secs(.8)
+	var l: Vector3 = S.carrier(no).affine_inverse() * P.global_position; check("and steps over onto the deck", P.deck == no and P.on_g and l.y > 5. and l.y < 6.5, "%.1f, %.1f, %.1f as the ship sees it" % [l.x, l.y, l.z])
+	P.zoom_t = 9.; await secs(6.); await pic("sail_deck"); var r: Array = await _still(P, no, 20.); check("the ferry carries one off", r[2] and r[0] < .25 and r[1] > 80., "slid %.2f m while going %.0f m, always on deck: %s" % r)
+	to = (f[1][0] as Node3D).transform.basis.z; P.yaw = atan2(-to.x, -to.z); var y0 := P.global_position.y; var v0: Vector3 = S.carrier(no).affine_inverse() * P.global_position; P.velocity.y = 8.2; P.on_g = false; await secs(1.2); var v1: Vector3 = S.carrier(no).affine_inverse() * P.global_position; check("a jump comes down where it went up", P.on_g and P.deck == no and v0.distance_to(v1) < .4, "%.2f m off" % v0.distance_to(v1))
+	to = (f[1][0] as Node3D).transform * Vector3(2.9, 6, -10.) - P.global_position; P.yaw = atan2(-to.x, -to.z); P.auto_in = Vector2(0, 1); await secs(to.length() / 6. - .05); to = (f[1][0] as Node3D).transform.basis.z; P.yaw = atan2(-to.x, -to.z); await secs(3.2); P.auto_in = Vector2.ZERO; await secs(.3); l = S.carrier(no).affine_inverse() * P.global_position; check("one can walk about on it", P.deck == no and P.on_g and l.z > v1.z + 8., "%.1f, %.1f, %.1f" % [l.x, l.y, l.z])
+	await secs(30.); P.cpitch = -.25; P.zoom_t = 12.; await secs(.9); await pic("sail_high"); check("and it takes one high above the city", P.deck == no and P.global_position.y > 150., "%.0f m" % P.global_position.y)
+	# one above a town far away
+	var T: Dictionary = S.moor[3]; m.journey(T.x + cos(T.a) * (T.r + 24.), T.q - sin(T.a) * (T.r + 24.)); await secs(4.); f = _ship(3); check("one lies above a town", f.size() > 0)
+	if f.size():
+		no = f[1][3]; var t0 := 0.; while S.lowered(S.want[f[0]], no) < 1. and t0 < 60.: await m.get_tree().process_frame; t0 += m.get_process_delta_time()
+		c = f[1][5][0]; P.warp(c.position + Vector3.UP * .1); await secs(.5); check("its cradle is down, and holds", P.deck == no + 1 and P.on_g); await pic("sail_town")
+		t0 = 0.; while S.lowered(S.want[f[0]], no) > 0. and t0 < 60.: await m.get_tree().process_frame; t0 += m.get_process_delta_time()
+		to = (f[1][0] as Node3D).transform * Vector3(0, 6, -11.) - P.global_position; P.yaw = atan2(-to.x, -to.z); P.auto_in = Vector2(0, 1); await secs(.9); P.auto_in = Vector2.ZERO; await secs(.6); check("and leads aboard", P.deck == no and P.on_g); await pic("sail_town2")
+	# one under way, landed on from above
+	var A: Array = S.air[5]; var at0: Array = []; for i in S.many(A): at0 = S.at([2, A, i]); break
+	m.journey(at0[0], at0[2]); await secs(1.); at0 = S.at([2, A, 0]); P.warp(Vector3(at0[0] - W_().x, at0[1] + 12., at0[2] - W_().y)); P.set_mount("griffin"); var t1 := 0.
+	while t1 < 6. and not (P.on_g and P.deck >= 100): await m.get_tree().process_frame; t1 += minf(m.get_process_delta_time(), .05); at0 = S.at([2, A, 0]); P.velocity = Vector3(at0[3], 0, at0[4]) * (0. if P.deck >= 100 else 17.) + Vector3.DOWN * 5.
+	P.velocity = Vector3.ZERO; P.set_mount(""); await secs(1.); no = P.deck; check("a griffin can land on one under way", no >= 100 and P.on_g, "deck %d" % no); if no >= 100: r = await _still(P, no, 12.); await pic("sail_way"); check("and it carries one on", r[2] and r[0] < .3 and r[1] > 150., "slid %.2f m while going %.0f m, always on deck: %s" % r)
+	# at sea
+	for kind in [1, 0]:
+		var q: Array = []; for v in S.sea.values(): for s in v: if int(s[3]) == kind and q.is_empty(): q = s
+		var p := S.at([kind, q]); m.journey(p[0] + p[3] * 30., p[2] + p[4] * 30.); await secs(3.); f = []; for k in S.up: if S.want.has(k) and S.want[k][1] == q: f = [k, S.up[k]]
+		var nm: String = ["sloop", "galleon"][kind]; check("a %s is about" % nm, f.size() > 0); if f.is_empty(): continue
+		no = f[1][3]; var n: Node3D = f[1][0]; var w := n.transform * Vector3(Ships.HULL[kind][0] + 4., 0, 1.); P.warp(Vector3(w.x, -1., w.z)); await secs(.3); await pic("sail_swim%d" % kind); check("one in the water beside the %s can climb up" % nm, P.swim and S.seek(P.global_position) == no, "swims: %s" % P.swim)
+		P.board(no); await secs(1.1); await pic("sail_climb%d" % kind); t1 = 0.; while P.haul.size() and t1 < 9.: await m.get_tree().process_frame; t1 += minf(m.get_process_delta_time(), .05)
+		await secs(.5); r = await _still(P, no, 8.); l = S.carrier(no).affine_inverse() * P.global_position; check("and stands on the %s" % nm, r[2] and r[0] < .3 and r[1] > 15., "slid %.2f m while going %.0f m, always on deck: %s" % r); await pic("sail_sea%d" % kind)
+	# and in harbour
+	var H := -1; for i in Finds.all.size(): if Finds.all[i][0] == "harbour" and int(Finds.all[i][6]) > 4: H = i; break
+	if H >= 0:
+		var p := S.at([5, Finds.all[H], 1. if H % 2 else -1.]); m.journey(p[0], p[2]); await secs(4.); f = _ship(5); check("a ship lies in harbour", f.size() > 0); if f.size(): no = f[1][3]; var w: Vector3 = (f[1][0] as Node3D).transform * Vector3(-(Ships.HULL[1][0] + 3.) * (1. if H % 2 else -1.), 0, 0); P.warp(Vector3(w.x, maxf(W.height(w.x, w.z), 0.) + 2., w.z)); await secs(.5); check("and can be boarded", S.seek(P.global_position) == no); P.board(no); await secs(4.); check("from the quay", P.deck == no and P.on_g); await pic("sail_quay")
+func swift(P: Player, W: World) -> void: # the griffin at its fastest, climbing and diving: which frames take too long, and what was done in them
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); m.env.speed = 0.; m.env.hour = 15.
+	var dr := [0, 0.]; RenderingServer.frame_pre_draw.connect(func(): dr[0] = Time.get_ticks_usec()); RenderingServer.frame_post_draw.connect(func(): dr[1] = (Time.get_ticks_usec() - dr[0]) / 1000.)
+	for leg in [["island", 700., 330., -PI * .5], ["city", 1500., 900., .6], ["second", -7200., 300., 1.2], ["wide", -48000., -52000., .8], ["woods", 60000., 30000., 2.2], ["woods2", 61000., 27500., 2.2], ["coast", 20000., -60000., 4.]]:
+		if absf(leg[1]) > 10000.: m.journey(leg[1], leg[2])
+		else:
+			if W.land.org != Vector2.ZERO: m.journey(0., 0.)
+			P.warp(Vector3(leg[1], W.height(leg[1], leg[2]) + 60., leg[2]))
+		P.set_mount("griffin"); P.stage.griffin = 3; P.yaw = leg[3]; P.cyaw = P.yaw; await secs(5.); var L := []; var ms := []; var t := 0.; W.slow_log = []; var last := Time.get_ticks_usec(); P.auto_in = Vector2(0, 1)
+		var jobs: Callable = func(): return W.stream_q.size()
+		while t < 30.:
+			var climb: bool = fmod(t, 10.) < 5.; P.global_position.y += (34. if climb else -34. if P.global_position.y > W.height(P.global_position.x, P.global_position.z) + 30. else 0.) * minf(m.get_process_delta_time(), .05)
+			W.slow_log.clear(); var pp: int = m.tour._pipes(); await m.get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000.; last = now; t += d * .001; ms.append(d)
+			L.append([d, t, climb, P.global_position.y, Performance.get_monitor(Performance.TIME_PROCESS) * 1000., Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000., RenderingServer.viewport_get_measured_render_time_gpu(m.get_viewport().get_viewport_rid()), jobs.call(), m.tour._pipes() - pp, dr[1], str(W.slow_log.duplicate())])
+		P.auto_in = Vector2.ZERO; var s := ms.duplicate(); s.sort(); var mid: float = s[s.size() / 2]; var slow := 0; for d in ms: if d > mid * 2. and d > 20.: slow += 1
+		print("swift %-7s middle %.1f ms   99%% %.1f   worst %.1f   frames over twice the middle and 20 ms: %d in 30 s" % [leg[0], mid, s[int(s.size() * .99)], s[-1], slow])
+		L.sort_custom(func(x, y): return x[0] > y[0]); for q in L.slice(0, 12): print("swift    %6.1f ms at %4.1f s  climbing %s  height %4.0f   scripts %5.1f  physics %5.1f  gpu %5.1f  waiting %d  shaders %d  handing over %.1f  %s" % q)
+	W.slow_log = null
+func _mouse(at: Vector2, b := 0, down := false, twice := false, by := Vector2.ZERO) -> void: # as if by hand, in the measure of the interface
+	var vp: Viewport = m.get_viewport(); var x: Transform2D = vp.get_final_transform(); var e: InputEventMouse
+	if b: var q := InputEventMouseButton.new(); q.button_index = b; q.pressed = down; q.double_click = twice; e = q
+	else: var q := InputEventMouseMotion.new(); q.relative = x.basis_xform(by); q.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0; e = q
+	e.position = x * at; e.global_position = e.position; var deaf: bool = vp.gui_disable_input; vp.gui_disable_input = false; vp.push_input(e); vp.gui_disable_input = deaf; await m.get_tree().process_frame
+func atlas(P: Player, W: World) -> void: # the map as a window of its own: everything one does with it, by mouse, while the hero walks on
+	var A = m.ui.atlas; m.env.hour = 11.; m.ui.open(""); P.warp(Vector3(700, W.height(700, 330) + .1, 330), -PI / 2); await secs(1.); A.small = false; A._take(); A.hide(); A.toggle(); await secs(.4)
+	check("M opens the map without stopping anything", A.visible and not P.ui_open and A.leaf == "map"); await pic("at_large"); var p0 := P.global_position; P.auto_in = Vector2(0, 1); await secs(2.); check("one walks on with it open", p0.distance_to(P.global_position) > 8., "%.1f m" % p0.distance_to(P.global_position)); await pic("at_walk")
+	var vp_: Viewport = m.get_viewport(); var deaf_: bool = vp_.gui_disable_input; vp_.gui_disable_input = false # going deaf in between lets go of whatever is held
+	var q0: Vector2 = A.position; await _mouse(q0 + Vector2(260, 14), 1, true); A.moving = true; for i in 10: await _mouse(q0 + Vector2(260 - i * 12., 14 - i * 6), 0, true, false, Vector2(-12, -6)); A.moving = true
+	await _mouse(A.position + Vector2(260, 14), 1, false); vp_.gui_disable_input = deaf_; check("its bar moves it, and it remembers", A.position.distance_to(q0) > 60. and (A.rects.big.position as Vector2).distance_to(A.position) < 1., "%s to %s" % [q0, A.position])
+	A._grip_test(Vector2i(1, 1), A.position + A.size - Vector2(300, 120)); var s1: Vector2 = A.size; check("its corner sizes it", s1.x < 960. and s1.y < 520., "%s" % s1)
+	await secs(.2); var z0: float = A.L.map.z; var c: Vector2 = A.position + A.clip.position + A.clip.size * .5; for i in 6: await _mouse(c, MOUSE_BUTTON_WHEEL_UP, true)
+	check("the wheel magnifies it", A.L.map.z > z0 * 2.5, "%.2f to %.2f" % [z0, A.L.map.z]); var mid: Vector2 = A.L.map.off + A._hero() * A.L.map.z; check("with the hero in the middle", mid.distance_to(A.clip.size * .5) < 40., "%.0f off" % mid.distance_to(A.clip.size * .5)); await secs(.3); await pic("at_zoom")
+	var o0: Vector2 = A.L.map.off; await _mouse(c, 1, true); A.panning = true
+	for i in 6: A.panning = true; await _mouse(c + Vector2(20, 9) * (i + 1), 0, true, false, Vector2(20, 9))
+	await _mouse(c + Vector2(120, 54), 1, false); var went: float = (A.L.map.off as Vector2).distance_to(o0); check("it can be drawn about", went > 60. and not A.follow, "%.0f" % went); await secs(.3); await pic("at_pan")
+	P.auto_in = Vector2.ZERO; A.follow = false; A.size = Vector2(1000, 560); A._zoom(1., A.clip.size * .5); await secs(.2); var goal := Vector2(-460., 120.); var sp: Vector2 = A.position + A.clip.position + A.L.map.off + m.ui._chart(goal.x, goal.y) * A.L.map.z; await _mouse(sp, 1, true); await _mouse(sp, 1, false); await secs(.4); check("one click goes nowhere", Vector2(P.global_position.x, P.global_position.z).distance_to(goal) > 300.)
+	await _mouse(sp, 1, true, true); await _mouse(sp, 1, false); await secs(1.5); check("two clicks travel", Vector2(P.global_position.x, P.global_position.z).distance_to(goal) < 15. and A.visible, "%.1f m off" % Vector2(P.global_position.x, P.global_position.z).distance_to(goal))
+	A.resize_(); A.follow = true; await secs(.5); check("there is a small one", A.size.x < 500.); P.set_mount("griffin"); P.stage.griffin = 3; P.auto_in = Vector2(0, 1); await secs(3.); A._zoom(3., A.clip.size * .5); await secs(.5); await pic("at_small")
+	m.journey(-48000., -52000.); await secs(3.); check("it turns to the leaf one is on", A.leaf == "wide" and A.visible, A.leaf); P.auto_in = Vector2(0, 1); await secs(2.); A._zoom(6., A.clip.size * .5); await secs(.5); await pic("at_small2"); A.resize_(); A._zoom(3., A.clip.size * .5); await secs(.6); await pic("at_wide"); A.show_leaf("patch"); A.follow = false; await secs(.4); await pic("at_patch")
+	A.hide(); await secs(.2); check("and it goes away again", not A.visible)

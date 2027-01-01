@@ -52,7 +52,8 @@ var lantern := OmniLight3D.new()
 var ui_open := false
 var walk_t := 0.
 var on_g := false
-var deck := -1 # which sky-whale is carrying us
+var deck := -1 # which sky-whale is carrying us, or from 100 up which ship
+var haul := [] # climbing over the side of a boat: [ship, from, over the rail, where one stands, how far, how long it takes]
 var deck_tf := Transform3D()
 var on_deck := false
 var rode := false
@@ -137,7 +138,7 @@ func blink() -> void:
 	Fx.flash(get_parent(), to + Vector3.UP, Color(.5, .8, 1), 5., 9., .35); global_position = to; velocity.y = maxf(velocity.y, 0); Fx.sound(self, "blink", -8)
 
 func warp(p: Vector3, y := NAN) -> void:
-	auto_run = false; global_position = p; velocity = Vector3.ZERO; deck = -1; on_deck = false; world.focus = p; world.stream(true); if not is_nan(y): yaw = y; cyaw = y
+	auto_run = false; global_position = p; velocity = Vector3.ZERO; deck = -1; haul = []; on_deck = false; world.focus = p; world.stream(true); if not is_nan(y): yaw = y; cyaw = y
 	eye = p + Vector3.UP * 1.6
 
 func _process(d: float) -> void:
@@ -160,6 +161,7 @@ func _process(d: float) -> void:
 	if swim and mount == "horse" and steed == "lanternback": swim = false; gy = -.75; wy = 0. # it swims, and does not see what the fuss is about
 	if swim and mount == "horse": set_mount("")
 	if perch.size(): _aloft(d, mv, dir); return
+	if haul.size(): _hauled(d); return
 	var sp := WALK * Trade.fed("speed") * (1. + .004 * Skills.up("wander")) * (1.35 if k.call(KEY_SHIFT) and mount == "" else 1.) * (.7 if mv.y < 0 else 1.); var gliding_ := gliding; gliding = false
 	if mount != "griffin": road = 0.
 	if mount == "griffin":
@@ -207,7 +209,9 @@ func _process(d: float) -> void:
 	if global_position.y < gy - .05: global_position.y = gy; velocity.y = maxf(velocity.y, 0.); on_g = true
 	else: on_g = is_on_floor() if mount != "griffin" else is_on_floor() and velocity.y < .6
 	on_deck = false
-	if deck >= 0:
+	if deck >= 100:
+		if on_g and not rode and not deck & 1 and get_parent().ships.carries(deck): rode = true; var nm: Array = get_parent().ships.called(deck); get_parent().ui.announce(nm[0], nm[1], 58); get_parent().ui.look_t = 7.
+	elif deck >= 0:
 		var q: Array = get_parent().motion.deck(global_position)
 		if q.size() and velocity.y < .6 and (global_position.y < q[1] + .03 or was and global_position.y < q[1] + 1.):
 			var up_ := deck_tf.basis.y; global_position += up_ * ((q[1] - global_position.y) / up_.y); velocity.y = maxf(velocity.y, 0.); on_deck = true; on_g = true
@@ -259,18 +263,29 @@ func _aloft(d: float, mv: Vector2, dir: Vector3) -> void: # walking about on som
 	body.rotation.x = 0.; body.rotation.z = 0.; hero.position = Vector3.ZERO; hero.hero(d, {speed = hv, vel = Vector3(0, 0, -hv), vy = 0., ground = true, mount = "", glide = false, swim = false, dive = 0., turn = 0., tool = "", tp = 0.})
 	eye.y = global_position.y + 1.62; if not cam_free: _camera(d)
 
-func _carry() -> void: # standing on a sky-whale, or just above one: go where it goes. Our own speed is then speed across its back.
-	var mo: Motion = get_parent().motion; if mo == null or mo.whales.is_empty(): return
+func _carry() -> void: # standing on a sky-whale or a ship, or just above one: go where it goes. Our own speed is then speed across its back.
+	var mo: Motion = get_parent().motion; var sh: Ships = get_parent().ships; if mo == null or mo.whales.is_empty() or sh == null: return
+	if deck >= 100 and not sh.carries(deck): deck = -1; haul = []; rode = false
 	if deck >= 0:
-		var now: Transform3D = mo.carrier(deck); var to := now * (deck_tf.affine_inverse() * global_position); var by := to - global_position
+		var now: Transform3D = mo.carrier(deck) if deck < 100 else sh.carrier(deck); var to := now * (deck_tf.affine_inverse() * global_position); var by := to - global_position
 		if by.length() < 12.: var a := wrapf(now.basis.get_euler().y - deck_tf.basis.get_euler().y, -PI, PI); global_position = to; eye += by; yaw += a; cyaw += a
 		deck_tf = now
-	var q := mo.deck(global_position); var k: int = q[0] if q.size() else -1
+	if haul.size(): return
+	var q := mo.deck(global_position); var k: int = q[0] if q.size() else sh.deck(global_position)
 	if k == deck: return
-	if deck >= 0: velocity += mo.drift(deck)
-	if k >= 0: velocity -= mo.drift(k); deck_tf = mo.carrier(k)
+	if deck >= 0: velocity += mo.drift(deck) if deck < 100 else sh.drift(deck)
+	if k >= 0: velocity -= mo.drift(k) if k < 100 else sh.drift(k); deck_tf = mo.carrier(k) if k < 100 else sh.carrier(k)
 	else: rode = false
 	deck = k
+func board(no: int) -> void: # up the side of a boat
+	var sh: Ships = get_parent().ships; var way := sh.aboard(no, global_position); set_mount(""); deck = no; deck_tf = sh.carrier(no); haul = [no] + way + [0., maxf(1.1, (way[0].distance_to(way[1])) / 4.5) + .5]; velocity = Vector3.ZERO; Fx.sound(self, "whoosh", -14., .8)
+func _hauled(d: float) -> void:
+	haul[4] += d; var t: float = haul[4]; var up_: float = haul[5] - .5; var l: Vector3 = (haul[1] as Vector3).lerp(haul[2], smoothstep(0., up_, t)) if t < up_ else (haul[2] as Vector3).lerp(haul[3], smoothstep(up_, haul[5], t))
+	if t < up_: var s: float = smoothstep(0., up_, t); l.x = lerpf(haul[1].x, haul[2].x, minf(s * 2.2, 1.)); l.z = lerpf(haul[1].z, haul[2].z, minf(s * 2.2, 1.)) # to the ladder first, then up it
+	global_position = deck_tf * l; velocity = Vector3.ZERO; swim = false; on_g = t >= up_; jumps = 0; var to: Vector3 = deck_tf.basis * Vector3(-signf(haul[2].x), 0, 0); body.rotation.y = lerp_angle(body.rotation.y, atan2(-to.x, -to.z), 1. - exp(-d * 12.)); body.rotation.x = 0.; body.rotation.z = 0.; step_acc += d
+	if step_acc > .28: step_acc = 0.; Fx.sound(self, "step", -16., randf_range(.7, .9))
+	hero.position = Vector3.ZERO; hero.hero(d, {speed = 2.6, vel = Vector3(0, 0, -2.6), vy = 0., ground = true, mount = "", glide = false, swim = false, dive = 0., turn = 0., tool = "", tp = 0.}); eye.y = global_position.y + 1.62; if not cam_free: _camera(d)
+	if t >= haul[5]: haul = []; on_g = true
 
 func _wake(on: bool) -> void: # vapour drawn off the wingtips at speed
 	if not on and tips[0].is_empty(): return
@@ -319,10 +334,10 @@ func _camera(d: float) -> void:
 	var bs := Basis.from_euler(Vector3(cpitch, cyaw, 0)); var back := bs.z; var sph := SphereShape3D.new(); sph.radius = .22; var q := PhysicsShapeQueryParameters3D.new(); q.shape = sph; q.transform = Transform3D(Basis(), eye); q.motion = back * zoom; q.exclude = [get_rid()]; q.collision_mask = 1
 	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); p.y = maxf(p.y, world.height(p.x, p.z) + .28)
 	var hm: Home = get_parent().home; if hm and hm.at != "" and hm.room: p = hm.keep(p)
-	if deck >= 0: var dq: Array = get_parent().motion.deck(p); if dq.size(): p.y = maxf(p.y, dq[1] + .5)
+	if deck >= 0 and deck < 100: var dq: Array = get_parent().motion.deck(p); if dq.size(): p.y = maxf(p.y, dq[1] + .5)
 	shake = maxf(0., shake - d * 2.2); var sv := Vector3(randf() - .5, randf() - .5, 0) * shake * .12
 	var hs := velocity.length() if mount == "griffin" else Vector2(velocity.x, velocity.z).length(); cam.global_transform = Transform3D(bs, p + bs * sv); cam.fov = lerpf(cam.fov, 58. + clampf(hs - 7., 0, 10) * .9 + clampf((hs - 17.) / 43., 0, 1) * 13. + clampf(hs / 900., 0., 1.) * 14., 1. - exp(-d * 3.)); hero.visible = cdist > .9
 
 func moved(by: Vector3) -> void: # the whole world has just been moved by this much; nothing may show
-	eye -= by
+	eye -= by; deck_tf.origin -= by
 	for t in tips: for i in t.size(): t[i] -= by

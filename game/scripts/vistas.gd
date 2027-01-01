@@ -65,6 +65,7 @@ func model(n: String) -> Dictionary:
 	return e
 func update(d: float) -> void:
 	visible = w.land != null and main.env.beyond.is_empty(); if not visible or at.is_empty(): return
+	if todo.size(): _firm()
 	t -= d; var moved: bool = org != w.land.org; if t > 0. and not moved: return
 	t = .3; org = w.land.org; var pl: Player = main.pl; var p: Vector3 = pl.cam.global_position if pl.cam_free else pl.global_position; out = []; var made := 0
 	var N := {}; for i in near(p.x + org.x, p.z + org.y, FAR): N[i] = true
@@ -73,6 +74,11 @@ func update(d: float) -> void:
 		if bad.has(KEY[int(at[i][0])]): continue
 		if not up.has(i):
 			if made > 0: t = .02; continue # one at a time: the first of its kind has to be fetched
+			var nm: String = "vi_" + KEY[int(at[i][0])]; var fl := "res://models/%s.glb" % nm
+			if not w.lib.has(nm) and not pl.cam_free and Vector2(at[i][1] - org.x - p.x, at[i][2] - org.y - p.z).length() > NEAR * float(at[i][5]): # far off still: it is read while one flies on
+				if not coming.has(nm): coming[nm] = true; ResourceLoader.load_threaded_request(fl); continue
+				if ResourceLoader.load_threaded_get_status(fl) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+			if coming.has(nm): coming.erase(nm); ResourceLoader.load_threaded_get(fl)
 			made += 1; var n := Node3D.new(); add_child(n); var f := MeshInstance3D.new(); f.mesh = model("vi_" + KEY[int(at[i][0])]).far; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(f); up[i] = [n, f, null, [], {}]; _seat(i)
 		elif moved: _dark(i); _seat(i)
 		var l := Vector2(at[i][1] - org.x - p.x, at[i][2] - org.y - p.z).length(); var s: float = at[i][5]
@@ -88,10 +94,22 @@ func _near(i: int) -> void:
 	if e.det: var q := MeshInstance3D.new(); q.mesh = e.det; q.visibility_range_end = 90.; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(q)
 	if e.shapes.size():
 		var b := StaticBody3D.new(); add_child(b); n.tree_exited.connect(b.queue_free); b.global_transform = Transform3D(up[i][0].global_transform.basis.orthonormalized(), up[i][0].global_position) # what is solid must not be scaled by its parent
-		for s in e.shapes: var c := CollisionShape3D.new(); c.shape = _sized(s, at[i][5]); b.add_child(c)
+		for s in e.shapes: todo.append([b, s, float(at[i][5]), 0])
+		if main.pl.cam_free or Vector2(at[i][1] - org.x - main.pl.global_position.x, at[i][2] - org.y - main.pl.global_position.z).length() < 260. * float(at[i][5]): while todo.size(): _firm() # one is there already
 	var M := {}; for a in e.anchors: (M.get_or_add(a[0], []) as Array).append(a[1])
 	up[i][4] = M; var L := []; for q: Vector3 in M.get("warm", []): L.append([up[i][0].transform * q, "warm"])
 	w.land.wilds._lamps(L, true); up[i][3] = L
+const BIT := 2400 # corners of triangles made solid in one frame: a whole landmark at once stopped the picture for 40 ms
+var todo: Array = []; var coming := {}
+func _firm() -> void:
+	var q: Array = todo[0]; if not is_instance_valid(q[0]) or not (q[0] as Node).is_inside_tree(): todo.pop_front(); return
+	var c := CollisionShape3D.new()
+	if q[1] is ConcavePolygonShape3D:
+		if q.size() < 5: q.append((q[1] as ConcavePolygonShape3D).get_faces())
+		var f: PackedVector3Array = (q[4] as PackedVector3Array).slice(q[3], q[3] + BIT); for j in f.size(): f[j] *= q[2]
+		var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(f); c.shape = s; q[3] += BIT; if q[3] >= q[4].size(): todo.pop_front()
+	else: c.shape = _sized(q[1], q[2]); todo.pop_front()
+	q[0].add_child(c)
 static func _sized(s: Shape3D, k: float) -> Shape3D:
 	if s is ConcavePolygonShape3D:
 		var f: PackedVector3Array = s.get_faces(); for j in f.size(): f[j] *= k

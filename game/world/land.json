@@ -1186,7 +1186,7 @@
 "low": [
 "fl_high_b",
 "fl_high_b",
-"crag_a",
+"st_slate_d",
 "ice_a"
 ],
 "leaf": "3c5044",
@@ -1327,9 +1327,9 @@
 "low": [
 "fl_storm_b",
 "fl_storm_b",
-"crag_a",
-"crag_b",
-"crag_c"
+"st_basalt_d",
+"st_basalt_e",
+"st_basalt_a"
 ],
 "leaf": "30482c",
 "fog": "66727e",
@@ -1412,9 +1412,9 @@
 "low": [
 "fl_fjord_b",
 "fl_fjord_b",
-"crag_a",
-"crag_b",
-"crag_c"
+"st_slate_d",
+"st_slate_e",
+"st_slate_a"
 ],
 "leaf": "385030",
 "fog": "a4b8c4",
@@ -2138,10 +2138,10 @@
 ],
 "low": [
 "fl_titan_b",
-"crag_a",
-"crag_b",
+"st_titan_d",
+"st_titan_e",
 "fl_titan_b",
-"crag_c"
+"st_titan_a"
 ],
 "leaf": "507038",
 "fog": "b4c0c8",
@@ -3273,9 +3273,9 @@
 "low": [
 "fl_last_b",
 "fl_last_b",
-"crag_a",
-"crag_b",
-"crag_c"
+"st_last_d",
+"st_last_e",
+"st_last_a"
 ],
 "leaf": "a87c38",
 "fog": "f0b490",

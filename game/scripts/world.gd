@@ -98,7 +98,7 @@ const DET := {castle_library = 34., castle_hall = 75., castle_within = 75., cast
 func load_asset(n: String) -> Dictionary:
 	if lib.has(n): return lib[n]
 	var e := {mesh = null, mid = null, det = null, far = null, imp = null, shapes = [], anchors = []}
-	var ps: PackedScene = load("res://models/%s.glb" % n)
+	var t0 := Time.get_ticks_usec(); var ps: PackedScene = load("res://models/%s.glb" % n)
 	var s := ps.instantiate(); if s.has_meta("shape"): e.shapes.append(s.get_meta("shape"))
 	if s.has_meta("parts"): e.parts = s.get_meta("parts")
 	for c in s.get_children():
@@ -109,7 +109,7 @@ func load_asset(n: String) -> Dictionary:
 			e.anchors.append([String(c.name).substr(3).rstrip("0123456789_#@"), c.position])
 	var hide := OS.get_environment("HIDE") # measuring only: HIDE=part:prefix,part:prefix
 	if hide != "": for q in hide.split(","): var a := q.split(":"); if n.begins_with(a[1]) and e[a[0]]: var tiny := ArrayMesh.new(); var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[0] = PackedVector3Array([Vector3.ZERO, Vector3(0, .001, 0), Vector3(.001, 0, 0)]); ar[1] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP]); ar[4] = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]); tiny.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); e[a[0]] = tiny
-	s.free(); lib[n] = e; return e
+	s.free(); lib[n] = e; slow(t0, "loading " + n); return e
 
 func _drifts(n: String) -> bool: return n == "ring_shard" or n.begins_with("vl_float")
 func _afloat(m: Mesh) -> Mesh: # its own copies of the materials, told to move (shaders/drift.gdshaderinc)

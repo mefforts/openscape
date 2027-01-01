@@ -39,6 +39,7 @@ func _ready() -> void:
 	await get_tree().process_frame; await get_tree().process_frame
 	var t0 := Time.get_ticks_msec(); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	add_child(world); env.world = world; add_child(env); var cf := ConfigFile.new(); env.set_quality(cf.get_value("g", "q", 2) if cf.load("user://settings.cfg") == OK else 2)
+	for a in said: if a.begins_with("--quality="): env.set_quality(clampi(int(a.substr(10)), 0, 3)) # 0 low, 1 medium, 2 high, 3 ultra, for this run only
 	pl.world = world; pl.process_mode = Node.PROCESS_MODE_INHERIT; add_child(pl); pl.set_process(false); ga.world = world; ga.pl = pl; add_child(ga); ui.pl = pl; ui.env = env; ui.world = world; ui.ga = ga; add_child(ui); env.struck.connect(_struck); _life(); _reads(); add_child(arcade); arcade.setup(self); add_child(mending); mending.setup(self); life.env = env; add_child(life)
 	print("  systems    %d ms" % (Time.get_ticks_msec() - t0)); pl.warp(Vector3(-190, world.height(-190, 150) + .1, 150), 1.05); print("  warp    %d ms" % (Time.get_ticks_msec() - t0)); env.snap(pl.cam, pl.global_position); pl.set_process(true); world.update(pl.global_position, 0.); ready_ = true; print("loaded in %d ms" % (Time.get_ticks_msec() - t0))
 	tour = Tour.new(self); add_child(tour)
@@ -244,7 +245,7 @@ func _process(d: float) -> void:
 	if armoury == null: armoury = Armoury.new(); add_child(armoury); armoury.setup(self)
 	if lamp == null: lamp = FirstLamp.new(); add_child(lamp); lamp.setup(self)
 	if pl.stable == null: pl.stable = Stable.new(); pl.body.add_child(pl.stable); pl.stable.setup(self); pl.stable.visible = false
-	behind.update(d); home.update(d); errand.update(d); loose.update(d); greats.update(d); tales_.update(d); hold.update(d); quarters.update(d); vistas.update(d); gates.update(d); corners.update(d); nooks.update(d); drakes.update(d); deep.update(d); skills.update(d); trade.update(d); z = world.slow(z, "all doors and trades"); fray.update(d); z = world.slow(z, "all fighting"); wear.update(d); book.update(d); pets.update(d); lamp.update(d); armoury.update(d); pl.stable.update(d); z = world.slow(z, "all belongings")
+	behind.update(d); z = world.slow(z, "behind"); home.update(d); z = world.slow(z, "home"); errand.update(d); loose.update(d); z = world.slow(z, "loose"); greats.update(d); z = world.slow(z, "greats"); tales_.update(d); z = world.slow(z, "tales"); hold.update(d); z = world.slow(z, "hold"); quarters.update(d); z = world.slow(z, "quarters"); vistas.update(d); z = world.slow(z, "vistas"); gates.update(d); z = world.slow(z, "gates"); corners.update(d); z = world.slow(z, "corners"); nooks.update(d); z = world.slow(z, "nooks"); drakes.update(d); z = world.slow(z, "drakes"); deep.update(d); skills.update(d); trade.update(d); z = world.slow(z, "all doors and trades"); fray.update(d); z = world.slow(z, "all fighting"); wear.update(d); book.update(d); pets.update(d); lamp.update(d); z = world.slow(z, "lamp"); armoury.update(d); pl.stable.update(d); z = world.slow(z, "all belongings")
 	world.update(pl.cam.global_position, d); z = world.slow(z, "all world")
 	ga.update(d); z = world.slow(z, "all gathering")
 	ui.update(d); z = world.slow(z, "all screen")
@@ -268,6 +269,7 @@ func _process(d: float) -> void:
 			if pl.perch.size(): near_book = true; tale = "_"; ui.prompt.text = "Space   Jump down"
 			elif pal.size(): near_book = true; tale = "%"; ui.prompt.text = "E   " + ("Ride the " + pal[0].kind if Beasts.STEEDS.has(pal[0].kind) else "Say hello")
 			elif up_.size(): near_book = true; tale = "^"; ui.prompt.text = "E   Climb the hillwalker"
+			elif pl.deck < 0 and pl.mount == "" and ships.seek(p) >= 0: near_book = true; tale = "s"; ui.prompt.text = "E   Climb aboard"
 			elif Play.game:
 				who = people.beside(p, pl.yaw); if who >= 0 and ui.hush < .2: near_book = true; tale = "@"; ui.prompt.text = "E   " + {"": "Speak", "smith": "Speak to the smith", "cook": "Ask what is cooking", "merchant": "See what is for sale"}[Trade.ROLE.get(people.names[int(people.folk[who])], "")]
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
@@ -297,6 +299,9 @@ func _input(e: InputEvent) -> void:
 		elif tale == "#": arcade.play()
 		elif tale == "%": befriend()
 		elif tale == "^": climb()
+		elif tale == "s":
+			var no := ships.seek(pl.global_position)
+			if no >= 0 and pl.haul.is_empty(): pl.board(no)
 		elif tale == "_": pl.jump()
 		elif tale == "@":
 			var fg := people.names[int(people.folk[who])]; var there: bool = not world.land.town.is_empty() and world.land.away(pl.global_position.x, pl.global_position.z); var l: Array
@@ -490,7 +495,9 @@ func place(o: Dictionary) -> void:
 	if o.has("lit") and o.lit is Array: for q_ in o.lit: Fray.lit[Vector2i(int(q_[0]), int(q_[1]))] = [q_[0] * 1000., q_[1] * 1000., 100.] # lamps that burn, in kilometres
 	if o.has("done"): for e_ in o.done: Errand.got[int(e_)] = [Errand.END, 0]
 	if o.has("gifts"): for g in o.gifts: Letters.gifts[g] = true
-	if o.has("panel"): ui.open(o.panel)
+	if o.get("panel", "") == "result": ui.result(FileAccess.get_file_as_string("user://benchmark.txt"))
+	elif o.has("panel"): ui.open(o.panel)
+	if o.has("mapz"): ui.atlas.follow = false; ui.atlas._zoom(float(o.mapz), ui.atlas.clip.size * .5)
 	if o.has("bolt"): _struck(Vector3(o.bolt[0], world.height(o.bolt[0], o.bolt[1]), o.bolt[1]))
 	world.focus = v; world.stream(true); world.last_cell = Vector2i(99999, 9); env.snap(pl.cam, v)
 	for i in 12: world.update(v, .3)

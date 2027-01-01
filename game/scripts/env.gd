@@ -40,7 +40,7 @@ func _fall(k: float, ct_: float) -> void:
 	elif q.size() and Color(q[0]) != fallen.a: want = 0. # the last country's settles before this one's begins
 	fallen.n = lerpf(fallen.n, want, k); leafp.visible = fallen.n > .015 and quality > 0 and under < .5
 	if not leafp.visible: return
-	var mt: ShaderMaterial = leafp.multimesh.mesh.material; var br := lerpf(1., .20, night) * lerpf(1., .62, cur[1]); for x in [["amount", fallen.n], ["inside", indoor], ["clock", ct_ * .5], ["tint", Color(fallen.a.r * br, fallen.a.g * br, fallen.a.b * br, 1.)], ["tint2", Color(fallen.b.r * br, fallen.b.g * br, fallen.b.b * br, 1.)], ["wide", fallen.w], ["big", fallen.s]]: mt.set_shader_parameter(x[0], x[1])
+	var mt: ShaderMaterial = leafp.multimesh.mesh.material; var br := lerpf(1., .62, night) * lerpf(1., .62, cur[1]); for x in [["amount", fallen.n], ["inside", indoor], ["clock", ct_ * .5], ["tint", Color(fallen.a.r * br, fallen.a.g * br, fallen.a.b * br, 1.)], ["tint2", Color(fallen.b.r * br, fallen.b.g * br, fallen.b.b * br, 1.)], ["wide", fallen.w], ["big", fallen.s]]: mt.set_shader_parameter(x[0], x[1])
 var region := ""
 var lock := false # benchmark is holding effects at fixed settings
 var warm := 8 # reflections run for the first frames, behind the loading screen, so that their shaders are not built at the first doorway
@@ -110,9 +110,9 @@ void fragment(){vec2 q=UV-.5;float a=%s;ALBEDO=mix(tint.rgb,tint2.rgb,%s);if(wid
 func set_quality(q: int) -> void: # 0 performance, 1 balanced, 2 high, 3 ultra
 	quality = q; env.ssao_enabled = q >= 3; env.ssao_radius = 1.6; env.ssao_intensity = 2.0; env.ssao_power = 1.4; RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, .5, 2, 50., 300.); RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_MEDIUM if q == 3 else RenderingServer.ENV_SSIL_QUALITY_LOW, true, .5, 4, 50., 300.); env.ssil_enabled = q >= 3; env.ssil_intensity = .8
 	env.ssr_enabled = q >= 2; env.ssr_max_steps = 40 if q == 2 else 72; env.ssr_fade_out = 1.6; env.volumetric_fog_enabled = q >= 2; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .25; env.sdfgi_energy = 1.35; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
-	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 8192][q], q < 3); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
-	for l in [sun, moonl]: l.light_angular_distance = .5 if q == 3 else 0.; l.directional_shadow_blend_splits = q == 3 # penumbrae that widen with distance, and blended seams: 1 to 2 ms on a laptop card
-	for l in [sun, moonl]: l.directional_shadow_max_distance = [110., 170., 220., 420.][q] # the baked far light carries on from here
+	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 6144][q], true); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 3][q])
+	for l in [sun, moonl]: l.light_angular_distance = .5 if q == 3 else 0.; l.directional_shadow_blend_splits = false # penumbrae that widen with distance. Blending the seams, one step finer a filter and 420 m of it made this 45 of 80 ms among the wagons
+	for l in [sun, moonl]: l.directional_shadow_max_distance = [110., 170., 220., 300.][q] # the baked far light carries on from here
 	var vp := get_viewport(); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_SMAA
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if q <= 1 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = [.75, .80, 1., 1.][q]; vp.mesh_lod_threshold = [3., 1.6, 1., .7][q]
 	world.mat("surface").set_shader_parameter("gi_fill", .30 if q == 3 else 0.); env.sdfgi_read_sky_light = true; env.sdfgi_bounce_feedback = .5
@@ -191,6 +191,8 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	sky_mat.set_shader_parameter("vile", Vector4(fe, fi, 1. - sm(16000., 30000., Vector2(rf.x, rf.z).length()), 0.)); sky_mat.set_shader_parameter("rift", rf)
 	# blue hour and moonlight: the sky keeps lighting the land, with a cool fill under it
 	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); var blue := sm(.17, .0, sd.y) * lerpf(1., .35, sm(-.10, -.30, sd.y)); env.ambient_light_energy = lerpf(1.18 + gold * .45, 2.9 + city * .3, night) + blue * 2.6 * (1. - vl) + 1.1 * vl; env.ambient_light_sky_contribution = lerpf(lerpf(1., .66, maxf(night, blue * .9)), .45, vl); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.40, .36, .52), blue * .6).lerp(Color(.42, .30, .62), city).lerp(Color(.30, .34, .40), fe).lerp(Color(.40, .32, .36), fi)
+	# on dark soil under a low sun next to nothing is thrown back up, and a wood in the morning was black: the eye opens up to the sky between the trunks
+	var dim := sm(.17, .05, soil.r * .3 + soil.g * .55 + soil.b * .15) * sm(.80, .35, sd.y) * (1. - night) * (1. - indoor) * (1. - vl); env.ambient_light_energy *= 1. + 2.6 * dim
 	var m: Array = mood_of(region); var fk := k if delta > .001 else 1.; _air(fk); sun.light_color = sun.light_color * air.sun
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	# with the sun high the air is thinner and bluer, so far things keep their shape
@@ -207,6 +209,7 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	if not plain: # a stronger key and a thinner fill, so that sun and shade part company; cleaner colour; less of a veil on a clear day
 		var clear: float = (1. - night) * (1. - cur[1]) * (1. - cur[4]); sun.light_energy *= 1. + .20 * clear * (1. - .4 * gold); env.ambient_light_energy *= 1. - .22 * clear * (1. - gold) * (1. - vl); env.fog_density *= 1. - .22 * clear
 		env.adjustment_saturation *= 1.12; env.adjustment_contrast += .055 * (1. - night * .6) - .09 * vl; env.ambient_light_energy *= 1. + .9 * fi + 1.1 * fe
+	env.adjustment_contrast -= .09 * dim # more contrast than this cuts the shade off at black
 	wet = move_toward(wet, 1. if cur[2] > .2 else 0., delta * (.05 if cur[2] > .2 else .015)); snow = move_toward(snow, cur[3], delta * .035)
 	if not lock: # mirror-like surfaces only exist on wet ground, in the city and under a roof; dry countryside does not pay for a full-screen reflection pass
 		warm = maxi(warm - 1, 0); env.ssr_enabled = quality >= 2 and under < .5 and (warm > 0 or wet > .12 or indoor > .3 or region in ["The Frostspine", "Saltglass Flats", "Frostmarch"]) and (region != "Vantage City" or indoor > .3 or warm > 0) # the city has a mirror of its own

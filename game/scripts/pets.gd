@@ -114,7 +114,7 @@ func _beside(puff := false) -> void:
 func update(d: float) -> void:
 	if made != with: dress()
 	if part.is_empty(): return
-	var pl: Player = main.pl; var show_: bool = pl.mount == "" and not pl.swim and not main.tour.on and (not pl.cam_free or has_meta("pose")) and pl.perch.is_empty()
+	var pl: Player = main.pl; var show_: bool = pl.mount == "" and not pl.swim and pl.deck < 0 and not main.tour.on and (not pl.cam_free or has_meta("pose")) and pl.perch.is_empty()
 	if show_ != visible: visible = show_; if show_: _beside(true)
 	RenderingServer.global_shader_parameter_set("pet_pos", Vector4(at.x, at.y, at.z, 1. if visible and ALL[with][1] != "air" else 0.))
 	if not visible: return
