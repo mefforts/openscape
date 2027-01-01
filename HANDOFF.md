@@ -87,6 +87,10 @@ RTX 4050 Laptop GPU, 2026-12-31 at 21:00, **full screen at 2560x1080**, High, Vu
 
 The same on 2027-01-01 at 06:50, after the lighter woods: Hearthwood 83, Kneeling King 99, Keep 82, Long Hall 87, Mirrormere 92, Chapel 121, Larkspur 91, City 91, Embermesa 92, Verdance 79, Frozen Vigil 70, Shallow Sea 106, Span 95, Vilemarch 113, Everkiln 112, Openscape 86; Windroad 110, Violet Steppe 90, Blossom Vale 71, Hillwalkers 80, Haywain 72, Paper Bark 69, Listening 69.
 
+And at 09:15, with the broken rock, the outcrops, the ships and the map in: 91, 95 and 82 fps over the three parts (93, 96 and 82 at 06:50), no chapter more than 6 fps from the line above, up or down. That is within what the card's clock does by itself.
+
+**How empty the first two islands are** (share of the land further than 120 m from anything made, counted the same way before and after that night): first island 30 % to 19 %, second 21 % to 4 %. Further than 60 m: 56 % to 50 %, and 55 % to 27 %.
+
 | Chapter | fps | 99th percentile | card | processor, drawing | at 08:10 that day |
 |---|---|---|---|---|---|
 | Hearthwood | 82 | 14.74 ms | 11.97 ms | 2.75 ms | 94 |
