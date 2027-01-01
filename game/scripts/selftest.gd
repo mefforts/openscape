@@ -22,6 +22,7 @@ func run(main) -> void:
 	if "--pops" in OS.get_cmdline_user_args(): await pops(P, W); m.get_tree().quit(); return
 	if "--quiet" in OS.get_cmdline_user_args(): await quiet(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--gates" in OS.get_cmdline_user_args(): await gates(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--trails" in OS.get_cmdline_user_args(): await trails(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--corners" in OS.get_cmdline_user_args(): await corners(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--champs" in OS.get_cmdline_user_args(): await champs(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--six" in OS.get_cmdline_user_args(): await six(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -664,6 +665,27 @@ func quiet(P: Player, W: World) -> void: # the world with no game in it: run wit
 	check("the places under the ground stand open", bad_.is_empty(), "; ".join(bad_))
 	m.journey(Hold.D.x, Hold.D.z + 30., 0.); P.set_mount(""); await secs(4.); P.warp(m.hold.root.transform * Vector3(0, 1., 40)); await secs(4.); await pic("q_hold"); check("nobody keeps the Stillwatch", not R.all().any(func(q): return not q[1].D.has("boss")), str(R.all().size()))
 	var live: Array = m.tour.data.filter(func(c): return c.has("live") and c.live != "keeper").map(func(c): return c.id); check("there are no fights in the tour", live.is_empty(), str(live))
+func trails(P: Player, W: World) -> void: # every trail on the first two islands, on foot, from where it leaves to the place it leads to. `--trails`, or `--trails --only=NAME`
+	var C: Corners = m.nooks; m.ui.open(""); m.env.hour = 15.; m.env.speed = 0.; var lost := []; var off := []; var far := 0.; var n := 0; m.ui.found.clear(); var only := ""
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--only="): only = a.substr(7).replace("_", " ")
+	for i in C.rows.size():
+		var q: Dictionary = C.rows[i]; if q.name == "" or only != "" and q.name != only: continue
+		n += 1; var T: Array = q.track; await m.ui.go(Vector2(T[0][0], T[0][1])); P.set_mount(""); await secs(1.); var k := 1; var still := 0.; var hops := 0; var was := 1e9; var stuck := ""
+		while k < T.size():
+			var to := Vector2(T[k][0] - P.global_position.x, T[k][1] - P.global_position.z); var l := to.length()
+			if l < 2.4: k += 1; was = 1e9; still = 0.; continue
+			if l < was - .15: was = l; still = 0.
+			else:
+				still += .1
+				if still > 9.: stuck = "%s at %.0f, %.0f (%d of %d)" % [q.name, P.global_position.x, P.global_position.z, k, T.size()]; break
+				if fmod(still, 1.5) < .1: P.jump(); hops += 1
+			P.yaw = atan2(-to.x, -to.y); P.cyaw = P.yaw; P.auto_in = Vector2(0, 1); await secs(.1)
+		P.auto_in = Vector2.ZERO; await secs(.6); far += 8. * k
+		if stuck != "": lost.append(stuck)
+		elif not m.ui.found.has(q.name): lost.append(q.name + " said nothing")
+		print("  %-28s %4d m, %d hops %s" % [q.name, 8 * k, hops, stuck])
+		if C.up.has(i): for v: Array in C.up[i].parts: var y: float = v[0].global_position.y - W.height(v[0].global_position.x, v[0].global_position.z) - float(v[2][5]); if absf(y) > .35: off.append("%s in %s %.1f" % [v[2][0], q.name, y])
+	check("every trail on the islands can be walked, and the place at its end says its name", lost.is_empty(), "%d of %d, %.1f km%s" % [n - lost.size(), n, far / 1000., "" if lost.is_empty() else "; " + str(lost)]); check("and what stands there stands on the ground", off.is_empty(), str(off.slice(0, 8)) if off.size() else "")
 func corners(P: Player, W: World) -> void: # from the road along the path into every corner of the Patchwork, on foot
 	var C: Corners = m.corners; m.ui.open(""); m.env.hour = 15.; m.env.speed = 0.; Corners.seen.clear(); var lost := []; var off := []; var slow := []
 	for i in Corners.D.size():

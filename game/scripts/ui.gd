@@ -26,7 +26,7 @@ var rule_r: Ornament
 var hint: Label
 var paces := {}
 var title_tw: Tween
-const LAND := [ # places that announce themselves once, and are inked on the map from then on: name, line, x, z, reach
+static var LAND := [ # places that announce themselves once, and are inked on the map from then on: name, line, x, z, reach
 	["The Kneeling King", "he put the crown down himself", -420, -148, 46], ["Chapel of the Last Lantern", "someone still trims the wick", -42, 232, 30], ["The Lantern Oak", "older than the ring, and in better health", 330, -190, 42],
 	["The Sleeper of Mirrormere", "the water rose to his lip, and thought better of it", -95, -385, 95], ["The Drowned Arcade", "the lake took the other half", -84, -232, 28], ["The Planted Sword", "nobody has asked for it back", -506, 262, 24], ["Fountain of the Drowned Kings", "four of them pour, and it never fills", -480, -752, 15],
 	["Tomb of the Last King", "he would not lie down", 1040, -878, 44], ["Temple of Four Faces", "it sleeps with its eyes closed in every direction", -1140, 380, 48], ["Veilfall", "you hear it before you believe it", -1180, 556, 52],
@@ -34,7 +34,7 @@ const LAND := [ # places that announce themselves once, and are inked on the map
 	["The Turning", "where the light was talked out of itself", -2588, -800, 112], ["The Gate That Smiles", "it has been expecting company", -4614, -800, 34], ["The Unmade Throne", "whoever sat here has not finished arriving", -5844, 150, 84], ["The Warforge", "it has never once gone out", -5134, -1010, 62],
 	["The Five Doors", "one of them is looking back", -5384, 960, 62], ["The Hanging Cells", "nobody remembers what they were for", -4874, 240, 52], ["The First Thing They Killed", "it took nine days, and it was singing", -5244, 560, 70], ["The Hungry Crystal", "six wardens, and none of them facing out", -5524, -1330, 48],
 	["The Basalt Door", "the green stops here. So does mercy", -6689, 335, 36], ["Hall of the Everkiln", "the mouth that fed the sun", -7004, 700, 76], ["The Banked Smith", "asleep, the way coals are asleep", -7151, 641, 62], ["The Last Anvil", "one blow left in the hammer", -7384, 1010, 46],
-	["The Quarrel of Four", "stone, sea, storm and flame, still not speaking", -7434, 190, 52], ["The Kept Flame", "small, and older than the mountain", -6564, -1180, 46], ["The Ember Orchard", "the fruit is warm, and it is not fruit", -6704, 1090, 170]]
+	["The Quarrel of Four", "stone, sea, storm and flame, still not speaking", -7434, 190, 52], ["The Kept Flame", "small, and older than the mountain", -6564, -1180, 46], ["The Ember Orchard", "the fruit is warm, and it is not fruit", -6704, 1090, 170]] + Corners.isles().filter(func(q): return q.name != "").map(func(q): return [q.name, q.sub, q.x, q.z, float(q.r) + 5.])
 var found := {}
 const SUBT := {"Hearthwood": "where the fallen arch lies in the grass", "Hollowcrown Keep": "a throne cut from the sky", "Larkspur": "porch lights, always on", "Vantage City": "it never learned to sleep", "Embermesa": "the ground remembers fire", "The Frostspine": "the wind keeps its own counsel", "The Verdance": "green all the way down", "Mirrormere": "the lake that kept the ring's reflection", "The Shallow Sea": "nothing past here but weather", "The Forsworn Span": "it was a promise at one end", "The Vilemarch": "something was invited here", "The Everkiln": "the fire that lit all the others"}
 const TALES := {
@@ -106,9 +106,14 @@ func open(n: String) -> void:
 func _map() -> void:
 	var v := panel("map", "The Known World", 1220); var t := TextureRect.new(); t.texture = load("res://world/map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(1200, 480); var cm := ShaderMaterial.new(); cm.shader = load("res://shaders/chart.gdshader"); cm.set_shader_parameter("stain", load("res://textures/noise.png")); t.material = cm; _leaves(v, "map"); v.add_child(t); t.set_meta("map", true); panels.map.set_meta("t", t); var fo := lab(Label.new(), 17, Color(.74, .69, .58)); fo.text = "Click anywhere to travel there"; v.add_child(fo); t.set_meta("foot", fo); t.mouse_filter = Control.MOUSE_FILTER_STOP
 	for n in world.places: var a: Array = world.places[n]; var l := big(Label.new(), 20, Color(.09, .05, .03)); l.add_theme_constant_override("shadow_outline_size", 0); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0)); l.add_theme_constant_override("outline_size", 7); l.add_theme_color_override("font_outline_color", Color(.84, .74, .55, .85)); l.text = "◆ " + n; l.position = _chart(a[0], a[1]) - Vector2(7, 30 if n == "Frostspine" else 14); t.add_child(l)
+	var ov := Control.new(); ov.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.add_child(ov); t.move_child(ov, 0) # the trails, in dashes
+	ov.draw.connect(func():
+		for q in Corners.isles():
+			var T: Array = q.track; for k in range(0, T.size() - 1, 4): ov.draw_line(_chart(T[k][0], T[k][1]), _chart(T[mini(k + 2, T.size() - 1)][0], T[mini(k + 2, T.size() - 1)][1]), Color(.96, .86, .62, .8), 2.6, true); ov.draw_line(_chart(T[k][0], T[k][1]), _chart(T[mini(k + 2, T.size() - 1)][0], T[mini(k + 2, T.size() - 1)][1]), Color(.30, .12, .05, .95), 1.3, true)
+			if q.name != "" and not found.has(q.name): ov.draw_arc(_chart(q.x, q.z), 3.4, 0., TAU, 16, Color(.30, .12, .05), 1.5, true))
 	map_t = t; _wide(); _patch()
 	for n in found: _ink(n)
-	var me := lab(Label.new(), 24, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 6); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; me.name = "me"; t.add_child(me); me.set_meta("t", t); t.set_meta("me", me); t.draw.connect(func(): me.position = _chart(pl.global_position.x, pl.global_position.z) - Vector2(11, 18))
+	var me := lab(Label.new(), 24, Color(.70, .09, .05)); me.add_theme_constant_override("shadow_outline_size", 0); me.add_theme_constant_override("outline_size", 6); me.add_theme_color_override("font_outline_color", Color(.95, .88, .70)); me.text = "▲"; me.name = "me"; t.add_child(me); me.set_meta("t", t); t.set_meta("me", me); t.draw.connect(func(): ov.queue_redraw(); me.position = _chart(pl.global_position.x, pl.global_position.z) - Vector2(11, 18))
 	t.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: var p: Vector2 = e.position / 480. * 4096. + Vector2(World.X0, -2048.); go(p); open("map"))
 func _leaves(v: VBoxContainer, here: String) -> void: # the map has two leaves, and it is plain that it has
 	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 10); v.add_child(h)
