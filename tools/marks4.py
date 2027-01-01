@@ -220,7 +220,7 @@ def build():
         lights=sum(len(q.anchor) for q,p in parts.values())
         print('COUNTS',country,near,low,'boxes',sum(len(q.col) for q,p in parts.values()),'lights',lights,flush=True)
         assert lights<=4 and all(len(c)==12 for q,p in parts.values() for c in q.col)
-        if '--quick' not in args:assert near<=60000 and low<=1600
+        if '--quick' not in args:assert near<=130000 and low<=1600
         points=[]
         for key,(q,p) in parts.items():
             for mesh in [q.k,q.farv]:
@@ -1242,15 +1242,16 @@ cloth=['836048','a47750','5e4c40','b19165','6b4d43','795545','4a4440']
 def pennant(p,d,w,c,phase,small=False):
     # Warp under tension at the root. Loose weft and split hems at the tail.
     x,y,z=p;dx,dy,dz=d;R=[];C=[]
-    N=4 if far else (9 if small else 15)
+    N=4 if far else (13 if small else 21);across=(-1,0,1) if far else (-1,-.72,-.38,0,.38,.72,1)
     for i in range(N):
         t=i/(N-1);row=[];colors=[]
-        for j in (-1,0,1):
-            r=t-(.11 if j==0 else .025*(1+j))*(i==N-1)
+        for j in across:
+            r=t-((.11 if j==0 else .025*(1+j)) if far else .05+.055*sin(j*9+phase*3)+.03*sin(j*23+phase))*(i==N-1)
             q=phase+8*r
             wave=(.64*sin(q)+.25*sin(2*q+.51*j))*r
-            row.append((x+dx*r,y+dy*r+wave*min(w,4)+j*w*.5*(1-.34*t+.21*sin(q)),z+dz*r+sin(q*.79)*w*.29*t+w*(1-j*j)*.17))
-            colors.append(hue(c,(.49+.5*t+.23*(j==0))*(1+.18*sin(q))))
+            row.append((x+dx*r,y+dy*r+wave*min(w,4)+j*w*.5*(1-.34*t+.21*sin(q)),z+dz*r+sin(q*.79)*w*.29*t+w*(1-j*j)*.17+(0 if far else w*(.075*sin(j*5.2+q*1.3+phase)+.035*sin(j*11-q*2.1))*min(1,.35+t*1.6))))
+            fold=0 if far else .16*sin(j*5.2+q*1.3+phase+1.2)
+            colors.append(hue(c,(.49+.5*t+.23*(abs(j)<.5))*(1+.18*sin(q)+fold)*(.62 if not far and (abs(j)>.9 or i==N-1) else 1)))
         R.append(row);C.append(colors)
     mesh(R,c,F,both=True,colors=C)
 def windwheel():

@@ -1116,24 +1116,4 @@ def temple():
                 for m in range(6): t=m*2.4;b.card(q,(np.cos(t),1.1,np.sin(t)),(-np.sin(t),0,np.cos(t)),.55,1.1+.6*r.random(),'fern' if k%2 else 'bigleaf',hexc('4e8e44')*(.8+.5*r.random()),(np.cos(t)*.5,1,np.sin(t)*.5),.9,.35,.8,3)
     b.mark('cool',(0,3.4,0));b.mark('fire',(28.4,2.4,3.4));b.mark('fire',(28.4,2.4,-3.4));b.mark('cool',(0,24.4,0));b.rock((0,24.2,0),(.8,1.4,.8),'paint',GL,1,0,3,6,emit=2.4);[b.loft([((np.cos(a+o)*2.2,24.2+np.sin(a)*.8*q,np.sin(a+o)*2.2),.07,.07) for a in np.linspace(0,5.2,18)],'gold','ffffff',5) for o,q in((0,1),(1.6,-1))]
     b.farv=coarse(b,0.7);b.save('temple',3.,14,split=4.)
-def ice():
-    """frozen shrine and wind-cut ice for the high snowfields"""
-    IC=['a8dcf4','c4ecff','8cc8ec']
-    def spike(b,p,d,L_,w,c,e=.10): p=np.array(p,float);d=norm(np.array(d,float));b.loft([(p-d*L_*.15,w*.9,w*.8),(p+d*L_*.35,w,w*.9),(p+d*L_*.72,w*.66,w*.6),(p+d*L_,.01,.01)],'glassdark',np.r_[hexc(c)[:2]*.8,1.],6,smooth=False,emit=e,phase=b.r.random())
-    # ice_a and ice_b: outcrops.py
-    b=B(52);r=b.r
-    with b.collide():
-        b.lathe([(11.5,-14),(10.6,-.8),(10.6,0),(9.4,.02),(9.4,.42),(6.2,.44),(6.2,.86),(.01,.88)],FL,'dce4f0',16,smooth=False)
-        for i in range(8):
-            a=i*np.pi/4+.39;c=np.array([np.cos(a)*8.3,.4,np.sin(a)*8.3]);H=[8.5,8.5,4.,8.5,8.5,2.6,8.5,6.][i];b.box(c+[0,.4,0],(1.9,.9,1.9),ST,'d8e0f0',.1);b.lathe([(.74,.8),(.60,1.3),(.55,H),(.78,H+.3),(.78,H+.5)],ST,'dce4f4',9,c)
-            for j in range(3): t=j*2.1+i;spike(b,c+[np.cos(t)*.7,.3,np.sin(t)*.7],(np.cos(t)*.4,1,np.sin(t)*.4),1.4+1.5*r.random(),.26,IC[j])
-        for i,(p,q) in enumerate(((0,1),(3,4))):
-            a0,a1=[k*np.pi/4+.39 for k in(p,q)];b.loft([((np.cos(a)*8.3,9.6,np.sin(a)*8.3),.62,.5) for a in np.linspace(a0,a1,5)],ST,'dce4f4',4,smooth=False,phase=.785)
-            for t in np.linspace(a0+.08,a1-.08,9): L_=.7+1.5*r.random();b.loft([((np.cos(t)*8.3,9.2,np.sin(t)*8.3),.10,.10),((np.cos(t)*8.3,9.2-L_,np.sin(t)*8.3),.005,.005)],'glassdark',np.r_[hexc(IC[1])[:2]*.8,1.],5,emit=.12)
-        # a colossus frozen mid-reach: ring shard in a block of ice
-        for i in range(9): a=i*2.4;q=.9*i**.5;spike(b,(np.cos(a)*q,.6,np.sin(a)*q),(np.cos(a)*.22,1,np.sin(a)*.22),6.4-.45*i,.95-.05*i,IC[i%3],.16)
-        with b.at((0,5.4,0),(18,30,24)): b.loft([((np.cos(a)*3.1,np.sin(a)*3.1,0),.42,.62) for a in np.linspace(-.5,3.6,15)],'ring','f0e4d0',7);[b.box((np.cos(a)*3.1,np.sin(a)*3.1,.62),(.5,.5,.1),'paint','70e8ff',.02,emit=2.2) for a in np.linspace(0,3.2,6)]
-        for i in range(4): a=i*np.pi/2;p=(np.cos(a)*5.1,.86,np.sin(a)*5.1);b.lathe([(.34,0),(.26,.5),(.5,.95),(.52,1.1)],ST,'d8e0f0',9,p);[b.loft([((p[0]+q*.12,p[1]+1.0,p[2]),.18,.18),((p[0]+q*.09,p[1]+1.5,p[2]),.16,.16),((p[0],p[1]+2.0,p[2]),.01,.01)],'paint','60c8ff',6,emit=2.4) for q in(-1,1)]
-        for i in range(3): b.box((0,-.12-.42*i,10.7+.8*i),(4.6,.42,1.0),ST,'dce4f4',.04)
-    b.mark('cool',(0,5,0));b.mark('cool',(4,3,4));b.save('ice_shrine',3.,14,split=4.)
-if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,castle_spires,castle_garden,castle_terrace,temple,ice,bridge])
+if __name__=='__main__': run([ruins,camp,castle_library,castle_west,castle_hall,castle_tower,castle_walls,castle_court,castle_spires,castle_garden,castle_terrace,temple,bridge])

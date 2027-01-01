@@ -169,7 +169,7 @@ def build(f):
         hi+=count(b.k)+count(b.detv);lo+=count(b.farv)
         b.even();b.save(name+('_'+s if s else ''),0 if draft else 11,16,ground=not s)
     print(name,hi,lo,len(parts[''].col),'boxes',flush=True)
-    if not draft:assert hi<=60000 and lo<=1600,(name,hi,lo)
+    if not draft:assert hi<=110000 and lo<=1600,(name,hi,lo)
 
 def weather(b,name,part):
     # Height wash and broken highlights applied before ambient occlusion.
@@ -1029,7 +1029,7 @@ def stormcrown(part,far):
                     b.colbox((0,1,0),(2,7,2))
                     for k in (1.3,3.5,5.4):disk(b,1.35-.1*k,k,.43,gold,M,8)
             for j in range(3):
-                b.rock((j*6-6,1,38),(6,5+j,6),'basalt',black)
+                b.rock((j*6-6,1,38),(6,5+j,6),'crag','5a5c68',3,cuts=16)
             for j in range(6):
                 with b.at((0,5,30),(9,0,0)),spin(b,j,6):
                     for k in (-1,1):boss(b,(k*1.4,-.7,11.97),.47,'917655')

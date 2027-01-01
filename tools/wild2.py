@@ -38,6 +38,19 @@ class Carve:
     def __init__(a,s,name):
         a.name=name
         a.s=s;a.lo=s.lo
+    def fine(a,j,rows,cols,k): # k rows for every one, along a smooth curve; what hangs between two joints is shared between them
+        q=arr([[*p[:4],p[4] if len(p)>4 else p[3]] for p in rows]);m=len(q);e=np.concatenate([2*q[:1]-q[1:2],q,2*q[-1:]-q[-2:-1]]);out=[];oc=[]
+        def joints(p): b=p[5] if len(p)>5 else j;return ({b[0]:1-b[2],b[1]:b[2]} if b[0]!=b[1] else {b[0]:1.}) if type(b)==tuple else {b:1.}
+        for i in range(m-1):
+            A,B_,C,D=e[i:i+4]
+            for h in range(k):
+                t=h/k;v=.5*(2*B_+(C-A)*t+(2*A-5*B_+4*C-D)*t*t+(3*B_-A-3*C+D)*t**3);v[3:]=np.clip(v[3:],np.minimum(B_,C)[3:]*.96,np.maximum(B_,C)[3:]*1.08)
+                w={}
+                for g,s_ in((joints(rows[i]),1-t),(joints(rows[i+1]),t)):
+                    for x,y in g.items(): w[x]=w.get(x,0)+y*s_
+                l=sorted(w.items(),key=lambda x:-x[1])[:2];l=l if len(l)>1 else [l[0],(l[0][0],0.)];out.append((*v,(l[0][0],l[1][0],l[1][1]/max(l[0][1]+l[1][1],1e-9))))
+                if cols is not None: oc.append(dye(cols[i])*(1-t)+dye(cols[i+1])*t)
+        out.append((*q[-1],rows[-1][5] if len(rows[-1])>5 else j));cols is not None and oc.append(dye(cols[-1]));return out,(oc if cols is not None else None)
     def tube(a,j,c,rows,n=7,axis=None,mat='fur',cols=None,paint=None,flat=.28,sq=1,e=0,first=None,warp=None):
         m=len(rows)
         D=np.array([p[:3] for p in rows],float)
@@ -59,9 +72,21 @@ class Carve:
             js.append((IX[l],IX[r],0,0));ws.append((1-w,w,0,0))
         P=np.array(pts)
         if warp:warp(P)
+        big=max(max(p[3:5]) for p in rows);tint=None
+        if a.name=='hillwalker' and not a.lo and not getattr(a.s,'midway',False) and big>.28: # one stands on this one, and sees its back from a metre away: the finished surface is drawn again, finer, along smooth curves both ways
+            k,u=(4,3) if big>1.2 else (3,2) if big>.5 else (2,2);was=paint;m0,n0=P.shape[:2];tint=(k,u,m0,n0,was,None if cols is None else arr([dye(v) for v in cols]));cols=paint=None
+            def spline(Q,k,ring): # k steps to each, along the first axis
+                E=np.concatenate([Q[-1:],Q,Q[:2]]) if ring else np.concatenate([2*Q[:1]-Q[1:2],Q,2*Q[-1:]-Q[-2:-1]]);A,B_,C,D_=E[:-3],E[1:-2],E[2:-1],E[3:];o=[]
+                for h in range(k): x=h/k;o.append(.5*(2*B_+(C-A)*x+(2*A-5*B_+4*C-D_)*x*x+(3*B_-A-3*C+D_)*x**3))
+                R_=np.stack(o,1).reshape(-1,*Q.shape[1:]);return R_ if ring else np.concatenate([R_,Q[-1:]])
+            P=spline(P,k,False);P=spline(P.transpose(1,0,2),u,True).transpose(1,0,2);rows,cols=a.fine(j,rows,cols,k);m,n=P.shape[:2]
+            D=np.array([p[:3] for p in rows],float);L=np.diff(D,axis=0);js=[];ws=[];flat=.10 if big>1.2 else .2
+            for p in rows: b=p[5] if len(p)>5 else j;l,r,w=b if type(b)==tuple else (b,b,0);js.append((IX[l],IX[r],0,0));ws.append((1-w,w,0,0))
+            if mat in('mossrock','bark') and big>.5: # knolls and hollows, roots and furrows
+                o=P.mean(1,keepdims=True);d=P-o;r=np.linalg.norm(d,axis=2,keepdims=True);z=P*(1.1 if mat=='mossrock' else 2.);h=(np.sin(z[...,0]*1.3+z[...,1]*.7)*np.sin(z[...,2]*1.1+z[...,0]*.5+1.)+.5*np.sin(z[...,0]*2.9+z[...,2]*2.3)*np.sin(z[...,1]*2.7+z[...,2]*1.9))[...,None];P=P+d/np.maximum(r,1e-6)*h*np.minimum(r*.055,.16)
         normal=norm(np.cross(np.roll(P,-1,1)-np.roll(P,1,1),np.gradient(P,axis=0)))
         # Keep a continuous seam in space but split it in UV.
-        i,k=np.indices((m-1,n)).reshape(2,-1)
+        i,k=np.indices((m-1,n)).reshape(2,-1);I_,K_=i,k
         A=i*n+k;C=i*n+(k+1)%n
         faces=np.stack((A,C,C+n,A,C+n,A+n),1).reshape(-1,3)
         z=np.arange(n)
@@ -84,6 +109,22 @@ class Carve:
                 for col in range(n):
                     v=paint(row,col,(col+.5)*2*pi/n)
                     if v is not None: colors[(row*n+col)*2:(row*n+col+1)*2]=dye(v)
+        if tint: # colours run into each other, but never real ones into the marks (red alone) that stand for the animal's own coat
+            k,u,m0,n0,was,rc=tint;slot=lambda q:(q[...,1]<1e-6)&(q[...,2]<1e-6);nf=2*(m-1)*n;fr=np.repeat(I_,2);fc=np.repeat(K_,2)
+            base=dye(c) if rc is None else None;T=np.zeros((m0-1,n0,2,3)) # each square of the old carving: its colour at either end
+            for y in range(m0-1):
+                T[y]=base if rc is None else np.stack([rc[y],rc[y+1]] if slot(rc[y])==slot(rc[y+1]) else [rc[y]]*2)
+                for x in range(n0):
+                    v=was(y,x,(x+.5)*2*pi/n0) if was else None
+                    if v is not None: T[y,x]=dye(v)
+            y0=fr//k;x0=fc//u;kind=slot(T[y0,x0,0])[:,None];vr=F[:nf]//n;dx=(F[:nf]%n-fc[:,None]);dx=np.where(dx<0,dx+n,dx)+fc[:,None]
+            gy=vr/k;gx=dx/u-.5;tot=np.zeros((nf,3,3));wt=np.zeros((nf,3,1))
+            for cy in(-1,0):
+                for cx in(0,1):
+                    yy=np.floor(gy+.5).astype(int)+cy;xx=np.floor(gx).astype(int)+cx;wy=1-np.abs(gy-(yy+.5));wx=1-np.abs(gx-xx);yc=np.clip(yy,0,m0-2);xc=xx%n0
+                    e0=np.clip(gy-yc,0,1)[...,None];q=T[yc,xc,0]*(1-e0)+T[yc,xc,1]*e0;w=(np.clip(wy,0,1)*np.clip(wx,0,1)*(slot(T[yc,xc,0])==kind))[...,None];tot+=q*w;wt+=w
+            own=T[y0,x0,0][:,None];colors[:nf]=np.where(wt>1e-4,tot/np.maximum(wt,1e-4),own)
+            colors[nf:nf+n]=T[0,0,0];colors[nf+n:]=T[-1,0,1]
         a.s.tri(V,NN,uv,mat,colors,emit=e,J=arr(js)[R],W=arr(ws)[R])
     def bud(a,j,c,o,s,n=7,m=4,mat='fur',e=0,sq=1):
         x,y,z=o;w,h,d=s
@@ -118,8 +159,7 @@ class Carve:
         m=len(rows)
         def cage(P):
             x,y,z=P.transpose(2,0,1)
-            f=np.linspace(0,1,m)[:,None]
-            a0=np.arange(20)*pi/10
+            m=len(P);f=np.linspace(0,1,m)[:,None];a0=np.arange(P.shape[1])*2*pi/P.shape[1]
             v=np.sin(a0)
             y-=np.ptp(y)*.093*np.exp(-((f-.405)/.236)**2)*np.maximum(-v,0)**2
             x*=1-.126*np.exp(-((f-.68)/.107)**2-((v-.27)/.58)**2)
@@ -811,12 +851,13 @@ def hillwalker(s):
             rings=[(c,v+dy*r,b+dz*r,r*ww,r*ww*1.394) for dy,dz,ww in [(-.257,-.104,.214),(.003,.167,.912 if s.lo else .664),(.286,.443,.312)]]
             t(B,moss,rings,4 if s.lo else 6,'y','mossrock',cols=[pine,'454e31',moss],flat=.8)
             if s.lo:continue
-            for m in range(14 if not i else 15):
-                g=m*2.399+k
-                d=rnd(.31,.864)
-                o=arr([c,v,b])+r*arr([.331*d*sin(g),rnd(-.112,.124),.19+.537*d*cos(g)])
-                V=r*arr([.862*d*sin(g),rnd(-.076,.818)-.342*d,.626+1.163*d*cos(g)])
-                leaf(o,V,r*rnd(.268,.433),r*rnd(.131,.206),[pine,'414831','535c35','6a7041','757046'][min(4,max(0,int(V[1]/r*8)+2))])
+            mid=getattr(s,'midway',False);N_=(84 if not i else 62)//(3 if mid else 1);W_=1.75 if mid else 1.
+            for m in range(N_): # the crown: small sprays, thick on the outside, hanging at the rim
+                g=m*2.399+k;h_=1-2*(m+.5)/N_
+                d=(1-h_*h_)**.5;e_=arr([d*sin(g),h_,d*cos(g)*1.28])
+                o=arr([c,v+.08*r,b+.2*r])+r*e_*arr([.60,.34,.62])*rnd(.86,1.12)
+                V=r*(e_*arr([.42,.30,.44])+arr([rnd(-.12,.12),rnd(-.08,.16)-.20*d,rnd(-.1,.14)]))
+                leaf(o,V*(1+.3*mid),r*rnd(.105,.165)*W_,r*rnd(.045,.075)*W_,[pine,'414831','535c35','6a7041','757046'][min(4,max(0,int(V[1]/r*8)+2))])
 
 # Suggested instance swatches, sRGB. Main hide remains in the shader coat slot.
 COATS=dict(hillwalker='736d61',tideling='637970',mirebuck='423c34',prismback='605957',ironhorn='8a4c35',duskmare='413d43',sunstrider='bc8b52',galecalf='947757')

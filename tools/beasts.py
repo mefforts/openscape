@@ -70,6 +70,7 @@ if __name__=='__main__':
         for lo in(False,True):
             s=Q(70+k,lo);f(s);u,i=done(s);piv=[[round(float(v),3) for v in s.piv.get(n,(0,s.piv['flu'][1],0))] for n in JN];H.append([f.__name__,piv,round(float(u[:,1].max()),2),GR.get(f.__name__,graze)(s,u)]);M.append((u,i));row.append(len(i)//3)
         print(f'{f.__name__:12s} near {row[0]:6d} far {row[1]:5d} tris, {H[-1][2]} m, bends {H[-1][3]}')
+    k=ORDER.index('hillwalker');s=Q(70+k,False);s.midway=True;ALL[k](s);u,i=done(s);H.append(['hillwalker_mid',*H[2*k][1:]]);M.append((u,i));print('hillwalker, middle distance:',len(i)//3) # the last entry stands alone: the near one is too fine to be drawn beyond a hundred metres
     meshbin.write(GAME+'/models/beasts.bin',H,M)
 
 

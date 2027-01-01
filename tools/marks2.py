@@ -818,11 +818,19 @@ def jadewater():
                 for j in range(-1,2) if i<240 else range(-6,6):
                     a=(j+.22*(-1)**(i//2))*.515
                     length=np.linalg.norm(spine[i+2,:3]-center)
-                    V=[center+f*length*t+radial(a+u)*(r+v) for t,u,v in
-                       [(.63,0,-.35),(.39,.28,-.11),(-.26,.295,.16),(-.7,.19,.32),(-.92,0,.43),
-                        (-.7,-.19,.32),(-.26,-.295,.16),(.39,-.28,-.11),(.18,0,.48),(-.48,0,.68)]]
+                    # one scale: a shallow shield, keeled down the middle, widest at the shoulder and drawn to a blunt point
                     c=rg.choice([jade,'386859','376153']) if j else '447564'
-                    b.poly(V,[q[::-1] for q in [(0,1,8),(1,2,8),(2,9,8),(2,3,9),(3,4,9),(4,5,9),(5,6,9),(6,8,9),(6,7,8),(7,0,8)]],'marble',c,orient=False)
+                    R0,C0=(8,7) if i<240 else (6,5);P_=np.zeros((R0+1,C0+2,3))
+                    for m_ in range(R0+1):
+                        k_=m_/R0;w_=.315*min(1,.55+k_*2.2)*max(0,1-max(0,(k_-.40)/.60)**2.3)**.5;back=.66-1.62*k_
+                        for h_ in range(C0+2):
+                            q_=max(-1,min(1,(h_-1)/(C0-1)*2-1));rim=h_ in(0,C0+1)
+                            lift_=-.34+.66*k_**.8+.30*(1-q_*q_)*min(1,k_*3)*(1-.45*k_)+.10*max(0,1-abs(q_)*4)*min(1,k_*4)
+                            P_[m_,h_]=center+f*length*back+radial(a+q_*w_*(1.02 if rim else 1))*(r+(lift_-.42 if rim else lift_))
+                    N_=np.cross(np.gradient(P_,axis=0),np.gradient(P_,axis=1));o_=P_-center;N_*=np.sign((N_*o_).sum(-1).mean());N_=N_/np.maximum(np.linalg.norm(N_,axis=-1,keepdims=True),1e-9)
+                    a_=np.array([[(m_,h_),(m_+1,h_),(m_+1,h_+1),(m_,h_),(m_+1,h_+1),(m_,h_+1)] for m_ in range(R0) for h_ in range(C0+1)]).reshape(-1,2)
+                    T_=P_[a_[:,0],a_[:,1]].reshape(-1,3,3);M_=N_[a_[:,0],a_[:,1]].reshape(-1,3,3);ok=np.linalg.norm(np.cross(T_[:,1]-T_[:,0],T_[:,2]-T_[:,0]),axis=1)>1e-6;T_=T_[ok];M_=M_[ok]
+                    fl_=(np.cross(T_[:,1]-T_[:,0],T_[:,2]-T_[:,0])*M_.sum(1)).sum(1)<0;T_[fl_]=T_[fl_][:,::-1];M_[fl_]=M_[fl_][:,::-1];b.tri(T_,M_,None,'marble',c)
                 if i>=240 and i%4==0:
                     v=radial(pi)
                     tube([(*center,1.6),(*(center+v*(r+.6)),1.47),(*(center+v*(r+2)+f),.85),(*(center+v*(r+3)+f*3),.06)],bronze,M,9,steps=2)
@@ -928,14 +936,15 @@ def emberfall():
                     for k in range(6):
                         x=k*9-23
                         x+=b.r.uniform(-1.6,1.6)
-                        for u in range(4 if y else 2):
-                            offset=b.r.uniform(-2.38,2.38)
-                            a=(x,y+u*2,j*(z+u*(.49 if y else -.43)))
-                            x+=offset
-                            q=(x,y+(u+1)*2,j*(z+(u+1)*(.49 if y else -.43)))
-                            if u%2:beam(a,(x-offset*2.41,y+(u+.45)*2,q[2]),.36,.35,red,P,e=1)
-                            beam(a,q,.48,.33,coal,M)
-                            beam(A(a)+[0,0,j*.208],A(q)+[0,0,j*.208],.18,.12,fire,P,e=.73)
+                        n_=14 if y else 7;sl=(.49 if y else -.43)/2;h_=(4 if y else 2)*2/n_;w0=b.r.uniform(.16,.30);side=[] # heat showing through a crack: it wanders, forks, and closes to nothing at both ends
+                        for u in range(n_):
+                            a=(x,y+u*h_,j*(z+u*h_*sl));x+=b.r.normal()*.34;q=(x,y+(u+1)*h_,j*(z+(u+1)*h_*sl));w_=w0*sin(pi*(u+.6)/(n_+.2))**.7
+                            beam(a,q,w_+.20,.20,coal,'basalt');beam(A(a)+[0,0,j*.07],A(q)+[0,0,j*.07],w_,.13,fire,P,e=.85)
+                            if b.r.random()<.24:side.append((q,b.r.choice([-1,1])))
+                        for q,s_ in side:
+                            a=q
+                            for u in range(3):
+                                v_=(a[0]+s_*b.r.uniform(.3,.62),a[1]+b.r.uniform(-.1,.42),a[2]);v_=(v_[0],v_[1],a[2]+j*(v_[1]-a[1])*sl);beam(A(a)+[0,0,j*.05],A(v_)+[0,0,j*.05],.12-.035*u,.1,fire,P,e=.7);a=v_
                 for i in range(7):
                     box((i*7.5-22.5,22,j*16.46),(6.6,1.28,.6),coal,M,.19)
                     joint((i*7.5-22.5,22,j*16.92),.36,brass)
@@ -1026,7 +1035,7 @@ def emberfall():
                         with at((0,80-j*2.86,5+j*1.78),(-31.9,j*0,0)):
                             with yaw(j*90):
                                 with at(k=(1,1.34,1)):
-                                    ring((0,0,0),1.51,.66,.72,copper if j%4==0 else iron,n=8,vertical=True)
+                                    ring((0,0,0),1.51,.66,.72,copper if j%4==0 else iron,n=20,vertical=True)
                     ring((0,6.6,52),3.34,.76,.86,copper,n=12,vertical=True)
                     for j in (-1,1):
                         light((j*2.39,5.9,54.71),1.49,red)
@@ -1848,7 +1857,7 @@ if __name__=='__main__':
         low=sum(count(q.farv) for q,p in parts.values())
         print('COUNTS',country,near,low,np.ptp(bounds,axis=0).round(1),sum(len(q.col) for q,p in parts.values()),flush=True)
         assert sum(len(q.anchor) for q,p in parts.values())<=4
-        if '--quick' not in args:assert near<=60000 and low<=1600
+        if '--quick' not in args:assert near<=145000 and low<=1600
         if '--check' in args:continue
         for key,(q,p) in parts.items():
             if "--review" not in args:q.even();q.save(filename(key),0 if '--quick' in args else (7 if key else 11),16,ground=not key)

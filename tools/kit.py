@@ -14,6 +14,7 @@ L={n:i for i,n in enumerate(LAYERS)}
 SC=dict(ashlar=2.6,flags=2.8,boards=1.6,slates=2.6,bricks=2.0,crag=5,scales=2.6,cinders=5,palebark=3,paleroot=1.6,lightmoss=4,lightrock=7,lightthatch=1.4,lightshingle=2.2,lightcobble=2.2,lightearth=3,castle=2.6,flagstone=2.8,planks=1.6,slate=2.6,rooftile=2.6,concrete=4,plaster=3.5,pavers=3,cliff=5,mossrock=4,ring=14,bark=1.6,junglebark=3,redrock=7,asphalt=5,paint=2.5,brushed=1.5,fabric=.5,gold=.8,leather=.6,fur=.7,feather=.5,skin=.6,ore=2.4,thatch=1.4,glassdark=4,snow=5,grass=2.5,forest=3,jungle=3,sand=4,dirt=3,brick=2.0,cobble=2.2,rubble=3.4,shingle=2.2,gravel=2.6,tile=1.6,corrugated=2.4,marble=3.2,ash=4,basalt=6,obsidian=3,felrock=5,sinew=2.6,hellsteel=2.6,clinker=5,holystone=3.6)
 CM=np.array([1.,1.,1.,1.])
 CRISP=not os.environ.get('BLUNT')
+SOFT={'snow','grass','forest','jungle','lightmoss'} # what a lump of is round
 CARDS=['broad','pine','fern','palm','bigleaf','flower','vine','bloom']
 def hexc(c):
     if isinstance(c,str): c=[(int(c[i:i+2],16)/255)**2.2 for i in(0,2,4)]
@@ -261,7 +262,30 @@ class B:
         import bmesh
         bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=sub,radius=1);V=np.array([v.co[:] for v in bm.verts]);F=[[v.index for v in f.verts] for f in bm.faces];bm.free()
         for i in range(cuts): d=norm(s.r.normal(size=3));o=.55+.35*s.r.random();q=V@d-o;V=V-np.outer(np.maximum(q,0),d)
-        V*=(1+(s.r.random((len(V),1))-.5)*rough*.5);V[:,1]=np.where(V[:,1]<-flat,-flat+(V[:,1]+flat)*.15,V[:,1]);V=V*np.array(z)/1+np.array(c);s.poly(V,F,layer,tint,**k)
+        V*=(1+(s.r.random((len(V),1))-.5)*rough*.5);V[:,1]=np.where(V[:,1]<-flat,-flat+(V[:,1]+flat)*.15,V[:,1]);
+        if CRISP and layer in SOFT and not k and s.cur is s.k and max(z)>.45: return s._soft(V,F,np.array(z,float),np.array(c,float),layer,tint)
+        V=V*np.array(z)/1+np.array(c);s.poly(V,F,layer,tint,**k)
+    def _soft(s,V,F,z,c,layer,tint):
+        """snow, turf and clipped hedge do not break like stone: the same lump in the same place, drawn finer, its corners rounded off and shaded smooth"""
+        lo,hi=V.min(0),V.max(0);F=np.array(F)
+        for _ in range(2 if max(z)>3.4 or len(F)<100 and max(z)>1.6 else 1):
+            e={};nV=list(V)
+            def mid(a,b):
+                q=(min(a,b),max(a,b))
+                if q not in e: e[q]=len(nV);nV.append((V[a]+V[b])/2)
+                return e[q]
+            F=np.array([t for a,b,d in F for x,y,w in [(mid(a,b),mid(b,d),mid(d,a))] for t in((a,x,w),(x,b,y),(w,y,d),(x,y,w))]);V=np.array(nV)
+            for _ in range(3):
+                S_=np.zeros_like(V);n=np.zeros(len(V))
+                for a,b in((0,1),(1,2),(2,0)): np.add.at(S_,F[:,a],V[F[:,b]]);np.add.at(S_,F[:,b],V[F[:,a]]);np.add.at(n,F[:,a],1);np.add.at(n,F[:,b],1)
+                V=V*.45+S_/n[:,None]*.55
+        V=(V-V.min(0))/np.maximum(np.ptp(V,axis=0),1e-6)*(hi-lo)+lo
+        if layer!='snow': q=V*z;V=V*(1+.035*np.sin(q[:,0]*2.9+q[:,1]*1.3+c[0])*np.sin(q[:,1]*2.6+q[:,2]*1.7+c[1])*np.sin(q[:,2]*2.7+q[:,0]*.9))[:,None] # a hedge is never quite even
+        V=V*z+c;T=V[F];fn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);flip=((T.mean(1)-V.mean(0))*fn).sum(1)<0
+        if flip.mean()>.5: F=F[:,::-1];T=V[F];fn=-fn
+        N=np.zeros_like(V)
+        for a in range(3): np.add.at(N,F[:,a],fn)
+        s.tri(T,norm(N)[F],None,layer,tint)
     def card(s,c,up,side,w,h,cell,tint='ffffff',nrm=None,ao=1.,wind=.5,bend=0.,seg=1,two=False,J=None,W=None,cur=None):
         """foliage quad; base at c, grows along up. nrm=shared soft normal"""
         up=norm(np.array(up,float));side=norm(np.array(side,float));fn=norm(np.cross(side,up));T=[];U=[];N=[];A=[];ci=CARDS.index(cell);P=[];p=np.array(c,float);d=up.copy()

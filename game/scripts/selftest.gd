@@ -413,7 +413,7 @@ func behind(P: Player, W: World) -> void: # through a door that stands alone in 
 func _shapes(W: World) -> void: # is every animal and every figure the shape it was made? (people.bin and beasts.bin share a reader; one of them was once left in an older form and came out as splinters)
 	var bad := []; var n := 0; var B: Beasts = m.beasts
 	for k in B.kinds:
-		for l in 2: var q: AABB = (B.kinds[k].mm[l].multimesh as MultiMesh).mesh.get_aabb(); var t: float = B.kinds[k].tall; n += 1; if absf(q.end.y - t) > t * .12 or q.position.y < -t * .2 or maxf(q.size.x, q.size.z) > t * 4.: bad.append("%s %s" % [k, q])
+		for l in B.kinds[k].mm.size(): var q: AABB = (B.kinds[k].mm[l].multimesh as MultiMesh).mesh.get_aabb(); var t: float = B.kinds[k].tall; n += 1; if absf(q.end.y - t) > t * .12 or q.position.y < -t * .2 or maxf(q.size.x, q.size.z) > t * 4.: bad.append("%s %s" % [k, q])
 	for i in W.folk.mms.size():
 		for l in 2: var q: AABB = (W.folk.mms[i][l].multimesh as MultiMesh).mesh.get_aabb(); n += 1; if q.end.y < 1.1 or q.end.y > 2.7 or q.position.y < -.2 or maxf(q.size.x, q.size.z) > 2.6: bad.append("%s %s" % [W.folk.names[i], q])
 	check("every animal and every figure has its own shape", bad.is_empty() and n > 60, "%d meshes%s" % [n, "" if bad.is_empty() else ": " + str(bad.slice(0, 4))])

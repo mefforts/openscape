@@ -27,12 +27,12 @@ var heard := ""
 func setup(world: World, e) -> void:
 	w = world; land = w.land; env = e; if land == null: return
 	var got := People.load_meshes("res://models/beasts.bin"); var head: Array = got[0]; var b: PackedByteArray = got[1]
-	for i in range(0, head.size(), 2):
+	for i in range(0, head.size() / 2 * 2, 2):
 		var h: Array = head[i]; var piv := PackedVector3Array(); for q in h[4]: piv.append(Vector3(q[0], q[1], q[2]))
 		var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/beasts.gdshader"); mt.set_shader_parameter("PIV", piv); mt.set_shader_parameter("bend", h[6][0]); mt.set_shader_parameter("reach", h[6][1]); mt.set_shader_parameter("heavy", 1. if h[0] == "hillwalker" else (.5 if h[0] in ["moorback", "lanternback", "mirebuck", "ironhorn", "prismback"] else 0.))
-		var mm := []
-		for k in 2:
-			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = w.folk._mesh(b, head[i + k]); m.instance_count = CAP; m.visible_instance_count = 0
+		var mm := []; var its := [i, i + 1]; if h[0] == "hillwalker" and head.size() % 2 == 1: its.append(head.size() - 1) # the last mesh is the hillwalker at a middle distance
+		for k in its.size():
+			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = w.folk._mesh(b, head[its[k]]); m.instance_count = CAP; m.visible_instance_count = 0
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.visible = false; mi.top_level = true; add_child(mi); mm.append(mi)
 		kinds[h[0]] = {mm = mm, legs = float(h[4][4][1]), tall = float(h[5]), who = []}
 
@@ -174,7 +174,7 @@ func stride(c: Vector2i, i: int) -> Array: # true place, heading
 	return [cx + cos(an) * R, cz + sin(an) * R, atan2(sin(an) * way, -cos(an) * way), clock * WALK.hillwalker + i * 5.]
 func _giants(eye: Vector3) -> void:
 	if not kinds.has("hillwalker"): return
-	var K: Dictionary = kinds.hillwalker; var o := land.org; var tx := eye.x + o.x; var tz := eye.z + o.y; var c := Vector2i(floori(tx / 6144.), floori(tz / 6144.)); var n := [0, 0]; var box := AABB(eye, Vector3.ZERO); var near := 1e9; var foot := 0; var big := 1.
+	var K: Dictionary = kinds.hillwalker; var o := land.org; var tx := eye.x + o.x; var tz := eye.z + o.y; var c := Vector2i(floori(tx / 6144.), floori(tz / 6144.)); var n := [0, 0, 0]; var box := AABB(eye, Vector3.ZERO); var near := 1e9; var foot := 0; var big := 1.
 	for i in range(-1, 2): for j in range(-1, 2):
 		var q := c + Vector2i(i, j)
 		if not giants.has(q): var h := Wilds.hs(q.x, q.y, 77); giants[q] = 0 if h % 10 > 5 or land.zones[w.land.wilds.zone_of((q.x + .5) * 6144., (q.y + .5) * 6144.)].name not in GIANTS else 2 + (h >> 24 & 1)
@@ -182,8 +182,9 @@ func _giants(eye: Vector3) -> void:
 			var s: Array = stride(q, g); var p := Vector3(s[0] - o.x, 0, s[1] - o.y); var e := Vector2(p.x - eye.x, p.z - eye.z).length(); if e > 5200.: continue
 			var hs_ := 0.; for k in [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]: hs_ += land.height(p.x + k[0], p.z + k[1]) * .2
 			if hs_ < -9.: continue # too deep to wade
-			p.y = hs_ - .5; var l := 0 if e < 420. else 1; var m: MultiMesh = K.mm[l].multimesh; var size: float = 1. if g < 2 else .55; m.set_instance_transform(n[l], Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * size), p)); m.set_instance_custom_data(n[l], Color(fposmod(s[3] * TAU / (K.legs * size * 1.5), TAU), 1., 0., People.pack(COAT.hillwalker[(absi(q.x * 3 + q.y) + g) % 4]))); n[l] += 1; box = box.expand(p); if e < near: near = e; foot = int(s[3] / (K.legs * size * 1.5) * 4.); big = size
-	for l in 2: K.mm[l].visible = n[l] > 0; K.mm[l].multimesh.visible_instance_count = n[l]; K.mm[l].custom_aabb = box.grow(40.)
+			p.y = hs_ - .5; var l: int = 0 if e < 110. else (1 if e > 420. else K.mm.size() - 1);
+			var m: MultiMesh = K.mm[l].multimesh; var size: float = 1. if g < 2 else .55; m.set_instance_transform(n[l], Transform3D(Basis(Vector3.UP, s[2]).scaled(Vector3.ONE * size), p)); m.set_instance_custom_data(n[l], Color(fposmod(s[3] * TAU / (K.legs * size * 1.5), TAU), 1., 0., People.pack(COAT.hillwalker[(absi(q.x * 3 + q.y) + g) % 4]))); n[l] += 1; box = box.expand(p); if e < near: near = e; foot = int(s[3] / (K.legs * size * 1.5) * 4.); big = size
+	for l in K.mm.size(): K.mm[l].visible = n[l] > 0; K.mm[l].multimesh.visible_instance_count = n[l]; K.mm[l].custom_aabb = box.grow(40.)
 	if near < 520. and foot != fell: # every footfall
 		var g := clampf(1. - near / 520., 0., 1.); Fx.sound(self, "stomp", lerpf(-30., 6., sqrt(g)), .42 / sqrt(big)); if pl and near < 160.: pl.shake = maxf(pl.shake, .35 * (1. - near / 160.))
 	fell = foot; boom -= get_process_delta_time()
