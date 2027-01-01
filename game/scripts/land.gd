@@ -100,7 +100,10 @@ func update(d: float, at: Vector3, all := false) -> void:
 		RenderingServer.force_sync(); for k in READ: got[k] = [mid[k], (r[k] as PackedByteArray).to_float32_array()]
 	if not wilds: wilds = Wilds.new(); add_child(wilds); wilds.setup(world, self); world.stream(true)
 	t0 = world.slow(t0, "ground levels"); wilds.update(at, 0. if all else at.distance_to(was) / maxf(d, .001), all); was = at
-	var t = ways.town_at(at.x + org.x, at.z + org.y, 6000.); RenderingServer.global_shader_parameter_set("land_v", Vector4(t.x - org.x, t.q - org.y, t.a, t.r) if t != null else Vector4.ZERO); town = t if t != null else {}
+	var t = ways.town_at(at.x + org.x, at.z + org.y, 6000.); var paved := Vector4(t.x - org.x, t.q - org.y, t.a, t.r) if t != null else Vector4.ZERO
+	for i: int in Finds.near(at.x + org.x, at.z + org.y, 900.): # a quay is paved like the towns of its country, if it is the nearer of the two
+		var b: Array = Finds.all[i]; if b[0] == "harbour" and (t == null or Vector2(t.x - b[2], t.q - b[3]).length() > 1500. and Vector2(t.x - at.x - org.x, t.q - at.z - org.y).length() > 900.): paved = Vector4(b[2] - org.x, b[3] - org.y, b[4], 17.)
+	RenderingServer.global_shader_parameter_set("land_v", paved); town = t if t != null else {}
 	var z := zone_at(at.x, at.z); zone_i = z; zone = zones[z] if z >= 0 else {}
 	spent = (Time.get_ticks_usec() - t0) / 1000.
 

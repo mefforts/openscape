@@ -2,7 +2,7 @@ class_name Towns extends Node3D
 ## Puts up the towns of the wide world (places: ways.gd) when somebody comes near, always the same way for the same town, and what stands beside the roads and over the rivers.
 ## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_*, hs_<way>_* and tk_gate_<way> (tools/town_<way>.py), tk_* (tools/streetware.py), fa_* (tools/farm.py); by the road br_* (tools/bridges3.py) and wy_* (tools/wayside2.py).
 const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay"]
-const POOL := [[3, 760, 112], [30, 48, 14], [5, 34, 16]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
+const POOL := [[3, 760, 112], [30, 48, 14], [5, 64, 26]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
 const TOWN_R := 3600.
 const ROAD_R := 2300.
 var w: World; var land: Land; var wl: Wilds
@@ -178,6 +178,12 @@ func quay(q: Array, i: int) -> Array: # [as plan() has it, and a height; the tow
 	put.call("sh_pier_end", 22. + n * 8., 0., 0., 0., 0.); put.call("sh_crane", 18., 7.5, 0.); put.call("sh_lighthouse_small", 13., -17., PI, NAN, .12)
 	put.call("sh_barge", 24. + n * 4., 5.4, PI, 0., 0.); put.call("sh_skiff", 24. + n * 8. - 10., -4.6, .2, 0., 0.); put.call("sh_skiff", 33., -5.6, 2.7, 0., 0.)
 	put.call("hs_%s_%s" % [way, "ab"[r.randi() % 2]], -10., 15., -PI / 2.); put.call("hm_%s_0%d" % [way, r.randi() % 2], -12., -14.5, PI / 2.); put.call("hm_%s_04" % way, 6., 11.5, -PI / 2.); put.call("hm_%s_04" % way, 4., -9., PI / 2.); put.call("hs_%s_a" % way, -30., -9., PI * .5); put.call("tk_loaded", -4., 6.5, 1.1); put.call("tk_waystone", -20., 7., PI)
+	# what has come off the ships and what waits to go on them, lamps for those who work late, and somewhere to sit and wait
+	for s in [-16., -4., 8., 19.]: put.call("wy_lamp", s, -4.9, PI / 2.)
+	var load_ := ["tk_casks", "tk_sacks", "tk_stack", "tk_logs", "tk_casks", "tk_sacks"]
+	for g in [[20.5, -7.5, 3], [14.5, 4.9, 2], [-2.5, -6.2, 2], [13., -7.4, 2], [1.5, 17.5, 2]]: # in heaps, as they were set down
+		for k in g[2]: put.call(load_[r.randi() % load_.size()], g[0] - k * 2.3 + r.randf() * .5, g[1] - (k % 2) * 1.7 - r.randf() * .5, r.randf_range(-.5, .5) + (PI / 2. if k == 1 else 0.))
+	put.call("tk_rack", 20., 13., -PI / 2. + .2); put.call("tk_rack", 16.2, 14.6, -PI / 2. - .25); put.call("wy_bench", -8., -6.3, PI / 2.); put.call("tk_cart", 9.5, 6.2, .5)
 	return [L, {i = 5000 + i, x = q[2], y = q[5], q = q[3], a = a, r = 24., way = way, main = false, ends = 0, pier = n, m = m}]
 func stretch(p: int) -> Array: # what belongs to one piece of road: bridges, and what stands beside it
 	var W := land.ways; var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1]; var o := a * 4; var L := []; var br := "br_" + String(W.styles[wl.zone_of(W.pts[o], W.pts[o + 2])]); var P := W.pts
