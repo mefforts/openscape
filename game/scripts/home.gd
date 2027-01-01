@@ -51,18 +51,18 @@ func seek(p: Vector3) -> String:
 	if at != "":
 		var q := p - room.position
 		if marks.has("door") and Vector2(q.x - marks.door[0].x, q.z - marks.door[0].z).length() < 1.3: return "Go out"
-		for i in goods.size(): if Vector2(q.x - goods[i][1].x, q.z - goods[i][1].z).length() < 1.7 and absf(q.y - goods[i][1].y) < 2.5 and not Wear.own.has(goods[i][0]): return "Buy %s, %d coins" % [Wear.ALL[goods[i][0]][0], goods[i][2]]
-		if goods.size() and marks.has("host") and q.distance_to(marks.host[0]) < 2.6: return "Speak to " + Shop.KEEPER[at.get_slice("_", 0)]
+		for i in goods.size(): if Vector2(q.x - goods[i][1].x, q.z - goods[i][1].z).length() < 1.7 and absf(q.y - goods[i][1].y) < 2.5 and not Wear.own.has(goods[i][0]): return "Buy %s, %d coins" % [Wear.ALL[goods[i][0]][0], goods[i][2]] if Play.game else "Try on %s" % Wear.ALL[goods[i][0]][0]
+		if Play.game and goods.size() and marks.has("host") and q.distance_to(marks.host[0]) < 2.6: return "Speak to " + Shop.KEEPER[at.get_slice("_", 0)]
 		if marks.has("find") and q.distance_to(marks.find[0]) < 2.4 and not looked.has(at): return "Look at " + String(said.get(at, {}).get("find", "the thing on the shelf")).to_lower()
 		if marks.has("bed") and marks.bed.any(func(b_): return Vector2(q.x - b_.x, q.z - b_.z).length() < 1.6): return "Sleep until morning"
-		if marks.has("hearth") and q.distance_to(marks.hearth[0]) < 1.5: return "Cook something"
+		if Play.game and marks.has("hearth") and q.distance_to(marks.hearth[0]) < 1.5: return "Cook something"
 		return ""
 	return "" if door.is_empty() else "Go in" if not door.get("shop", false) else "Go in to " + Shop.KEEPER[door.way]
 func act() -> void:
 	var s := seek(pl.global_position)
 	if s.begins_with("Go in"): enter(door)
 	elif s == "Go out": leave()
-	elif s.begins_with("Buy"): _buy()
+	elif s.begins_with("Buy") or s.begins_with("Try"): _buy()
 	elif s.begins_with("Speak"): var way := at.get_slice("_", 0); main.trade.open("merchant", [said.get(at, {}).get("name", "The shop"), Shop.SAYS[way][visits % 2]])
 	elif s.begins_with("Look"): _look()
 	elif s.begins_with("Sleep"): _sleep()
@@ -167,8 +167,9 @@ func _buy() -> void:
 	var q := pl.global_position - room.position
 	for g in goods:
 		if Wear.own.has(g[0]) or Vector2(q.x - g[1].x, q.z - g[1].z).length() >= 1.7: continue
+		if not Play.game: main.wear.give(g[0]); return
 		if Trade.coin < g[2]: main.ui.say("That is %d coins, and you have %d. Merchants, and %s, buy what you gather" % [g[2], Trade.coin, Shop.KEEPER[at.get_slice("_", 0)]]); return
 		Trade.coin -= g[2]; main.trade.save_(); main.wear.give(g[0]); return
 func _sleep() -> void:
 	busy = true; pl.busy = true; await main.behind._dim(1., 1.1); main.env.hour = 6.9; main.fray.hp = 100.; main.fray.fill(); Skills.rested = 600.; await get_tree().create_timer(.9).timeout
-	_light(); main.env.snap(pl.cam, pl.global_position); Fx.sound(self, "chime", -10., .8); await main.behind._dim(0., 1.4); pl.busy = false; busy = false; main.ui.say("Rested. For ten minutes everything you do teaches you a third more")
+	_light(); main.env.snap(pl.cam, pl.global_position); Fx.sound(self, "chime", -10., .8); await main.behind._dim(0., 1.4); pl.busy = false; busy = false; main.ui.say("Rested. For ten minutes everything you do teaches you a third more" if Play.game else "Morning")

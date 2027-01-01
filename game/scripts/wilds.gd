@@ -177,7 +177,7 @@ func wood(c: Vector2i, g: Dictionary) -> void:
 		for q in range(0, t.size(), 6):
 			var k := int(t[q]); if w.assets[k].imp <= 0: continue
 			if not by.has(k): by[k] = PackedFloat32Array()
-			var s := t[q + 5]; var a := t[q + 4]; var cs := cos(a) * s; var sn := sin(a) * s; var ss: float = w.assets[k].imp * w.lod_k * s
+			var s := t[q + 5]; var a := t[q + 4]; var cs := cos(a) * s; var sn := sin(a) * s; var ss: float = w.sight(w.assets[k].imp, s)
 			by[k].append_array([cs, 0, sn, t[q + 1] + i * T, 0, s, 0, t[q + 2], -sn, 0, cs, t[q + 3] + j * T, ss * (1. - World.BAND), ss * (1. + World.BAND), 0, 0])
 	mx.lock(); done.append([1, c, by]); mx.unlock()
 
@@ -190,7 +190,7 @@ func _take(c: Vector2i, by: Dictionary) -> void:
 		for i in n:
 			var q := i * 5; var id := at + used + i; var v := id * 8; var yw := d[q + 3] * .5; w.inst[v] = lc.x * T + d[q]; w.inst[v + 1] = d[q + 1]; w.inst[v + 2] = lc.y * T + d[q + 2]; w.inst[v + 3] = 0.; w.inst[v + 4] = sin(yw); w.inst[v + 5] = 0.; w.inst[v + 6] = cos(yw); w.inst[v + 7] = d[q + 4]; w.inst_asset[id] = k; w.inst_group[id] = gi + kinds
 			if a.col != "": _solid(id, true)
-		w.groups[gi + kinds] = [k, at + used, n]; w.reach_[gi + kinds] = (a.imp * 1.5 if a.imp > 0 else a.view) + 190.; w.leaves_[gi + kinds] = 1; gs.append(gi + kinds); used += n; kinds += 1
+		w.groups[gi + kinds] = [k, at + used, n]; w.reach_[gi + kinds] = (a.imp * 1.5 if a.imp > 0 else a.view) * w.lod_k + 190.; w.leaves_[gi + kinds] = 1; gs.append(gi + kinds); used += n; kinds += 1
 	tiles[c] = [s, gs, at, used]; if not w.stream_cells.has(lc): w.stream_cells[lc] = []
 	(w.stream_cells[lc] as Array).append_array(gs)
 	for q: int in gs: # only the newcomers are looked at; the big comparison need not start again for them
@@ -219,8 +219,10 @@ func _plant(c: Vector2i, by: Dictionary) -> void:
 		var lo := 1e9; var hi := -1e9
 		for i in range(7, d.size(), 16): lo = minf(lo, d[i]); hi = maxf(hi, d[i])
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), p)); RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(-10, lo - 2., -10), Vector3(FT + 20, hi - lo + 50., FT + 20))); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF); out.append([mm, r])
-	woods[c] = [out, p]
+	woods[c] = [out, p]; var rs := []; for q in out: rs.append(q[1])
+	woods[c].append(rs); w._arrive(rs, AABB(Vector3(p.x, -500, p.z), Vector3(FT, 3000, FT)))
 func _fell(c: Vector2i) -> void:
+	(woods[c][2] as Array).clear()
 	for q in woods[c][0]: RenderingServer.free_rid(q[1]); RenderingServer.free_rid(q[0])
 	woods.erase(c)
 
@@ -235,7 +237,7 @@ func update(eye: Vector3, speed: float, all := false) -> void:
 		for k in tiles.keys(): if maxi(absi(k.x - c.x), absi(k.y - c.y)) > R + 1:
 			if let > 2 and not all: due = true; break
 			let += 1; _drop(k)
-		if speed < 140. and up < 700.: for r in range(0, R + 1): for y in range(-r, r + 1): for x in range(-r, r + 1):
+		if speed < 260. and up < 700.: for r in range(0, R + 1): for y in range(-r, r + 1): for x in range(-r, r + 1):
 			if maxi(absi(x), absi(y)) != r: continue
 			var k := c + Vector2i(x, y); if tiles.has(k) or asked.has(k) or not _dry(k, T) or asked.size() > (999 if all else 24): continue
 			if land.reads(k.x * T + 64., k.y * T + 64., 72.): asked[k] = WorkerThreadPool.add_task(sow.bind(k, g.duplicate()))
@@ -255,7 +257,7 @@ func update(eye: Vector3, speed: float, all := false) -> void:
 		mx.lock(); var q: Array = done.pop_front() if done.size() else []; mx.unlock(); if q.is_empty(): break
 		if q[0] == 0: _take(q[1], q[2])
 		else: _plant(q[1], q[2])
-		if not all and Time.get_ticks_usec() - t0 > 700: break
+		if not all and Time.get_ticks_usec() - t0 > (700 if speed < 90. else 1300): break
 	var t1 := w.slow(t0, "taken in"); if tick % 31 == 0 or all: _marks(tx, tz)
 	var t2 := w.slow(t1, "landmarks"); if tick % 17 == 0 or all: _sites(tx, tz)
 	w.slow(t2, "sites"); towns.update(tx, tz, all)
@@ -305,7 +307,8 @@ func _sites(tx: float, tz: float) -> void:
 		if maxi(absi(k.x - c.x), absi(k.y - c.y)) <= 1 and sites[k].is_empty(): continue
 		if sites[k].size():
 			for p in sites[k][1]:
-				w._hide(p[1]); w.can_ids.erase(p[1]); w.groups[p[1]] = [0, base_i, 0]
+				if w.live.has(p[1]): w._hide(p[1])
+				w.can_ids.erase(p[1]); w.groups[p[1]] = [0, base_i, 0]
 				if p.size() > 2: PhysicsServer3D.free_rid(p[2])
 			_lamps(sites[k][2], false); free_s.append(sites[k][0]); dirty = true
 		sites.erase(k)

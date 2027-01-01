@@ -27,6 +27,7 @@ func update(d: float) -> void:
 	visible = w.land != null and main.env.beyond.is_empty(); if not visible or at.is_empty() or busy: return
 	var pl: Player = main.pl; var p: Vector3 = pl.cam.global_position if pl.cam_free else pl.global_position
 	if not pl.cam_free and org == w.land.org: _cross(pl.global_position)
+	if w.land.wilds == null: return # their lamps are kept there
 	t -= d; var moved: bool = org != w.land.org; if t > 0. and not moved: return
 	t = .25; org = w.land.org
 	for i in at.size():

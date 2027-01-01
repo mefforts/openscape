@@ -200,10 +200,21 @@ def main():
             for xx in range(int((x0-140+HALF)//8192),int((x1+140+HALF)//8192)+1): grid[zz*64+xx].append(i)
     offs=np.cumsum([0]+[len(s) for s in grid]).astype('<i4');ids=np.array([i for s in grid for i in s],'<i4');b=np.array([len(P),len(PC),len(ids),0],'<i4').tobytes()+P.tobytes()+PC.tobytes()+B.tobytes()+offs.tobytes()+ids.tobytes();open(GAME+'/world/ways.bin','wb').write(np.array([len(b)],'<i4').tobytes()+zlib.compress(b,9))
     J['towns']+=[{k:v for k,v in t.items() if k not in('sq','s')} for t in T];J['span']=[own[1],sum(1 for a,m in ch if a<base+len(bridge))];jd(J,'ways');jd(climbs+ups,'climbs')
-    top=via[(2,2)];jd(dict(was=dict(own=own,all=[len(P),len(PC),len(J['towns']),len(climbs)+len(ups)]),here=gates,there=far,more=more,finds=finds,top=[round(float(v),1) for v in top],shore=[round(float(v),1) for v in LAND],first=[192.,1738.],names=[[G[r][c] for c in range(6)] for r in range(6)]),'patchwork')
+    top=via[(2,2)];jd(dict(was=dict(own=own,all=[len(P),len(PC),len(J['towns']),len(climbs)+len(ups)]),here=gates,there=far,more=more,finds=finds,top=[round(float(v),1) for v in top],shore=[round(float(v),1) for v in LAND],first=[192.,1738.],names=[[G[r][c] for c in range(6)] for r in range(6)],chart=[float(gx[0]-C/2),float(gz[0]-C/2),C*M]),'patchwork')
     print('points',len(P)-base,'of the Thread; %.1f km'%(sum(np.hypot(*np.diff(s[:,[0,2]],axis=0).T).sum() for s in strips)/1000),'top',top)
     from PIL import Image,ImageDraw
     im=Image.fromarray(np.clip(np.where(h[...,None]<0,[40,70,100],np.stack([90+h*.3,110+h*.25,80+h*.3],-1)),0,255).astype('u1')).resize((M*3,M*3));dr=ImageDraw.Draw(im);f=lambda x,z:((x-gx[0])/C*3,(z-gz[0])/C*3)
+    # and the chart in the game: every square in its country's colour, as the chart of the wide world has it
+    big=np.asarray(Image.open(GAME+'/world/land_map.png').convert('RGBA'),float);Z=json.load(open(GAME+'/world/land.json',encoding='utf8'))['zones'];tint={}
+    for z in Z:
+        u=int((z['at'][0]+HALF)/(2*HALF)*1024);v=int((z['at'][1]+HALF)/(2*HALF)*1024);b_=big[v-10:v+11,u-10:u+11].reshape(-1,4);b_=b_[b_[:,3]>200];tint[z['name']]=np.median(b_[:,:3],0) if len(b_) else np.array([120.,130.,90.])
+    S_=1024;ex=(gx[0]-C/2,gz[0]-C/2,C*M);u=(np.arange(S_)+.5)/S_*M-.5;hi=np.asarray(Image.fromarray(h.astype('<f4')).resize((S_,S_),Image.BICUBIC));px,pz=np.meshgrid(ex[0]+(np.arange(S_)+.5)/S_*ex[2],ex[1]+(np.arange(S_)+.5)/S_*ex[2])
+    wob=lambda a,b_:38*np.sin(a*.0061+1.3)*np.sin(b_*.0047)+24*np.sin(a*.013+b_*.009);ci=np.clip(((px+wob(pz,px)-X0)//1024).astype(int),0,5);cj=np.clip(((pz+wob(px,pz)-Z0)//1024).astype(int),0,5);col=np.zeros((S_,S_,3))
+    for r in range(6):
+        for c_ in range(6):
+            n=G[r][c_] or G[r][min(max(c_,1),4)];col[(cj==r)&(ci==c_)]=tint.get(n,np.array([120.,130.,90.]))
+    gy_,gx_=np.gradient(hi);sh=np.clip(1.+(-gx_-gy_)*.10,.55,1.5);white=np.clip((hi-330)/120,0,1)[...,None]*.8;seam=((np.diff(ci,axis=1,prepend=ci[:,:1])!=0)|(np.diff(cj,axis=0,prepend=cj[:1])!=0));col=(col*(1-white)+np.array([236.,240.,246.])*white)*sh[...,None];col[seam]*=.55
+    al=np.clip(hi*40+128,0,255);Image.fromarray(np.dstack([np.clip(col,0,255),al]).astype('u1'),'RGBA').save(GAME+'/world/patch_map.png')
     for s in strips: dr.line([f(a,b_) for a,b_ in s[:,[0,2]]],fill=(255,240,180),width=3)
     for L,c,a in((gates,(80,220,255),1),(finds,(255,120,220),2),(ups,(255,200,60),1)):
         for q in L: x,z=f(q[a],q[a+1]);dr.ellipse((x-6,z-6,x+6,z+6),fill=c)

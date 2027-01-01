@@ -75,7 +75,7 @@ func update(d: float) -> void:
 	if T[1] != 0.: spin.rotate_object_local(T[0], deg_to_rad(T[1]) * d)
 	else: spin.scale = Vector3.ONE * (1. + .035 * pow(maxf(sin(Time.get_ticks_msec() * .0021), 0.), 3.)) # a wheel, or a heart
 	if prize: prize.rotation.y += d * .7; prize.position.y = marks.prize[0].y + 1.79 + .1 * sin(Time.get_ticks_msec() * .0016)
-	if told < open and q.distance_to(mid(open)) < 19.: told = open; main.ui.say(PLACES[at].lines[open])
+	for i in range(told + 1, open + 1): if (not Play.game or i == open) and told < i and q.distance_to(mid(i)) < 19.: told = i; main.ui.say(PLACES[at].lines[i])
 	if boss and is_instance_valid(boss) and boss.alive() and boss.hp / boss.full < [.62, .30, -1.][helped]: helped += 1; _help()
 	if not busy and q.y < -30. and not pl.cam_free: again()
 
@@ -110,7 +110,11 @@ func build(k: int, pos: Vector3) -> void:
 	ball.material_override = mt; ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ball.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; ball.position = mid(2); room.add_child(ball)
 	for i in 5: var c1 := Color(P.warm if i % 2 else P.cool) * 2.; c1.a = .7; var air := Fx.burst(room, room.position + mid(i) + Vector3(0, 4.5, 0), {n = 46, col = c1, col2 = Color(c1.r, c1.g, c1.b, 0.), size = .06, speed = .25, spread = 180., grav = Vector3(0, .04, 0), life = 10., loop = true, glow = true, box = Vector3(13, 4, 13)}); air.visibility_aabb = AABB(Vector3(-24, -10, -24), Vector3(48, 28, 48))
 	_pedestal(); main.env.beyond = {name = P.name, key = Color(P.key), e = P.e, fill = Color(P.fill), deep = true}; pl.cam.far = 900.
-	if main.fray: main.fray.pit = self; chamber(0)
+	if main.fray: main.fray.pit = self
+	if Play.game: chamber(0); return
+	open = 4; won = true; for g_ in gates: g_.queue_free() # nobody bars the way, and every lamp is lit; what lives at the heart of it stays where it was
+	gates = []; for l in lamps: l.light_energy = 6.; l.light_color = Color(P.lit).lerp(l.light_color, .35)
+	main.env.beyond.fill = Color(P.fill).lerp(Color(P.lit), .35); main.env.beyond.e = P.e * 1.5; if main.fray: chamber(4)
 func _pedestal() -> void: # what is waiting at the end, dark until it is earned
 	prize = Node3D.new(); room.add_child(prize); prize.position = marks.prize[0] + Vector3(0, 1.79, 0); var id := prize_id()
 	if Wear.has(id): _piece(load("res://models/wr_%s.glb" % id), prize).free(); prize.scale = Vector3.ONE * 1.7
@@ -121,7 +125,7 @@ func _take() -> void:
 	Fx.burst(room, g, {n = 70, col = Color(c.r * 4., c.g * 4., c.b * 4., .9), size = .10, speed = 4.5, spread = 180., grav = Vector3(0, -.6, 0), life = 1.8, glow = true}); Fx.ring(room, g, Color(c.r, c.g, c.b, .9), 5., .9); Fx.sound(self, "discover", -3., 1.25)
 	Wear.deeps[PLACES[at].id] = true; if randf() < .34 and not Letters.quiet and Pets.me: var who: String = Pets.DEEP[PLACES[at].id]; get_tree().create_timer(9.).timeout.connect(func(): Pets.me.give(who))
 	if Wear.has(id) and not Wear.own.has(id): main.wear.give(id)
-	else: main.ui.say("120 coins, and the way up is open here")
+	else: main.ui.say("120 coins, and the way up is open here" if Play.game else "The way up is open here")
 
 # ---- the fighting
 func key_(i: int) -> Vector2i: return Vector2i(1 << 24, i)
@@ -150,7 +154,7 @@ func _end() -> void: # every lamp in the place comes on
 	Fx.burst(room, c + Vector3.UP * 3., {n = 200, col = Color(4., 2.6, 1.), size = .15, speed = 6., spread = 180., grav = Vector3(0, .8, 0), life = 3.4, glow = true, box = Vector3(8, 2, 8), grow = .2}); Trade.coin += 60; Skills.gain("blade", 300.)
 func again() -> void: # set down where the last gate opened; that chamber is as it was
 	if at < 0: return
-	var p := Vector3(0, .4, 0) if open == 0 else (marks["gate%d" % open][0] as Vector3) + Vector3(0, .4, 0); var to := mid(open) - p; pl.warp(room.position + p, atan2(-to.x, -to.z)); if not won: chamber(open)
+	var p := Vector3(0, .4, 0) if open == 0 or not Play.game else (marks["gate%d" % open][0] as Vector3) + Vector3(0, .4, 0); var to := mid(open if Play.game else 0) - p; pl.warp(room.position + p, atan2(-to.x, -to.z)); if not won: chamber(open)
 
 func _cast(a: Vector3, b: Vector3) -> Dictionary: var q := PhysicsRayQueryParameters3D.create(a, b); q.exclude = [pl.get_rid()]; q.hit_back_faces = false; return get_world_3d().direct_space_state.intersect_ray(q)
 func keep(f: Foe) -> void: # on the open floor of its chamber, wherever it has been knocked to

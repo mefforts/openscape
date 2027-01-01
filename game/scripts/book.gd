@@ -15,7 +15,7 @@ var t := 0.
 func setup(m) -> void:
 	main = m; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(2, 1); q.center_offset = Vector3(0, .5, 0); mm.mesh = q
 	mat.shader = load("res://shaders/pillar.gdshader"); pil = MultiMeshInstance3D.new(); pil.multimesh = mm; pil.material_override = mat; pil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; pil.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 1e4, 2e5)); add_child(pil)
-	box = VBoxContainer.new(); box.add_theme_constant_override("separation", 5); var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(880, 690); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(box); main.ui.panel("book_", "The Lamplight Book", 900).add_child(sc); var c := ConfigFile.new(); if not Letters.quiet and c.load("user://book.cfg") == OK: over = c.get_value("b", "over", false); FirstLamp.risen = over and not c.get_value("b", "due", false); due = c.get_value("b", "due", false)
+	box = VBoxContainer.new(); box.add_theme_constant_override("separation", 5); var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(880, 690); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(box); main.ui.panel("book_", "The Lamplight Book" if Play.game else "Places Found", 900).add_child(sc); var c := ConfigFile.new(); if not Letters.quiet and c.load("user://book.cfg") == OK: over = c.get_value("b", "over", false); FirstLamp.risen = over and not c.get_value("b", "due", false); due = c.get_value("b", "due", false)
 func update(d: float) -> void:
 	var o: Vector2 = main.world.land.org if main.world.land else Vector2.ZERO; var n: int = Fray.lit.size() + show_.size(); var want := Vector3(n, o.x, o.y); pil.visible = main.env.beyond.is_empty()
 	if want != made or over != (pil.get_meta("over", false) as bool): made = want; pil.set_meta("over", over); _stand(o)
@@ -25,7 +25,7 @@ func update(d: float) -> void:
 		t = 3.; _watch()
 func _watch() -> void:
 	if due and not main.tour.on and _near(): _rise()
-	elif not over and not Letters.quiet and main.ui.root.visible and _all(): _end()
+	elif Play.game and not over and not Letters.quiet and main.ui.root.visible and _all(): _end()
 func _stand(o: Vector2) -> void:
 	var L: Array = show_ if show_.size() else Fray.lit.values().filter(func(q): return q is Array); var mm := pil.multimesh; mm.instance_count = L.size()
 	for i in L.size(): mm.set_instance_transform(i, Transform3D(Basis(), Vector3(L[i][0] - o.x, L[i][2] + 6., L[i][1] - o.y))); mm.set_instance_custom_data(i, Color(fposmod(float(L[i][0]) * .0137, 1.), 1.9 if over else 1., 0, 0))
@@ -58,6 +58,7 @@ func _line(name_: String, say: String, done: bool, now := false) -> void:
 	var b := Label.new(); main.ui.lab(b, 16, Color(.70, .66, .58), HORIZONTAL_ALIGNMENT_LEFT); b.text = say; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size.x = 480; h.add_child(b)
 func fill() -> void:
 	for c in box.get_children(): c.queue_free()
+	if not Play.game: _places(); return
 	var M: Mending = main.mending; var n: int = Fray.lit.size()
 	main.ui.head(box, "The ring")
 	if M.whole: _line("The ring is whole", "five notes, and one blow", true)
@@ -92,3 +93,25 @@ func fill() -> void:
 	main.ui.head(box, "And besides"); var tot := Finds.all.size()
 	_line("Places found", "%d of %d" % [Finds.seen.size(), tot], Finds.seen.size() >= tot); _line("Letters carried", str(Letters.done), Letters.done > 0); _line("Things to wear", "%d of %d   (O)" % [Wear.own.size(), Wear.ALL.size()], Wear.own.size() == Wear.ALL.size()); _line("Companions", "%d of %d   (O)" % [Pets.own.size(), Pets.ALL.size()], Pets.own.size() == Pets.ALL.size()); _line("All your skills together", "%d   (K)" % Skills.total(), false)
 	if over: _line("The sea between the islands", "Something has moved there. The long bridge would be the place to stand" if due else "The First Lamp is lit, and can be seen from everywhere", not due, due)
+func _bear(x: float, z: float) -> String: # how far off, and which way
+	var o: Vector2 = main.world.land.org; var v := Vector2(x - main.pl.global_position.x - o.x, z - main.pl.global_position.z - o.y)
+	return "%s to the %s" % ["%d m" % (roundi(v.length() / 10.) * 10) if v.length() < 950. else "%.1f km" % (v.length() * .001) if v.length() < 9950. else "%d km" % roundi(v.length() * .001), ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][posmod(roundi(v.angle() / (TAU / 8.)), 8)]]
+func _places() -> void: # while there is no game: only where you have been, and what is near that you have not seen
+	var ui = main.ui; var o: Vector2 = main.world.land.org; var me := Vector2(main.pl.global_position.x + o.x, main.pl.global_position.z + o.y)
+	ui.head(box, "Near you, and not seen yet"); var L := []
+	for i: int in Finds.near(me.x, me.y, 60000.): if not Finds.seen.has(i) and Finds.all[i][0] != "harbour": L.append([Vector2(Finds.all[i][2], Finds.all[i][3]).distance_to(me), Finds.hint(i), Finds.all[i][2], Finds.all[i][3]])
+	for q in ui.LAND: if not ui.found.has(q[0]): L.append([Vector2(q[2], q[3]).distance_to(me), q[1], q[2], q[3]])
+	L.sort_custom(func(a, b): return a[0] < b[0]); for q in L.slice(0, 5): _line(_bear(q[2], q[3]), q[1], false)
+	ui.head(box, "Where you have been"); var all_ := range(Finds.all.size()).filter(func(i): return Finds.all[i][0] != "harbour")
+	_line("The islands", "%d of %d places" % [ui.found.size(), ui.LAND.size()], ui.found.size() == ui.LAND.size(), ui.found.size() > 0)
+	_line("The wide world", "%d of %d wonders, in %d countries" % [all_.filter(func(i): return Finds.seen.has(i)).size(), all_.size(), main.world.land.zones.size()], false, Finds.seen.size() > 0)
+	var vs := Vistas.stood.keys().filter(func(k): return Vistas.KEY.find(k) < 32).size(); _line("The shapes of the land", "you have looked out from the top of %d of 32. Every country has one that grows nowhere else" % vs, vs == 32, vs > 0)
+	_line("Words cut in stone", "read in %d of the %d great ruins. Go round the back" % [Greats.told.size(), Greats.at.size()], Greats.told.size() == Greats.at.size(), Greats.told.size() > 0)
+	_line("By the roadside", "%d of the 16 places where something happened" % Tales.seen.size(), Tales.seen.size() == 16, Tales.seen.size() > 0)
+	_line("Doors with no house", "%d of %d gone through, and something brought home" % [Letters.gifts.size(), Elsewhere.PLACES.size()], Letters.gifts.size() == Elsewhere.PLACES.size(), Letters.gifts.size() > 0)
+	ui.head(box, "The great interiors, and under the ground")
+	for q in Quarters.on_map(): _line(q[0], "%s.  %s" % [q[1], _bear(q[2], q[3])], q[6])
+	for i in Deep.PLACES.size(): var P: Dictionary = Deep.PLACES[i]; var d_ := Wear.deeps.has(P.id); _line(P.name, P.line if d_ else _deep_at(i), d_)
+	ui.head(box, "Wonders seen"); var S := Finds.seen.keys().filter(func(i): return i < Finds.all.size() and Finds.all[i][0] != "harbour"); S.reverse()
+	for i: int in S.slice(0, 40): _line(Finds.title(i), Finds.lore(i), true)
+	if S.is_empty(): _line("None yet", "press M, and go somewhere", false)

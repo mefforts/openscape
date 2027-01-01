@@ -260,13 +260,13 @@ func _process(d: float) -> void:
 		if thr == "": thr = vistas.seek(p)
 		if thr != "": near_book = true; tale = "|"; ui.prompt.text = "E   " + thr
 		var todo := mending.seek(p) if thr == "" else ""; if todo != "": near_book = true; tale = "~"; ui.prompt.text = todo
-		elif not arcade.playing and arcade.seek(p, pl.yaw): near_book = true; tale = "#"; ui.prompt.text = "E   Play  " + Arcade.NAMES[arcade.spots[arcade.near][1]]
+		elif Play.game and not arcade.playing and arcade.seek(p, pl.yaw): near_book = true; tale = "#"; ui.prompt.text = "E   Play  " + Arcade.NAMES[arcade.spots[arcade.near][1]]
 		if not near_book and ga.target < 0 and not pl.ui_open:
 			var pal := beasts.friend(p); var up_ := beasts.underfoot(p) if pal.is_empty() and pl.perch.is_empty() else []
 			if pl.perch.size(): near_book = true; tale = "_"; ui.prompt.text = "Space   Jump down"
 			elif pal.size(): near_book = true; tale = "%"; ui.prompt.text = "E   " + ("Ride the " + pal[0].kind if Beasts.STEEDS.has(pal[0].kind) else "Say hello")
 			elif up_.size(): near_book = true; tale = "^"; ui.prompt.text = "E   Climb the hillwalker"
-			else:
+			elif Play.game:
 				who = people.beside(p, pl.yaw); if who >= 0 and ui.hush < .2: near_book = true; tale = "@"; ui.prompt.text = "E   " + {"": "Speak", "smith": "Speak to the smith", "cook": "Ask what is cooking", "merchant": "See what is for sale"}[Trade.ROLE.get(people.names[int(people.folk[who])], "")]
 	var t := Time.get_ticks_msec() * .001; var city := p.distance_squared_to(Vector3(1180, 0, 330)) < 1500. * 1500.
 	for c in cars: (c[0] as Node3D).visible = city

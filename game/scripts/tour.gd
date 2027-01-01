@@ -20,11 +20,11 @@ const NEAR := [
 	{id = "f_door", title = "", sub = "", hour = 20.9, weather = "Clear", drift = .01, secs = 11, path = [], site = ["door", 6], keys = ROUND}]
 ## and what is alive: the great landmarks, somebody on his rounds, and the hero at work. Not part of the benchmark. arm: which blade; wear: what the hero has on
 const FILM := [
-	{id = "z_stir", title = "The Sea Between", sub = "something under it has been waiting for you to finish", hour = 18.35, weather = "Clear", drift = .012, secs = 15, path = [], rise = true},
+	{id = "z_stir", title = "The Sea Between", sub = "what is under it is older than either of them", hour = 18.35, weather = "Clear", drift = .012, secs = 15, path = [], rise = true},
 	{id = "z_rise", title = "", sub = "", hour = 18.7, weather = "Clear", drift = .012, secs = 21, path = [], rise = true},
 	{id = "z_open", title = "The First Lamp", sub = "it was lit so that the lands could see one another", hour = 19.4, weather = "Clear", drift = .02, secs = 24, path = [], rise = true},
 	{id = "z_far", title = "", sub = "", hour = 20.8, weather = "Clear", drift = .02, secs = 14, path = [], rise = true},
-	{id = "z_home", title = "The Long Evening Is Over", sub = "there is still a great deal to walk to", hour = 5.72, weather = "Clear", drift = .055, secs = 20, path = [], rise = true},
+	{id = "z_home", title = "Good Morning", sub = "there is a great deal to walk to", hour = 5.72, weather = "Clear", drift = .055, secs = 20, path = [], rise = true},
 	{id = "x_first", title = "The Unlit", sub = "the lamps went out, and what they lit went on walking", hour = 18.1, weather = "Clear", drift = .01, secs = 19, path = [], live = "old", arm = 0, wear = []},
 	{id = "m_storm", title = "", sub = "", hour = 18.6, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 6], keys = []},
 	{id = "m_heron", title = "", sub = "", hour = 19.3, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 29], keys = []},
@@ -36,8 +36,8 @@ const FILM := [
 	{id = "m_robes", title = "", sub = "", hour = 17.9, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 26], keys = []},
 	{id = "m_reigns", title = "", sub = "", hour = 9.4, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 16], keys = []},
 	{id = "m_lamps", title = "", sub = "", hour = 19.2, weather = "Clear", drift = .01, secs = 12, path = [], site = ["mark", 31], keys = []},
-	{id = "e_thanks", title = "Somebody Will Thank You", sub = "a small thing seen to, and up they go", hour = 21., weather = "Clear", drift = .02, secs = 17, path = [], site = ["mark", 14], keys = [], thanks = 14},
-	{id = "x_keeper", title = "The Last Lamplighter", sub = "still on his rounds; nobody told him it was over", hour = 21.3, weather = "Clear", drift = .01, secs = 22, path = [], live = "keeper", road = 312600},
+	{id = "e_thanks", title = "Lanterns", sub = "they let them go on clear nights, for no reason at all", hour = 21., weather = "Clear", drift = .02, secs = 17, path = [], site = ["mark", 14], keys = [], thanks = 14},
+	{id = "x_keeper", title = "The Last Lamplighter", sub = "still on his rounds, because he likes them", hour = 21.3, weather = "Clear", drift = .01, secs = 22, path = [], live = "keeper", road = 312600},
 	{id = "x_vile", title = "The Vilemarch", sub = "it is rude to stare, and they would know", hour = 13., weather = "Clear", drift = .01, secs = 18, path = [], live = "old", lamp = 3, arm = 1, wear = ["h_antler", "", ""], off = 200.},
 	{id = "x_tyrant", title = "The Tyrant of the Vilemarch", sub = "nobody ever finished his chair", hour = 14.2, weather = "Clear", drift = .01, secs = 26, path = [], live = "old", lamp = 6, arm = 0, wear = ["h_lantern", "b_wings", "s_drake"], off = 0.},
 	{id = "x_ever", title = "The Everkiln", sub = "where the weather is made, and the stone, and the fire", hour = 18., weather = "Clear", drift = .01, secs = 18, path = [], live = "old", lamp = 9, arm = 2, wear = ["", "b_kiln", ""], off = 200.},
@@ -61,6 +61,40 @@ const FILM := [
 	{id = "x_song", title = "The Hall That Froze Mid-Song", sub = "it is one note, and it has been going on for four hundred years", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 3, arm = 1, wear = ["h_lantern", "b_hut", ""]},
 	{id = "x_hours", title = "The Court of Buried Hours", sub = "it is always a quarter to noon in here", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 4, arm = 0, wear = ["h_noon", "b_wings", ""]},
 	{id = "x_garden", title = "The Greenhouse That Kept Going", sub = "it sank in a night, and the plants never noticed", hour = 20., weather = "Clear", drift = 0., secs = 24, path = [], live = "deep", which = 5, arm = 2, wear = ["h_moth", "", "s_garden"]}]
+## the world with no game in it: the great ones standing where they stand, the lit places under the ground, and the Patchwork. They take the place of the fights
+const QUIET := [
+	{id = "p_bridge", title = "The Patchwork", sub = "one square kilometre of every country, sewn together", hour = 9.3, weather = "Clear", drift = .012, secs = 24, path = [], wide = [.20, 1.5], yaw = 187., pitch = -.07, rush = [34., 46., 190., 190.]},
+	{id = "p_horn", title = "", sub = "", hour = 16.6, weather = "Clear", drift = .012, secs = 20, path = [], site = ["spot", 1640., 664., 7304., 0.], keys = [[-700, 2300, -330, 0, 0, -230], [250, 1900, -190, 0, 0, -190], [1050, 1300, -20, 0, 0, -150], [1250, 350, 150, 0, 0, -130], [900, -600, 290, 0, 0, -160]]},
+	{id = "p_door", title = "Any Door Will Do", sub = "the other side is two hundred kilometres away", hour = 10.2, weather = "Clear", drift = .0, secs = 9, path = [], site = ["door", 15, 0], keys = [[30, -11, 3.2, 0, 0, 4], [19, -4, 2.6, 0, 0, 3.6], [9, 0, 2.2, 0, 0, 3.], [2.4, 0, 2., -4, 0, 2.3]]},
+	{id = "p_there", title = "", sub = "", hour = 10.2, weather = "Clear", drift = .01, secs = 13, path = [], site = ["door", 15, 1], keys = [[2.4, 0, 2., 30, 0, 3.], [9, 1, 2.6, 50, 0, 5], [20, 4, 6, 70, 0, 8], [38, 6, 15, 110, 0, 12]]},
+	{id = "g_tyrant", title = "The Tyrant of the Vilemarch", sub = "nobody ever finished his chair", hour = 14.2, weather = "Clear", drift = .01, secs = 17, path = [], stand = 6},
+	{id = "g_lord", title = "The Lord of the Everkiln", sub = "he banked the first fire, and he has never sat down since", hour = 18.4, weather = "Clear", drift = .01, secs = 17, path = [], stand = 11},
+	{id = "g_winter", title = "The Winter That Walked", sub = "it found somebody's house on the way, and has been careful with it ever since", hour = 10.2, weather = "Clear", drift = .01, secs = 17, path = [], stand = 12, wide = [91.77, -197.1]},
+	{id = "g_noon", title = "The Buried Noon", sub = "they built her to hold the sun still for one afternoon", hour = 16.2, weather = "Clear", drift = .01, secs = 17, path = [], stand = 13, wide = [-127.16, 85.5]},
+	{id = "g_root", title = "Grandmother Root", sub = "she grew round a chapel, and kept the window", hour = 17.3, weather = "Clear", drift = .01, secs = 17, path = [], stand = 14, wide = [193.74, 166.23]},
+	{id = "g_bell", title = "The Bell Nobody Rang", sub = "so it went to see why", hour = 17.6, weather = "Clear", drift = .01, secs = 17, path = [], stand = 15, mid = .30, wide = [-40.37, 184.4]},
+	{id = "u_works", title = "The Drowned Lampworks", sub = "every lamp there ever was began here", hour = 20., weather = "Clear", drift = 0., secs = 17, path = [], under = 0},
+	{id = "u_cellar", title = "The Cellar of the World", sub = "under the oldest tree, everything is put by for later", hour = 20., weather = "Clear", drift = 0., secs = 17, path = [], under = 1},
+	{id = "u_kiln", title = "The Kiln Beneath", sub = "the masons were not born; they were fired", hour = 20., weather = "Clear", drift = 0., secs = 17, path = [], under = 2},
+	{id = "u_song", title = "The Hall That Froze Mid-Song", sub = "it is one note, and it has been going on for four hundred years", hour = 20., weather = "Clear", drift = 0., secs = 17, path = [], under = 3},
+	{id = "u_hours", title = "The Court of Buried Hours", sub = "it is always a quarter to noon in here", hour = 20., weather = "Clear", drift = 0., secs = 17, path = [], under = 4},
+	{id = "u_garden", title = "The Greenhouse That Kept Going", sub = "it sank in a night, and the plants never noticed", hour = 20., weather = "Clear", drift = 0., secs = 17, path = [], under = 5}]
+var one: Foe # whose portrait this is
+func _sit(c: Dictionary) -> void: # somebody great, and the hero in front of them, to show how great
+	var k: int = c.stand; var key := Fray.old(k); var R: Fray = m.fray; var L: Array = Fray.OLD[k]; var o: Vector2 = m.world.land.org; if R.camps.has(key): R.strike_camp(key)
+	R.pitch(key, L[0], L[1], L); one = null; for f: Foe in R.camps[key].foes: if f.D.has("boss"): one = f
+	if one == null: return
+	var a := one.yaw; var h: float = one.D.h; var q: Vector2 = L[0] - o + Vector2(sin(a), cos(a)) * (h * 1.5 + 4.); m.pl.set_mount(""); m.pl.global_position = Vector3(q.x, m.world.height(q.x, q.y), q.y); m.pl.body.rotation = Vector3(0, a, 0)
+func _portrait(c: Dictionary, t: float) -> void:
+	if one == null or not is_instance_valid(one): return
+	var u: float = t / c.secs; u = u * u * (3. - 2. * u); var h: float = one.D.h; var a: float = one.yaw + lerpf(.16, 1.05, u); var g := one.global_position; var r := lerpf(h * 1.5 + 10.5, h * 1.25 + 3., u); var p := g + Vector3(sin(a) * r, 0, cos(a) * r); p.y = maxf(m.world.height(p.x, p.z) + lerpf(1.5, h * .34, u), g.y + .8); m.pl.cam.global_position = p; m.pl.cam.look_at(g + Vector3.UP * h * c.get("mid", lerpf(.56, .60, u)), Vector3.UP)
+	m.pl.visible = true; m.pl.body.visible = true; m.pl.hero.visible = true; m.pl.hero.position = Vector3.ZERO; m.pl.hero.hero(get_process_delta_time(), {speed = 0., vel = Vector3.ZERO, vy = 0., ground = true, mount = "", glide = false, swim = false, dive = 0., turn = 0., tool = "", tp = 0.})
+func _below(c: Dictionary, t: float) -> void: # three looks at a place under the ground: where one comes in, half way, and what lives at the end of it
+	var D: Deep = m.deep; if D.at < 0: return
+	var s: float = c.secs / 3.; var i := mini(int(t / s), 2); var u: float = t / s - i; var k: int = [0, 2, 4][i]; var b: Vector3 = D.mid(k); var f: Vector3 = (D.mid(k - 1) if k else Vector3(0, b.y, 0)) - b; var a: float = atan2(f.x, f.z) + [.12, -.6, .45][i] + [-.28, .8, -.7][i] * u; var r: float = [8.5, 11., 13.][i] - 2. * u; var at: Vector3 = D.room.position + b + Vector3.UP * [3., 3.4, 3.2][i]
+	var p: Vector3 = at + Vector3(sin(a) * r, [1.2, 2.6, -1.4][i] + u * .8, cos(a) * r); var hit := D._cast(at, p); if hit.size(): p = at.lerp(hit.position, .9)
+	m.pl.cam.global_position = p; m.pl.cam.look_at(at + Vector3.UP * .3, Vector3.UP); m.pl.global_position = D.room.position + b + Vector3.DOWN * 3.; black.color.a = maxf(black.color.a, maxf(1. - u * s / .35, 1. - (1. - u) * s / .35) if t > .9 else 0.)
+
 var kept := {} # what was so before the hero went to work for the camera
 var lamp := Vector2i.ZERO
 var turn := 0.
@@ -87,6 +121,7 @@ func _peek(c: Dictionary, t: float) -> void: # in at a door, slowly
 	var u := smoothstep(-.3, 1.2, t / c.secs); var z: float = H.marks.door[0].z; var side := -1. if hash(c.id) % 2 else 1.; var p := H.room.position + Vector3(lerpf(1.7, .3, u) * side, lerpf(1.45, 1.75, u), lerpf(z - .7, z - 2.3, u)); var to := H.room.position + Vector3(lerpf(-1.4, -.2, u) * side, 1.7, -4.) - p; m.pl.cam.global_position = p; m.pl.cam.rotation = Vector3(atan2(to.y, Vector2(to.x, to.z).length()), atan2(-to.x, -to.z), 0.); m.pl.global_position = p + Vector3.DOWN * 40.; H.update(0.)
 func _strike() -> void: # everything back in its box
 	if m.home and m.home.at != "": m.home._clear()
+	one = null; if kept.is_empty() and m.deep.at >= 0: m.deep._clear()
 	if kept.is_empty(): return
 	var R: Fray = m.fray; R.bot = 0.; m.pl.auto_in = Vector2.ZERO; R.draw_arm(kept.arm); m.pl.set_process(false); if m.deep.at >= 0: m.deep._clear()
 	if R.keeper: R.keeper.queue_free(); R.keeper = null
@@ -109,7 +144,10 @@ func _act(c: Dictionary, t: float) -> void: # the camera finds its own way round
 var ground: Callable # where the thing of this chapter is, so many seconds in: true x, height, true z, which way it faces
 func _site(c: Dictionary) -> void:
 	var land: Land = m.world.land; var q: Array = c.site
-	if q[0] == "town":
+	if q[0] == "spot": ground = func(_s: float) -> Array: return [q[1], q[2], q[3], q[4]]
+	elif q[0] == "door": # one of the doors of the Patchwork, or the other side of it
+		var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/patchwork.json")); var g: Array = (J.there if q[2] else J.here).filter(func(o): return int(o[0]) == q[1])[0]; ground = func(_s: float) -> Array: return [g[1], g[3], g[2], g[4]]
+	elif q[0] == "town":
 		var t: Dictionary = land.ways.towns.filter(func(o): return o.n == q[1])[0]; ground = func(_s: float) -> Array: return [t.x, t.y, t.q, t.a]
 	elif q[0] == "giant":
 		var Z: Dictionary = land.zones.filter(func(o): return o.name == q[1])[0]; var b: Beasts = m.beasts; var best := Vector2i.ZERO; var bd := 1e9; var c0 := Vector2i(floori(Z.at[0] / 6144.), floori(Z.at[1] / 6144.))
@@ -154,7 +192,10 @@ func _ready() -> void:
 		q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; add_child(q[0])
 	sub.add_theme_color_override("font_color", Color(.86, .82, .72)); note.add_theme_color_override("font_color", Color(1, 1, 1, .35)); note.text = "Space: next     Esc: leave the tour"
 	data.insert(data.find_custom(func(c): return c.id == "frost") + 1, {id = "pod", title = "The Pod", sub = "they were here before it broke", hour = 16.2, weather = "Clear", drift = .012, secs = 27, path = []})
-	for c in WIDE + NEAR + FILM: data.insert(data.size() - 1, c.duplicate())
+	for c in WIDE + NEAR + FILM + ([] if Play.game else QUIET):
+		if Play.game: data.insert(data.size() - 1, c.duplicate())
+		elif c.get("live", "keeper") == "keeper" and not c.has("rise"): data.insert(data.size() - 1, c.duplicate())
+	if not Play.game: for c in FILM: if c.has("rise"): data.append(c.duplicate()) # the sea opens at the very end
 	black.color = Color(0, 0, 0, 0); black.set_anchors_preset(Control.PRESET_FULL_RECT); black.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(black); visible = false
 
 func _input(e: InputEvent) -> void:
@@ -168,11 +209,29 @@ func begin(cinema: bool) -> void:
 	on = true; stop = false; visible = true; m.benching = true; m.ui.open(""); m.ui.visible = false; m.pl.set_process(false); m.pl.cam_free = true
 	saved = {org = m.world.land.org, mount = m.pl.mount, pos = m.pl.global_position, hour = m.env.hour, speed = m.env.speed, auto = m.env.auto_weather, weather = m.env.weather, fov = m.pl.cam.fov, vs = DisplayServer.window_get_vsync_mode()}
 	m.env.auto_weather = false; m.env.speed = 0.; m.pl.cam.fov = 56.; note.visible = cinema
+	if not Play.game: m.lamp.make(); m.lamp.up = 0.; m.lamp.open = 0.; m.lamp.fire = 0.; m.lamp.update(0.) # it is the end of the film, and the benchmark never had it
+	if cinema: m.world.land.shift(Vector2.ZERO); m.world.far_sight(FAR)
 	for b in bars: b.visible = cinema
 func finish() -> void:
 	if m.errand: m.errand.guise = -1
-	_strike(); if m.lamp.made and not FirstLamp.risen: m.lamp.up = 0.; m.lamp._wet(false); m.lamp.update(0.)
-	m.env.auto_weather = saved.auto; m.env.weather = saved.weather; m.env.hour = saved.hour; m.env.speed = saved.speed; m.pl.cam.fov = saved.fov; m.pl.cam_free = false; _griffin(false); m.world.land.shift(saved.org); m.world.land.update(0., saved.pos, true); m.pl.warp(saved.pos); m.env.snap(m.pl.cam, saved.pos); m.pl.set_process(true); m.ui.visible = true; m.benching = false; m.motion.walker.quiet = false; visible = false; on = false
+	_strike(); if not Play.game: m.lamp.stand()
+	elif m.lamp.made and not FirstLamp.risen: m.lamp.up = 0.; m.lamp._wet(false); m.lamp.update(0.)
+	m.env.auto_weather = saved.auto; m.env.weather = saved.weather; m.env.hour = saved.hour; m.env.speed = saved.speed; m.pl.cam.fov = saved.fov; m.pl.cam_free = false; _griffin(false); if m.world.lod_k != 1.: m.world.land.shift(Vector2.ZERO); m.world.far_sight(1.)
+	m.world.land.shift(saved.org); m.world.land.update(0., saved.pos, true); m.pl.warp(saved.pos); m.env.snap(m.pl.cam, saved.pos); m.pl.set_process(true); m.ui.visible = true; m.benching = false; m.motion.walker.quiet = false; visible = false; on = false
+
+const FAR := 1.5 # in the film everything keeps its richest shape so many times as far as in play
+func _rehearse(c: Dictionary) -> void: # the whole way once behind the black, so that every model on it is loaded and every shader built; then wait until nothing is on its way any more
+	var t0 := Time.get_ticks_msec(); var n := 12
+	for i in range(n, -1, -1):
+		pose(c, c.secs * i / n); m.world.focus = m.pl.cam.global_position; await get_tree().process_frame; await get_tree().process_frame
+		if stop or Time.get_ticks_msec() - t0 > 5000: break
+	pose(c, 0.); m.world.focus = m.pl.cam.global_position; m.world.stream(true)
+	for i in 90:
+		await get_tree().process_frame; m.world.calm_in = true
+		if i > 8 and m.world.stream_q.is_empty() and m.world.scan_i < 0:
+			var wl: Wilds = m.world.land.wilds; if wl == null or wl.asked.is_empty() and wl.asked_w.is_empty() and wl.done.is_empty(): break
+	m.world.coming.clear(); m.env.snap(m.pl.cam, m.pl.cam.global_position); fly_t = -1.
+	if OS.get_environment("SNAP") != "": print("film %s  ready after %d ms" % [c.id, Time.get_ticks_msec() - t0])
 
 const CUE := {wake = 160., king = 40., pod = 150., sea = 24.2, elder = 526.} # where the great moving things should be when a chapter opens: the pod in the arch, the sea-whale about to leap
 func enter(c: Dictionary) -> void: # cut to a chapter: load its surroundings behind black
@@ -186,6 +245,8 @@ func enter(c: Dictionary) -> void: # cut to a chapter: load its surroundings beh
 	if c.id == "pod": c.path = _beside(c.secs)
 	if c.has("keys"): c.path = _keyed(c)
 	if c.has("live"): _stage(c)
+	if c.has("stand"): _sit(c)
+	if c.has("under"): m.pl.global_position = Vector3(0, Deep.UP, 0); m.deep.build(c.under, Vector3(0, Deep.UP, 0))
 	if c.has("den"): m.env.hour = c.hour; m.home.build(c.den, Vector3(0, Home.HIGH, 0), 1)
 	m.env.weather = c.weather; m.env.hour = c.hour; pose(c, 0.); m.world.focus = m.pl.cam.global_position; m.world.stream(true); m.world.last_cell = Vector2i(99999, 9); m.env.snap(m.pl.cam, m.pl.cam.global_position)
 	for i in 12: m.world.update(m.pl.cam.global_position, .3)
@@ -217,6 +278,8 @@ func _rush(c: Dictionary, t: float) -> void: # over the wide world: a straight l
 func pose(c: Dictionary, t: float) -> void:
 	if c.has("rush"): _rush(c, t); return
 	if c.has("den"): _peek(c, t); return
+	if c.has("stand"): _portrait(c, t); return
+	if c.has("under"): _below(c, t); return
 	if c.has("rise"): m.lamp.act(c.id, t, c.secs); return
 	if c.has("live"): _act(c, t); return
 	var P: Array = c.path; var f := clampf(t / c.secs, 0., 1.) * (P.size() - 1); var i := mini(int(f), P.size() - 2); var u := f - i; var a: Array = P[i]; var b: Array = P[i + 1]
@@ -226,10 +289,12 @@ func pose(c: Dictionary, t: float) -> void:
 func play(only := PackedStringArray(), end := true) -> void:
 	begin(true); var snap := OS.get_environment("SNAP"); var vid := get_viewport().get_viewport_rid(); if snap != "": RenderingServer.viewport_set_measure_render_time(vid, true)
 	for c in data:
-		if only.size() and not c.id in only or only.is_empty() and c.id.begins_with("z_"): continue # nobody is shown the end before they get there
+		if only.size() and not c.id in only or only.is_empty() and c.id.begins_with("z_") and Play.game: continue # nobody is shown the end before they get there
 		var gpu := 0.; var many := 0
 		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 0.; enter(c); title.text = c.title; sub.text = c.sub; skip = false; if c.title == "" and c.has("site") and c.site[0] == "mark": title.text = Finds.MARK[int(c.site[1])][0]; sub.text = Finds.MARK[int(c.site[1])][1]
 		if m.errand: m.errand.guise = c.get("thanks", -1)
+		if not (c.has("den") or c.has("live") or c.has("rise")): await _rehearse(c)
+		if CUE.has(c.id): m.motion.clock = CUE[c.id]; m.motion.leapt = -1.
 		for i in 3: await get_tree().process_frame
 		var t := 0.; var T: float = c.secs
 		while t < T and not skip and not stop:
@@ -292,7 +357,7 @@ func bench(rate := 2., probe := true, only := PackedStringArray()) -> void: ## s
 	if only.size(): RenderingServer.frame_pre_draw.connect(func(): draw0 = Time.get_ticks_usec()); RenderingServer.frame_post_draw.connect(func(): draw_ms = (Time.get_ticks_usec() - draw0) / 1000.)
 	var out := "Openscape benchmark 2\nGPU: %s\nResolution: %s   Quality: %d\nCaptured %s\n\n" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size(), m.env.quality, Time.get_datetime_string_from_system(false, true)]
 	for c in data:
-		if only.size() and not c.id in only or only.is_empty() and c.id[1] == "_" and c.id[0] in ["x", "m", "z"]: continue # what was added after the first benchmarks is left out, so that they can be compared
+		if only.size() and not c.id in only or only.is_empty() and c.id[1] == "_" and c.id[0] in ["x", "m", "z", "p", "g", "u"]: continue # what was added after the first benchmarks is left out, so that they can be compared
 		var log_ := []; m.world.slow_log = [] if only.size() else null
 		black.color.a = 1.; title.modulate.a = 0.; sub.modulate.a = 1.; sub.text = c.title; enter(c)
 		for i in 20: await get_tree().process_frame

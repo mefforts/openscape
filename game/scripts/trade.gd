@@ -21,6 +21,7 @@ static var temper := {axe = 0, pick = 0, rod = 0}
 static var coin := 0
 static var dye := "Harbour Teal"
 static var own := {"Harbour Teal": true}
+static var purse := 0
 static var maps := {} # wonders marked on the chart, not seen yet
 static var meal := ""
 static var left := 0.
@@ -65,10 +66,11 @@ func setup(m) -> void:
 	main = m; box = VBoxContainer.new(); box.add_theme_constant_override("separation", 9); var v: VBoxContainer = main.ui.panel("trade", "Trade", 660); v.add_child(box); var c := ConfigFile.new()
 	if not Letters.quiet and c.load("user://trade.cfg") == OK:
 		bag = c.get_value("t", "bag", {}); temper = c.get_value("t", "temper", temper); coin = c.get_value("t", "coin", 0); dye = c.get_value("t", "dye", dye); own = c.get_value("t", "own", own); maps = c.get_value("t", "maps", {}); meal = c.get_value("t", "meal", ""); left = c.get_value("t", "left", 0.)
+	purse = coin; if not Play.game: coin = 99999; meal = "" # nothing costs anything while there is no game
 	main.ga.bag = bag; wear()
 func save_() -> void:
 	if Letters.quiet: return
-	var c := ConfigFile.new(); for q in [["bag", bag], ["temper", temper], ["coin", coin], ["dye", dye], ["own", own], ["maps", maps], ["meal", meal], ["left", left]]: c.set_value("t", q[0], q[1])
+	var c := ConfigFile.new(); for q in [["bag", bag], ["temper", temper], ["coin", coin if Play.game else purse], ["dye", dye], ["own", own], ["maps", maps], ["meal", meal], ["left", left]]: c.set_value("t", q[0], q[1])
 	c.save("user://trade.cfg")
 func update(d: float) -> void:
 	t += d

@@ -61,7 +61,7 @@ func _show_tool() -> void:
 
 func def() -> Dictionary: return TOOLS[kind][variant[kind]]
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and not pl.ui_open:
+	if Play.game and e is InputEventKey and e.pressed and not e.echo and not pl.ui_open:
 		match e.physical_keycode:
 			KEY_1: equip("axe")
 			KEY_2: equip("pick")
@@ -70,7 +70,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_E: use()
 
 func find() -> void:
-	target = -1; spot = -1; var p := pl.global_position; var f := Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)); target = world.nearest_gather(p, f)
+	target = -1; spot = -1; if not Play.game: return
+	var p := pl.global_position; var f := Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)); target = world.nearest_gather(p, f)
 	if target < 0 or kind == "rod":
 		var bd := 15.
 		for i in spots.size(): var d := Vector2(spots[i].pos.x - p.x, spots[i].pos.z - p.z).length(); if d < bd and spots[i].cool <= 0 and absf(p.y) < 7: bd = d; spot = i

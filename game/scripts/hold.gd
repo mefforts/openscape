@@ -94,7 +94,7 @@ func _on() -> void:
 	for n: String in PART: for a in _part("ck_" + n, near).anchors: (marks.get_or_add(a[0], []) as Array).append(a[1])
 	port = Node3D.new(); near.add_child(port); _part("ck_port", port); port.position = Vector3(0, 9. if S.gate else 0., 76)
 	lift = Node3D.new(); near.add_child(lift); _part("ck_lift", lift); lift_y = 0. if S.lift else 16.; lift_to = lift_y; lift.position = Vector3(30, lift_y, -9)
-	for s in [-1., 1.]: var h := Node3D.new(); near.add_child(h); h.position = Vector3(3.5 * s, 16, -51); var k := Node3D.new(); h.add_child(k); k.rotation.y = PI * float(s > 0.); _part("ck_door", k); doors.append(h); if S.castellan or S.gaunt: h.rotation.y = -1.6 * s
+	for s in [-1., 1.]: var h := Node3D.new(); near.add_child(h); h.position = Vector3(3.5 * s, 16, -51); var k := Node3D.new(); h.add_child(k); k.rotation.y = PI * float(s > 0.); _part("ck_door", k); doors.append(h); if S.castellan or S.gaunt or not Play.game: h.rotation.y = -1.6 * s
 	for n in ["gate", "lift"]: if marks.has("lever_" + n): var v := Node3D.new(); near.add_child(v); v.position = marks["lever_" + n][0]; _part("ck_lever", v); levers[n] = v; if S[n]: v.rotation.x = .35
 	for q: Vector3 in marks.get("rest", []): var v := Node3D.new(); near.add_child(v); v.position = q; _part("ck_lamp", v); var o := OmniLight3D.new(); o.position.y = 2.1; o.light_color = Color(1., .80, .50); o.omni_range = 9.; o.light_energy = 1.6; v.add_child(o); lamps.append(v)
 	for i in marks.get("chest", []).size(): var v := Node3D.new(); near.add_child(v); v.position = marks.chest[i]; _part("ck_chest_open" if S.chests.has(i) else "ck_chest", v); chests.append(v)
@@ -127,7 +127,7 @@ func _stand() -> void: # all who are not lying down
 	if main.fray == null or not main.fray.hard: return
 	for i in groups.size():
 		var g: Array = groups[i]; if gone.has(i) or main.fray.camps.has(key_(i)) or g[0] != "" and S[g[0]]: continue
-		if not Foe.KIND.has(g[2][0][0]): continue
+		if not Foe.KIND.has(g[2][0][0]) or not Play.game and g[0] == "": continue
 		var F: Fray = main.fray; var c0: Vector3 = root.transform * (g[1] as Vector3); var c := {mid = Vector2(c0.x + org.x, c0.z + org.y), foes = [], node = Node3D.new(), lit = false, key = key_(i), zone = "The Stillwatch", woke = false, y = c0.y, pit = i}; F.add_child(c.node); F.camps[key_(i)] = c
 		var j := 0
 		for q in g[2]: var v: Vector3 = root.transform * (q[1] as Vector3); var f := Foe.new(); F.add_child(f); f.setup(F, q[0], Vector3(v.x - c0.x, v.y, v.z - c0.z), i * 977 + j * 7919 + 5, TIER * (1. + .3 * float(g[1].y > 8.))); c.foes.append(f); j += 1
@@ -169,9 +169,9 @@ func _look(q: Vector3) -> void:
 	for n: String in levers: if not S[n] and _near(q, levers[n].position): out = ["Pull it", _pull.bind(n)]; return
 	if S.lift and absf(q.x - 30.) < 2.8 and absf(q.z + 9.) < 2.8 and absf(q.y - lift_y) < 1. and lift_y == lift_to: out = ["Up" if lift_y < 8. else "Down", func(): _ride(16. if lift_y < 8. else 0.)]; return
 	if S.lift and lift_y == lift_to: for e in [[Vector3(30, 0, -3.4), 0.], [Vector3(30, 16, -14.6), 16.]]: if _near(q, e[0], 2.6) and absf(lift_y - e[1]) > 1.: out = ["Call the lift", func(): _ride(e[1])]; return
-	for i in chests.size(): if not S.chests.has(i) and _near(q, chests[i].position): out = ["Open", _open.bind(i)]; return
+	for i in chests.size(): if Play.game and not S.chests.has(i) and _near(q, chests[i].position): out = ["Open", _open.bind(i)]; return
 	var R: Array = marks.get("read", []); for i in R.size(): if _near(q, R[i], 2.2): out = ["Read", func(): S.reads[i] = true; save_(); main.ui.page(READ[i % READ.size()][0], READ[i % READ.size()][1])]; return
-	if marks.has("fire") and not S.fire and S.castellan and _near(q, marks.fire[0], 5.): out = ["Light it", _kindle]; return
+	if marks.has("fire") and not S.fire and (S.castellan or not Play.game) and _near(q, marks.fire[0], 5.): out = ["Light it", _kindle]; return
 	if marks.has("fire") and not S.fire and _near(q, marks.fire[0], 5.): out = ["", Callable()]; main.ui.say("Somebody below still has the watch")
 func seek(_p: Vector3) -> String: return out[0] if out.size() else ""
 func act() -> void: if out.size() and out[1].is_valid() and not busy: out[1].call(); t = 0.

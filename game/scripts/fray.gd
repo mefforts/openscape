@@ -90,7 +90,8 @@ func pitch(k: Vector2i, true_: Vector2, zone: String, own := []) -> void:
 		c.node.add_child(b)
 	var li := Foe.model(w, "fo_light", Vector3(1.2, .8, 1.2)); c.light = MeshInstance3D.new(); c.light.mesh = li[0]; c.node.add_child(c.light); c.light.visible = c.lit
 	c.omni = OmniLight3D.new(); c.omni.position = Vector3(0, 5.8, 0); c.omni.omni_range = 26.; c.omni.light_color = Color(1., .78, .46); c.omni.light_energy = 5. if c.lit else 0.; c.node.add_child(c.omni)
-	if not c.lit:
+	if not Play.game: c.lit = true; c.light.visible = true; c.omni.light_energy = 5. # nobody puts a lamp out
+	if not c.lit or not Play.game and own.size() and Foe.KIND[String(own[2]).split(" ")[0]].has("boss"): # the great ones stand where they stood, and only turn their heads
 		var L: Array = LIVES.get(zone, ["husk hound husk", 2.]) if own.is_empty() else [own[2], own[3]]; var who: PackedStringArray = L[0].split(" "); var h := Wilds.hs(k.x, k.y, 91); var n := 3 + h % 3 if own.is_empty() else who.size()
 		for i in n:
 			var a := i * TAU / n + (h >> 4 & 7) * .3; var r := 5. + (h >> (7 + i) & 3) * 1.6 + (5. if Foe.KIND[who[(i + (h >> 12)) % who.size()]].has("boss") else 0.); var x := cos(a) * r; var z := sin(a) * r; var f := Foe.new(); add_child(f); f.setup(self, who[(i + (h >> 12)) % who.size()], Vector3(x, ground(mid, x, z), z), h + i * 77, L[1]); c.foes.append(f)
@@ -177,7 +178,7 @@ func _live(c: Dictionary, f: Foe, d: float, p: Vector3) -> void:
 				f.state = "rest"; f.t = 0.; f.lift = 0.
 		"rest": if f.t > f.mv[3]: f.state = "hunt"; f.t = 0.; f.mv = []; f.wait = f.rng.randf_range(.5, 1.7); f._dark()
 		"reel": if f.t > (1.35 if not f.D.has("boss") else 1.8): f.state = "hunt"; f.t = 0.; f.wait = .35
-	if f.state in ["idle", "walk"] and can and dist < (17. if absf(wrapf(atan2(to.x, to.z) - f.yaw, -PI, PI)) < 1.3 else 8.) * (1. if not f.D.has("boss") else 1.7 if not pit is Hold else .85) and absf(to.y) < 12. and (not pit is Hold or pit.sees(me, p)): _wake(c)
+	if Play.game and f.state in ["idle", "walk"] and can and dist < (17. if absf(wrapf(atan2(to.x, to.z) - f.yaw, -PI, PI)) < 1.3 else 8.) * (1. if not f.D.has("boss") else 1.7 if not pit is Hold else .85) and absf(to.y) < 12. and (not pit is Hold or pit.sees(me, p)): _wake(c)
 	if want.length() > .4 and sp > 0.:
 		var go := want.normalized(); var nx := f.at + go * sp * d; for g: Foe in c.foes: # room for one another
 			if g != f and g.state != "dead": var a := nx - g.at; a.y = 0.; var gap: float = f.D.r + g.D.r + .5; if a.length() < gap and a.length() > .01: nx += a.normalized() * (gap - a.length()) * minf(d * 6., 1.)
@@ -282,7 +283,7 @@ func draw_arm(n: int) -> void:
 	if n < 0: Fx.sound(self, "whoosh", -16., .9); pl.blade = false; return
 	last_arm = n; main.ga.holster(); pl.blade = true; held = MeshInstance3D.new(); held.mesh = Foe.model(w, Armoury.of(n).id, Vector3(.08, Armoury.of(n).tip, .05))[0]; main.ga.hand.add_child(held); main.armoury.drawn(held, Armoury.of(n).id); held.position = Vector3(0, -.07, -.01); held.basis = Basis(Vector3.RIGHT, -PI / 2); Fx.sound(self, "draw", -8., 1.1 - n * .12); main.ui.say(Armoury.of(n).name)
 func _unhandled_input(e: InputEvent) -> void:
-	if pl == null or pl.ui_open or down > 0. or barred(): return
+	if not Play.game or pl == null or pl.ui_open or down > 0. or barred(): return
 	if e is InputEventMouseMotion: moved += e.relative.length()
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and arm >= 0:
 		if e.pressed: press = 0.; moved = 0.

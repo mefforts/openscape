@@ -53,7 +53,7 @@ func setup(main) -> void:
 
 func count() -> int: return woken.count(true)
 func _state() -> void:
-	for i in 5: rays[i].visible = woken[i] and not whole
+	for i in 5: rays[i].visible = woken[i] and not whole and Play.game
 	for s in spans: s.visible = whole
 	beacon.visible = count() == 5 and not whole; mo.flow.set_shader_parameter("whole", 1. if whole else 0.); Talk.notes = [] if whole else range(5).filter(func(i): return not woken[i]).map(func(i): return NOTES[i]); Talk.whole = whole
 	for id in debris(): world.set_hidden(id, whole)
@@ -80,7 +80,7 @@ func _ring_out(i: int, db: float) -> void:
 	var p := AudioStreamPlayer3D.new(); p.stream = load("res://audio/fork.wav"); p.pitch_scale = NOTES[i][6]; p.volume_db = db; p.unit_size = 38.; p.max_distance = 260.; forks[i].add_child(p); p.position.y = 4.; p.finished.connect(p.queue_free); p.play()
 
 func seek(p: Vector3) -> String: # the prompt, if there is something here to do
-	near = -1; if busy or whole: return ""
+	near = -1; if busy or whole or not Play.game: return ""
 	for i in 5: if not woken[i] and forks[i].global_position.distance_to(p) < (5.6 if i < 4 else 4.): near = i; return "E   Wake the note"
 	if count() == 5 and Vector2(p.x - ANVIL.x, p.z - ANVIL.z).length() < 34.: near = 9; return "E   Strike the last blow"
 	return ""

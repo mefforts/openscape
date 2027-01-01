@@ -1,12 +1,12 @@
 class_name Wader extends Node3D
 ## The Sleepwalker: a hundred and fifty metres of carved stone wading round the island. Where he is follows from the clock alone: each foot is planted on the sea bed where the walk puts it and stays there until it is lifted, and the legs are worked out from that.
 ## The model and the garden on his shoulders come from tools/wader.py.
-const ROUND := [[-1560, 1180], [-1250, 1480], [-1010, 1740], [-800, 2000], [-400, 2090], [100, 2110], [420, 1990], [760, 1870], [1130, 1740], [1450, 1590], [1700, 1330], [1890, 1060], [2040, 760], [2110, 420], [2110, 0], [2030, -350], [1910, -700], [1800, -1050], [1660, -1400], [1560, -1700], [1700, -1850],
-	[1900, -1480], [2030, -1080], [2150, -700], [2260, -350], [2330, 0], [2340, 380], [2310, 760], [2180, 1090], [1980, 1380], [1750, 1640], [1400, 1860], [950, 2010], [120, 2330], [-420, 2310], [-900, 2210], [-1190, 1940], [-1440, 1660], [-1720, 1390], [-1780, 1200]] # out along the coast, back further out
+const ROUND := [[415, 2105], [470, 1985], [600, 1915], [780, 1865], [1130, 1740], [1450, 1590], [1700, 1330], [1890, 1060], [2040, 760], [2110, 420], [2110, 0], [2030, -350], [1910, -700], [1800, -1050], [1660, -1400], [1560, -1700], [1700, -1850],
+	[1900, -1480], [2030, -1080], [2150, -700], [2260, -350], [2330, 0], [2340, 380], [2310, 760], [2180, 1090], [1980, 1380], [1750, 1640], [1400, 1880], [950, 2070], [730, 2170], [600, 2215], [475, 2200]] # from short of the long bridge to the Patchwork, out along the coast, back further out
 const STRIDE := 78. # metres from one fall of a foot to the next fall of the same foot
 const PACE := 9.2
 const STANCE := .64 # the part of a stride a foot is on the ground
-const START := 2700. # off the harbour mouth
+const START := 413. # off the harbour mouth
 var world: World
 var rig: Rig
 var way := PackedVector3Array()

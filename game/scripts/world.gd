@@ -180,7 +180,7 @@ func add_light(p: Vector3, kind: String) -> void:
 	lights_cells[c].append([p, kind])
 
 func _show(gi: int) -> void:
-	if live.has(gi): return
+	if live.has(gi) or int(groups[gi][2]) <= 0: return # a square that was let go while it waited its turn
 	var g: Array = groups[gi]; var a: Dictionary = assets[int(g[0])]; var e: Dictionary = lib[a.name]; var st := int(g[1]); var ct := int(g[2])
 	var buf := PackedFloat32Array(); buf.resize(ct * 12); var o := Vector3(inst[st * 8], inst[st * 8 + 1], inst[st * 8 + 2])
 	for k in ct:
@@ -188,6 +188,7 @@ func _show(gi: int) -> void:
 		if hidden.has(st + k): b = Basis.from_scale(Vector3.ZERO)
 		buf[w] = b.x.x; buf[w + 1] = b.y.x; buf[w + 2] = b.z.x; buf[w + 3] = q.x; buf[w + 4] = b.x.y; buf[w + 5] = b.y.y; buf[w + 6] = b.z.y; buf[w + 7] = q.y; buf[w + 8] = b.x.z; buf[w + 9] = b.y.z; buf[w + 10] = b.z.z; buf[w + 11] = q.z
 	if a.cell > 1 and a.far > 0 and e.far and a.cell < 4096 and not a.name.begins_with("aq_") and not a.name.begins_with("ring"): _canopy(gi, a, e, buf, o); return
+	if lod_k != 1.: a = a.duplicate(); a.far = a.far * lod_k; a.view = a.view * lod_k if a.view <= 480 else a.view
 	var lods: Array = [[e.mesh, 0.0, float(a.view)]]
 	if a.far > 0 and e.far: lods = [[e.mesh, 0.0, a.far], [e.far, a.far, a.view]]
 	elif a.shadow != 0 and a.view >= 80 and a.view <= 700: # street furniture and the like stop casting where their shadow would be a few pixels; the object itself stays
@@ -201,7 +202,8 @@ func _show(gi: int) -> void:
 		var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, thin); RenderingServer.multimesh_set_mesh(mm, l[0].get_rid()); RenderingServer.multimesh_set_buffer(mm, _thinned(buf, st, ct, float(a.view), a.shadow == 0 or a.col == "") if thin else buf)
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o))
 		RenderingServer.instance_set_custom_aabb(r, AABB(box.position - o, box.size)); var near: float = l[1]; var fr: float = l[2]
-		RenderingServer.instance_geometry_set_visibility_range(r, near, fr + (pad if near == 0.0 and lods.size() == 1 else 0.0), 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+		var gone: float = fr + (pad if near == 0.0 and lods.size() == 1 else 0.0); var soft := clampf(gone * .05, 2., 30.) if gone > 0. and not thin and l.size() < 4 else 0. # the richer shape melts away in front of the plainer one, which is there already; the last melts into the distance
+		RenderingServer.instance_geometry_set_visibility_range(r, near, gone + (soft if l != lods[-1] else -soft), 0.0, soft, RenderingServer.VISIBILITY_RANGE_FADE_SELF if soft > 0. else RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		if a.shadow == 0 or (l[0] == e.imp) or l.size() > 3 or a.name == "castle_within": RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		if tw and l[1] == 0.0: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF if l[0] == e.mesh else RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		if a.cell >= 4096 or _tall(a.name): RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
@@ -211,7 +213,21 @@ func _show(gi: int) -> void:
 		RenderingServer.free_rid(rids.pop_at(rids.size() - 2)); RenderingServer.free_rid(mms.pop_at(mms.size() - 2))
 		for p in e.parts:
 			var r := RenderingServer.instance_create2(p.get_rid(), get_world_3d().scenario); RenderingServer.instance_set_transform(r, xform(st)); RenderingServer.instance_set_visibility_parent(r, rids[rids.size() - 1 - chunks]); RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true); rids.append(r); chunks += 1
-	live[gi] = rids; gmm[gi] = mms
+	live[gi] = rids; gmm[gi] = mms; _arrive(rids, box)
+
+var coming := [] # [[what is drawn], how far it has come]: whatever turns up late, in a place already in the picture, comes out of the air instead of all at once
+var calm_in := false # while everything is being put up behind a black screen
+func _arrive(rids: Array, box: AABB) -> void:
+	if calm_in or coming.size() > 260: return
+	var q := focus.clamp(box.position, box.end); if q.distance_squared_to(focus) < 16.: return
+	for r in rids: RenderingServer.instance_geometry_set_transparency(r, .999)
+	coming.append([rids, 0.])
+func _come(d: float) -> void:
+	var i := 0
+	while i < coming.size():
+		var c: Array = coming[i]; c[1] += d * 1.5; if not (c[0] as Array).is_empty(): for r in c[0]: RenderingServer.instance_geometry_set_transparency(r, clampf(1. - c[1], 0., .999))
+		if c[1] >= 1. or (c[0] as Array).is_empty(): coming.remove_at(i)
+		else: i += 1
 
 func _thinned(buf: PackedFloat32Array, st: int, ct: int, view: float, sparse: bool) -> PackedFloat32Array: # small things leave one at a time, the slightest first, so no line in the grass shows where they end
 	var r := PackedFloat32Array()
@@ -237,13 +253,14 @@ func _canopy(gi: int, a: Dictionary, e: Dictionary, buf: PackedFloat32Array, o: 
 	for l in L:
 		var full := PackedFloat32Array(); var a0: float = l[1] * lod_k; var a1: float = l[2] * lod_k
 		for k in ct:
-			var s := inst[(st + k) * 8 + 7]; full.append_array(buf.slice(k * 12, k * 12 + 12)); var last: bool = l[2] >= end and not (a.imp > 0 and e.imp); var only: bool = l.size() > 4
+			var s := inst[(st + k) * 8 + 7]; if lod_k > 1.: a0 = sight(l[1], s) / s; a1 = sight(l[2], s) / s
+			full.append_array(buf.slice(k * 12, k * 12 + 12)); var last: bool = l[2] >= end and not (a.imp > 0 and e.imp); var only: bool = l.size() > 4
 			full.append_array([a0 * s * (1. - BAND) if a0 > 0. else 0., a0 * s * (1. + BAND) if a0 > 0. else 0., a1 * s * (1. - BAND) if not only else a1 * s, a1 * s * (1. + BAND) if not only else a1 * s * 1.001] if not last else [a0 * s * (1. - BAND), a0 * s * (1. + BAND), a1 * .9, a1])
 		var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, l[0].get_rid()); RenderingServer.multimesh_set_buffer(mm, full); RenderingServer.multimesh_set_visible_instances(mm, 0)
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(box.position - o, box.size)); RenderingServer.instance_set_visible(r, false)
 		RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l.size() > 4 else RenderingServer.SHADOW_CASTING_SETTING_ON if l[3] and a.shadow != 0 else RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		c.lods.append({mm = mm, rid = r, buf = full, lo = a0 * (1. - BAND), hi = a1 * (1. + BAND), n = -1}); rids.append(r); mms.append(mm)
-	live[gi] = rids; gmm[gi] = mms; canopy[gi] = c; can_ids.append(gi); _sort_canopy(c)
+	live[gi] = rids; gmm[gi] = mms; canopy[gi] = c; can_ids.append(gi); _sort_canopy(c); _arrive(rids, box)
 
 func _sort_canopy(c: Dictionary) -> void:
 	var d: float = eye.distance_to(c.c); c.at = eye
@@ -269,11 +286,11 @@ func _canopies() -> void: # a slice of the blocks each frame; a full round takes
 		if eye.distance_squared_to(c.at) > 1.: _sort_canopy(c)
 
 func _detail(m: Mesh, a: Dictionary, g: Array, buf: PackedFloat32Array, o: Vector3, rids: Array, mms: Array) -> void: # interiors, shop stock: exists only for whoever is close enough to see it
-	var reach := minf(DET.get(a.name, 85. if _tall(a.name) else 60.), a.view); var ma := m.get_aabb(); var ct := int(g[2]); var mm := RenderingServer.multimesh_create(); var bb := AABB()
+	var reach := minf(DET.get(a.name, 85. if _tall(a.name) else 60.) * lod_k, a.view); var ma := m.get_aabb(); var ct := int(g[2]); var mm := RenderingServer.multimesh_create(); var bb := AABB()
 	RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D); RenderingServer.multimesh_set_mesh(mm, m.get_rid()); RenderingServer.multimesh_set_buffer(mm, buf)
 	for k in ct: var q := xform(int(g[1]) + k) * ma; bb = q if k == 0 else bb.merge(q)
 	var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(bb.position - o, bb.size))
-	RenderingServer.instance_geometry_set_visibility_range(r, 0., Vector2(bb.size.x, bb.size.z).length() * .5 + reach, 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+	RenderingServer.instance_geometry_set_visibility_range(r, 0., Vector2(bb.size.x, bb.size.z).length() * .5 + reach, 0., reach * .14, RenderingServer.VISIBILITY_RANGE_FADE_SELF)
 	if _tall(a.name) or a.name in INDOORS: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF) # every book on the shelves used to be drawn four times over for the sun
 	if a.cell >= 4096: RenderingServer.instance_geometry_set_flag(r, RenderingServer.INSTANCE_FLAG_USE_BAKED_LIGHT, true)
 	rids.append(r); mms.append(mm)
@@ -285,9 +302,21 @@ func _gbox(gi: int) -> AABB: # shared by every LOD of a group so that they all s
 	return b.grow(11.) if _drifts(assets[int(g[0])].name) else b
 
 var far_ref := {}
+var forest_: Array[RID] = []
+func sight(r: float, s: float) -> float: return minf(r * lod_k * s, maxf(r * s, 500.)) # how far off a tree of size s changes its shape; never beyond the squares that are sown
+func far_sight(k: float) -> void: # for the film: everything keeps its richest shape k times as far. At the islands only, and behind a black screen
+	if k == lod_k: return
+	if reach_.is_empty(): stream(true)
+	var by := k / lod_k; lod_k = k; var was := live.keys(); hide_q.clear(); stream_q.clear(); queued.clear()
+	for gi in was: _hide(gi)
+	for i in reach_.size(): if reach_[i] > 0.: reach_[i] = (reach_[i] - 190.) * by + 190.
+	for r in forest_: RenderingServer.free_rid(r)
+	forest_.clear(); far_ref.clear(); _forest()
+	for gi in was: if int(groups[gi][2]) > 0: _show(gi)
+	last_cell = Vector2i(99999, 9); scan_c = Vector2i(99999, 9); calm_in = true; stream(true)
 func _forest() -> void:
 	var cells := {}
-	for gi in groups.size():
+	for gi in (land.wilds.base_g if land and land.wilds else groups.size()):
 		var ai := int(groups[gi][0]); var a: Dictionary = assets[ai]
 		if a.imp <= 0 or not lib[a.name].imp: continue
 		var o := int(groups[gi][1]) * 8; var key := Vector3i(ai, floori(inst[o] / 512.), floori(inst[o + 2] / 512.)); if not cells.has(key): cells[key] = []
@@ -302,14 +331,14 @@ func _forest() -> void:
 			var gb := _gbox(gi); far_ref[gi] = [mm, w / 16, o]; bb = gb if first else bb.merge(gb); first = false; var st := int(groups[gi][1])
 			for k in int(groups[gi][2]):
 				var t := xform(st + k); var b := t.basis; var q := t.origin - o
-				buf[w] = b.x.x; buf[w + 1] = b.y.x; buf[w + 2] = b.z.x; buf[w + 3] = q.x; buf[w + 4] = b.x.y; buf[w + 5] = b.y.y; buf[w + 6] = b.z.y; buf[w + 7] = q.y; buf[w + 8] = b.x.z; buf[w + 9] = b.y.z; buf[w + 10] = b.z.z; buf[w + 11] = q.z; var ss: float = a.imp * lod_k * inst[(st + k) * 8 + 7]; buf[w + 12] = ss * (1. - BAND); buf[w + 13] = ss * (1. + BAND); w += 16
+				buf[w] = b.x.x; buf[w + 1] = b.y.x; buf[w + 2] = b.z.x; buf[w + 3] = q.x; buf[w + 4] = b.x.y; buf[w + 5] = b.y.y; buf[w + 6] = b.z.y; buf[w + 7] = q.y; buf[w + 8] = b.x.z; buf[w + 9] = b.y.z; buf[w + 10] = b.z.z; buf[w + 11] = q.z; var ss: float = sight(a.imp, inst[(st + k) * 8 + 7]); buf[w + 12] = ss * (1. - BAND); buf[w + 13] = ss * (1. + BAND); w += 16
 		RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, (fm[key.x] as Mesh).get_rid()); RenderingServer.multimesh_set_buffer(mm, buf); _refs.append(fm[key.x])
-		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(bb.position - o, bb.size)); RenderingServer.instance_geometry_set_visibility_range(r, 0., a.view + 260., 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); forest_.append_array([r, mm]); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(bb.position - o, bb.size)); RenderingServer.instance_geometry_set_visibility_range(r, 0., a.view + 260., 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 
 func _hide(gi: int) -> void:
 	for r in live[gi]: RenderingServer.free_rid(r)
 	for m in gmm[gi]: RenderingServer.free_rid(m)
-	live.erase(gi); gmm.erase(gi); if canopy.has(gi): canopy.erase(gi); can_ids.erase(gi)
+	(live[gi] as Array).clear(); live.erase(gi); gmm.erase(gi); if canopy.has(gi): canopy.erase(gi); can_ids.erase(gi)
 
 func set_hidden(id: int, h: bool) -> void:
 	if h: hidden[id] = true
@@ -388,6 +417,7 @@ func abroad(on_: bool) -> void:
 	if not on_: far_kept.clear()
 	scan_c = Vector2i(1 << 20, 0)
 func stream(force := false) -> void:
+	calm_in = force; _come(get_process_delta_time())
 	if force: eye = focus
 	if reach_.is_empty():
 		for g in groups: var ga: Dictionary = assets[int(g[0])]; reach_.append((ga.imp * 1.5 if ga.imp > 0 else ga.view) + 190.); leaves_.append(1 if ga.view <= 1000 or ga.imp > 0 else 0)

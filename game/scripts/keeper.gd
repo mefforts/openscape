@@ -68,7 +68,7 @@ func update(d: float, p: Vector3) -> void:
 	match state:
 		"rounds":
 			_along(PACE * d); g_pole = Quaternion(Vector3.RIGHT, .10 * sin(ph * 2.)); g_hand += Vector3(0, .35 * sin(ph * 2.), .8 * cos(ph * 2.))
-			if dist < 95. and not told and up_: told = true; fray.main.ui.announce("The Last Lamplighter" if not freed else "The Lamplighter", "still on his rounds; nobody told him it was over" if not freed else "on his rounds, because he likes them", 62); fray.main.ui.look_t = 6.; Fx.sound(fray, "giant", -8., .7)
+			if dist < 95. and not told and up_: told = true; fray.main.ui.announce("The Last Lamplighter" if Play.game and not freed else "The Lamplighter", "still on his rounds; nobody told him it was over" if Play.game and not freed else "on his rounds, because he likes them", 62); fray.main.ui.look_t = 6.; Fx.sound(fray, "giant", -8., .7)
 		"hunt":
 			yaw = lerp_angle(yaw, atan2(dir.x, dir.z), 1. - exp(-d * 1.8)); if dist > 8.5: true_ += Vector2(dir.x, dir.z) * minf(3.8 + dist * .05, 9.) * d
 			g_lean = .12; if not up_ or dist > 170.: state = "rounds"; hp = full; told = false; _back()

@@ -18,6 +18,9 @@ func run(main) -> void:
 	if "--wide" in OS.get_cmdline_user_args(): await wide(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--vistas" in OS.get_cmdline_user_args(): await shapes(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--climbs" in OS.get_cmdline_user_args(): await climbs(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--lods" in OS.get_cmdline_user_args(): await lods(P, W); m.get_tree().quit(); return
+	if "--pops" in OS.get_cmdline_user_args(): await pops(P, W); m.get_tree().quit(); return
+	if "--quiet" in OS.get_cmdline_user_args(): await quiet(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--gates" in OS.get_cmdline_user_args(): await gates(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--champs" in OS.get_cmdline_user_args(): await champs(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--six" in OS.get_cmdline_user_args(): await six(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -144,10 +147,11 @@ func run(main) -> void:
 	# the notes, and what they are for
 	var ME: Mending = m.mending; var rung := 0; var tolds := 0
 	for i in 5:
-		MO.update(0., P.global_position); ME.update(0., P.global_position); var fk: Vector3 = ME.forks[i].global_position; if i == 4: P.warp(MO.walker.tf * Vector3(-15, 123., 4.6)); P.deck = -1
+		MO.update(0., P.global_position); ME.update(0., P.global_position); var fk: Vector3 = ME.forks[i].global_position; if i == 4: for again in 3: MO.update(0., P.global_position); P.warp(MO.walker.tf * Vector3(-15, 123., 4.6)); P.deck = -1
 		else: P.warp(fk + Vector3(2.9, 1.5, 0))
 		await secs(1.2); if ui_prompt(m).contains("Wake"): tolds += 1
 		key.call(KEY_E); await secs(.3); if ME.woken[i]: rung += 1
+		else: print("     asleep: ", i, "  ", P.global_position, "  ", ME.forks[i].global_position, "  deck ", P.deck, " ", P.on_deck, "  ", ui_prompt(m))
 	P.warp(Vector3(-7384 + 24, W.height(-7360, 1010) + 1., 1010)); await secs(1.); var last_ := ui_prompt(m); key.call(KEY_E); await secs(3.4); var showing: bool = m.tour.on; await secs(1.); m.tour.stop = true; await secs(.5)
 	check("five notes and one blow mend the ring", rung == 5 and tolds == 5 and last_.contains("Strike") and showing and ME.whole and not m.tour.on and ME.spans[2].visible and P.global_position.distance_to(Vector3(-7360, P.global_position.y, 1010)) < 6. and ME.debris().size() == 9, "%d of 5 woken, %d prompts, anvil: %s, film %s, whole %s, %d loose pieces gone" % [rung, tolds, last_, showing, ME.whole, ME.debris().size()])
 	ME.busy = true; ME.whole = false; ME.woken = [false, false, false, false, false]; ME._state(); P.warp(Vector3(0, W.height(0, 300) + 1., 300)); await secs(.5)
@@ -578,6 +582,75 @@ func six(P: Player, W: World) -> void: # the six places people remember: walked 
 		if m.people.close.size() < 6: lost.append("%s: %d people" % [id, m.people.close.size()])
 		m.env.hour = 21.5; await secs(1.); await pic("place_%s_night" % id)
 	check("places to remember, each walked into and set going", lost.is_empty(), "%s; %s" % [str(said), str(lost)]); Trade.coin = coin
+func lods(P: Player, W: World) -> void: # how much the colour of a thing changes when its plainer shape takes over: each pair is looked at from the distance at which they change places, before black and before white
+	m.ui.root.visible = false; m.env.speed = 0.; m.env.hour = 14.; m.env.auto_weather = false; m.env.weather = "Clear"; await secs(3.); m.env.env.glow_enabled = false; P.set_process(false); P.cam_free = true; var cam := P.cam; var c0 := Vector3(-190, W.height(-190, 150) + 60., 150); var out := {}; var vp := m.get_viewport() as Viewport; W.set_process(false)
+	var back := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(4000, 4000); back.mesh = qm; var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bm.disable_fog = true; back.material_override = bm; back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.add_child(back); vp.use_taa = false
+	var it := MeshInstance3D.new(); m.add_child(it); it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for a in W.assets:
+		if float(a.get("far", 0.)) <= 0. or a.cell <= 1 or a.cell >= 4096: continue
+		var e := W.load_asset(a.name); if e.far == null or e.mesh == null: continue
+		for q in [e.mesh, e.mid, e.far, e.imp]: if q: W.skin_mesh(q)
+		var L := [["mesh", e.mesh]]; var D := []
+		if e.mid: L.append(["mid", e.mid]); D.append(a.far * .38)
+		L.append(["far", e.far]); D.append(float(a.far)); if e.imp and a.imp > 0: L.append(["imp", e.imp]); D.append(float(a.imp))
+		var bb: AABB = e.mesh.get_aabb(); var mid := c0 + Vector3.UP * (bb.position.y + bb.size.y * .5); it.position = c0; var row := []
+		for s in D.size():
+			var got := []
+			for yaw in [.5, .5 + PI]:
+				var f := Vector3(-sin(yaw), 0, -cos(yaw)); cam.global_position = mid - f * D[s]; cam.rotation = Vector3(0, yaw, 0); cam.fov = clampf(rad_to_deg(2. * atan(maxf(bb.size.y, bb.size.x * .6) * .56 / D[s])), 1.5, 90.); back.global_position = mid + f * 120.; back.rotation.y = yaw; W.focus = c0
+				for k in 2:
+					it.mesh = L[s + k][1]; var pic_ := []
+					for w in 2: bm.albedo_color = Color.BLACK if w == 0 else Color.WHITE; for z in 3: await RenderingServer.frame_post_draw; if z == 2: var im: Image = vp.get_texture().get_image(); im.convert(Image.FORMAT_RGBF); im.resize(160, 90, Image.INTERPOLATE_TRILINEAR); pic_.append(im)
+					var sum := Vector3.ZERO; var n := 0.
+					for y in 90: for x in 160: var b: Color = pic_[0].get_pixel(x, y); var wh: Color = pic_[1].get_pixel(x, y); var al := clampf(1. - (wh.g - b.g) / .8, 0., 1.); if al > .5: var li := b.srgb_to_linear(); sum += Vector3(li.r, li.g, li.b); n += 1.
+					got.append([sum / maxf(n, 1.), n])
+			var r0: Vector3 = (got[0][0] + got[2][0]) * .5; var r1: Vector3 = (got[1][0] + got[3][0]) * .5; row.append([L[s + 1][0], snappedf(r0.x / maxf(r1.x, .001), .001), snappedf(r0.y / maxf(r1.y, .001), .001), snappedf(r0.z / maxf(r1.z, .001), .001), snappedf((got[0][1] + got[2][1]) / maxf(got[1][1] + got[3][1], 1.), .01)])
+		out[a.name] = row; print("lod %s %s" % [a.name, str(row)])
+	var fl := FileAccess.open(OS.get_environment("PICS") + "/lods.json", FileAccess.WRITE); fl.store_string(JSON.stringify(out)); fl.close(); print("PASS  lods %d" % out.size())
+func pops(P: Player, W: World) -> void: # what is not there yet when it ought to be: a gallop, a flight and a fast flight, stopped dead; the picture then against the same picture four seconds later
+	m.ui.open(""); m.ui.root.visible = false; m.env.speed = 0.; m.env.hour = 14.; m.env.auto_weather = false; m.env.weather = "Clear"; var only := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("--who="): only = a.substr(6)
+	var all_ := 0.; var of := 0
+	for R in [["hearth", -300., 420., 2.1], ["city", 620., 330., -1.571], ["downs", 41200., 30500., .6], ["thorn", -60000., -52000., 2.4], ["amber", 128000., -52000., 1.2], ["kiln", -6900., 360., -.4], ["patch", 1100., 5900., 2.6]]:
+		if only != "" and not only.contains(R[0]): continue
+		for S in [[24., 7.], [70., 45.], [160., 130.]]:
+			m.journey(R[1], R[2], R[3]); P.set_mount(""); await secs(3.); P.set_process(false); P.cam_free = true; var o: Vector2 = W.land.org; var p := Vector3(R[1] - o.x, 0., R[2] - o.y); var f := Vector3(-sin(R[3]), 0., -cos(R[3])); var y: float = W.height(p.x, p.z) + S[1]; var t := 0.
+			while t < (7. if not S[0] > 100. or R[1] > 9000. or R[1] < -9000. else 5.):
+				await m.get_tree().process_frame; var d := minf(m.get_process_delta_time(), .05); t += d; p += f * S[0] * d; y = lerpf(y, maxf(W.height(p.x, p.z), W.height(p.x + f.x * 30., p.z + f.z * 30.)) + S[1], d * 2.); P.cam.global_position = Vector3(p.x, y, p.z); P.cam.rotation = Vector3(-.10, R[3], 0.); P.global_position = P.cam.global_position + Vector3.DOWN * 400.
+			Engine.time_scale = .0001; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var a: Image = m.get_viewport().get_texture().get_image(); Engine.time_scale = 1.; for i in 240: await m.get_tree().process_frame
+			Engine.time_scale = .0001; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var b: Image = m.get_viewport().get_texture().get_image(); Engine.time_scale = 1.
+			a.convert(Image.FORMAT_RGB8); b.convert(Image.FORMAT_RGB8); var two := Image.create(a.get_width(), a.get_height() / 2, false, Image.FORMAT_RGB8); var a1: Image = a.duplicate(); var b1: Image = b.duplicate(); for q in [a1, b1]: q.resize(a.get_width() / 2, a.get_height() / 2, Image.INTERPOLATE_LANCZOS)
+			two.blit_rect(a1, Rect2i(0, 0, a1.get_width(), a1.get_height()), Vector2i.ZERO); two.blit_rect(b1, Rect2i(0, 0, a1.get_width(), a1.get_height()), Vector2i(a1.get_width(), 0)); two.save_jpg("%s/pop_%s_%03d.jpg" % [OS.get_environment("PICS"), R[0], int(S[0])], .9)
+			a.resize(80, 45, Image.INTERPOLATE_TRILINEAR); b.resize(80, 45, Image.INTERPOLATE_TRILINEAR); var d0 := a.get_data(); var d1 := b.get_data(); var c := 0; for k in range(0, 80 * 45 * 3, 3): c += int(maxi(maxi(absi(d0[k] - d1[k]), absi(d0[k + 1] - d1[k + 1])), absi(d0[k + 2] - d1[k + 2])) > 14)
+			print("PASS  late %-8s at %3d m/s: %4.1f%% of the picture" % [R[0], int(S[0]), c / 36.]); all_ += c / 36.; of += 1; P.cam_free = false; P.set_process(true)
+	print("PASS  late in all %.2f%%" % (all_ / maxi(of, 1)))
+func quiet(P: Player, W: World) -> void: # the world with no game in it: run with --world
+	check("there is no game", not Play.game); var R: Fray = m.fray; R.hard = true; m.env.speed = 0.; m.env.hour = 15.; m.ui.open(""); var u := func(n: String): m.ui.open(""); m.ui.open(n)
+	u.call("help"); await secs(.4); await pic("q_help"); m.ui.open("map"); await secs(.4); await pic("q_map"); m.ui.open("patch"); await secs(.4); await pic("q_patch"); m.ui.open("wide"); await secs(.4); await pic("q_wide"); m.ui.open("book_"); await secs(.4); await pic("q_places"); m.ui.open("bag"); await secs(.4); await pic("q_bag"); m.ui.open("")
+	await secs(1.); await pic("q_start"); check("four blades and tools are off the bar", m.ui.slots.size() == 5, str(m.ui.slots.keys()))
+	for k in [KEY_1, KEY_4, KEY_K]: var e := InputEventKey.new(); e.physical_keycode = k; e.pressed = true; Input.parse_input_event(e)
+	await secs(.3); check("no blade, no axe, no skills", R.arm < 0 and m.ga.kind == "" and not m.ui.panels.skills.visible)
+	var said := {}; var hurt := 0; var seen_ := []
+	for q in [["a street", -360., 90.], ["the plaza", 700., 300.]]: P.warp(Vector3(q[1], W.height(q[1], q[2]) + .3, q[2])); await secs(1.5); said[m.ui.prompt.text] = true
+	for k in [0, 3, 6, 9, 11]: # beside the lamps of the two islands, where the unlit used to stand
+		var L: Array = Fray.OLD[k]; m.journey(L[0].x + 9., L[0].y + 9., 0.); P.set_mount(""); await secs(3.); var c: Dictionary = R.camps.get(Fray.old(k), {}); if c.is_empty(): seen_.append("%d: no lamp" % k); continue
+		if not c.lit: seen_.append("%d is dark" % k)
+		for f: Foe in c.foes: if not f.D.has("boss"): seen_.append("%d: a %s" % [k, f.kind])
+		if k in [6, 11]: P.warp(c.foes[0].global_position + Vector3(0, .5, 16)) if c.foes.size() else seen_.append("%d: nobody there" % k); P.yaw = 0.; await secs(5.); await pic("q_lord_%d" % k); hurt += int(R.hp < 100. or c.foes.any(func(f): return f.state not in ["idle", "walk"]))
+	check("the lamps burn and nobody stands round them", seen_.is_empty(), "; ".join(seen_)); var n := 0; var back := []
+	for i in Vistas.at.size(): # beside six of those who stand alone
+		var v: Array = Vistas.at[i]; if v.size() < 8 or not Champs.made(Vistas.KEY[int(v[0])]) or int(v[0]) % 5: continue
+		m.journey(v[6] + 14., v[7] + 14., PI * .25); P.set_mount(""); await secs(3.5); var c: Dictionary = R.camps.get(Fray.old(Champs.FIRST + int(v[0])), {}); if c.is_empty() or c.foes.is_empty(): back.append(Vistas.KEY[int(v[0])] + " is not there"); continue
+		var f: Foe = c.foes[0]; var to := f.global_position - P.global_position; P.yaw = atan2(-to.x, -to.z); P.cyaw = P.yaw; await secs(6.); n += 1; await pic("q_" + Vistas.KEY[int(v[0])]); if f.state not in ["idle", "walk"] or R.hp < 100.: back.append(Vistas.KEY[int(v[0])] + " " + f.state)
+	check("the great ones only look", back.is_empty() and hurt == 0, "%d of them;  %s" % [n, "; ".join(back)])
+	var bad_ := []
+	for k in Deep.PLACES.size(): # every place under the ground, from the stair to the heart of it
+		var j: int = range(Finds.all.size()).filter(func(i): return Finds.all[i][0] == "deep" and int(Finds.all[i][1]) % Deep.PLACES.size() == k)[0]; m.journey(Finds.all[j][2], Finds.all[j][3], 0.); await secs(2.); m.deep.enter(j, true); await secs(1.); if m.deep.at != k: bad_.append("%d would not open" % k); continue
+		for i in 5: P.warp(m.deep.room.position + m.deep.mid(i) + Vector3(0, .4, 9. if i == 4 else 0.)); P.yaw = 0.; await secs(1.2); if i in [1, 4]: await pic("q_deep%d_%d" % [k, i])
+		if m.deep.gates.size() or R.hp < 100. or R.all().any(func(q): return q[1].state not in ["idle", "walk"]): bad_.append("%d is not at peace" % k)
+		m.deep.leave(true); await secs(.5)
+	check("the places under the ground stand open", bad_.is_empty(), "; ".join(bad_))
+	m.journey(Hold.D.x, Hold.D.z + 30., 0.); P.set_mount(""); await secs(4.); P.warp(m.hold.root.transform * Vector3(0, 1., 40)); await secs(4.); await pic("q_hold"); check("nobody keeps the Stillwatch", not R.all().any(func(q): return not q[1].D.has("boss")), str(R.all().size()))
+	var live: Array = m.tour.data.filter(func(c): return c.has("live") and c.live != "keeper").map(func(c): return c.id); check("there are no fights in the tour", live.is_empty(), str(live))
 func gates(P: Player, W: World) -> void: # through the doors on foot, out on the other side and back; then over the long bridge, feeling for the floor
 	var G: Gates = m.gates; m.ui.open(""); var lost := []; m.env.hour = 10.; m.env.speed = 0.
 	for i: int in [64, 65, 0, 32, 9, 20, 47, 27, 59]:

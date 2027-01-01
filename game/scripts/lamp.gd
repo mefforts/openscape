@@ -45,7 +45,7 @@ func make() -> void:
 func stand() -> void: # as it is ever after
 	make(); up = 1.; open = 1.; fire = 1.; _wet(false)
 func update(d: float) -> void:
-	if risen and not made: stand()
+	if (risen or not Play.game) and not made and not main.tour.on: stand()
 	main.env.hush = 0.; if not made: return
 	var o: Vector2 = main.world.land.org if main.world.land else Vector2.ZERO; visible = up > 0. and main.env.beyond.is_empty(); if not visible: return
 	w += d; main.env.hush = 1. if main.tour.on else 0.; position = Vector3(AT.x - o.x, -DOWN * (1. - up), AT.y - o.y); var near: float = position.distance_to(main.pl.global_position if not main.pl.cam_free else main.pl.cam.global_position)

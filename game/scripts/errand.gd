@@ -165,7 +165,7 @@ func nearest() -> int: # the errand in hand whose next step is closest
 	for i: int in got: if got[i][0] != END: var l := goal(i).distance_to(me()); if l < bd: bd = l; out = i
 	return out
 func line() -> String: # for the corner of the screen
-	if w.land == null or main.env.beyond.size(): return ""
+	if w.land == null or main.env.beyond.size() or not Play.game: return ""
 	var i := nearest(); if i < 0: return ""
 	var s := step(i); var a := asks(i); if s.size() and s[0] == "lamp" and _dark(i) == Vector2.INF: return a
 	var g := goal(i); var l := g.distance_to(me()); if l < 60.: return a
@@ -175,7 +175,7 @@ func update(d: float) -> void:
 	if mark.visible: mark.rotation.y += d * 1.6; mark.position.y = spot.y + 2.75 + .10 * sin(Time.get_ticks_msec() * .002)
 	t -= d; if t > 0.: return
 	t = .4; if main.env.beyond.size() or main.home.at != "": mark.visible = false; _glad(false); stand = -1; return
-	_people(); var p := pl.global_position; var at := me(); if main.tour.on: return
+	_people(); var p := pl.global_position; var at := me(); if main.tour.on or not Play.game: return
 	for i: int in got:
 		var s := step(i) if got[i][0] != END else []; if s.is_empty(): continue
 		var c := seat(i); var l := Vector2(c[0], c[1]).distance_to(at); var h: float = main.env.hour
@@ -194,12 +194,12 @@ func _people() -> void: # the keeper of the nearest landmark takes up their plac
 		if stand >= 0 and spot != Vector3.ZERO and main.home.at == "": main.home._lodge(false); if main.people: main.people.guests(3, [], [], Vector3.ZERO)
 		stand = best; org = w.land.org; spot = Vector3.ZERO; mark.visible = false; _glad(false)
 	if best < 0: return
-	var s := seat(best); _glad(best == guise or got.has(best) and got[best][0] == END, Vector3(s[0] - org.x, s[2], s[1] - org.y), s[3])
+	var s := seat(best); _glad(best == guise or not Play.game or got.has(best) and got[best][0] == END, Vector3(s[0] - org.x, s[2], s[1] - org.y), s[3])
 	if bd > 640. and spot != Vector3.ZERO: main.home._lodge(false); spot = Vector3.ZERO; mark.visible = false; if main.people: main.people.guests(3, [], [], Vector3.ZERO)
 	if bd > 480. and spot == Vector3.ZERO: return
 	var x: float = s[0] - org.x + 7.; var z: float = s[1] - org.y + front(best); var y := w.height(x, z)
 	if absf(y - spot.y) > .05 or spot == Vector3.ZERO: spot = Vector3(x, y, z); _stand(best)
-	mark.visible = not Letters.quiet and bd < 400. and not main.tour.on and main.ui.root.visible and not (got.has(best) and (got[best][0] == END or step(best).size() and step(best)[0] != "bring")); mark.position = spot + Vector3.UP * 2.75
+	mark.visible = Play.game and not Letters.quiet and bd < 400. and not main.tour.on and main.ui.root.visible and not (got.has(best) and (got[best][0] == END or step(best).size() and step(best)[0] != "bring")); mark.position = spot + Vector3.UP * 2.75
 func pose(i: int, over: bool) -> void: # for pictures
 	guise = i if over else -1
 	var s := seat(i); org = w.land.org; var x: float = s[0] - org.x + 7.; var z: float = s[1] - org.y + front(i); spot = Vector3(x, w.height(x, z), z); mark.visible = not over; mark.position = spot + Vector3.UP * 2.75; _glad(false); _glad(over, Vector3(s[0] - org.x, s[2], s[1] - org.y), s[3]); _stand(i)
@@ -208,7 +208,7 @@ func _stand(i: int) -> void:
 	var r := RandomNumberGenerator.new(); r.seed = i * 77 + 3; var L: Array = Towns.LOOKS[town_of(i).way]; main.home._lodge(true)
 	main.people.guests(3, [], [[ALL[i].fig, spot.x, spot.z, .6, -1., 0., 1., spot.x, 1., 0., PI, spot.y, 0., 1., 0., spot.z, People.pack(L[0][r.randi() % 4]), People.pack(L[1][r.randi() % 3]), People.pack(Towns.HAIR[r.randi() % 8]), People.pack(Towns.SKIN[r.randi() % 8]), 0., spot.y, 0., 0., 0.]], Vector3(spot.x, 0, spot.z))
 func seek(p: Vector3) -> String:
-	return "Speak to %s" % String(ALL[stand].who).split(",")[0] if stand >= 0 and spot != Vector3.ZERO and p.distance_to(spot) < 3. and main.ui.hush < .2 else ""
+	return "Speak to %s" % String(ALL[stand].who).split(",")[0] if Play.game and stand >= 0 and spot != Vector3.ZERO and p.distance_to(spot) < 3. and main.ui.hush < .2 else ""
 func act() -> void:
 	var i := stand; if i < 0: return
 	var A: Dictionary = ALL[i]; var say := func(s: String): main.ui.speak(A.who, s % town_of(i).n if "%s" in s else s, 1.32 if A.fig in [10, 13, 14, 16, 18, 20, 22, 24, 26] else .86); main.ui.post_t = 0.

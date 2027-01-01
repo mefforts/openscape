@@ -46,7 +46,7 @@ static func line(k: String) -> String:
 	return (o[1] as String) % v
 static var rested := 0. # seconds left of a good night's sleep (home.gd)
 static func gain(k: String, n: float, quietly := false) -> void:
-	if still or n <= 0.: return
+	if still or not Play.game or n <= 0.: return
 	n *= Trade.fed("learn") * (1.33 if rested > 0. else 1.)
 	var was := lv(k); xp[k] = xp.get(k, 0.) + n; var now := lv(k)
 	if me: me.shown(k, n, now > was, quietly)

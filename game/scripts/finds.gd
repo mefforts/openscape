@@ -84,6 +84,7 @@ static func title(i: int) -> String:
 static func room(i: int) -> float: return all[i][6] if all[i][0] == "mark" or great(i) else 22. # how far its level ground goes
 static func great(i: int) -> bool: return Greats.first >= 0 and i >= Greats.first and i < great_n
 static func lore(i: int) -> String: return Greats.OF[all[i][0]][2][int(all[i][1]) % 2] if great(i) else MARK[int(all[i][1])][2] if all[i][0] == "mark" else OF[all[i][0]][2][i % 2]
+static func hint(i: int) -> String: return MARK[int(all[i][1])][1] if all[i][0] == "mark" else Greats.OF[all[i][0]][1] if great(i) else OF[all[i][0]][1] # what it looks like from a long way off
 static func rumour(x: float, z: float) -> Array: # the nearest nobody has shown you: [what it looks like, where, how far]
 	var best := -1; var bd := 60000.
 	for i in near(x, z, 60000.): var l := Vector2(all[i][2] - x, all[i][3] - z).length(); if l < bd and not seen.has(i): bd = l; best = i

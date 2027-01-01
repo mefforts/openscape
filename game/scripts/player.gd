@@ -137,7 +137,7 @@ func blink() -> void:
 	Fx.flash(get_parent(), to + Vector3.UP, Color(.5, .8, 1), 5., 9., .35); global_position = to; velocity.y = maxf(velocity.y, 0); Fx.sound(self, "blink", -8)
 
 func warp(p: Vector3, y := NAN) -> void:
-	auto_run = false; global_position = p; velocity = Vector3.ZERO; world.focus = p; world.stream(true); if not is_nan(y): yaw = y; cyaw = y
+	auto_run = false; global_position = p; velocity = Vector3.ZERO; deck = -1; on_deck = false; world.focus = p; world.stream(true); if not is_nan(y): yaw = y; cyaw = y
 	eye = p + Vector3.UP * 1.6
 
 func _process(d: float) -> void:

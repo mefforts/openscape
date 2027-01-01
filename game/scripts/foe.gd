@@ -199,7 +199,7 @@ func pose(d: float, look: Vector3) -> void:
 	elif state == "blow": wu = 1. - clampf(t / (mv[2] * .7), 0., 1.); bl = 1. - wu
 	elif state == "rest": bl = 1. - smoothstep(.35, 1., t / mv[3])
 	ph += d * (3. + 5.5 * go) * (1. if go > .03 else 0.) * (1.7 if fam == "hound" else .75 if fam == "mason" else 1.) * (.5 if D.has("boss") else 1.); var a := sin(ph); var c := cos(ph); var reel := sin(clampf(t / (1.2 if not D.has("boss") else 1.6), 0., 1.) * PI) if state == "reel" else 0.
-	var lk := clampf(wrapf(atan2(look.x - global_position.x, look.z - global_position.z) - yaw, -PI, PI), -1.1, 1.1) * (1. if state != "idle" else .2)
+	var lk := clampf(wrapf(atan2(look.x - global_position.x, look.z - global_position.z) - yaw, -PI, PI), -1.1, 1.1) * (1. if state != "idle" or not Play.game else .2)
 	var B := {}; var O := {}; for n in J: B[n] = Basis(); O[n] = Vector3(J[n][0], J[n][1], J[n][2])
 	if fam == "glare":
 		var fast := 1. + wu * 9.; ring_ += d * fast * 1.1; var bob := Vector3(0, sin(w * 1.4) * .16, 0); var tilt := Basis(Vector3.RIGHT, clampf(atan2(global_position.y - look.y, Vector2(look.x - global_position.x, look.z - global_position.z).length()), -1.2, 1.2) if state != "idle" else .2)
