@@ -322,7 +322,7 @@ func update(d: float) -> void:
 	if look_t <= 0. and not pl.cam_free:
 		look_t = .5; var p := pl.global_position
 		if world.land.away(p.x, p.z): for i: int in Finds.near(p.x + world.land.org.x, p.z + world.land.org.y, 460.):
-			if Finds.seen.has(i) or Vector2(Finds.all[i][2] - p.x - world.land.org.x, Finds.all[i][3] - p.z - world.land.org.y).length() > 40. + Finds.room(i) + 4. * Skills.up("find") or p.y > world.height(p.x, p.z) + 60.: continue
+			if Finds.seen.has(i) or Finds.all[i][0] == "cave" or Vector2(Finds.all[i][2] - p.x - world.land.org.x, Finds.all[i][3] - p.z - world.land.org.y).length() > 40. + Finds.room(i) + 4. * Skills.up("find") or p.y > world.height(p.x, p.z) + 60.: continue
 			Finds.seen[i] = true; _save(); announce(Finds.title(i), Finds.lore(i), 60); Skills.gain("find", 120. if Finds.all[i][0] != "harbour" else 40.); look_t = 8.; Fx.sound(self, "discover", -4.); if chart_o: chart_o.queue_redraw()
 		for q in LAND:
 			if not found.has(q[0]) and Vector2(p.x - q[2], p.z - q[3]).length() < q[4] and (p.y < world.height(p.x, p.z) + 45. or env.region == "The Forsworn Span"): found[q[0]] = true; _ink(q[0]); _save(); announce(q[0], q[1], 60); Skills.gain("find", 60.); look_t = 7.; break

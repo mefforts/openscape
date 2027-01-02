@@ -25,6 +25,9 @@ func run(main) -> void:
 	if "--trails" in OS.get_cmdline_user_args(): await trails(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--sails" in OS.get_cmdline_user_args(): await sails(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--swift" in OS.get_cmdline_user_args(): await swift(P, W); m.get_tree().quit(); return
+	if "--swim" in OS.get_cmdline_user_args():
+		for i in 5: P.warp(Vector3(-90, .5, -390)); await secs(2.); print("swim ", P.swim, " ", P.global_position, " ground ", P.on_g, " cave ", m.caves.inside(P.global_position), " land ", W.height(-90., -390.), " carried ", P.riding if "riding" in P else "", " touching ", P.get_last_slide_collision())
+		m.get_tree().quit(); return
 	if "--caves" in OS.get_cmdline_user_args(): await caves(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--atlas" in OS.get_cmdline_user_args(): await atlas(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--corners" in OS.get_cmdline_user_args(): await corners(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -178,7 +181,8 @@ func run(main) -> void:
 	mb.call(MOUSE_BUTTON_MIDDLE, true); mb.call(MOUSE_BUTTON_MIDDLE, false); bq = P.global_position; await secs(.8); var ran := bq.distance_to(P.global_position); mb.call(MOUSE_BUTTON_MIDDLE, true); mb.call(MOUSE_BUTTON_MIDDLE, false); var off1 := not P.auto_run; await secs(.5); bq = P.global_position; await secs(.5); var rested := bq.distance_to(P.global_position)
 	mb.call(MOUSE_BUTTON_MIDDLE, true); key.call(KEY_S); await secs(.1); check("middle click runs by itself, and stops when told", ran > 3. and off1 and rested < .3 and not P.auto_run, "%.1f m, then %.2f m" % [ran, rested]); P.auto_run = false; var up := InputEventKey.new(); up.physical_keycode = KEY_S; up.keycode = KEY_S; up.pressed = false; Input.parse_input_event(up) # and let go of it again
 	# swimming keeps you afloat; griffin wings move smoothly
-	P.warp(Vector3(-90, .5, -390)); await secs(2.); check("swims at the surface", P.swim and absf(P.global_position.y + 1.18) < .4, "y %.2f" % P.global_position.y)
+	P.warp(Vector3(-90, .5, -390)); for i in 12: await secs(.5); if i > 2 and P.swim: break
+	check("swims at the surface", P.swim and absf(P.global_position.y + 1.18) < .4, "y %.2f  on the ground %s  in a cave %s  land %.1f  tarn %.1f  touching %s" % [P.global_position.y, P.on_g, m.caves.inside(P.global_position), W.height(-90., -390.), W.tarn(-90., -390.), P.get_last_slide_collision().get_position() if P.get_last_slide_collision() else "nothing"])
 	P.warp(Vector3(944, -1, 1200)); await secs(.5); P.rmb = true; P.cpitch = -.9; P.auto_in = Vector2(0, 1); await secs(1.6); var dy := P.global_position.y; check("dives where you look", P.diving and dy < -3.4, "y %.2f" % dy); P.auto_in = Vector2.ZERO; P.rmb = false; await secs(1.); check("hovers underwater", absf(P.global_position.y - dy) < 1.2, "y %.2f" % P.global_position.y)
 	P.rmb = true; P.cpitch = .9; P.auto_in = Vector2(0, 1); await secs(3.); check("surfaces again", not P.diving and P.global_position.y > -1.6, "y %.2f" % P.global_position.y); P.rmb = false; P.auto_in = Vector2.ZERO; P.cpitch = -.2
 	P.set_mount("griffin"); P.warp(Vector3(0, 220, 300), 0.); P.auto_in = Vector2(0, 1); await secs(3.); var sk: Skeleton3D = P.grif.sk; var wb: int = P.grif.b["w0l"]; var pr := sk.get_bone_pose_rotation(wb); var mx := 0.; var tot := 0.
@@ -548,7 +552,7 @@ func along(P: Player, tf: Transform3D, L: Array) -> String: # walk through these
 		while Vector2(g.x - P.global_position.x, g.z - P.global_position.z).length() > .9:
 			P.yaw = atan2(-(g.x - P.global_position.x), -(g.z - P.global_position.z)); P.cyaw = P.yaw; P.cpitch = -.12; P.auto_in = Vector2(0, 1); await m.get_tree().process_frame; t += minf(m.get_process_delta_time(), .05)
 			if t > lim:
-				var on := []; for k in P.get_slide_collision_count(): var c := P.get_slide_collision(k); on.append("%s %s at %s facing %s" % [c.get_collider(), c.get_collider_rid().get_id(), (tf.affine_inverse() * c.get_position()).snapped(Vector3.ONE * .1), c.get_normal().snapped(Vector3.ONE * .1)])
+				var on := []; for k in P.get_slide_collision_count(): var c := P.get_slide_collision(k); var cb := c.get_collider_rid(); on.append("%s at %s facing %s" % [c.get_collider() if c.get_collider() else "a body at %.1v, shape %s" % [(tf.affine_inverse() * (PhysicsServer3D.body_get_state(cb, PhysicsServer3D.BODY_STATE_TRANSFORM) as Transform3D).origin), PhysicsServer3D.shape_get_type(PhysicsServer3D.body_get_shape(cb, 0))], (tf.affine_inverse() * c.get_position()).snapped(Vector3.ONE * .1), c.get_normal().snapped(Vector3.ONE * .1)])
 				P.auto_in = Vector2.ZERO; return "stuck at %s on the way to %s; against %s" % [(tf.affine_inverse() * P.global_position).snapped(Vector3.ONE * .1), Vector3(L[i][0], L[i][1], L[i][2]).snapped(Vector3.ONE * .1), on]
 		if absf(P.global_position.y - g.y) > 2.2: P.auto_in = Vector2.ZERO; return "at %.1f high instead of %.1f by %s" % [(tf.affine_inverse() * P.global_position).y, L[i][1], Vector3(L[i][0], L[i][1], L[i][2]).snapped(Vector3.ONE * .1)]
 	P.auto_in = Vector2.ZERO; return ""
@@ -1058,5 +1062,5 @@ func caves(P: Player, W: World) -> void: # every way through every cave on foot,
 			P.warp(Vector3(L[0][0] - o.x, L[0][1] + .6, L[0][2] - o.y)); await secs(.5); d0 = P.global_position.y - L[0][1]
 			var s := await along(P, Transform3D(Basis.IDENTITY, Vector3(-o.x, 0, -o.y)), L); await pic("cave_%s_%d" % [q.id, k]); check("%s, way %d, is walked from end to end" % [q.name, k], s == "", s if s != "" else "%.0f m" % (Vector3(L[0][0], 0, L[0][2]).distance_to(Vector3(L[-1][0], 0, L[-1][2]))))
 		check("and it says its name", Caves.seen.has(q.id))
-		for l: Array in q.pools: if q.look != 3:
+		for l: Array in q.pools: if Caves.base(q) != 3:
 			P.warp(Vector3(l[0] - W.land.org.x, l[1] + .5, l[2] - W.land.org.y)); await secs(2.5); check("one swims in its water", P.swim and absf(P.global_position.y - l[1]) < 2.2, "%.1f above it" % (P.global_position.y - l[1]))

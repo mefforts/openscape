@@ -24,6 +24,7 @@ const OF := {
 	hands = [["The Held Breath", "The Cupbearer", "What the Earth Kept", "The Gentle Quarry"], "two stone hands holding up a pond", ["They have never spilled any.", "The tree was planted by someone very tall, or very patient."]],
 	harbour = [["Lantern Stair", "Kettle Quay", "The Late Tide", "Widow's Landing"], "a pier with its lamps lit, and a ship in", ["The ship has been leaving tomorrow for as long as anyone can remember.", "They keep the light on for boats that are not due."]],
 	deep = [["The Lampworks Stair", "The Cellar Door of the World", "The Masons' Way Down", "The Crack in the Blue Ice", "The Stair of Sand", "The Garden Door"], "a mouth in a green hill, with steps going down into the dark", ["Two lamps by the door, both out. Warm air comes up, and with it the sound of work.", "Somebody has worn the first step hollow, going down. There is no wear from coming up."]],
+	cave = [["Winter's Cellar", "The Undersky", "The Borrowed Beach", "The Hill With Nothing In It", "The Banked Fire", "The Paymaster's Vault"], "a dark mouth in a hillside, and a trail of stones going up to it", ["It has been keeping something cold, and will not say what.", "Look up, and then remember where you are.", "The sea was never asked about it.", "Somebody ought to have checked.", "Do not blow on it.", "Paid in full, and never collected."]],
 	spindle = [["The Unwinding", "The Engine of Yesterdays", "The Three Who Turn", "The Quiet Machine"], "an engine that has forgotten to stop", ["It is winding something. The rope goes down.", "One ring fell a long time ago. The other two pretend not to have noticed."]]}
 ## the great landmark of every country, by its number: [what it is called, what you would say you saw, what is said of it]. Places: world/seats.json (selftest --seats)
 const MARK := [["The Reaper's Rest", "a stone giant sitting down in the corn, with a scythe", "He said he would only close his eyes for a moment. The corn has come up two thousand times since."],
@@ -70,6 +71,7 @@ static func setup() -> void:
 	if FileAccess.file_exists("res://world/finds2.json"): all.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://world/finds2.json"))) # last, so that the numbers of the rest stay
 	Greats.first = all.size(); all.append_array(Greats.load_()); great_n = all.size()
 	if FileAccess.file_exists("res://world/patchwork.json"): all.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://world/patchwork.json")).finds) # the Patchwork's own, after everything
+	for q: Dictionary in Caves.load_(): if q.has("wide"): var m: Array = q.mouths[0]; all.append(["cave", int(q.wide), m[0], m[2], deg_to_rad(m[3] + 180.), m[1]]) # the newest, so after all of them
 	for i in all.size(): (by.get_or_add(Vector2i(floori(all[i][2] / 16384.), floori(all[i][3] / 16384.)), []) as Array).append(i)
 static func near(x: float, z: float, r: float) -> Array:
 	var out := []; var c := Vector2i(floori(x / 16384.), floori(z / 16384.)); var k := ceili(r / 16384.)
@@ -83,7 +85,7 @@ static func title(i: int) -> String:
 	var n: Array = OF[all[i][0]][0]; return n[int(all[i][1]) % n.size()]
 static func room(i: int) -> float: return all[i][6] if all[i][0] == "mark" or great(i) else 22. # how far its level ground goes
 static func great(i: int) -> bool: return Greats.first >= 0 and i >= Greats.first and i < great_n
-static func lore(i: int) -> String: return Greats.OF[all[i][0]][2][int(all[i][1]) % 2] if great(i) else MARK[int(all[i][1])][2] if all[i][0] == "mark" else OF[all[i][0]][2][i % 2]
+static func lore(i: int) -> String: return OF.cave[2][int(all[i][1])] if all[i][0] == "cave" else Greats.OF[all[i][0]][2][int(all[i][1]) % 2] if great(i) else MARK[int(all[i][1])][2] if all[i][0] == "mark" else OF[all[i][0]][2][i % 2]
 static func hint(i: int) -> String: return MARK[int(all[i][1])][1] if all[i][0] == "mark" else Greats.OF[all[i][0]][1] if great(i) else OF[all[i][0]][1] # what it looks like from a long way off
 static func rumour(x: float, z: float) -> Array: # the nearest nobody has shown you: [what it looks like, where, how far]
 	var best := -1; var bd := 60000.

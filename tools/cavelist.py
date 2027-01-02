@@ -39,4 +39,6 @@ ALL={
  'gullet':dict(name='The Gullet',sub='something went through here, and left the inside of itself behind',isle=1,rough=.8,blocky=.2,strata=.25,ribs=6.5,swirl=0,dusk=12.,
   ways=[[[V+84,58,-604,5.5,9.],[V+92,57,-576,4.8,8.6],[V+98,55,-545,5.,9.],[V+84,51,-508,6.,11.],[V+92,47,-472,5.,9.5],[V+120,43,-444,5.4,10.],[V+138,39,-412,5.,9.],[V+142,35,-380,5.2,9.],[V+140,32.6,-340,6.,9.5]]],
   rooms=[[V+84,50,-500,19,24,20,2.]],mouths=[[V+84,58,-606,0,5.5,9.,1.1],[V+140,32.6,-339,180,6.,9.5,1.1]],drip=dict(n=3.,way=.5,seed=6),look=4)}
+import hollows
+ALL.update(hollows.lay(dict(ice=lambda s,P,N,day: np.clip(.66+.75*vn(P[:,0]*.05,P[:,1]*.06,P[:,2]*.05),0,1),green=green,hot=hot))) # the ones out in the wide world, in metres from `at`
 def all_(A): return [(k,c) for k,c in ALL.items() if not A or k in A]

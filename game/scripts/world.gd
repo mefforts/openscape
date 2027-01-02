@@ -127,6 +127,8 @@ func skin_mesh(m: Mesh) -> void:
 		m.surface_set_material(i, mat({"s": "surface", "l": "leaf", "f": "facade", "g": "glass", "h": "holo", "e": "energy"}.get(k, "surface")))
 
 func away_not(tx: float, tz: float) -> bool: return tx > X0 and tx < 2048. and absf(tz) < 2048. # a true position on the hand-made map
+func tarn(x: float, z: float) -> float: # how high water stands here above the sea's, or far below
+	return 56.3 if x > -1204. and x < -1160. and z > 450. and z < 522. and not (land and land.away(x, z)) and height(x, z) > 50. else -1e6
 func height(x: float, z: float) -> float:
 	if land and land.away(x, z): return land.height(x, z)
 	var u := clampf((x - X0) * .5 - .5, 0, NW - 1.01); var v := clampf((z + SIZE * .5) * .5 - .5, 0, N - 1.01)

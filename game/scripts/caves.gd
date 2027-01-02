@@ -8,7 +8,15 @@ const LOOK := { # walls, floor, second stone, what grows; colours of wall, of ev
 	1: [Vector4i(61, 4, 8, 49), "d08a62", "b8644a", "f0c0a0", "5e2c1c", [1.3, .5, .0, 0.], "04141c", "d08a62", 1.5],
 	2: [Vector4i(9, 5, 61, 49), "d8d8c4", "b8c0ac", "c8c0a0", "2a3a2c", [.30, .8, .5, .45], "08201c", "7c7a62", 2.1],
 	3: [Vector4i(61, 71, 42, 49), "86807c", "5c5654", "7c7672", "5c4438", [.9, .5, .35, .0], "200400", "5a4c46", 1.5],
-	4: [Vector4i(61, 71, 44, 49), "a8705e", "7a5450", "7c7a64", "5a7048", [.5, .4, .10, .5], "08200a", "4c5648", 1.35]}
+	4: [Vector4i(61, 71, 44, 49), "a8705e", "7a5450", "7c7a64", "5a7048", [.5, .4, .10, .5], "08200a", "4c5648", 1.35],
+	# the wide world's: as the ones above (the tenth says which), and the water
+	5: [Vector4i(61, 7, 8, 49), "9aa6b2", "7a8896", "dfe6ee", "2c4c6a", [.30, .40, .60, .30], "03202c", "a8acb0", 1.9, 0, 1],
+	6: [Vector4i(8, 49, 9, 49), "7c80a0", "5c6088", "98a0a8", "2a2f66", [.35, .50, .80, .60], "050c24", "7c8078", 2.4, 0, 0],
+	7: [Vector4i(61, 4, 8, 49), "e6c79a", "d9ad7c", "f2dcb4", "4a4030", [1.1, .50, .0, .15], "0a5a5c", "d2b48c", 1.4, 1, 1],
+	8: [Vector4i(9, 5, 61, 49), "cfd0b4", "aab092", "b8b080", "2c3620", [.30, .80, .50, .35], "0a2418", "7c7a62", 2.0, 2, 2],
+	9: [Vector4i(61, 71, 42, 49), "7c6c66", "5a4a46", "6a5c56", "64382c", [.70, .50, .40, .0], "200400", "4c4240", 1.5, 3, 3],
+	10: [Vector4i(61, 4, 8, 49), "c8784a", "a85a38", "e8b890", "5e3420", [.90, .60, .30, .0], "04201c", "c07a50", 1.5, 1, 1]}
+static func base(q: Dictionary) -> int: var L: Array = LOOK[int(q.look)]; return L[9] if L.size() > 9 else int(q.look)
 static var D: Array = []
 static var cells := {} # 64 m squares -> the holes that reach into them, true metres
 static func load_() -> Array:
@@ -44,7 +52,7 @@ func open_(p: Vector3, more := 0.) -> bool: # over one of the gaps in the land
 	return false
 func water(p: Vector3) -> float: # how high the water stands here, far below if there is none
 	var i := inside(p); if i < 0: return -1e6
-	var q := _true(p); for l: Array in D[i].pools: if D[i].look != 3 and absf(q.y - l[1]) < l[5] + 3. and Vector2((q.x - l[0]) / l[3], (q.z - l[2]) / l[4]).length() < 1.12: return l[1]
+	var q := _true(p); for l: Array in D[i].pools: if base(D[i]) != 3 and absf(q.y - l[1]) < l[5] + 3. and Vector2((q.x - l[0]) / l[3], (q.z - l[2]) / l[4]).length() < 1.12: return l[1]
 	return -1e6
 func day(p: Vector3) -> float: # 1 in the open, 0 where no daylight comes
 	var i := inside(p); if i < 0: return 1.
@@ -89,7 +97,7 @@ func _up(i: int) -> void:
 	up[i] = {node = n, chunks = [], got = [], task = -1, next = 0, body = null, lamps = [], put = (q.put as Array).duplicate()}
 	up[i].task = WorkerThreadPool.add_task(_read.bind(q, up[i].got)); var L: Array = LOOK[int(q.look)]
 	for l: Array in q.pools:
-		var mi := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(l[3], l[4]) * 2.7; mi.mesh = pm; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/cavewater.gdshader"); mt.set_shader_parameter("look", int(q.look)); mt.set_shader_parameter("deep", Color(L[6])); mt.set_shader_parameter("roof", float(q.rooms[0][5]) * .8 if q.rooms.size() else 12.)
+		var mi := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(l[3], l[4]) * 2.7; mi.mesh = pm; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/cavewater.gdshader"); mt.set_shader_parameter("look", L[10] if L.size() > 10 else int(q.look)); mt.set_shader_parameter("deep", Color(L[6])); mt.set_shader_parameter("roof", float(q.rooms[0][5]) * .8 if q.rooms.size() else 12.)
 		mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.position = Vector3(l[0] - q.org[0], l[1] - q.org[1], l[2] - q.org[2]); wa.add_child(mi)
 	for f: Array in q.get("falls", []): _fall(f, wa, q)
 	_hot(q)
@@ -101,7 +109,9 @@ func _fall(f: Array, to: Node3D, q: Dictionary) -> void: # water that comes in t
 	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/falls.gdshader"); mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; to.add_child(mi); mi.transform = Transform3D(Basis(Vector3.UP, float(f[3])), Vector3(f[0] - q.org[0], f[1] - q.org[1], f[2] - q.org[2]))
 	var foot := mi.transform * Vector3(0, -float(f[6]), float(f[7])); var bx := AABB(Vector3(-20, -5, -20), Vector3(40, 30, 40))
 	Fx.burst(to, foot + Vector3(0, .6, 0), {n = 60, col = Color(.85, .95, 1, .10), size = 5., speed = 3., spread = 75., grav = Vector3(0, -.4, 0), life = 4., loop = true, box = Vector3(3, .5, 2), grow = 1.6}).visibility_aabb = bx
-func _hot(q: Dictionary) -> void: if int(q.look) == 3 and q.pools.size(): var p: Array = q.pools[0]; _look(q).set_shader_parameter("pool", Vector4(p[0] - org.x, p[1], p[2] - org.y, p[3]))
+func _hot(q: Dictionary) -> void:
+	if int(q.look) in [5, 6]: var r: Array = q.rooms[0]; var m := _look(q); m.set_shader_parameter("stars", Vector4(r[1] + 9., r[1] + 19., -1e6, 1e6) if int(q.look) == 6 else Vector4(1e6, 2e6, 0, 0)); m.set_shader_parameter("starmid", Vector4(r[0] - org.x, r[2] - org.y, r[3] * .8, r[3] * 1.5) if int(q.look) == 6 else Vector4(1e7, 1e7, 1., 2.))
+	if base(q) == 3 and q.pools.size(): var p: Array = q.pools[0]; _look(q).set_shader_parameter("pool", Vector4(p[0] - org.x, p[1], p[2] - org.y, p[3]))
 static func _read(q: Dictionary, got: Array) -> void: # on a thread of its own
 	var b := FileAccess.get_file_as_bytes("res://world/caves/%s.bin" % q.id).decompress(int(q.size), FileAccess.COMPRESSION_DEFLATE); var o := 0
 	for c: Array in q.chunks:
@@ -111,7 +121,7 @@ static func _read(q: Dictionary, got: Array) -> void: # on a thread of its own
 func _look(q: Dictionary) -> ShaderMaterial:
 	var k := "cave%d" % int(q.look); if w.mats.has(k): return w.mats[k]
 	var L: Array = LOOK[int(q.look)]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/cave.gdshader"); w.mats[k] = m
-	m.set_shader_parameter("lay", L[0]); m.set_shader_parameter("tw", Color(L[1])); m.set_shader_parameter("tw2", Color(L[2])); m.set_shader_parameter("tf", Color(L[3])); m.set_shader_parameter("fill", Color(L[4])); m.set_shader_parameter("beds", Vector4(L[5][0], L[5][1], L[5][2], L[5][3])); m.set_shader_parameter("look", int(q.look)); m.set_shader_parameter("tout", Color(L[7])); return m
+	m.set_shader_parameter("lay", L[0]); m.set_shader_parameter("tw", Color(L[1])); m.set_shader_parameter("tw2", Color(L[2])); m.set_shader_parameter("tf", Color(L[3])); m.set_shader_parameter("fill", Color(L[4])); m.set_shader_parameter("beds", Vector4(L[5][0], L[5][1], L[5][2], L[5][3])); m.set_shader_parameter("look", base(q)); m.set_shader_parameter("tout", Color(L[7])); return m
 func _more(i: int, tp: Vector3, hurry := false) -> void: # a chunk a frame; all of them at once for whoever is standing in front of it
 	var U: Dictionary = up[i]; var q: Dictionary = D[i]
 	if U.task >= 0:
@@ -137,6 +147,7 @@ func _more(i: int, tp: Vector3, hurry := false) -> void: # a chunk a frame; all 
 		_lit(L, true); U.lamps.append_array(L)
 		if not hurry: break
 func _found(n: String) -> void: # a cave counts as a place found, and is inked on the map at its door
+	for i in Finds.all.size(): if Finds.all[i][0] == "cave" and Finds.title(i) == n and not Finds.seen.has(i): Finds.seen[i] = true; main.ui._save(); Skills.gain("find", 120.); Fx.sound(main.ui, "discover", -4.); if main.ui.chart_o: main.ui.chart_o.queue_redraw()
 	if main.ui.found.has(n) or not main.ui.LAND.any(func(q): return q[0] == n): return
 	main.ui.found[n] = true; main.ui._ink(n); main.ui._save(); Skills.gain("find", 60.); Fx.sound(main.ui, "discover", -4.)
 func _lamps(i: int, on: bool) -> void:

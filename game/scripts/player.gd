@@ -158,8 +158,10 @@ func _process(d: float) -> void:
 	elif not rmb and not lmb and not cam_free and (inp.length() > .1 or tn != 0): cyaw = lerp_angle(cyaw, yaw, 1. - exp(-d * 4.5))
 	var mv := inp.limit_length(1.); var f := Vector3(-sin(yaw), 0, -cos(yaw)); var rt := Vector3(cos(yaw), 0, -sin(yaw)); var dir := f * mv.y + rt * mv.x; var gy := world.height(global_position.x, global_position.z); var wy := 0.
 	var cv: Caves = get_parent().caves; var under_: bool = cv != null and cv.inside(global_position) >= 0
-	if under_: wy = cv.water(global_position); gy = -9. if wy > -1e5 else global_position.y - .2; if wy < -1e5: wy = 0. # below the land the land is no floor, and the water has a level of its own
-	_carry(); swim = gy < -1.0 and global_position.y < wy - .75 and mount != "griffin"
+	if under_:
+		wy = cv.water(global_position); gy = -9. if wy > -1e5 else global_position.y - .2; if wy < -1e5: wy = 0. # below the land the land is no floor, and the water has a level of its own
+	else: wy = maxf(world.tarn(global_position.x, global_position.z), 0.)
+	_carry(); swim = gy < wy - 1.0 and global_position.y < wy - .75 and mount != "griffin"
 	if swim and mount == "horse" and steed == "lanternback": swim = false; gy = -.75; wy = 0. # it swims, and does not see what the fuss is about
 	if swim and mount == "horse": set_mount("")
 	if perch.size(): _aloft(d, mv, dir); return

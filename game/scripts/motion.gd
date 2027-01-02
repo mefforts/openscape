@@ -32,6 +32,7 @@ const DEEP := [[-60, 1950, 1.5], [720, 1790, 2.4], [950, 1415, 1.6], [-1190, 137
 const ROUTINE := 64. # one round of the sea-whale: three breaths, a dive, and then all of it out of the water at once
 var leaper := [] # [mesh, material, spray up, spray down, breath]
 var lair := 0
+var quarrel # what goes on in the middle of the Forsworn Span
 var leapt := -1.
 
 func at_ring(t: float) -> Vector3: return MID - DIR * cos(t) * RAD + Vector3.UP * sin(t) * RAD
@@ -51,6 +52,7 @@ func setup(world: World, e) -> void:
 			for i in 41: var u := i / 40.; pts.append(a * (1. - u) * (1. - u) + (m * 2. - (a + b) * .5) * 2. * u * (1. - u) + b * u * u)
 			_strip(st, pts, 1., k * .173 + g[0], Color(.55, .88, 1., 1.), 0.)
 	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 60.; add_child(mi)
+	quarrel = preload("res://scripts/quarrel.gd").new(); add_child(quarrel); quarrel.setup(self)
 	var r := RandomNumberGenerator.new(); r.seed = 7; var d := []
 	for i in 110: d.append([r.randf() * PI, r.randf_range(.0014, .006) * (1. if r.randf() < .5 else -1.), r.randf() * TAU, r.randf_range(.05, .16) * (1. if r.randf() < .8 else -1.), r.randf_range(52., 125.), .16 + .62 * pow(r.randf(), 2.6), Vector3(r.randfn(), r.randfn(), r.randfn()).normalized(), r.randf_range(-.35, .35)])
 	_heap("ring_shard", d, MID + Vector3.UP * RAD * .5, 4200., AABB(MID - Vector3(1200, 200, 1200), Vector3(2400, 1400, 2400)))
@@ -247,7 +249,7 @@ func _turn(eye: Vector3) -> void:
 		h[0].buffer = buf
 
 func update(d: float, eye: Vector3) -> void:
-	clock += d; _swim(d); walker.update(d, clock, eye); _leap(eye); _turn(eye); _erupt(eye); _roll(d, eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
+	clock += d; _swim(d); quarrel.update(clock, eye); walker.update(d, clock, eye); _leap(eye); _turn(eye); _erupt(eye); _roll(d, eye); if not hold: crack.z = maxf(0., crack.z - d * (2.2 if crack.z > .5 else 1.1))
 	env.sky_mat.set_shader_parameter("crack", crack)
 	var far_ := Vector2(eye.x - EYE.x, eye.z - EYE.z).length(); if far_ > 3300.: return
 	next -= d

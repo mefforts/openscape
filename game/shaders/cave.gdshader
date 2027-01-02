@@ -8,7 +8,8 @@ uniform vec3 tout : source_color=vec3(.55); // the rock where it has come out in
 uniform vec3 fill : source_color=vec3(.1,.12,.16); // the light that is left when no light is left
 uniform vec4 beds=vec4(.4,.5,0.,0.); // layers in the rock: how many a metre, how strong, how much broken into blocks, how wet
 uniform vec4 pool=vec4(0.,-1e5,0.,1.); // where there is fire: its middle and how wide
-uniform int look=0; uniform float lids=0.; // 0 way, 1 slot, 2 well, 3 kiln, 4 gullet, 5.. the wide world
+uniform int look=0; // 0 way, 1 slot, 2 well, 3 kiln, 4 gullet; the wide world's are as one of these
+uniform vec4 stars=vec4(74.,86.,-1130.,-960.); uniform vec4 starmid=vec4(84.,-1036.,60.,78.); // where the roof has stars: from what height, and between which z; where their light falls
 global uniform vec4 far_amb; global uniform vec4 far_col; // the light of the sky and of the sun (env.gd)
 varying vec3 wp; varying vec3 wn;
 void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=NORMAL;}
@@ -41,18 +42,18 @@ void fragment(){
   alb=mix(alb,vec3(.50,.57,.66)*(.7+.5*a2),smoothstep(.6,.95,gl)*fk*smoothstep(.40,.60,a1)); // rime underfoot
  }
  if(look==1){float fq=q*6.283;float s=sin(fq*1.7)*.5+.5;float l2=sin(fq*5.+a3*5.)*.5+.5,lf=smoothstep(34.,8.,dist)*(1.-fk);alb*=1.-.10*l2*lf;nr.y+=cos(fq*5.+a3*5.)*.10*lf;alb*=mix(vec3(1.),mix(vec3(.80,.60,.58),vec3(1.16,1.08,.96),s*.5+a2*.8),.6*(1.-fk));} // painted beds, and the light that goes from wall to wall and comes down red
- if(look==2||look>4){float m=smoothstep(.34,.62,a2*.6+a1*.5+N.y*.34-.05)*smoothstep(.04,.34,day)*(1.-.35*fk);vec4 mo;vec3 mn;vec2 mr;tri(lay.w,p,bw,.42,mo,mn,mr);{vec4 m2;vec3 n2;vec2 r2;tri(lay.w,vec3(p.x*.8-p.z*.6,p.y,p.x*.6+p.z*.8),bw,.117,m2,n2,r2);float k=.25+.6*smoothstep(8.,40.,dist);mo=mix(mo,m2,k);mn*=1.-k;}m*=1.-.75*smoothstep(.8,1.,day);if(look==2||lids>.5){alb=mix(alb,mo.rgb*vec3(.72,.85,.48),m);nr=mix(nr,mn,m);rough=mix(rough,.95,m);}}
- if(look==3||look==7){float k=blocks(p*vec3(.55,.55,.55)+vec3(a2-.5)*1.3).w;float h=gl*smoothstep(.10+.05*a1,.0,k)*(.5+.5*sin(TIME*.7+a1*19.+p.y*.4));em+=vec3(4.5,.95,.10)*h*h+vec3(.55,.10,.01)*gl*gl*.14;alb*=mix(1.,.45,gl);}
+ if(look==2){float m=smoothstep(.34,.62,a2*.6+a1*.5+N.y*.34-.05)*smoothstep(.04,.34,day)*(1.-.35*fk);vec4 mo;vec3 mn;vec2 mr;tri(lay.w,p,bw,.42,mo,mn,mr);{vec4 m2;vec3 n2;vec2 r2;tri(lay.w,vec3(p.x*.8-p.z*.6,p.y,p.x*.6+p.z*.8),bw,.117,m2,n2,r2);float k=.25+.6*smoothstep(8.,40.,dist);mo=mix(mo,m2,k);mn*=1.-k;}m*=1.-.75*smoothstep(.8,1.,day);{alb=mix(alb,mo.rgb*vec3(.72,.85,.48),m);nr=mix(nr,mn,m);rough=mix(rough,.95,m);}}
+ if(look==3){float k=blocks(p*vec3(.55,.55,.55)+vec3(a2-.5)*1.3).w;float h=gl*smoothstep(.10+.05*a1,.0,k)*(.5+.5*sin(TIME*.7+a1*19.+p.y*.4));em+=vec3(4.5,.95,.10)*h*h+vec3(.55,.10,.01)*gl*gl*.14;alb*=mix(1.,.45,gl);}
  if(look==3&&pool.y>-1e4){vec3 d=pool.xyz+vec3(0.,1.,0.)-wp;float l=max(length(d)-pool.w*.5,1.);em+=alb*vec3(1.,.27,.05)*9./(1.+l*l*.006)*(.25+.75*max(dot(N,normalize(d)),0.))*ao*(.9+.1*sin(TIME*1.3+wp.x*.1));}
  if(look==4){vec3 t1=normalize(cross(N,vec3(.31,.2,.93))),t2=cross(N,t1);float v0=tn(p,bs,.037,.1),v=abs(v0-.5)/max(length(vec2(tn(p+t1*.5,bs,.037,.1),tn(p+t2*.5,bs,.037,.1))-v0)*2.,.012);float pu=.55+.45*sin(TIME*1.1-(p.z+p.y)*.12);float ve=smoothstep(.05+.10*a3+dist*.0012,.0,v)*(1.-fk)*(1.-day);em+=vec3(.12,.80,.05)*ve*(.2+.9*pu);alb=mix(alb,alb*vec3(1.1,.62,.55),.6*(1.-fk));wet=max(wet,.55*(1.-day));}
  alb*=mix(1.,.55,wet);rough=mix(rough,.16,wet*.85);
  vec3 n=normalize(N+nr*(1.-wet*.35));
  alb*=mix(vec3(.55,.52,.52),vec3(1.),smoothstep(.10,.60,ao));{float mx=max(alb.r,max(alb.g,alb.b));if(mx>.40)alb*=(.40+.18*(1.-exp(-(mx-.40)/.18)))/mx;}
  if(look==0&&N.y<.25&&gl<.4){ // threads of light on the roof of the great room, every one of them alive
-  float hi=smoothstep(74.,86.,wp.y)*smoothstep(.25,-.35,N.y)*(1.-smoothstep(.03,.30,day))*step(wp.z,-960.)*step(-1130.,wp.z);if(hi>.01){vec2 w=bw.y>max(bw.x,bw.z)?wp.xz:bw.x>bw.z?wp.zy+31.:wp.xy+77.;for(int i=0;i<3;i++){float s=i==0?.62:i==1?1.25:2.3;vec2 c=floor(w*s);vec2 r=h22(c+float(i)*17.);float dn=smoothstep(.34,.62,n1_(c/s*.017+.2)*.7+n1_(c/s*.05)*.3);float d=length(fract(w*s)-.2-r*.6)/s;float sz=max(.030+.085*r.x*r.x,dist*.00095);
+  float hi=smoothstep(stars.x,stars.y,wp.y)*smoothstep(.25,-.35,N.y)*(1.-smoothstep(.03,.30,day))*step(wp.z,stars.w)*step(stars.z,wp.z);if(hi>.01){vec2 w=bw.y>max(bw.x,bw.z)?wp.xz:bw.x>bw.z?wp.zy+31.:wp.xy+77.;for(int i=0;i<3;i++){float s=i==0?.62:i==1?1.25:2.3;vec2 c=floor(w*s);vec2 r=h22(c+float(i)*17.);float dn=smoothstep(.34,.62,n1_(c/s*.017+.2)*.7+n1_(c/s*.05)*.3);float d=length(fract(w*s)-.2-r*.6)/s;float sz=max(.030+.085*r.x*r.x,dist*.00095);
     float tw_=.65+.35*sin(TIME*(.6+r.x*1.3)+r.y*40.);em+=mix(vec3(.10,.75,1.5),vec3(.35,1.5,1.25),r.y)*step(r.x*1.5+.08,dn)*smoothstep(sz,sz*.25,d)*tw_*hi*(i==0?4.5:i==1?2.6:1.5);}em+=vec3(.006,.035,.060)*hi*smoothstep(.3,.7,n1_(wp.xz*.017+.2));}}
- if(look==0)em+=alb*vec3(.030,.125,.17)*(.35+.65*max(n.y,0.))*ao*(1.-smoothstep(.05,.5,day))*(1.-smoothstep(60.,78.,length(wp.xz-vec2(84.,-1036.)))); // what the stars of the great room give
- float out_=smoothstep(.75,1.,day);alb=mix(alb,dot(alb,vec3(.35,.45,.2))*tout*2.6,out_*.85);if(out_>.01){float me=0.;vec2 nx=vec2(0.);weather(wp,N,out_*smoothstep(.3,.6,ao),a.a,alb,rough,me,nx,TIME);}
+ if(look==0)em+=alb*vec3(.030,.125,.17)*(.35+.65*max(n.y,0.))*ao*(1.-smoothstep(.05,.5,day))*(1.-smoothstep(starmid.z,starmid.w,length(wp.xz-starmid.xy))); // what the stars of the great room give
+ float out_=smoothstep(.75,1.,day);{vec3 o_=dot(alb,vec3(.35,.45,.2))*tout*2.6;alb=mix(alb,o_*min(1.,.34/max(max(o_.r,max(o_.g,o_.b)),.001)),out_*.9);}if(out_>.01){float me=0.;vec2 nx=vec2(0.);weather(wp,N,out_*smoothstep(.3,.6,ao),a.a,alb,rough,me,nx,TIME);}
 ALBEDO=alb;ROUGHNESS=clamp(rough,.05,1.);SPECULAR=spec*mix(.25,1.,day);AO=ao*mix(ra.y,1.,.3)*mix(.06,1.,day*day*.6+day*.4);AO_LIGHT_AFFECT=.25;
  vec3 sky_=far_amb.rgb*pow(day,1.25)*(1.-out_)*(.6+.4*n.y)*4.5;if(look==1)sky_=(sky_*.30+far_col.rgb*vec3(.38,.25,.17)*(.12+day)*(1.-out_)*(.55+.45*n.y));
  EMISSION=em+alb*ao*(.35+.65*ao)*sky_+alb*ao*fill*(1.-.7*day)*(.70+.55*n.y)+alb*cityglow(wp,n)*ao*out_;

@@ -61,7 +61,10 @@ class Cave:
         for m in C.get('mouths',[]): s._heap(m)
     def _heap(s,m): # the rock that frames a mouth: two jambs, a lintel and what has come down. m: x, floor, z, the way one goes in (degrees, 0 = +z), half width, height, how big the heap is
         x,y,z,a,w,h,g=m;a=np.radians(a);f=np.array([np.sin(a),np.cos(a)]);r=np.array([f[1],-f[0]]);R=np.random.default_rng(int(abs(x*13+z*7)))
-        def put(u,v,t,sx,sy,sz,lean): p=np.array([x,z])+r*u+f*v;s.heap.append((p[0],y+t,p[1],sx,sy,sz,a+lean,R.uniform(-.16,.16)))
+        def put(u,v,t,sx,sy,sz,lean):
+            p=np.array([x,z])+r*u+f*v
+            if 'hat' in s.C and t>h: t=min(t,float(ground(s.C,p[0],p[1]))-y+sy*.30) # what lies over the door lies on the hill
+            s.heap.append((p[0],y+t,p[1],sx,sy,sz,a+lean,R.uniform(-.16,.16)))
         for e in(-1,1): put(e*(w+1.7*g),1.2,h*.36,1.9*g,h*.66,2.6*g,e*.2);put(e*(w+4.4*g),3.0,h*.20,2.3*g,h*.46,2.9*g,-e*.35);put(e*(w+6.8*g),5.2,h*.08,1.9*g,h*.30,2.2*g,e*.5)
         put(0,3.4,h+1.7*g,w+2.2*g,1.9*g,3.2*g,.08);put(w*.5,5.4,h+3.9*g,w*.7+1.2*g,1.6*g,2.6*g,-.25);put(-w*.7,6.2,h+3.0*g,w*.5+1.2*g,1.5*g,2.4*g,.3)
     def box(s):
@@ -274,6 +277,10 @@ def spot(s,x,z,y0,up=40.,down=12.): # the floor at a place, looked for downward 
         if v[i] and not v[i-1]: return float(ys[i])
     return None
 
+def away(q,C): # one of the wide world's was carved round 0,0: now to its true place
+    if 'at' not in C: return q
+    X,Z=C['at'];m=lambda L,i,j:[L.__setitem__(i,round(L[i]+X,2)),L.__setitem__(j,round(L[j]+Z,2))];[m(q[k],0,2) for k in('org','lo','hi')];[m(v,0,1) for k in('holes','shafts') for v in q[k]];[m(v,0,2) for w in q['ways'] for v in w];[m(v,0,2) for k in('rooms','pools','mouths','lamps','falls') for v in q.get(k,[])];[m(v,1,3) for v in q['put']]
+    q['zone']=C['zone'];q['wide']=list(__import__('hollows').WANT).index(q['id']);return q
 def main():
     import cavelist
     if '--part' in sys.argv: part(sys.argv[sys.argv.index('--part')+1:]);return
@@ -286,7 +293,8 @@ def main():
         for a,o,c in W['groups']: aid[o:o+c]=a
         for n,C in cavelist.all_([]):
             f=f'{R}/{n}.json'
-            if 'isle' not in C or not os.path.exists(f): continue
+            if not os.path.exists(f): continue
+            if 'hat' in C: q=json.load(open(f,encoding='utf8'));s=Cave(C);s.grow();__import__('cavedress').dress(s,q);q['gone']=[];json.dump(q,open(f,'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));continue
             q=json.load(open(f,encoding='utf8'));m=np.zeros(len(I),bool)
             for x,z,r in q['holes']: m|=np.hypot(I[:,0]-x,I[:,2]-z)<r+2.5
             for x,y,z,a,w,h,e in q['mouths']: s,c=np.sin(np.radians(a)),np.cos(np.radians(a));u=(I[:,0]-x)*c-(I[:,2]-z)*s;v=(I[:,0]-x)*s+(I[:,2]-z)*c;m|=(np.abs(u)<w+5*e)&(v>-11)&(v<7*e)&(np.abs(I[:,1]-y)<h+14*e)
@@ -299,5 +307,5 @@ def main():
                 x,y,z,w=I[k,3:7];Q=np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]]);p=(v*I[k,7])@Q.T+I[k,:3];p=p[(p>lo).all(1)&(p<hi).all(1)]
                 if len(p) and ((s.core(p[:,0],p[:,1],p[:,2])[0]<-.7)&(p[:,1]<ground(C,p[:,0],p[:,2])+14)).any(): m[k]=True;print('   ',a['name'],'reaches into it at',I[k,:3].round().tolist())
             s.grow();__import__('cavedress').dress(s,q);q['gone']=np.nonzero(m)[0].tolist();json.dump(q,open(f,'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));print(n,'takes away',m.sum())
-    if 'join' in A: json.dump([json.load(open(f'{R}/{n}.json',encoding='utf8')) for n,_ in cavelist.all_([]) if os.path.exists(f'{R}/{n}.json')],open(f'{GAME}/world/caves.json','w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
+    if 'join' in A: json.dump([away(json.load(open(f'{R}/{n}.json',encoding='utf8')),C) for n,C in cavelist.all_([]) if os.path.exists(f'{R}/{n}.json')],open(f'{GAME}/world/caves.json','w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
 if __name__=='__main__': main()

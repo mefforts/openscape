@@ -39,8 +39,8 @@ def whale(b,sky,lo=False):
         if lo: continue
         b.loft([(tuple(at(z,a(y),.05)),.10,.14) for z,y in zip(np.linspace(-49.2,-31,18),np.interp(np.linspace(0,1,18),[0,.6,1],[-.05,-.12,-.42]))],'paint','14222a',6) # the long mouth
         e=at(-31.5,a(-.10),.0);n_=np.array([q*1.,.05,-.12])
-        for R,c,em,o in((1.15,'16242c',0,-.55),(.80,'ffc860' if sky else '1a1210',2.2 if sky else 0,-.20),(.36,'100c0a',0,.12)): b.rock(tuple(e+n_*o),(R*.55,R*.8,R),'paint',c,2,0,3,1,smooth=True,emit=em)
-        b.loft([(tuple(at(-31.5+1.7*np.cos(t),a(-.10+.15*np.sin(t)),.10)),.22,.16) for t in np.linspace(.2,2.95,12)],'leather','2a4652' if sky else '46525c',6)
+        b.rock(tuple(e-n_*.45),(.95,1.35,1.5),'paint','ff00ff',3,0,3,1,smooth=True) # the ball of the eye: the shader paints it, moves it and shuts it
+        for k_,th,c in((.93,.40,'1f3a46' if sky else '38444c'),(1.14,.34,'2a4652' if sky else '46525c'),(1.42,.20,'24404c' if sky else '3c4852'),(1.72,.13,'1f3946' if sky else '343e48')): b.loft([(tuple(at(-31.5+1.62*k_*np.cos(t),a(-.10+.205*k_*np.sin(t)+.02*(k_-1)),.04)),th*(.75+.25*np.sin(t)),th*.8) for t in np.linspace(0,2*np.pi,26)],'leather',c,6) # its lids, and the folds round them
         for i in range(5 if sky else 0): # a line of lights down each side
             for k in range(9): z=-26+7.6*i+.75*k;b.rock(tuple(at(z,a(.10+.05*np.sin(z*.5)+.085*(i%2)),.02)),(.10,.22+.10*(k%3==0),.24),'paint',glow,1,0,2,0,emit=1.9)
     if lo: return
@@ -54,7 +54,12 @@ def whale(b,sky,lo=False):
     for i in range(26): z=-25+52*r.random();t=np.pi/2+r.normal()*.42;q=.7+1.2*r.random();b.rock(tuple(at(z,t,.05)),(q,q*.55,q),'mossrock',hexc('7c8c70')*(.8+.4*r.random()),2,.25,3,60+i)
     for i in range(16): z=-22+46*r.random();t=np.pi/2+r.normal()*.35;p=at(z,t,.2);h=2.2+3.4*r.random();d=norm(np.array([np.cos(t)*1.2+r.normal()*.2,1.,.45+r.normal()*.2]));b.loft([(tuple(p),.36,.36),(tuple(p+d*h*.7),.44,.44),(tuple(p+d*h),.03,.03)],'paint',['70e8ff','a8f4ff','ffcf80'][i%3],5,smooth=False,emit=.55)
     for q in(-1,1): # long feelers that stream behind the jaw
-        for i in range(3): P=[(q*(5.2+i*1.6+4.5*u+1.1*np.sin(u*7+i)),-4.6-3.2*u+.8*np.sin(u*5+i*2),-40+i*4+(26+7*i)*u) for u in np.linspace(0,1,22)];b.loft([(p,.22*(1-j/22)+.05,.22*(1-j/22)+.05) for j,p in enumerate(P)],'leather','3f7484',5);b.rock(P[-1],(.42,.42,.7),'paint','8cf0ff',1,0,2,0,smooth=True,emit=2.4)
+        for i in range(3):
+            g=at(-40+i*4,-.95+.16*i);g=np.array([q*g[0],g[1],g[2]]);P=[tuple(g*np.array([.95,.95,1]))]+[tuple(g+np.array([q*(3.6*u+1.1*(np.sin(u*7+i)-np.sin(i))*min(u*4,1)),-3.4*u+.8*(np.sin(u*5+i*2)-np.sin(i*2))*min(u*4,1),(26+7*i)*u])) for u in np.linspace(0,1,26)[1:]] # each grows out of the hide of the jaw
+            for j,p in enumerate(P): # never into the hide again once it has left it
+                if 0<j: w,h,y=(float(np.interp(p[2],_z,v)) for v in(_W,_H,_Y));rr=np.hypot(p[0]/w,(p[1]-y)/h);m=1+(.55+1.9*min(j/12,1.))/w;k=max(1.,m/rr);P[j]=(p[0]*k,y+(p[1]-y)*k,p[2])
+            P.insert(0,tuple(g*np.array([.72,.72,1])+np.array([0,0,-1.2])))
+            b.loft([(p,.52*(1-j/26)**1.6+.06,.52*(1-j/26)**1.6+.06) for j,p in enumerate(P)],'leather','3f7484',9);b.rock(tuple(g+np.array([0,0,.3])),(.95,.95,1.3),'leather','2a5261',2,.08,3,90+i,smooth=True);b.rock(P[-1],(.42,.42,.7),'paint','8cf0ff',1,0,2,0,smooth=True,emit=2.4)
 def skywhale():
     b=B(5);b.solid=False;whale(b,True)
     with b.far(): whale(b,True,True)

@@ -2,7 +2,7 @@ class_name Towns extends Node3D
 ## Puts up the towns of the wide world (places: ways.gd) when somebody comes near, always the same way for the same town, and what stands beside the roads and over the rivers.
 ## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_*, hs_<way>_* and tk_gate_<way> (tools/town_<way>.py), tk_* (tools/streetware.py), fa_* (tools/farm.py); by the road br_* (tools/bridges3.py) and wy_* (tools/wayside2.py).
 const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay"]
-const POOL := [[3, 800, 112], [30, 48, 14], [5, 64, 26]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
+const POOL := [[3, 800, 112], [30, 140, 14], [5, 64, 26]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
 const TOWN_R := 3600.
 const ROAD_R := 2300.
 var w: World; var land: Land; var wl: Wilds
@@ -185,15 +185,44 @@ func quay(q: Array, i: int) -> Array: # [as plan() has it, and a height; the tow
 		for k in g[2]: put.call(load_[r.randi() % load_.size()], g[0] - k * 2.3 + r.randf() * .5, g[1] - (k % 2) * 1.7 - r.randf() * .5, r.randf_range(-.5, .5) + (PI / 2. if k == 1 else 0.))
 	put.call("tk_rack", 20., 13., -PI / 2. + .2); put.call("tk_rack", 16.2, 14.6, -PI / 2. - .25); put.call("wy_bench", -8., -6.3, PI / 2.); put.call("tk_cart", 9.5, 6.2, .5)
 	return [L, {i = 5000 + i, x = q[2], y = q[5], q = q[3], a = a, r = 24., way = way, main = false, ends = 0, pier = n, m = m}]
+func _under(q: Vector3, k: int) -> bool: # does the same road pass below this place?
+	var P := land.ways.pts
+	for i in range(maxi(k - 40, 0), mini(k + 40, P.size() / 4 - 1)):
+		if absi(i - k) < 4 or P[i * 4 + 3] >= 0. or P[i * 4 + 1] > q.y - 15.: continue
+		if Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), Vector2(P[i * 4], P[i * 4 + 2]), Vector2(P[i * 4 + 4], P[i * 4 + 6])).distance_to(Vector2(q.x, q.z)) < 8.6: return true
+	return false
 func stretch(p: int) -> Array: # what belongs to one piece of road: bridges, and what stands beside it
 	var W := land.ways; var a := W.piece[p * 2]; var n := W.piece[p * 2 + 1]; var o := a * 4; var L := []; var br := "br_" + String(W.styles[wl.zone_of(W.pts[o], W.pts[o + 2])]); var P := W.pts; var long: bool = p >= int(W.span[0]) and p < int(W.span[0]) + int(W.span[1])
-	for i in n - 1:
-		if long: br = "br_" + ["down", "sand", "lamp", "north", "steppe", "glow", "kiln"][(p * 32 + i) / 15 % 7] # the long bridge: seven peoples came, and each built as they always had
-		var k := (a + i) * 4; if P[k + 3] >= 0. or not idx.has(br): continue
-		var d := Vector3(P[k + 4] - P[k], P[k + 5] - P[k + 1], P[k + 6] - P[k + 2]); var l := d.length(); var yaw := atan2(d.x, d.z); L.append([br, P[k] + d.x * .5, P[k + 2] + d.z * .5, yaw, l / 32., -.03, P[k + 1] + d.y * .5, -asin(d.y / l)])
-		if idx.has("br_end"):
-			if i == 0 and (a == 0 or P[k - 1] >= 0.) or i > 0 and P[k - 1] >= 0.: L.append(["br_end", P[k], P[k + 2], yaw, 1., 0., P[k + 1], 0.])
-			if P[k + 7] >= 0.: L.append(["br_end", P[k + 4], P[k + 6], yaw + PI, 1., 0., P[k + 5], 0.])
+	var at := func(i: int) -> Vector3: var e := (a + i) * 4; return Vector3(P[e], P[e + 1], P[e + 2])
+	var i := 0
+	while i < n - 1: # a run of spans at a time
+		if P[(a + i) * 4 + 3] >= 0.: i += 1; continue
+		var N := [i]; while i < n - 1 and P[(a + i) * 4 + 3] < 0.: i += 1; N.append(i)
+		var k := 1
+		while k < N.size() - 1: # a span is built to one shape and only its size changes: nobody builds one of three metres between two of thirty
+			var l0: float = at.call(N[k]).distance_to(at.call(N[k - 1])); var l1: float = at.call(N[k]).distance_to(at.call(N[k + 1]))
+			if minf(l0, l1) < 17. and at.call(N[k - 1]).distance_to(at.call(N[k + 1])) < 44.: N.remove_at(k)
+			else: k += 1
+		var before := Vector3.ZERO; var first: int = (a + N[0]) * 4; if N[0] == 0 and a > 0 and P[first - 1] < 0.: before = at.call(0) - at.call(-1)
+		for j in N.size() - 1:
+			if long: br = "br_" + ["down", "sand", "lamp", "north", "steppe", "glow", "kiln"][(p * 32 + N[j]) / 15 % 7] # the long bridge: seven peoples came, and each built as they always had
+			var f: Vector3 = at.call(N[j]); var g: Vector3 = at.call(N[j + 1]); var d := g - f; var l := d.length(); if l < 1. or not idx.has(br): continue
+			var yaw := atan2(d.x, d.z); var c := (f + g) * .5; var pit := -asin(d.y / l); var s_ := l / 32.; var dir := d / l; var legs := []; var kind := br
+			for z: float in ([0.] if br in ["br_steppe", "br_kiln"] else [-8., 8.]): # over a drop the piers go on down
+				var q := c + dir * z * s_; if q.y - 33. * s_ > land.height(q.x - land.org.x, q.z - land.org.y): legs.append(q)
+			if legs.size() and legs.any(func(q: Vector3) -> bool: return _under(q, a + N[j])): # not through a road that goes by underneath: there it takes one long stride
+				kind = "br_steppe"; legs = [c]; if _under(c, a + N[j]): legs = []
+			L.append([kind, c.x, c.z, yaw, s_, -.03, c.y, pit])
+			if before != Vector3.ZERO and idx.has("br_turn"): # where two spans meet at an angle, or are not of a size
+				var b0 := atan2(before.x, before.z); var turn := wrapf(yaw - b0, -PI, PI); var s0 := before.length() / 32.
+				if absf(turn) > .07 or absf(s0 - s_) > .12: L.append(["br_turn", f.x, f.z, b0 + turn * .5, maxf(s0, s_), -.03, f.y, -(asin(before.y / before.length()) + asin(d.y / l)) * .5])
+			if idx.has("br_leg"): for q: Vector3 in legs:
+				L.append(["br_leg", q.x, q.z, yaw, s_, -.03, q.y, pit]); var dn := Vector3(sin(yaw) * sin(pit), cos(pit), cos(yaw) * sin(pit)) * -s_; var q2 := q + dn * 30.6
+				if q.y - 70. * s_ > land.height(q.x + dn.x * 70. - land.org.x, q.z + dn.z * 70. - land.org.y): L.append(["br_leg", q2.x, q2.z, yaw, s_ * 1.34, -.03, q2.y, pit]) # and on down again
+			if idx.has("br_end"):
+				if j == 0 and before == Vector3.ZERO: L.append(["br_end", f.x, f.z, yaw, 1., 0., f.y, 0.])
+				if j == N.size() - 2 and P[(a + N[j + 1]) * 4 + 3] >= 0.: L.append(["br_end", g.x, g.z, yaw + PI, 1., 0., g.y, 0.])
+			before = d
 	for s in W.spots(p):
 		if not idx.has(s[0]): continue
 		var y := land.height(s[1] - land.org.x, s[2] - land.org.y); if y < 2.6 or absf(y - s[4]) > (2.2 if s[5] < 7. else 3.4): continue

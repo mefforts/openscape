@@ -13,6 +13,13 @@ S={
  'kiln':dict(lamps=42,floor=[('ore_ember',3,.5,.9,2.4,.5,0),('kn_shard_0',3,.3,.6,2.6,.8,0),('kn_shard_1',2,.3,.5,2.6,.8,0)],room=[('kn_shard_2',2.,.5,1.,0,1,0),('kn_shard_0',2.5,.6,1.1,0,1,0),('ore_ember',2.,.7,1.2,0,1,0)],roof=[],fire=('hot','lava',3),extra=[('rm_anvil',-7010,-392,139,.6,1.3),('rm_workbench',-7014,-388,139,2.2,1.1),('cav_lamp',-7016,-393,139,0,1.)]),
  'gullet':dict(lamps=0,floor=[('cav_sacs_a',4,.7,1.3,2.2,.6,0),('cav_sacs_b',6,.7,1.3,2.2,.7,0),('vl_bones_1',2,.4,.7,2.4,1,0),('bones',4,.8,1.4,1.9,1,0)],fire=('glim','glim',3),room=[('cav_sacs_a',5,.9,1.6,0,1,0),('vl_bones_2',2,.6,.9,0,1,0)],roof=[('cav_roots_b',0,1,1)],extra=[('cav_lamp',-6064,-520,51,0,1.),('camp',-6070,-504,51,1.2,.8)]),
 }
+S.update({ # the wide world's (hollows.py): what stands in the middle of each is said there
+ 'h_ice':dict(lamps=32,floor=[('ice_b',7,.4,1.,2.,.9,0),('cav_blue_b',5,.5,1.1,2.,.6,0)],room=[('cav_blue_a',2.4,.8,1.6,0,1,0),('cav_blue_c',.9,.7,1.3,0,1,0),('ice_a',1.6,.5,1.2,0,1,0),('ice_b',3.,.6,1.3,0,1,0)],roof=[]),
+ 'h_sky':dict(lamps=44,floor=[('cav_caps_b',13,.6,1.5,1.9,.5,0),('fl_glimmer_b',4,.6,1.,2.2,1,0),('mushrooms',5,.8,1.5,1.5,.8,0)],room=[('cav_caps_a',4.2,.8,1.9,0,1,0),('cav_caps_c',1.3,.8,1.7,0,1,0),('cav_caps_b',6.,.8,1.8,0,1,0),('ore_azure',1.2,.7,1.4,0,1,0),('fl_glimmer_b',2.,.7,1.3,0,1,0)],roof=[('cav_roots_b',4,.6,1.1)]),
+ 'h_sand':dict(lamps=30,floor=[('rock_b',3,.4,.8,2.2,1,0),('coral_b',3,.4,.8,2.2,1,0)],room=[('palm_a',3.2,.7,1.05,0,1,.12),('palm_b',2.4,.6,.9,0,1,.12),('bigleaf',6,.7,1.3,0,1,.12),('fern',9,.9,1.8,0,1,.1),('coral_a',2.5,.6,1.1,0,1,0),('coral_c',2.,.6,1.1,0,1,0),('fl_halcyon_b',1.2,.7,1.1,0,1,0)],roof=[],rim=[('cav_roots_c',8,.7,1.2),('cav_roots_a',9,.8,1.4)]),
+ 'h_green':dict(lamps=30,floor=[('fern',16,.8,1.6,1.7,1,.10),('mushrooms',8,.8,1.5,1.5,.7,0),('cav_caps_b',5,.6,1.1,1.9,.4,0)],room=[('fern',30,1.,2.2,0,1,.1),('bush',7,.6,1.1,0,1,.15),('bigleaf',5,.8,1.5,0,1,.15),('fl_hollow_b',1.,.7,1.1,0,1,0),('rock_f',1.5,.5,1.,0,1,0),('log',.8,.7,1.,0,1,.1),('mushrooms',7,.9,1.7,0,1,0)],roof=[('cav_roots_a',5,.5,1.),('cav_roots_b',6,.6,1.1)],rim=[('cav_roots_c',9,.9,1.5),('cav_roots_a',10,.9,1.6)],lilies=9),
+ 'h_fire':dict(lamps=42,floor=[('ore_ember',4,.5,1.,2.4,.6,0),('kn_shard_0',3,.3,.6,2.6,.9,0),('kn_shard_2',3,.3,.6,2.4,.9,0)],room=[('kn_shard_2',2.5,.6,1.2,0,1,0),('kn_shard_0',3.,.7,1.3,0,1,0),('kn_shard_1',.5,.5,.9,0,1,0),('ore_ember',2.5,.7,1.4,0,1,0)],roof=[],fire=('hot','lava',3)),
+ 'h_gold':dict(lamps=26,floor=[('cav_gold_b',7,.5,1.1,1.7,.7,0),('ore_gold',2.5,.5,.9,2.2,.7,0),('rock_red',3,.3,.6,2.,1,0)],room=[('cav_gold_a',5,.8,1.7,0,1,0),('cav_gold_b',8,.7,1.5,0,1,0),('ore_gold',3.,.7,1.4,0,1,0),('rock_red_b',2.,.5,1.,0,1,0)],roof=[])})
 _r={}
 SOFT_={'fern','bigleaf','banana','heliconia','orchids','bush','sage','sage_b','mushrooms','lily'} # one walks through these
 def wide(n): # how far a piece reaches from its middle
@@ -21,12 +28,12 @@ def wide(n): # how far a piece reaches from its middle
         import struct,json;b=open(f'{K.GAME}/models/{n}.glb','rb').read();l=struct.unpack_from('<I',b,12)[0];J=json.loads(b[20:20+l]);m=0.
         for o in J['nodes']:
             if 'mesh' in o and o.get('name','').split('.')[0].split('-')[0] in('mesh','col'):
-                for p in J['meshes'][o['mesh']]['primitives']: a=J['accessors'][p['attributes']['POSITION']];m=max(m,abs(a['min'][0]),abs(a['max'][0]),abs(a['min'][2]),abs(a['max'][2]))
+                for p in J['meshes'][o['mesh']]['primitives']: a=J['accessors'][p['attributes']['POSITION']];m=max(m,float(np.hypot(max(abs(a['min'][0]),abs(a['max'][0])),max(abs(a['min'][2]),abs(a['max'][2])))))
         _r[n]=m
     return _r[n]
 def dress(s,q):
-    D=S.get(q['style']);put=[];lamps=[];R=np.random.default_rng(sum(ord(c)*(i+7) for i,c in enumerate(q['id'])));taken=[]
-    if not D: return
+    D=dict(S.get(q['style'],{}));D['extra']=D.get('extra',[])+s.C.get('extra',[]);put=list(s.C.get('outside',[]));lamps=[];R=np.random.default_rng(sum(ord(c)*(i+7) for i,c in enumerate(q['id'])));taken=[]
+    if q['style'] not in S: return
     far=lambda x,z:min(s._off((x,0,z),a,b) for a,b,_ in s.seg)
     free=lambda x,z,r:all(np.hypot(x-a,z-b)>r+c for a,b,c in taken) and not any(np.hypot((x-p[0])/p[3],(z-p[2])/p[4])<1.03 for p in s.pools)
     def floor(x,z,y,up=6.,down=7.):
