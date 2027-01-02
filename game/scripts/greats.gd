@@ -85,7 +85,8 @@ func _near(i: int) -> void:
 	for a in e.anchors:
 		if a[0] == "secret": L.append([tf * (a[1] + Vector3.UP * 1.2), "cool"])
 		elif World.LK.has(a[0]): L.append([tf * a[1], a[0]])
-	w.land.wilds._lamps(L, true); nodes[i][3] = L
+	if w.land.wilds: w.land.wilds._lamps(L, true)
+	nodes[i][3] = L
 func _seat(i: int) -> void: # the lookout, once the ground there is known: its floor a step above the highest grass, or as near as its own depth allows
 	var q: Array = at[i]; var k := model(w, "gw_lookout"); var v := Node3D.new(); nodes[i][2].add_child(v); v.name = "look"; var hi := -1e9; var lo := 1e9
 	for a in 9: var r := 4.2 if a else 0.; var y := w.height(q[7] - org.x + sin(a * .785) * r, q[8] - org.y + cos(a * .785) * r); hi = maxf(hi, y); lo = minf(lo, y)

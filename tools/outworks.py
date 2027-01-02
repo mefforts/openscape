@@ -3,6 +3,7 @@ blender -b --factory-startup --python outworks.py -- [names]      Output: ow_*.g
 import os,sys
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 exec(open(os.path.join(HERE,'great3.py'),encoding='utf8').read().split('\ndef build():')[0].replace("H=os.path.dirname(os.path.abspath(__file__))","H=HERE"))
+from effigy import effigy,headpiece
 ONLY=[a for a in args if not a.startswith('--')]
 def rough(x,y,z,w,h,d,c=stone,l=S,C=False,j=.05): # one dressed block, a little out of true
     with at((x,y+h/2,z),(rng.uniform(-1,1)*j*12,rng.uniform(-1,1)*j*12,rng.uniform(-1,1)*j*12)): box((0,0,0),(w*.985,h*.985,d*.985),vary(c),l,C)
@@ -33,6 +34,10 @@ def heap(x,z,w,d,n,s,c=stone): # what has come down
         with at((a,r*.18+e*s*.55,u),(rng.uniform(-28,28),rng.uniform(0,360),rng.uniform(-28,28))): box((0,0,0),(1.7*r,r,1.25*r),vary(c,.6,1.12),S if r>s*.6 else R,r>s*.55)
 def mound(x,z,r,h,c=dust,n=10):
     sculpt([(x,-6,z,r*1.06),(x,0,z,r*.98),(x,h*.55,z,r*.68),(x,h*.9,z,r*.34),(x,h,z,r*.12)],c,R,n,hues=[dust,dust,'8d8269','968a70','9c9076'])
+head_='crown'
+def crowned(h):
+    global head_
+    head_=h;king_();head_='crown'
 def king_():
     slab(0,-5,0,17,8,17,slate,S,True);slab(0,3,0,15,5.5,15,dust,S,True,.94);slab(0,8.5,0,16,1.5,16,pale,L,True)
     if not far:
@@ -41,13 +46,16 @@ def king_():
                 lancet(0,3.6,7.4,2.6,3.6,.5,.6,pale);slab(0,3.5,7.2,4.6,4.2,.5,soot,K)
                 for u in pm: pin(7.3*u,10,7.3,.9,3.2,ash)
         heap(0,11,9,3,16,1.4)
-    with at((0,13.2,0),k=(1.18,1.18,1.18)): king(0,0,0,-1,rng.randrange(8))
+    with at((0,10,0),k=(1.18,1.18,1.18)): slab(0,0,0,13.4,2.6,13,dust,S,not far,.94);slab(0,2.6,0,12.2,1.,11.8,ore,M)
+    with at((0,14.2,-.4),k=(1.24,1.24,1.24)): effigy(b,head_,3,0 if far else 1)
     if far:
         for u in pm: pin(7.3*u,10,7.3,.9,3.2,ash)
     col((0,26,0),(11,32,8))
 def fallen(): # one of them, face down across the way in three pieces
-    with at((-13,3.6,0),(84,8,90)): king(0,-17,0,-1,2)
-    with at((13,2.2,5),(8,38,97)): sculpt([(0,0,0,3.3),(0,2.4,0,3.9),(0,5.5,0,3.7),(0,8,0,2.3)],pale,R,8,rift=.5);loop(0,6.6,0,3.6,3.6,.7,1.4,ore,M,10)
+    with at((-13,4.6,0),(84,8,90),(1.24,1.24,1.24)): 
+        with at((0,-17,0)): effigy(b,'none',5,0 if far else 1)
+    with at((13,3.4,5),(-52,38,14),(1.9,1.9,1.9)):
+        with at((0,-26,0)): headpiece(b,'crown',5,0 if far else 1)
     slab(18,-3,-6,13,6.5,13,slate,S,True);slab(18,3.5,-6,14,1.2,14,pale,L,True)
     for u in pm: rod((18+2.6*u,4.6,-6),(18+2.4*u,8+2*u,-6.3),1.9,ash,R,1.7)
     col((-6,2.2,0),(26,5,9));col((13,3,4),(7,6,7))
@@ -325,7 +333,7 @@ def paving(): # fifteen metres across, and grass in every joint
             for k in range(4):
                 if rng.random()<.8: slab(s*8.3,-.5,-9+6*k,1.1,rng.uniform(.9,1.5),5.4,vary(stone),S)
         chips(0,0,10,12,16,.5)
-KIT=dict(paving=(paving,3),king=(king_,42),fallen=(fallen,14),helm=(helm_,20),hall=(hall,44),keep=(keep,46),wall=(lambda:wall_(0),20),wall_b=(lambda:wall_(1),12),gatehouse=(gatehouse,44),links=(links,30),pylon=(pylon,42),columns=(columns,34),crypt=(crypt,30),arches=(arches,42),trebuchet=(trebuchet,28),palisade=(palisade,7),shield=(shield_,32),roots=(roots,22),ribs=(ribs,34),brazier=(brazier,13))
+KIT=dict(paving=(paving,3),king=(king_,42),king_b=(lambda:crowned('hood'),42),king_c=(lambda:crowned('helm'),42),fallen=(fallen,14),helm=(helm_,20),hall=(hall,44),keep=(keep,46),wall=(lambda:wall_(0),20),wall_b=(lambda:wall_(1),12),gatehouse=(gatehouse,44),links=(links,30),pylon=(pylon,42),columns=(columns,34),crypt=(crypt,30),arches=(arches,42),trebuchet=(trebuchet,28),palisade=(palisade,7),shield=(shield_,32),roots=(roots,22),ribs=(ribs,34),brazier=(brazier,13))
 site='breach';walk=[];cameras={}
 for i,(n_,(fn,h)) in enumerate(KIT.items()):
     if ONLY and n_ not in ONLY: continue

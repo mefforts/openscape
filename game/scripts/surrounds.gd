@@ -22,12 +22,20 @@ static func load_() -> void:
 		for v: Array in q.level: l.append_array([v[0], v[1], v[2], 3000. + v[3]])
 		wide.append({x = float(q.x), z = float(q.z), r = 420. if q.mark else 1500., track = t, swell = s, broad = b, level = l, parts = q.parts})
 		for v: Array in q.grow: (grow.get_or_add(Vector2i(floori(v[1] / 128.), floori(v[2] / 128.)), []) as Array).append(v)
+	under()
+static func under() -> void: # the ground before the doors of the halls below (world/tombs.json)
+	if not FileAccess.file_exists("res://world/tombs.json"): return
+	for q: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://world/tombs.json")):
+		var t := PackedFloat32Array(); var l := PackedFloat32Array(); var c := PackedFloat32Array()
+		for v: Array in q.track: t.append_array([v[0], v[1], v[2], v[3]])
+		for v: Array in q.level: l.append_array([v[0], v[1], v[2], 3000. + v[3]]); c.append_array([v[0], v[1], v[2], 1000. + v[3] * .92])
+		wide.append({x = float(q.org[0]), z = float(q.org[2]), r = 440., track = t, swell = PackedFloat32Array(), broad = PackedFloat32Array(), level = l, clear = c, parts = []})
 static func about(x: float, z: float, r: float, out: PackedFloat32Array) -> void: # rows for Ways.within
 	for q in wide:
 		if absf(q.x - x) > r + q.r or absf(q.z - z) > r + q.r: continue
 		if r >= 1000.:
 			if r < 8400.: out.append_array(q.level); out.append_array(q.swell if r < 4300. else q.broad); if r < 4300.: out.append_array(q.track)
 			continue
-		out.append_array(q.track)
+		out.append_array(q.track); out.append_array(q.get("clear", PackedFloat32Array()))
 		if q.r > 1000.: for i in range(0, q.track.size(), 12): if absf(q.track[i] - x) < r + 40. and absf(q.track[i + 2] - z) < r + 40.: out.append_array([q.track[i], 0., q.track[i + 2], 1031.]) # the way in lies open
 		for p: Dictionary in q.parts: if absf(p.x - x) < r + 320. and absf(p.z - z) < r + 320.: for e: Array in p.put: if absf(e[1] - x) < r + 50. and absf(e[2] - z) < r + 50.: out.append_array([e[1], 0., e[2], 1001.5 if e[7] < 9. else 1000. + e[7] * .8])

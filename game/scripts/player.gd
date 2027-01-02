@@ -159,7 +159,7 @@ func _process(d: float) -> void:
 	var mv := inp.limit_length(1.); var f := Vector3(-sin(yaw), 0, -cos(yaw)); var rt := Vector3(cos(yaw), 0, -sin(yaw)); var dir := f * mv.y + rt * mv.x; var gy := world.height(global_position.x, global_position.z); var wy := 0.
 	var cv: Caves = get_parent().caves; var under_: bool = cv != null and cv.inside(global_position) >= 0
 	if under_:
-		wy = cv.water(global_position); gy = -9. if wy > -1e5 else global_position.y - .2; if wy < -1e5: wy = 0. # below the land the land is no floor, and the water has a level of its own
+		wy = cv.water(global_position); gy = -9. if wy > -1e5 else global_position.y - .2; if wy < -1e5: wy = minf(0., global_position.y - 40.) # below the land the land is no floor, and the water has a level of its own
 	else: wy = maxf(world.tarn(global_position.x, global_position.z), 0.)
 	_carry(); swim = gy < wy - 1.0 and global_position.y < wy - .75 and mount != "griffin"
 	if swim and mount == "horse" and steed == "lanternback": swim = false; gy = -.75; wy = 0. # it swims, and does not see what the fuss is about
@@ -198,7 +198,7 @@ func _process(d: float) -> void:
 			else: vy = lerpf(vy, clampf((wy - 1.18 - global_position.y) * 5., -4, 5), 1. - exp(-d * 6.))
 		else:
 			vy -= 22. * d; diving = false
-			if charms["Featherfall Mantle"] and vy < -2.2 and not on_g and mount == "": vy = minf(-2.2, vy + 70. * d); gliding = true
+			if charms["Featherfall Mantle"] and vy < -2.2 and not on_g and mount == "" and coyote < -.3: vy = minf(-2.2, vy + 70. * d); gliding = true # not for every stair
 			vy = maxf(vy, -48.)
 		velocity = Vector3(h.x, vy, h.z)
 	if busy: velocity = Vector3(0, velocity.y, 0)
@@ -212,6 +212,9 @@ func _process(d: float) -> void:
 	if push != Vector3.ZERO: velocity.x -= push.x; velocity.z -= push.z; push = push.lerp(Vector3.ZERO, 1. - exp(-d * 9.)) if push.length_squared() > .01 else Vector3.ZERO
 	if not under_ and global_position.y < gy - .05 and not (cv != null and cv.open_(global_position)): global_position.y = gy; velocity.y = maxf(velocity.y, 0.); on_g = true
 	else: on_g = is_on_floor() if mount != "griffin" else is_on_floor() and velocity.y < .6
+	if was and not on_g and fv < .5 and velocity.y < .5 and mount != "griffin" and not swim and push == Vector3.ZERO: # down a stair or over the brow of a slope the feet stay on the ground
+		var c_ := KinematicCollision3D.new(); var tf_ := global_transform
+		if test_move(tf_, Vector3.DOWN * .7, c_) and c_.get_normal().y > .62: global_position += c_.get_travel(); velocity.y = 0.; on_g = true
 	on_deck = false
 	if deck >= 100:
 		if (on_g or mount == "griffin" and velocity.length() < 7.) and not rode and not deck & 1 and get_parent().ships.carries(deck): rode = true; var nm: Array = get_parent().ships.called(deck); get_parent().ui.announce(nm[0], nm[1], 58); get_parent().ui.look_t = 7.

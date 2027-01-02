@@ -121,7 +121,9 @@ static func hat(got: Dictionary, tx: float, tz: float) -> float: # the same for 
 		var i := floori(u); var j := floori(v); var f := u - i; var w := v - j; var h: PackedFloat32Array = g[1]; var j0 := (j & 1023) * N; var j1 := (j + 1 & 1023) * N; var i0 := i & 1023; var i1 := i + 1 & 1023
 		return lerpf(lerpf(h[j0 + i0], h[j0 + i1], f), lerpf(h[j1 + i0], h[j1 + i1], f), w)
 	return NAN
+static var still := NAN # for tests without a graphics card, which makes the land: it is all this high
 func broad(tx: float, tz: float) -> Array: # height, rise, ridged, rough from the kilometre grid
+	if not is_nan(still): return [still, 0., 0., 0.]
 	var u := clampf((tx + HALF) / 1024. - .5, 0., 510.99); var v := clampf((tz + HALF) / 1024. - .5, 0., 510.99); var i := int(u); var j := int(v); var f := u - i; var g := v - j; var r := []
 	for c in 4: var o := (j * 512 + i) * 4 + c; r.append(lerpf(lerpf(form[o], form[o + 4], f), lerpf(form[o + 2048], form[o + 2052], f), g))
 	return r

@@ -1049,13 +1049,14 @@ func caves(P: Player, W: World) -> void: # every way through every cave on foot,
 	var C: Caves = m.caves; m.ui.open(""); m.env.hour = 12.; m.env.speed = 0.; Caves.seen.clear(); var only := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("--only="): only = a.substr(7)
 	for i in Caves.D.size():
 		var q: Dictionary = Caves.D[i]; if only != "" and q.id != only: continue
+		if DisplayServer.get_name() == "headless" and q.has("tomb"): Land.still = q.org[1]
 		var k := 0
 		for w: Array in q.ways:
 			k += 1; var L := []; var d0 := 0.; var last := Vector3(1e9, 0, 0)
 			for n: Array in w:
 				var v := Vector3(n[0], n[1], n[2]); if v.distance_to(last) > 5. or n == w[-1]: L.append([v.x, v.y, v.z]); last = v
 			P.set_mount(""); m.journey(L[0][0], L[0][2], 0.); var o := W.land.org; P.warp(Vector3(L[0][0] - o.x, L[0][1] + .6, L[0][2] - o.y)); P.velocity = Vector3.ZERO; await secs(1.5)
-			var t := 0.; while (not C.up.has(i) or C.up[i].next < C.up[i].got.size() or C.up[i].task >= 0 or C.up[i].hard.size() or C.up[i].put.size()) and t < 15.: await secs(.25); t += .25
+			var t := 0.; while (not C.up.has(i) or C.up[i].next < C.up[i].got.size() or C.up[i].task >= 0 or C.up[i].hard.size() or C.up[i].put.size()) and t < (120. if DisplayServer.get_name() == "headless" else 15.): await secs(.25); t += .25
 			P.warp(Vector3(L[0][0] - o.x, L[0][1] + .6, L[0][2] - o.y)); await secs(.5); d0 = P.global_position.y - L[0][1]
 			var s := await along(P, Transform3D(Basis.IDENTITY, Vector3(-o.x, 0, -o.y)), L); await pic("cave_%s_%d" % [q.id, k]); check("%s, way %d, is walked from end to end" % [q.name, k], s == "", s if s != "" else "%.0f m" % (Vector3(L[0][0], 0, L[0][2]).distance_to(Vector3(L[-1][0], 0, L[-1][2]))))
 		check("and it says its name", Caves.seen.has(q.id))

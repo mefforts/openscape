@@ -184,5 +184,9 @@ def bake():
         S=[q for q in S if all(math.hypot(q[0]-p[1],q[1]-p[2])>q[3]*.72+p[7]*.9 for p in put if p[0][:3]=='ow_' and p[0][3:] in FLAT) and not any(math.hypot(q[0]-v[0],q[1]-v[2])<q[3]*.55+6 for w in tracks for v in w)]
         out.append(dict(i=k,mark=t=='m',x=X,z=Z,track=tracks,swell=[[round(q[0],1),round(q[2],2),round(q[1],1),round(q[3],1)] for q in S],level=level,parts=[dict(x=c[0]*512+256,z=c[1]*512+256,put=v) for c,v in sq.items()],grow=gr))
         if t=='g': print('%-8s %-20s %3d pieces (%2d great ones) in %2d squares, most %d; %4d grown, %3d swells, %2d levelled, path %d'%(G[k][0],L['zones'][int(own[int((Z+HALF)//1024),int((X+HALF)//1024)])]['name'],len(put),sum(q[0][:3]=='ow_' for q in put),len(sq),max(map(len,sq.values()),default=0),len(gr),len(S),len(level),sum(map(len,tracks))))
+    for s_ in out:
+        for p_ in s_['parts']:
+            for q_ in p_['put']:
+                if q_[0]=='ow_king': q_[0]=('ow_king','ow_king_b','ow_king_c')[int(abs(q_[1])*3+abs(q_[2]))%3] # a crown, a hood, a helm
     json.dump(out,open(GAME+'/world/precincts.json','w'),separators=(',',':'))
 if __name__=='__main__': bake()
