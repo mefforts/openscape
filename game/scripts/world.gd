@@ -325,6 +325,13 @@ func plainly(m: Mesh) -> Mesh: # the same shape in the lean materials of things 
 	m = m.duplicate()
 	for s in m.get_surface_count(): m.surface_set_material(s, {mat("leaf"): mat("farleaf"), mat("surface"): mat("farbark")}.get(m.surface_get_material(s), m.surface_get_material(s)))
 	return m
+var shade_of := {}
+func shaded(k: int, buf: PackedFloat32Array, box: AABB, at: Vector3) -> Array: # what the far trees of one kind and square throw on the ground (shaders/treeshade.gdshader)
+	if not shade_of.has(k):
+		var b: AABB = lib[assets[k].name].imp.get_aabb(); var pm := PlaneMesh.new(); pm.size = Vector2(2, 2); pm.subdivide_width = 1; pm.subdivide_depth = 1; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/treeshade.gdshader"); mt.set_shader_parameter("wide", (b.size.x + b.size.z) * .25 * .86); mt.set_shader_parameter("tall", b.end.y); mt.render_priority = -100; pm.material = mt; shade_of[k] = pm
+	var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, buf.size() / 16, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, (shade_of[k] as Mesh).get_rid()); RenderingServer.multimesh_set_buffer(mm, buf)
+	var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), at)); RenderingServer.instance_set_custom_aabb(r, box); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF); RenderingServer.instance_geometry_set_visibility_range(r, 0., 2900., 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+	return [mm, r]
 func _forest() -> void:
 	var cells := {}
 	for gi in (land.wilds.base_g if land and land.wilds else groups.size()):
@@ -344,6 +351,7 @@ func _forest() -> void:
 				var t := xform(st + k); var b := t.basis; var q := t.origin - o
 				buf[w] = b.x.x; buf[w + 1] = b.y.x; buf[w + 2] = b.z.x; buf[w + 3] = q.x; buf[w + 4] = b.x.y; buf[w + 5] = b.y.y; buf[w + 6] = b.z.y; buf[w + 7] = q.y; buf[w + 8] = b.x.z; buf[w + 9] = b.y.z; buf[w + 10] = b.z.z; buf[w + 11] = q.z; var ss: float = sight(a.imp, inst[(st + k) * 8 + 7]); buf[w + 12] = ss * (1. - BAND); buf[w + 13] = ss * (1. + BAND); w += 16
 		RenderingServer.multimesh_allocate_data(mm, ct, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, (fm[key.x] as Mesh).get_rid()); RenderingServer.multimesh_set_buffer(mm, buf); _refs.append(fm[key.x])
+		var sh_: Array = shaded(key.x, buf, AABB(bb.position - o, bb.size), o); forest_.append_array([sh_[1], sh_[0]])
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); forest_.append_array([r, mm]); RenderingServer.instance_set_transform(r, Transform3D(Basis(), o)); RenderingServer.instance_set_custom_aabb(r, AABB(bb.position - o, bb.size)); RenderingServer.instance_geometry_set_visibility_range(r, 0., a.view + 260., 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 
 func _hide(gi: int) -> void:

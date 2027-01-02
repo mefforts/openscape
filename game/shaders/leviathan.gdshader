@@ -2,6 +2,7 @@ shader_type spatial;
 // The great swimmers (tools/leviathan.py): a hundred units from nose (-z) to tail. One slow wave runs down the body, the wings beat behind it, and the whole back curves into a turn.
 render_mode cull_back,diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/cel.gdshaderinc"
 uniform float clock=0.;uniform float beat=.55;uniform float turn=0.;uniform float wet=0.;uniform float seed=0.;
 uniform vec3 eye=vec3(8.890,-0.591,-31.446); // where the ball of the right eye sits, from tools/leviathan.py
 varying flat vec3 seen; // which way the eye would have to turn to see who is looking
@@ -15,7 +16,7 @@ void fragment(){vec4 a=texture(atlas_alb,vec3(UV,layer));vec4 n=texture(atlas_nr
  vec3 alb=a.rgb*COLOR.rgb*1.25*(.84+.32*texture(noise_tex,lp.zx*.021+lp.y*.013).r);float ao=COLOR.a;vec2 nx=(n.xy*2.-1.)*.7;
  vec3 dp1=dFdx(VERTEX),dp2=dFdy(VERTEX);vec2 d1=dFdx(UV),d2=dFdy(UV);vec3 p2=cross(dp2,NORMAL),p1=cross(NORMAL,dp1);vec3 T=p2*d1.x+p1*d2.x,Bt=p2*d1.y+p1*d2.y;float im=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-12));NORMAL=normalize(NORMAL+(T*nx.x-Bt*nx.y)*im);
  float pulse=.55+.65*pow(.5+.5*sin(clock*.7-lp.z*.16+seed),3.);
- ALBEDO=alb;ROUGHNESS=mix(n.b*.85,.16,wet);SPECULAR=mix(.45,.6,wet);AO=ao*n.a;AO_LIGHT_AFFECT=.35;RIM=.35;RIM_TINT=.5;
+ ALBEDO=alb;ROUGHNESS=mix(n.b*.85,.16,wet);SPECULAR=mix(.45,.6,wet);AO=ao*n.a;AO_LIGHT_AFFECT=.35;
  float thin=smoothstep(12.,40.,abs(lp.x));BACKLIGHT=vec3(.10,.22,.24)*(.4+thin);
  EMISSION=COLOR.rgb*max(UV2.y,0.)*(1.1+1.5*night)*pulse+alb*cityglow(wp,wn)*ao;
  if(COLOR.g<.04&&COLOR.r>.5&&COLOR.b>.5){ // the eye
@@ -32,6 +33,6 @@ void fragment(){vec4 a=texture(atlas_alb,vec3(UV,layer));vec4 n=texture(atlas_nr
   float lid=max(smoothstep(top-.025,top+.025,ly),smoothstep(low+.025,low-.025,ly));float edge=max(smoothstep(.10,0.,abs(ly-top)),smoothstep(.08,0.,abs(ly-low)));
   vec3 skin=(wet>.5?vec3(.060,.078,.092):vec3(.022,.062,.082))*(.8+.5*texture(noise_tex,lp.zy*.35).r)*(1.-.35*smoothstep(.0,.09,abs(fract(ly*6.)-.5)-.38));
   col*=1.-.55*smoothstep(.26,.0,top-ly); // in the shadow of the lid
-  ALBEDO=mix(col,skin*(1.-.5*edge*(1.-lid)),lid);ROUGHNESS=mix(.05,.62,lid);SPECULAR=mix(.75,.4,lid);NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);RIM=0.;AO=1.;
+  ALBEDO=mix(col,skin*(1.-.5*edge*(1.-lid)),lid);ROUGHNESS=mix(.05,.62,lid);SPECULAR=mix(.75,.4,lid);NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);AO=1.;
   EMISSION=col*iris*(1.-pup)*(1.-lid)*(wet>.5?.05:.35+.9*night);}
 }

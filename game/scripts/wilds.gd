@@ -258,17 +258,18 @@ static func sparse(m: Mesh) -> Mesh: # the same outline out of a third of the tr
 	return out
 func _plant(c: Vector2i, by: Dictionary) -> void:
 	asked_w.erase(c); if woods.has(c): return
-	var p := Vector3(c.x * FT - land.org.x, 0, c.y * FT - land.org.y); var out := []; var b := land.broad(c.x * FT + 256., c.y * FT + 256.)
+	var p := Vector3(c.x * FT - land.org.x, 0, c.y * FT - land.org.y); var out := []; var shade := []; var b := land.broad(c.x * FT + 256., c.y * FT + 256.)
 	for k: int in by:
 		var d: PackedFloat32Array = by[k]; var lo := 1e9; var hi := -1e9
 		for i in range(7, d.size(), 16): lo = minf(lo, d[i]); hi = maxf(hi, d[i])
 		var box := AABB(Vector3(-10, lo - 2., -10), Vector3(FT + 20, hi - lo + 50., FT + 20)); var mm := _many(k, c, d, box)
 		var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), p)); RenderingServer.instance_set_custom_aabb(r, box); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF); out.append([mm, r, k, d, box])
+		shade.append(w.shaded(k, d, box, p))
 	woods[c] = [out, p]; var rs := []; for q in out: rs.append(q[1])
-	woods[c].append(rs); woods[c].append(_plainer(c)); w._arrive(rs, AABB(Vector3(p.x, -500, p.z), Vector3(FT, 3000, FT)))
+	woods[c].append(rs); woods[c].append(_plainer(c)); woods[c].append(shade); w._arrive(rs, AABB(Vector3(p.x, -500, p.z), Vector3(FT, 3000, FT)))
 func _fell(c: Vector2i) -> void:
 	(woods[c][2] as Array).clear()
-	for q in woods[c][0]: RenderingServer.free_rid(q[1]); RenderingServer.free_rid(q[0])
+	for q in woods[c][0] + woods[c][4]: RenderingServer.free_rid(q[1]); RenderingServer.free_rid(q[0])
 	woods.erase(c)
 
 var tick := 0; var last := Vector2i(1 << 28, 0); var lastw := Vector2i(1 << 28, 0); var due := false
@@ -465,5 +466,5 @@ func moved(by: Vector3) -> void: # called after land.org has changed
 	for c in tiles: for id in range(tiles[c][2], tiles[c][2] + tiles[c][3]): if w.assets[w.inst_asset[id]].col != "":
 		var cc := Vector2i(floori(w.inst[id * 8] / World.CC), floori(w.inst[id * 8 + 2] / World.CC)); if not w.col_cells.has(cc): w.col_cells[cc] = PackedInt32Array()
 		w.col_cells[cc].append(id)
-	for c in woods: woods[c][1] -= by; for q in woods[c][0]: RenderingServer.instance_set_transform(q[1], Transform3D(Basis(), woods[c][1]))
+	for c in woods: woods[c][1] -= by; for q in woods[c][0] + woods[c][4]: RenderingServer.instance_set_transform(q[1], Transform3D(Basis(), woods[c][1]))
 	towns.moved(by); w.last_cell = Vector2i(99999, 9); w.scan_c = Vector2i(99999, 9)

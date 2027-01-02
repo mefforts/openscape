@@ -51,6 +51,12 @@ func setup(world: World, e) -> void:
 			var a: Vector3 = at_ring(g[0]) + side * (k - 2) * 9.; var b: Vector3 = at_ring(g[1]) + side * (2 - k) * 7.; var m: Vector3 = at_ring((g[0] + g[1]) * .5) + Vector3.UP * (k % 3 - 1) * 26.; var pts := PackedVector3Array()
 			for i in 41: var u := i / 40.; pts.append(a * (1. - u) * (1. - u) + (m * 2. - (a + b) * .5) * 2. * u * (1. - u) + b * u * u)
 			_strip(st, pts, 1., k * .173 + g[0], Color(.55, .88, 1., 1.), 0.)
+	var th := SurfaceTool.new(); th.begin(Mesh.PRIMITIVE_TRIANGLES); var foot := EYE + Vector3.UP * (world.first("vl_throne").origin.y + 6.)
+	for k in 6: # what the throne sends up into the storm climbs round the beam, and opens like a hand at the top
+		var pts := PackedVector3Array(); var turn: float = (1. if k % 2 == 0 else -1.) * [9., 7., 11., 5., 8., 6.][k]
+		for i in 161: var u := i / 160.; var a: float = u * turn * 3. + k * 1.05; var ra := 9. + 20. * sin(u * PI) + 190. * pow(u, 5.); pts.append(foot + Vector3(cos(a) * ra, 1010. * u, sin(a) * ra))
+		_strip(th, pts, [3.4, 2.2, 2.8, 1.8, 2.4, 2.][k], k * .167, Color(.34, 1., .12, 0.), 1.)
+	var tm := MeshInstance3D.new(); tm.mesh = th.commit(); tm.material_override = ShaderMaterial.new(); tm.material_override.shader = mt.shader; tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; tm.extra_cull_margin = 60.; add_child(tm)
 	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 60.; add_child(mi)
 	quarrel = preload("res://scripts/quarrel.gd").new(); add_child(quarrel); quarrel.setup(self)
 	var r := RandomNumberGenerator.new(); r.seed = 7; var d := []

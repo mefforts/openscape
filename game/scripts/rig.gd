@@ -13,12 +13,12 @@ var lag := Vector3.ZERO
 var act := {}
 var meshes: Array = []
 
-static var warm := {} # the lying snow of high country is for rock and roofs, not for what breathes; falling snow still settles on it
+static var warm := {} # what breathes is lit in its own way (shaders/cel.gdshaderinc), and the lying snow of high country is for rock and roofs
 static func _warm(m: MeshInstance3D) -> void:
 	for i in m.mesh.get_surface_count():
 		var a := m.mesh.surface_get_material(i) as ShaderMaterial
 		if not a or not a.shader.resource_path.ends_with("surface.gdshader"): continue
-		if not warm.has(a): var c := a.duplicate() as ShaderMaterial; c.set_shader_parameter("alive", 1.); warm[a] = c
+		if not warm.has(a): var c := ShaderMaterial.new(); c.shader = load("res://shaders/living.gdshader"); warm[a] = c
 		m.set_surface_override_material(i, warm[a])
 static func make(n: String, w: World) -> Rig:
 	var r := Rig.new(); var s: Node = (load("res://models/%s.glb" % n) as PackedScene).instantiate(); r.add_child(s); r.sk = s.find_children("*", "Skeleton3D", true, false)[0]

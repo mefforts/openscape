@@ -4,6 +4,7 @@ shader_type spatial;
 // INSTANCE_CUSTOM = main cloth, second cloth, hair, skin, each colour packed into one number. CUSTOM0 = joint, joint, weight of the first, which of the four dyes
 render_mode skip_vertex_transform,cull_back,diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/cel.gdshaderinc"
 uniform sampler2D paths:filter_nearest,repeat_disable;uniform sampler2D guests:filter_nearest,repeat_disable;uniform float clock=0.;uniform vec4 band=vec4(-2.,-1.,1e4,1.1e4);/* metres: comes in from x to y, goes out from z to w */uniform float share=1.;/* how many are out: whoever's seed is higher has gone home */uniform bool always=false;uniform vec2 arms=vec2(1.,1.);
 varying flat float layer;varying vec3 wp;varying vec3 wn;varying vec3 col;varying flat float skin_;varying flat float edge;varying flat vec2 show_;
 const float METAL[48]={0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,.0,.92,.12,0.,.95,0.,0.,0.,0.,.15,.6,0.,0.,0.,0.,0.,0.,0.,.35,0.,0.,0.,0.,0.,0.,.70,0.,0.};
@@ -56,10 +57,10 @@ void vertex(){
 void fragment(){ // one level of detail dissolves while the next condenses in the gaps it leaves
  if(show_.x<.999||show_.y<.999){float g=fract(52.9829189*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));if(g<1.-show_.x||g>=show_.y)discard;}
  vec2 uv=UV*(skin_>.5||layer==23.?1.:2.1);vec4 a=texture(atlas_alb,vec3(uv,layer));vec4 n=texture(atlas_nra,vec3(uv,layer)); // a closer weave than walls have
- if(layer==23.)n.ba=mix(n.ba,textureLod(atlas_nra,vec3(UV,layer),7.).ba,.8);a.rgb=mix(a.rgb,textureLod(atlas_alb,vec3(UV,layer),7.).rgb,skin_>.5?.9:layer==23.?1.:.42);
- vec3 alb=a.rgb*col;float ao=COLOR.a;vec2 nx=(n.xy*2.-1.)*(skin_>.5?.15:layer==23.?.10:.60);float rough=mix(n.b,.52,skin_);float metal=METAL[int(layer)];weather(wp,wn,.6*smoothstep(.12,.45,ao),a.a,alb,rough,metal,nx,TIME);
+ if(layer==23.)n.ba=mix(n.ba,textureLod(atlas_nra,vec3(UV,layer),7.).ba,.8);a.rgb=mix(a.rgb,textureLod(atlas_alb,vec3(UV,layer),7.).rgb,skin_>.5?.95:layer==23.?1.:mix(.42,.72,cel));
+ vec3 alb=a.rgb*col;float ao=COLOR.a;vec2 nx=(n.xy*2.-1.)*(skin_>.5?.15:layer==23.?.10:mix(.60,.34,cel));float rough=mix(n.b,.52,skin_);float metal=METAL[int(layer)];weather(wp,wn,.6*smoothstep(.12,.45,ao),a.a,alb,rough,metal,nx,TIME);
  if(edge>.5)alb=mix(alb,alb*1.5+.02,.55*smoothstep(.30,.62,texture(noise_tex,UV*.83).r));
  vec3 dp1=dFdx(VERTEX),dp2=dFdy(VERTEX);vec2 d1=dFdx(UV),d2=dFdy(UV);vec3 p2=cross(dp2,NORMAL),p1=cross(NORMAL,dp1);vec3 T=p2*d1.x+p1*d2.x,Bt=p2*d1.y+p1*d2.y;float im=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-12));NORMAL=normalize(NORMAL+(T*nx.x-Bt*nx.y)*im);
  float hi=max(alb.r,max(alb.g,alb.b));float pure=1.-min(alb.r,min(alb.g,alb.b))/max(hi,.0001);alb=mix(alb,vec3(dot(alb,vec3(.3,.55,.15))),smoothstep(.72,1.,pure)*.16*(1.-skin_)*(1.-metal)); // plant dyes, not paint
- float cap_=mix(mix(.34,.21,smoothstep(.15,.65,pure)),.33,skin_);alb*=min(1.,mix(1.,cap_/max(hi,.001),smoothstep(.10,.46,hi)));/* no cloth is brighter than plaster in the sun */ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.4;AO=ao*n.a;AO_LIGHT_AFFECT=.55;RIM=.16;RIM_TINT=.7;BACKLIGHT=skin_*vec3(.16,.05,.03);
+ float cap_=mix(mix(.34,.21,smoothstep(.15,.65,pure)),.33,skin_);alb*=min(1.,mix(1.,cap_/max(hi,.001),smoothstep(.10,.46,hi)));/* no cloth is brighter than plaster in the sun */ALBEDO=alb;ROUGHNESS=rough;METALLIC=metal;SPECULAR=.4;AO=ao*n.a;AO_LIGHT_AFFECT=.55;BACKLIGHT=skin_*vec3(.16,.05,.03);
  EMISSION=col*max(UV2.y,0.)*(1.35+1.25*night)+alb*cityglow(wp,wn)*ao*1.2;}

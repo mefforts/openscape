@@ -25,9 +25,6 @@ func run(main) -> void:
 	if "--trails" in OS.get_cmdline_user_args(): await trails(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--sails" in OS.get_cmdline_user_args(): await sails(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--swift" in OS.get_cmdline_user_args(): await swift(P, W); m.get_tree().quit(); return
-	if "--swim" in OS.get_cmdline_user_args():
-		for i in 5: P.warp(Vector3(-90, .5, -390)); await secs(2.); print("swim ", P.swim, " ", P.global_position, " ground ", P.on_g, " cave ", m.caves.inside(P.global_position), " land ", W.height(-90., -390.), " carried ", P.riding if "riding" in P else "", " touching ", P.get_last_slide_collision())
-		m.get_tree().quit(); return
 	if "--caves" in OS.get_cmdline_user_args(): await caves(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--atlas" in OS.get_cmdline_user_args(): await atlas(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--corners" in OS.get_cmdline_user_args(): await corners(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -1058,7 +1055,7 @@ func caves(P: Player, W: World) -> void: # every way through every cave on foot,
 			for n: Array in w:
 				var v := Vector3(n[0], n[1], n[2]); if v.distance_to(last) > 5. or n == w[-1]: L.append([v.x, v.y, v.z]); last = v
 			P.set_mount(""); m.journey(L[0][0], L[0][2], 0.); var o := W.land.org; P.warp(Vector3(L[0][0] - o.x, L[0][1] + .6, L[0][2] - o.y)); P.velocity = Vector3.ZERO; await secs(1.5)
-			var t := 0.; while (not C.up.has(i) or C.up[i].next < C.up[i].got.size() or C.up[i].task >= 0) and t < 15.: await secs(.25); t += .25
+			var t := 0.; while (not C.up.has(i) or C.up[i].next < C.up[i].got.size() or C.up[i].task >= 0 or C.up[i].hard.size() or C.up[i].put.size()) and t < 15.: await secs(.25); t += .25
 			P.warp(Vector3(L[0][0] - o.x, L[0][1] + .6, L[0][2] - o.y)); await secs(.5); d0 = P.global_position.y - L[0][1]
 			var s := await along(P, Transform3D(Basis.IDENTITY, Vector3(-o.x, 0, -o.y)), L); await pic("cave_%s_%d" % [q.id, k]); check("%s, way %d, is walked from end to end" % [q.name, k], s == "", s if s != "" else "%.0f m" % (Vector3(L[0][0], 0, L[0][2]).distance_to(Vector3(L[-1][0], 0, L[-1][2]))))
 		check("and it says its name", Caves.seen.has(q.id))

@@ -94,7 +94,7 @@ func _show(i: int, tc: Vector3, tp: Vector3) -> void: # from the open only what 
 	U.node.get_node("water").visible = in_ or m < 260.
 func _up(i: int) -> void:
 	var q: Dictionary = D[i]; var n := Node3D.new(); add_child(n); n.position = Vector3(q.org[0] - org.x, q.org[1], q.org[2] - org.y); var wa := Node3D.new(); wa.name = "water"; n.add_child(wa)
-	up[i] = {node = n, chunks = [], got = [], task = -1, next = 0, body = null, lamps = [], put = (q.put as Array).duplicate()}
+	up[i] = {node = n, chunks = [], got = [], task = -1, next = 0, hard = [], lamps = [], put = (q.put as Array).duplicate()}
 	up[i].task = WorkerThreadPool.add_task(_read.bind(q, up[i].got)); var L: Array = LOOK[int(q.look)]
 	for l: Array in q.pools:
 		var mi := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(l[3], l[4]) * 2.7; mi.mesh = pm; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/cavewater.gdshader"); mt.set_shader_parameter("look", L[10] if L.size() > 10 else int(q.look)); mt.set_shader_parameter("deep", Color(L[6])); mt.set_shader_parameter("roof", float(q.rooms[0][5]) * .8 if q.rooms.size() else 12.)
@@ -127,14 +127,18 @@ func _more(i: int, tp: Vector3, hurry := false) -> void: # a chunk a frame; all 
 	if U.task >= 0:
 		var close: bool = (tp - tp.clamp(box[i].position, box[i].end)).length() < 30.
 		if not WorkerThreadPool.is_task_completed(U.task) and not close: return
-		WorkerThreadPool.wait_for_task_completion(U.task); U.task = -1; U.body = StaticBody3D.new(); U.node.add_child(U.body); _lamps(i, true)
-	var t0 := Time.get_ticks_usec()
+		WorkerThreadPool.wait_for_task_completion(U.task); U.task = -1; _lamps(i, true)
+	var t0 := Time.get_ticks_usec(); var far := (tp - tp.clamp(box[i].position, box[i].end)).length(); var soon := hurry or far < 60. # every piece has a body of its own: one body for all of them is built anew with each piece that is added, and that took 15 ms a time
 	while U.next < U.got.size():
 		var g: Array = U.got[U.next]; U.next += 1; var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, g[0]); var mi := MeshInstance3D.new(); mi.mesh = me; mi.material_override = _look(q); mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; U.node.add_child(mi); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-		var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(g[1]); var cs := CollisionShape3D.new(); cs.shape = s; U.body.add_child(cs); var b: AABB = g[2]; var mo := 1e9; var mid := b.get_center(); mi.visible = false
+		U.hard.append(g[1]); var b: AABB = g[2]; var mo := 1e9; var mid := b.get_center(); mi.visible = false
 		for h: Array in q.holes: mo = minf(mo, maxf(0., Vector2(h[0] - q.org[0] - mid.x, h[1] - q.org[2] - mid.z).length() - h[2]))
 		b.position += Vector3(q.org[0], 0, q.org[2]) + Vector3(0, q.org[1], 0); U.chunks.append({mi = mi, box = b, mouth = mo}); g.clear(); t = 0.
-		if Time.get_ticks_usec() - t0 > (1500 if not hurry and (tp - tp.clamp(box[i].position, box[i].end)).length() > 60. else 1000000): return
+		if not soon and Time.get_ticks_usec() - t0 > 800: return
+	if far > 260. and not soon: return
+	while U.hard.size():
+		var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(U.hard.pop_back()); _solid(U.node, s, Transform3D())
+		if not soon: return
 	while U.put.size():
 		var r: Array = U.put[0]; var f := "res://models/%s.glb" % r[0]
 		if not w.lib.has(r[0]) and not hurry:
@@ -142,10 +146,12 @@ func _more(i: int, tp: Vector3, hurry := false) -> void: # a chunk a frame; all 
 			if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_LOADED: ResourceLoader.load_threaded_get(f)
 		U.put.pop_front(); var e := Greats.model(w, r[0]); var h := Node3D.new(); U.node.add_child(h); h.transform = Transform3D(Basis.from_euler(Vector3(r[6] if r.size() > 6 else 0., r[4], 0.)).scaled(Vector3.ONE * r[5]), Vector3(r[1] - q.org[0], r[2] - q.org[1], r[3] - q.org[2])); var L := []
 		for k in [["mesh", 150.], ["det", 40.]]: if e[k[0]]: var mi := MeshInstance3D.new(); mi.mesh = e[k[0]]; mi.visibility_range_end = k[1]; h.add_child(mi)
-		for s in e.shapes: var cs := CollisionShape3D.new(); cs.shape = s; cs.transform = h.transform; U.body.add_child(cs)
+		for s in e.shapes: _solid(U.node, s, h.transform)
 		for a in e.anchors: if World.LK.has(a[0]): L.append([U.node.transform * h.transform * a[1], a[0]])
 		_lit(L, true); U.lamps.append_array(L)
-		if not hurry: break
+		if not soon and Time.get_ticks_usec() - t0 > 600: break
+func _solid(n: Node3D, s: Shape3D, x: Transform3D) -> void:
+	var bd := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = s; cs.transform = x; bd.add_child(cs); n.add_child(bd)
 func _found(n: String) -> void: # a cave counts as a place found, and is inked on the map at its door
 	for i in Finds.all.size(): if Finds.all[i][0] == "cave" and Finds.title(i) == n and not Finds.seen.has(i): Finds.seen[i] = true; main.ui._save(); Skills.gain("find", 120.); Fx.sound(main.ui, "discover", -4.); if main.ui.chart_o: main.ui.chart_o.queue_redraw()
 	if main.ui.found.has(n) or not main.ui.LAND.any(func(q): return q[0] == n): return

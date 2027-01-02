@@ -59,6 +59,7 @@ func update(t: float, eye: Vector3) -> void:
 	visible = Vector2(eye.x - hub.x, eye.z - hub.z).length() < 7600.; if not visible: return
 	var g := fposmod(t, ROUND); var f := fposmod(t - ROUND * .5, ROUND); var push := func(x: float) -> float: return smoothstep(0., .45, x) * exp(-x * .33)
 	var front: float = (push.call(f) - push.call(g)) * 21. + 2.6 * sin(t * 2.3) + 1.7 * sin(t * 3.7 + 1.); var since := minf(g, f); var flare := exp(-since * 1.1) + .12 * sin(t * 9.) * sin(t * 5.3)
+	RenderingServer.global_shader_parameter_set("war", t)
 	for m: ShaderMaterial in mats: m.set_shader_parameter("clock", t); m.set_shader_parameter("front", front)
 	clash.set_shader_parameter("clock", t); clash.set_shader_parameter("front", front); clash.set_shader_parameter("flare", maxf(flare, 0.)); clash.set_shader_parameter("since", since); var c := GOLD if g < f else FEL; clash.set_shader_parameter("won", Vector3(c.r, c.g, c.b)); volley.set_shader_parameter("clock", t); volley.set_shader_parameter("front", front); volley.set_shader_parameter("flare", maxf(flare, 0.))
 	lamp.position = hub + Vector3(0, 0, front); lamp.light_color = Color(1., .78, .46).lerp(Color(.50, 1., .28), smoothstep(-16., 16., front)); lamp.light_energy = (2.4 + 9. * maxf(flare, 0.))
