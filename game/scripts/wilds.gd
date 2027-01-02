@@ -100,6 +100,7 @@ func crag(c: Vector2i, g: Dictionary, zi: int, near: Array) -> PackedFloat32Arra
 ## every tree of a square: asset, x, y, z from the square's corner, turn, size
 func trees(c: Vector2i, g: Dictionary) -> PackedFloat32Array:
 	var r := PackedFloat32Array(); var zi := zone_of(c.x * T + 64., c.y * T + 64.); var kinds: Array = land.zones[zi].trees
+	if Surrounds.grow.has(c): r.append_array(around(c, g))
 	var near := land.ways.within(c.x * T + 64., c.y * T + 64., 100.); var free := near.is_empty(); var big := crag(c, g, zi, near); r.append_array(big); var mixed := edge(c.x * T + 64., c.y * T + 64., zi); if kinds.is_empty() and not mixed: return r
 	for j in 8: for i in 8:
 		var q := wooded(c.x * T + i * 16. + 8., c.y * T + j * 16. + 8.); var lone := .014 * q.y
@@ -117,6 +118,14 @@ func trees(c: Vector2i, g: Dictionary) -> PackedFloat32Array:
 			if kk.is_empty(): continue
 			var k: int = idx.get(kk[(h2 >> 8 & 0xFFFF) % kk.size()], -1); if k < 0: continue
 			r.append_array([k, x, y - .12 - sl * .10, z, (h2 & 1023) / 1024. * TAU, .85 + .75 * pow((h2 >> 20 & 1023) / 1024., 1.6)])
+	return r
+func around(c: Vector2i, g: Dictionary) -> PackedFloat32Array: # what stands about a wonder (surrounds.gd), added to the trees of a square
+	var r := PackedFloat32Array()
+	for q: Array in Surrounds.grow.get(c, []):
+		var k: int = idx.get(q[0], -1); if k < 0: continue
+		var y := Land.hat(g, q[1], q[2]); if is_nan(y) or y < 1.: continue
+		if w.assets[k].cell == 96 and w.assets[k].g == "": for e in 4: y = minf(y, Land.hat(g, q[1] + [3, -3, 0, 0][e] * q[4], q[2] + [0, 0, 3, -3][e] * q[4]) + 1.)
+		r.append_array([k, q[1] - c.x * T, y - q[5], q[2] - c.y * T, q[3], q[4]])
 	return r
 func sow(c: Vector2i, g: Dictionary) -> void:
 	var by := {}; var t := trees(c, g)

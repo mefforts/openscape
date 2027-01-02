@@ -65,6 +65,7 @@ static var great_n := 0
 static var seen := {} # number -> true
 static func setup() -> void:
 	if not all.is_empty() or not FileAccess.file_exists("res://world/finds.json"): return
+	Surrounds.load_()
 	all = JSON.parse_string(FileAccess.get_file_as_string("res://world/finds.json"))
 	if FileAccess.file_exists("res://world/seats.json"): for q in JSON.parse_string(FileAccess.get_file_as_string("res://world/seats.json")): all.append(["mark", int(q[0]), q[1], q[2], 0., q[3], q[4]])
 	if FileAccess.file_exists("res://world/stairs.json"): all.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://world/stairs.json")))

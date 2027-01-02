@@ -16,7 +16,7 @@ from kit import B,np,rot,hexc,GAME
 from PIL import Image,ImageDraw
 A=np.array
 out=os.path.join(GAME,'..','pictures')
-S='castle';L='flagstone';R='cliff';M='brushed';G='gold';F='fabric';W='planks';K='basalt'
+S='ashlar';L='flags';R='lightrock';M='brushed';G='gold';F='fabric';W='planks';K='basalt'
 pale='ded0b1';ash='acaa99';stone='b9ad94';dust='978875';slate='64666a';soot='353638'
 dark='292931';steel='55555a';iron='423937';rust='89482e';ore='916940';gold='c49757'
 bronze='5d5843';green='40605b';patina='658077';bone='efdbaf';red='6e2821';lit='ffc16a'
@@ -1356,6 +1356,17 @@ def weather(mesh):
             d['c'][...,:3]*=1+oxide[...,None]*A([.24,-.14,-.3])
         else:
             d['c'][...,:3]*=1+damp[...,None]*A([-.16,.01,.06])
+def bleach(mesh): # a few hundred winters: the brown goes out of the stone, its upper faces grow over, and water runs down from the joints
+    from kit import L as layers
+    for d in mesh['s']:
+        m=int(d['u2'][0,0,0]);wood_=m==layers[W];metal=m in(layers[M],layers[G])
+        if d['u2'][0,0,1]>0 or m==layers[F]: continue
+        x,y,z=d['p'].transpose(2,0,1);c=d['c'][...,:3];n=d['n'][...,1]
+        g=c.mean(-1,keepdims=True)
+        if metal or wood_ or m==layers[K]: d['c'][...,:3]=(c*.75+g*.25)*(1.35 if not m==layers[K] else 1.2);continue
+        c=(c*.55+g*A([.47,.45,.41]))*.98+A([.085,.078,.066]);s=np.clip((n-.45)/.4,0,1)*np.clip(.55+.5*np.sin(x*.31+z*.23)+.4*np.sin(x*.9-z*.71+y*.3),0,1)*np.clip(1.25-y/42,.25,1)*(.35 if m==layers[L] else 1)
+        run=np.clip(np.sin(x*1.7+z*1.3)*.5+np.sin(x*.43-z*.57)*.6-.35,0,1)*(1-np.clip(n,0,1))*.34
+        c=c*(1-run[...,None])*(1-.72*s[...,None])+A([.115,.150,.045])*s[...,None]*.72;d['c'][...,:3]=c
 def exported():
     # Verify directly against the indexed faces after edge wear and quantization.
     import struct,json
@@ -1400,6 +1411,8 @@ def build():
             b.crisp()
             if not block:weather(b.k)
             weather(b.farv)
+            if not block:bleach(b.k)
+            bleach(b.farv)
             V=np.concatenate([d['p'] for d in b.k['s']]).reshape(-1,3)
             print('STATS',site,count(b.k),count(b.farv),len(b.col),'bounds',V.min(0).round(1),V.max(0).round(1),'marks',b.anchor,flush=True)
             if not draft and '--check' not in args:

@@ -37,8 +37,15 @@ func within(x: float, z: float, r: float) -> PackedFloat32Array: # what shaders/
 	if r < 1000.: for i: int in Finds.near(x, z, r + 560.):
 		if Finds.all[i][0] == "cave": continue
 		if Finds.great(i): var g: Array = Finds.all[i]; for q in Greats.FOOT[g[0]]: out.append_array([g[2] + cos(g[4]) * q[0] + sin(g[4]) * q[1], 0., g[3] - sin(g[4]) * q[0] + cos(g[4]) * q[1], 1000. + q[2]]) # along its own outline
+		elif Surrounds.at.has(i): # close up to its foot, but not in front of it, nor on the path
+			var q: Array = Finds.all[i]; var s: Dictionary = Surrounds.at[i]; var f: float = s.foot; out.append_array([q[2], 0., q[3], 1003. + f]); for e in [[f + 8., 13.], [f + 24., 11.], [f + 42., 11.]]: out.append_array([q[2] + sin(q[4]) * e[0], 0., q[3] + cos(q[4]) * e[0], 1000. + e[1]])
+			for e: Array in s.put: if absf(e[1] - x) < r + 20. and absf(e[2] - z) < r + 20.: out.append_array([e[1], 0., e[2], 1001.5])
+			out.append_array(s.track)
 		else: out.append_array([Finds.all[i][2], 0., Finds.all[i][3], 1018. + Finds.room(i)])
-	else: for i: int in Finds.near(x, z, r * 1.5 + 480.): var q: Array = Finds.all[i]; if q[0] != "cave": out.append_array([q[2], q[5], q[3], 3000. + Finds.room(i)]) # level ground, and nothing said about it
+	else: for i: int in Finds.near(x, z, r * 1.5 + 480.): var q: Array = Finds.all[i]; if q[0] != "cave":
+		out.append_array([q[2], q[5], q[3], 3000. + Finds.room(i)]) # level ground, and nothing said about it
+		if Surrounds.at.has(i) and r < 4300.: out.append_array(Surrounds.at[i].swell); out.append_array(Surrounds.at[i].track)
+	Surrounds.about(x, z, r, out)
 	if r < 1000.: for c: Dictionary in Caves.load_(): if c.has("wide") and absf(c.org[0] - x) < r + 900. and absf(c.org[2] - z) < r + 900.: # nothing grows over a gap in the land, nor before the mouth, nor on the trail
 		for h: Array in c.holes: out.append_array([h[0], 0., h[1], 1005. + h[2]])
 		for m: Array in c.mouths: for l in [0., 14., 30.]: out.append_array([m[0] - sin(deg_to_rad(m[3])) * l, 0., m[2] - cos(deg_to_rad(m[3])) * l, 1000. + 11.])

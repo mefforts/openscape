@@ -331,6 +331,7 @@ func shaded(k: int, buf: PackedFloat32Array, box: AABB, at: Vector3) -> Array: #
 		var b: AABB = lib[assets[k].name].imp.get_aabb(); var pm := PlaneMesh.new(); pm.size = Vector2(2, 2); pm.subdivide_width = 1; pm.subdivide_depth = 1; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/treeshade.gdshader"); mt.set_shader_parameter("wide", (b.size.x + b.size.z) * .25 * .86); mt.set_shader_parameter("tall", b.end.y); mt.render_priority = -100; pm.material = mt; shade_of[k] = pm
 	var mm := RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(mm, buf.size() / 16, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true); RenderingServer.multimesh_set_mesh(mm, (shade_of[k] as Mesh).get_rid()); RenderingServer.multimesh_set_buffer(mm, buf)
 	var r := RenderingServer.instance_create2(mm, get_world_3d().scenario); RenderingServer.instance_set_transform(r, Transform3D(Basis(), at)); RenderingServer.instance_set_custom_aabb(r, box); RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF); RenderingServer.instance_geometry_set_visibility_range(r, 0., 2900., 0., 0., RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+	var wide: float = (shade_of[k] as Mesh).surface_get_material(0).get_shader_parameter("wide"); RenderingServer.instance_geometry_set_shader_parameter(r, "thin", 1. / (1. + 3.2 * maxf(buf.size() / 16. * PI * wide * wide / (512. * 512.) - .05, 0.)))
 	return [mm, r]
 func _forest() -> void:
 	var cells := {}

@@ -1,13 +1,13 @@
 class_name Towns extends Node3D
 ## Puts up the towns of the wide world (places: ways.gd) when somebody comes near, always the same way for the same town, and what stands beside the roads and over the rivers.
 ## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_*, hs_<way>_* and tk_gate_<way> (tools/town_<way>.py), tk_* (tools/streetware.py), fa_* (tools/farm.py); by the road br_* (tools/bridges3.py) and wy_* (tools/wayside2.py).
-const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay"]
-const POOL := [[3, 800, 112], [30, 140, 14], [5, 64, 26]] # towns, stretches of road, wonders: how many at once, things in one, kinds in one
+const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay", "ow_paving"]
+const POOL := [[3, 800, 112], [30, 140, 14], [5, 110, 34], [26, 64, 26]] # towns, stretches of road, wonders, the land of the great ruins by the square: how many at once, things in one, kinds in one
 const TOWN_R := 3600.
 const ROAD_R := 2300.
 var w: World; var land: Land; var wl: Wilds
 var base := [] # per pool: first instance, first group
-var free_ := [[], [], []]
+var free_ := [[], [], [], []]
 var up := {} # "t12" or "r3401" -> what has been put up
 var todo := [] # what is being put up, a little each frame
 var idx := {}
@@ -20,7 +20,7 @@ func setup(world: World, l: Land, wilds: Wilds) -> void:
 	world.load_asset("sh_crane_wheel")
 	w = world; land = l; wl = wilds
 	for f in DirAccess.get_files_at("res://models"):
-		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("sc_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n.begins_with("rm_") or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
+		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("sc_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n.begins_with("rm_") or n.begins_with("lo_") or n.begins_with("ow_") or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
 		names.append(n)
 	names.sort()
 	for n: String in names:
@@ -29,7 +29,7 @@ func setup(world: World, l: Land, wilds: Wilds) -> void:
 	for n in names: if n.begins_with("rm_"): var a: Dictionary = w.assets[idx[n]]; a.view = 75. if n != "rm_chandelier" else 130.; a.far = 22.; a.shadow = 0 # indoors
 	if FileAccess.file_exists("res://world/halls.json"): halls = JSON.parse_string(FileAccess.get_file_as_string("res://world/halls.json"))
 	for i in w.assets.size(): if not idx.has(w.assets[i].name): idx[w.assets[i].name] = i
-	for p in 3:
+	for p in POOL.size():
 		var ni := w.inst_asset.size(); var ng := w.groups.size(); base.append([ni, ng]); var q: Array = POOL[p]; ni += q[0] * q[1]; w.inst.resize(ni * 8); w.inst_asset.resize(ni); w.inst_group.resize(ni)
 		for k in q[0] * q[2]: w.groups.append([0, wl.base_i, 0])
 		for k in q[0]: free_[p].append(k)
@@ -234,7 +234,7 @@ func _start(key: String, pool: int, items: Array, extra: Dictionary) -> void: # 
 	if free_[pool].is_empty(): return
 	var by := {}
 	for q in items: by.get_or_add(q[0], []).append(q)
-	var slot: int = free_[pool].pop_back(); var u := {pool = pool, slot = slot, at = base[pool][0] + slot * POOL[pool][1], g0 = base[pool][1] + slot * POOL[pool][2], n = 0, gs = [], show = [], lamps = [], turn = [], kinds = by.keys(), by = by, told = items.filter(func(q): return String(q[0]).begins_with("sc_")), done = false}; u.merge(extra); up[key] = u; todo.append(key)
+	var slot: int = free_[pool].pop_back(); var u := {pool = pool, slot = slot, at = base[pool][0] + slot * POOL[pool][1], g0 = base[pool][1] + slot * POOL[pool][2], n = 0, gs = [], show = [], lamps = [], fires = [], turn = [], kinds = by.keys(), by = by, told = items.filter(func(q): return String(q[0]).begins_with("sc_")), done = false}; u.merge(extra); up[key] = u; todo.append(key)
 func _step(key: String) -> bool: # one kind of thing, or two of them shown; true when all of it stands
 	var u: Dictionary = up[key]; var o := land.org
 	if u.kinds.size():
@@ -258,6 +258,7 @@ func _step(key: String) -> bool: # one kind of thing, or two of them shown; true
 			if nm == "wo_balloonwood": var bw := _part("wo_balloonwood_bob", tf * Vector3(.4764, 2, .7119), "y", 0., u, tf.basis); bw.get_child(0).set_meta("bob", .5); u.turn.append(bw)
 			for an in w.lib[nm].anchors:
 				if World.LK.has(an[0]): u.lamps.append([tf * an[1], an[0]])
+				elif an[0].ends_with("e") and an[0].substr(1, 1).is_valid_int(): var wh: PackedStringArray = an[0].trim_prefix("f").trim_suffix("e").split("x"); u.fires.append([tf * an[1], float(wh[0]) * .01 * q[4], float(wh[1]) * .01 * q[4]])
 				elif an[0] == "core" and idx.has("tk_waystone_core"): u.turn.append(_part("tk_waystone_core", tf * an[1], "y", .42, u))
 				elif an[0] == "wheel" and nm in ["tk_cart", "tk_loaded"]: u.turn.append(_part("tk_cart_wheel", tf * an[1], "x", 0., u, tf.basis)) # a parked cart stands still
 				elif an[0] == "wheel": u.turn.append(_part("sh_crane_wheel", tf * an[1], "x", .25, u, tf.basis))
@@ -265,7 +266,17 @@ func _step(key: String) -> bool: # one kind of thing, or two of them shown; true
 		w.groups[gi] = [ai, u.at + u.n, ct]; w.reach_[gi] = 99999.; w.leaves_[gi] = 0; u.gs.append(gi); u.show.append(gi); u.n += ct; return false
 	for i in 2: if u.show.size(): w._show(u.show.pop_back())
 	if u.show.size(): return false
-	wl._lamps(u.lamps, true); u.done = true; u.by = {}; return true
+	wl._lamps(u.lamps, true); u.done = true; u.by = {}
+	if u.fires.size(): _burn()
+	return true
+var fires := MultiMesh.new(); var fire_n: MultiMeshInstance3D
+func _burn() -> void: # every hearth, torch and great brazier that stands just now
+	if fire_n == null:
+		fires.transform_format = MultiMesh.TRANSFORM_3D; fires.use_custom_data = true; var qm := QuadMesh.new(); qm.center_offset = Vector3(0, .5, 0); fires.mesh = qm; fires.instance_count = 240
+		fire_n = MultiMeshInstance3D.new(); fire_n.multimesh = fires; fire_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; fire_n.custom_aabb = AABB(Vector3(-30000, -500, -30000), Vector3(60000, 5000, 60000)); add_child(fire_n)
+	fire_n.material_override = w.flame_mat; var n := 0
+	for k in up: for f in up[k].get("fires", []): if n < 240: fires.set_instance_transform(n, Transform3D(Basis.IDENTITY, f[0])); fires.set_instance_custom_data(n, Color(f[1], f[2], fposmod(f[0].x * .37 + f[0].z * .71, 1.), 0.)); n += 1
+	fires.visible_instance_count = n
 func _part(n: String, p: Vector3, axis: String, rate: float, u: Dictionary, turned := Basis.IDENTITY) -> Node3D: # something that turns
 	var h := Node3D.new(); h.basis = turned.orthonormalized(); h.position = p; add_child(h); var m := MeshInstance3D.new(); m.mesh = w.lib[n].mesh; h.add_child(m); m.set_meta("axis", axis); m.set_meta("rate", rate); return h
 func _drop(key: String) -> void:
@@ -276,6 +287,7 @@ func _drop(key: String) -> void:
 	for id in range(u.at, u.at + u.n):
 		w.hidden.erase(id); if w.assets[w.inst_asset[id]].col != "": _unsolid(id)
 	if u.done: wl._lamps(u.lamps, false)
+	if u.get("fires", []).size(): _burn()
 	for n in u.turn: n.queue_free()
 	if u.get("people", -1) >= 0: w.folk.guests(u.people, [], [], Vector3.ZERO)
 	if u.slot >= 0: free_[u.pool].append(u.slot)
@@ -306,7 +318,14 @@ func update(tx: float, tz: float, all := false) -> void:
 			var q: Array = Finds.all[i]; var key := "w%d" % i; if up.has(key) or not (idx.has("wo_" + String(q[0])) or q[0] == "harbour") or not land.reads(q[2], q[3], 60.): continue
 			if q[0] == "harbour": 
 				var K := quay(q, i); var t: Dictionary = K[1]; _start(key, 2, K[0].map(func(e): var p := where_(t, e[1], e[2]); return [e[0], p.x, p.y, t.a + e[3], e[4], e[5], e[6], 0.]), {x = q[2], z = q[3], far = TOWN_R + 500., town = t, plan = K[0], people = -1, desk = 3}); continue
-			_start(key, 2, [["wo_" + String(q[0]), q[2], q[3], q[4], 1., -.42 if q[0] in ["chess", "orrery", "library"] else .12, NAN, 0.]], {x = q[2], z = q[3], far = TOWN_R + 500.})
+			var L := [["wo_" + String(q[0]), q[2], q[3], q[4], 1., -.42 if q[0] in ["chess", "orrery", "library"] else .12, NAN, 0.]]
+			if Surrounds.at.has(i): for e: Array in Surrounds.at[i].put: if idx.has(e[0]): L.append([e[0], e[1], e[2], e[3], e[4], e[5], NAN, e[6]])
+			_start(key, 2, L, {x = q[2], z = q[3], far = TOWN_R + 500.})
+		for a in Surrounds.wide.size():
+			var q := Surrounds.wide[a]; if absf(q.x - tx) > 5000. or absf(q.z - tz) > 5000.: continue
+			for b: int in q.parts.size():
+				var s: Dictionary = q.parts[b]; var key := "p%d_%d" % [a, b]; if up.has(key) or Vector2(s.x - tx, s.z - tz).length() > 3100. or not land.reads(s.x, s.z, 300.): continue
+				_start(key, 3, s.put.filter(func(e): return idx.has(e[0])).map(func(e): return [e[0], e[1], e[2], e[3], e[4], e[5], NAN, e[6]]), {x = s.x, z = s.z, far = 3500.})
 		var fresh := 0
 		for p: int in land.ways.pieces(tx, tz, ROAD_R):
 			if fresh > 3 and not all: break # the rest a moment later
@@ -345,6 +364,7 @@ func moved(by: Vector3) -> void: # after land.org has changed; w.col_live has be
 		for q in u.lamps: q[0] -= by
 		if u.done: wl._lamps(u.lamps, true)
 		for h in u.turn: h.position -= by
+		for f in u.get("fires", []): f[0] -= by
 		for id in range(u.at, u.at + u.n):
 			var solid: bool = w.assets[w.inst_asset[id]].col != ""; if solid: _unsolid(id)
 			w.inst[id * 8] -= by.x; w.inst[id * 8 + 2] -= by.z; if solid: wl._solid(id, true)
@@ -352,3 +372,4 @@ func moved(by: Vector3) -> void: # after land.org has changed; w.col_live has be
 			var st := int(w.groups[gi][1]) * 8; var o := Vector3(w.inst[st], w.inst[st + 1], w.inst[st + 2])
 			for r in w.live[gi]: RenderingServer.instance_set_transform(r, Transform3D(Basis(), o))
 			if w.canopy.has(gi): var c: Dictionary = w.canopy[gi]; c.o -= by; c.c -= by; c.at -= by
+	if fire_n: _burn()
