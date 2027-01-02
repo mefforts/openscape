@@ -5,7 +5,7 @@ render_mode cull_disabled,diffuse_burley;
 global uniform sampler2D cards_tex : source_color,filter_linear_mipmap,repeat_disable;
 varying vec3 wp; varying float ph; varying flat float var;varying flat float fsh;
 void vertex(){vec3 eye=MAIN_CAM_INV_VIEW_MATRIX[3].xyz;float lf=lod_fade(INSTANCE_CUSTOM,MODEL_MATRIX[3].xyz,eye);bool gone=lod_out(INSTANCE_CUSTOM,MODEL_MATRIX[3].xyz,eye)||lod_card(lf,UV2.x);fsh=mix(1.,far_shadow(MODEL_MATRIX[3].xz,2.),far_mix(distance(MODEL_MATRIX[3].xyz,eye)));vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;ph=UV2.x;float f=UV2.y;var=h12(floor(MODEL_MATRIX[3].xz*2.3));
- float t=TIME;float st=length(wind);float gust=texture(noise_tex,w.xz*.006-wind.xz*t*.012).r;gust=gust*gust*2.2;
+ float t=TIME;float st=length(wind);float gust=texture(noise_tex,w.xz*.006-gale.xy*.012).r;gust=gust*gust*2.2;
  vec3 o=wind*(gust*.35+.06)*f+vec3(sin(t*2.6+ph*31.+w.x*.7),cos(t*2.1+ph*17.),sin(t*3.1+ph*23.+w.z*.6))*.045*f*(st+.35);
  vec2 dp=w.xz-player_pos.xz;float d=length(dp);o.xz+=dp/(d+.01)*smoothstep(1.1,.1,d)*.35*f*step(w.y-player_pos.y,1.6);
  VERTEX+=(inverse(mat3(MODEL_MATRIX))*o);wp=w;if(gone)VERTEX=vec3(0.);}

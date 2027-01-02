@@ -9,7 +9,7 @@ var meteor: MultiMeshInstance3D
 var flocks: Array = []
 const HEAD := """shader_type spatial;
 render_mode %s;
-global uniform vec3 wind;global uniform sampler2D height_tex:filter_linear,repeat_disable;global uniform float night;
+global uniform vec3 wind;global uniform vec4 gale;global uniform sampler2D height_tex:filter_linear,repeat_disable;global uniform float night;
 uniform float amount=0.;varying float f;varying vec3 tint;
 float h(float n){return fract(sin(n)*43758.5453);}
 float gh(vec2 p){return textureLod(height_tex,vec2((p.x+8192.)/10240.,p.y/4096.+.5),0.).r;}
@@ -22,7 +22,7 @@ func _mm(code: String, mesh: Mesh, n: int) -> MultiMeshInstance3D:
 
 func _ready() -> void:
 	var q := QuadMesh.new(); q.size = Vector2(.30, .30)
-	flies = _mm(HEAD % "unshaded,blend_add,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled" + """void vertex(){float id=float(INSTANCE_ID);vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h(id*3.71+7.));vec2 B=vec2(56.);vec2 p=r.xz*B+vec2(sin(TIME*.31+id),cos(TIME*.27+id*1.7))*2.2+wind.xz*TIME*.05;vec3 c=CAMERA_POSITION_WORLD;p=mod(p-c.xz,B)-B*.5+c.xz;float g=gh(p);
+	flies = _mm(HEAD % "unshaded,blend_add,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled" + """void vertex(){float id=float(INSTANCE_ID);vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h(id*3.71+7.));vec2 B=vec2(56.);vec2 p=r.xz*B+vec2(sin(TIME*.31+id),cos(TIME*.27+id*1.7))*2.2+gale.xy*.05;vec3 c=CAMERA_POSITION_WORLD;p=mod(p-c.xz,B)-B*.5+c.xz;float g=gh(p);
  vec3 w=vec3(p.x,g+.35+r.y*2.6+sin(TIME*.9+id*2.3)*.35,p.y);float bl=smoothstep(.1,1.,sin(TIME*(1.1+r.x)+id*5.1));f=bl*step(h(id*5.3),amount)*smoothstep(28.,18.,length(p-c.xz))*step(.8,g);tint=mix(vec3(1.,.85,.25),vec3(.45,1.,.45),step(.6,r.z));
  mat4 iv=INV_VIEW_MATRIX;w+=(iv[0].xyz*VERTEX.x+iv[1].xyz*VERTEX.y)*(.5+f);if(f<.01)w=vec3(0.,-9999.,0.);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
 void fragment(){float d=length(UV-.5)*2.;ALBEDO=tint*(smoothstep(.28,.05,d)*7.+pow(max(1.-d,0.),3.)*1.1)*f;}""", q, 620)

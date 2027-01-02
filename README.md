@@ -10,6 +10,8 @@ A world to walk about in: three islands in the middle of a continent the size of
 
 **The trails.** Away from the roads, both islands are crossed by some sixteen kilometres of trodden path, and thirty-three small places lie along them: a drive-in with the last picture still on the screen, a tournament nobody finished, a museum with every label wrong. They are drawn on the map in dashes.
 
+**The caves.** Five of them, carved out of the first two islands, with no door and no loading. The Way Under goes right through the mountain of the Frostspine, past a lake with a sky of its own and a hall of blue ice, and comes out above another lake. The Long Throat is a crack in the red rock one can walk along, open to the sky. The Green Well is a piece of forest that fell in and carried on growing. On the second island, the Cold Chimney climbs beside the fire, and the Gullet is what it sounds like. Each is inked on the map once one has been inside.
+
 **The Patchwork.** South of the first island, over a long wooden bridge: a third island of thirty-two squares, one square kilometre of every country in the world, sewn together by one road round a 665 m mountain. In every square stands a door, and behind the door is the country itself, up to three hundred kilometres away. A path turns off to one small scene in each: a library without walls in the birches, a ship set down on the ice, an armchair and a fire on a mountain top.
 
 **The sea between.** The First Lamp, 349 m of stone flower with three rings turning in it, lit at night.
@@ -49,7 +51,7 @@ Install [Godot 4.8](https://godotengine.org/download), import `game/project.godo
 | Hold left mouse | look around without turning |
 | Both buttons | run forward |
 | Middle click | auto-run, on foot, riding or flying; again, or forward or back, to stop |
-| Wheel | zoom |
+| Wheel | zoom; much further back on the griffin, and far enough on a ship or a sky-whale to see all of it |
 | W S / A D | move / turn (strafe while right mouse is held) |
 | Shift, Space, F | sprint, jump (again for double jump), blink |
 | E | open a door, read, look closer, say hello, light, ride a friend |
@@ -74,6 +76,8 @@ On Windows, in Git Bash. `KIT` names a folder that holds `godot/` and `blender-5
 | `tools/win/rides.sh NAME` | one long check with pictures: `rides`, `doors`, `reap`, `fight`, `duel`, `deep`, `dawn` (the ending), `homes`, `lords`, `errands`, `shops`, `loose` (what breaks and rings), `greats` (the great ruins), `tales` (scenes by the roads), `hold` (the Stillwatch; allow ten minutes, or `--who=walk`), `six` (the places people speak of), `vistas` (the shape of the land), `climbs` (the hidden ways up, jumped by the hero himself), `champs` (the champions of the countries; `--who=thorn,jade` for two of them). `T=800` sets the time allowed (110 s if not given); `--at=kiln` picks one of the deeps, `--who=toll` one lord |
 | `tools/win/rides.sh quiet --world` | the world as it is normally started, with no game in it: nobody fights, nobody asks for anything, every way is open |
 | `tools/win/rides.sh gates`, `pops`, `lods` | the doors and the bridge of the Patchwork; how much of the picture is still missing after a gallop, a flight and a fast flight; how far the plain far-off shape of every model differs from the near one |
+| `tools/win/caves.sh NAME` | carves a cave and puts its furniture in (10 to 100 seconds each) |
+| `tools/win/cavewalk.sh` | walks every way through every cave on foot |
 | `tools/win/look.sh OUT view view` | named views from `tools/views.json` at 1920x1080 with their GPU cost, tiled into one picture |
 | `tools/win/film.sh OUT id,id` | plays chapters of the film and keeps a frame every two seconds |
 | `tools/clip.py out.gif m_storm seconds=6` | records a view as a moving picture |

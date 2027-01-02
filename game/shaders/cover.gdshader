@@ -19,7 +19,7 @@ void vertex(){vec3 o=MODEL_MATRIX[3].xyz;vec2 p=o.xz;float d=distance(p,CAMERA_P
   if(live){vec3 wy=lway(p);live=wy.x>3.3+r.y||wy.x<.0001;if(land_v.w>0.&&length(p-land_v.xy)<land_v.w+3.)live=false;}
   if(live){float an=UV2.x*6.2832+r.y*31.,t=UV2.y,s=P.y*(.62+.75*r.x/max(den,.05))*sr;float ln=P.z*(.80+.40*fract(UV2.x*7.31+r.x*5.));vec2 dir=vec2(cos(an),sin(an));vec2 side=vec2(-dir.y,dir.x);float bend_=ln+t*t*.55*ln;
    vec3 v=(vec3(dir.x,0.,dir.y)*sin(bend_)*t+vec3(0.,1.,0.)*cos(bend_*.92)*t+vec3(side.x,0.,side.y)*(UV.x-.5)*(P.x<.5?.58:P.x==4.?.70:.92))*s*1.35;
-   float gu=textureLod(noise_tex,p*.0075-wind.xz*TIME*.02,0.).r;v.xz+=(wind.xz*(gu*gu*.55+.04)+vec2(sin(TIME*2.3+p.x*1.7+an),cos(TIME*2.+p.y*1.9))*.02)*t*t*s;vec2 dp=p-player_pos.xz;float pd=length(dp);v.xz+=dp/(pd+.05)*smoothstep(1.1,.2,pd)*.35*t*step(abs(player_pos.y-hy),1.5);
+   float gu=textureLod(noise_tex,p*.0075-gale.xy*.02,0.).r;v.xz+=(wind.xz*(gu*gu*.55+.04)+vec2(sin(TIME*2.3+p.x*1.7+an),cos(TIME*2.+p.y*1.9))*.02)*t*t*s;vec2 dp=p-player_pos.xz;float pd=length(dp);v.xz+=dp/(pd+.05)*smoothstep(1.1,.2,pd)*.35*t*step(abs(player_pos.y-hy),1.5);
    v.y-=dot(n.xz,v.xz)/n.y;ph=fract(UV2.x*3.7+r.x);UV=vec2((P.x+clamp(UV.x,.02,.98))/8.,1.-t);
    VERTEX=(inverse(MODEL_MATRIX)*vec4(vec3(p.x,hy-.02,p.y)+v,1.)).xyz;NORMAL=normalize(mat3(inverse(MODEL_MATRIX))*normalize(n+vec3(v.x,0.,v.z)*.7/s));
    vec4 T=TINT[z];col=mix(c0.rgb*1.05,T.rgb,T.w*(in_?.45:1.))*(.66+.45*r.y);col*=mix(.42,1.12,t);col=mix(col,vec3(.62,.67,.74),clamp(max(snowfall,snowline(vec3(p.x,hy,p.y)))*t*1.1,0.,1.));}}

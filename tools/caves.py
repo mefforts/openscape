@@ -76,20 +76,20 @@ class Cave:
         for a,b,la in S:
             vx,vz=b[0]-a[0],b[2]-a[2];L=max(vx*vx+vz*vz,1e-6);t0=((x-a[0])*vx+(z-a[2])*vz)/L;t=np.clip(t0,0,1);l=np.hypot(x-a[0]-vx*t,z-a[2]-vz*t);f=a[1]+(b[1]-a[1])*t;w=a[3]+(b[3]-a[3])*t;h=a[4]+(b[4]-a[4])*t
             c=h*.34;e=y-f-c;up=e>0;q=np.sqrt((l/w)**2+np.where(up,e/(h-c),e/(c*1.35))**2)+1e-6;m=np.minimum(w,np.where(up,h-c,c*1.35));g=(q-1)*m
-            if s.C.get('slot'): tw=w*(1.-.72*ss(.10,.95,(y-f)/h))*(1+.22*vn(x*.07,y*.16,z*.07));g=np.maximum(l-tw,(y-f-h)*.6) # a cleft: wide below, a hand's breadth above
-            if ribs and near is not None: al=la+t*np.sqrt(L);o=(al+ribs*.5)%ribs-ribs*.5;rib=np.minimum(rib,np.hypot(np.hypot((q-.90)*m,o*(1.+.0*q)),0)-(.34+.30*ss(h*1.0,0,y-f))-.05)
+            if s.C.get('slot'): tw=(w+.7*ss(5.,1.5,y-f))*(1.-.72*ss(.14,.95,(y-f)/h))*(1+.18*vn(x*.07,y*.16,z*.07));g=np.maximum(l-tw,(y-f-h)*.6) # a cleft: wide below, a hand's breadth above
+            if ribs and near is not None: al=la+t0*np.sqrt(L);o=np.hypot((al+ribs*.5)%ribs-ribs*.5,np.maximum(np.abs(t0-t)*np.sqrt(L)-.9,0)*3.);rib=np.minimum(rib,np.hypot(np.hypot((q-.90)*m,o*(1.+.0*q)),0)-(.50+.30*ss(h*1.0,0,y-f))-.05+2.5*ss(.85,.45,l/w)*ss(3.,.5,y-f))
             d=smin(d,g,2.2);k=np.exp(-np.maximum(g,-3)*.9);F+=f*k;W+=k;k=ss(1.9,.9,l/np.maximum(w,2.4))*ss(h+3,h*.5,np.abs(y-f))*np.exp(-l*.5);Fp+=f*k;Wp+=k
         for r in Ro: # x, floor, z, half sizes, height[, how much the floor climbs towards the walls]
             wob=1.+.13*vn(x*.021+r[0],y*.008,z*.021+r[2])+.07*vn(x*.06,y*.02,z*.06+9.);u=np.hypot((x-r[0])/r[3],(z-r[2])/r[4])/wob;h=r[5];c=h*.22;e=y-r[1]-c;q=np.sqrt(u*u+np.where(e>0,e/(h-c),e/(c*1.6))**2)+1e-6;g=(q-1)*min(r[3],r[4],h*.8)
             f=r[1]+(r[6]*ss(.42,1.,u) if len(r)>6 else 0.);d=smin(d,g,4.);k=np.exp(-np.maximum(g,-3)*.9);F+=f*k;W+=k
         for r in Sh: # a chimney to the open air: x, z, half width, from, to, how much wider it gets towards the bottom
             t=np.clip((y-r[3])/(r[4]-r[3]),0,1);w=r[2]*(1+(r[5] if len(r)>5 else .5)*(1-t)**1.5)*(1+.16*vn(x*.05,y*.045,z*.05+4));g=np.maximum(np.hypot(x-r[0],z-r[1])-w,np.maximum(r[3]-y,y-r[4])*.8);d=smin(d,g,3.)
-        F=F/W;u=ss(0,.12,Wp);return d,F*(1-u)+Fp/Wp*u,rib,W # a path keeps its own level where it crosses a room
-    def floor(s,x,z,F):
-        if s.terr: k=F+.7*vn(x*.11,2.,z*.11);st=s.terr;q=k/st;i=np.floor(q);F=st*(i+ss(.62,1.,q-i))-.1
+        F=F/W;u=ss(0,.12,Wp);s._path=u;return d,F*(1-u)+Fp/Wp*u,rib,W # a path keeps its own level where it crosses a room
+    def floor(s,x,z,F): # right after `core` for the same places
+        if s.terr: F0=F;k=F+.7*vn(x*.11,2.,z*.11);st=s.terr;q=k/st;i=np.floor(q);F=st*(i+ss(.62,1.,q-i))-.1;F=F+(F0-F)*s._path # no steps where one walks
         F=F+.16*fbm(x*.16,1.5,z*.16,2)
         for p in s.pools: # x, level, z, half sizes, depth: the floor goes down under the water
-            u=np.hypot((x-p[0])/p[3],(z-p[2])/p[4])/(1+.16*vn(x*.05+p[0],3.,z*.05)+.07*vn(x*.15,5.,z*.15));F=F+(np.minimum(F,p[1]-p[5])-F)*ss(1.06,.72,u)
+            u=np.hypot((x-p[0])/p[3],(z-p[2])/p[4])/(1+.16*vn(x*.05+p[0],3.,z*.05)+.07*vn(x*.15,5.,z*.15));F=F+(np.minimum(F,p[1]-p[5])-F)*ss(1.06,.72,u)*(1-s._path)
         return F
     def rough(s,x,y,z): # how far the rock stands into the room
         C=s.C;wx=x+2.5*vn(x*.05,y*.05,z*.05);k=C.get('strata',.5);b=C.get('blocky',.6);o=.95*fbm(x*.075,y*.10,z*.075,3)
@@ -102,7 +102,7 @@ class Cave:
         d,F,rib,W=s.core(x,y,z,near);Fl=s.floor(x,z,F);fm=ss(.25,2.6,y-Fl);d=d-s.rough(x,y,z)*-1.*fm*ss(9.,2.,np.abs(d))
         d=np.where(W>1e-5,smax(d,Fl-y,.35),d)
         for q in (s.spikes if near is None else near[3]): # x, z, tip, root, thickness at the root, +1 up -1 down
-            t=(y-q[2])/(q[3]-q[2]);r=q[4]*np.clip(t,0,1.15)**.75*(1+.18*np.sin(y*2.6+q[0])+.20*vn(x*.9,y*.35,z*.9));l=np.hypot(x-q[0]-.25*np.sin(y*.5+q[1]),z-q[1])-r;d=smax(d,-np.maximum(l,(-t)*abs(q[3]-q[2])*.7),.5)
+            t=(y-q[2])/(q[3]-q[2]);r=q[4]*np.clip(t,0,1.15)**.75*(1+.18*np.sin(y*2.6+q[0])+.20*vn(x*.9,y*.35,z*.9));l=np.hypot(x-q[0]-.25*np.sin(y*.5+q[1]),z-q[1])-r;d=smax(d,-np.maximum(np.maximum(l,(-t)*abs(q[3]-q[2])*.7),(t-1.)*abs(q[3]-q[2])-1.5),.5)
         if s.C.get('ribs'): d=smax(d,-rib,.25)
         return d,F,Fl
     def outcrop(s,x,y,z):
@@ -116,6 +116,7 @@ class Cave:
         m=6.;S=[q for q in s.seg if min(q[0][0]-q[0][3],q[1][0]-q[1][3])-m<hi[0] and max(q[0][0]+q[0][3],q[1][0]+q[1][3])+m>lo[0] and min(q[0][2]-q[0][3],q[1][2]-q[1][3])-m<hi[2] and max(q[0][2]+q[0][3],q[1][2]+q[1][3])+m>lo[2]]
         R=[r for r in s.rooms if r[0]-r[3]*1.25-m<hi[0] and r[0]+r[3]*1.25+m>lo[0] and r[2]-r[4]*1.25-m<hi[2] and r[2]+r[4]*1.25+m>lo[2]];T=[r for r in s.shafts if r[0]-r[2]*2-m<hi[0] and r[0]+r[2]*2+m>lo[0] and r[1]-r[2]*2-m<hi[2] and r[1]+r[2]*2+m>lo[2]]
         K=[q for q in s.spikes if q[0]-q[4]-1<hi[0] and q[0]+q[4]+1>lo[0] and q[1]-q[4]-1<hi[2] and q[1]+q[4]+1>lo[2] and min(q[2],q[3])-1<hi[1] and max(q[2],q[3])+1>lo[1]];return S,R,T,K
+    def _off(s,p,a,b): vx,vz=b[0]-a[0],b[2]-a[2];t=min(max(((p[0]-a[0])*vx+(p[2]-a[2])*vz)/max(vx*vx+vz*vz,1e-6),0),1);return np.hypot(p[0]-a[0]-vx*t,p[2]-a[2]-vz*t)
     def grow(s): # stalactites and what stands under them: looks for roof and floor first
         D=s.C.get('drip');
         if not D: return
@@ -137,7 +138,7 @@ class Cave:
             if j==len(hs)-1 or gap<3.: continue
             big=R.uniform()**2.2;r=(.28+1.5*big)*min(1.,gap/12+.35)*D.get('fat',1.);
             if any(np.hypot(p[0]-q[0],p[2]-q[1])<(r+q[2])*.8 for q in taken): continue
-            dc=min([np.hypot(p[0]-c[0],p[2]-c[2])-.55*min(c[3],3.) for w in s.ways for c in w]+[9.]);lo_=.16+.5*R.uniform();L=gap*lo_ if gap<14 else min(gap*.6,3.+22*big*R.uniform(.5,1.1))
+            dc=min([s._off(p,a_,b_)-.55*min(a_[3],3.) for a_,b_,_ in s.seg]+[9.]);lo_=.16+.5*R.uniform();L=gap*lo_ if gap<14 else min(gap*.6,3.+22*big*R.uniform(.5,1.1))
             if gap<9 and dc<r+.6: L=min(L,max(gap-3.0,0.))
             if L<.8: continue
             taken.append((p[0],p[2],r));s.spikes.append((p[0],p[2],top-L,top+1.2,r,-1))
@@ -146,8 +147,29 @@ class Cave:
                 if L+U>gap*.86: s.spikes[-1]=(p[0],p[2],bot-3,top+1.2,r*.9,-1);s.spikes.append((p[0],p[2],top+1,bot-.8,r*1.15,1)) # they have met
                 else: s.spikes.append((p[0],p[2],bot+U,bot-.8,r*1.25,1))
 
+# ---------------------------------------------------------------- many hands
+def hands(name,job,P=None): # the same work cut into parts, each in a python of its own
+    import subprocess;n=int(os.environ.get('HANDS','8'));d=os.path.join(CACHE,'caves');os.makedirs(d,exist_ok=True);f=f'{d}/{name}_{job}';ex=sys.executable if 'python' in os.path.basename(sys.executable).lower() else os.path.join(sys.prefix,'bin','python.exe')
+    if P is not None: np.save(f+'.npy',P)
+    q=[subprocess.Popen([ex,os.path.abspath(__file__),'--part',name,job,str(i),str(n),str(H_),f]) for i in range(n)]
+    if any([w.wait() for w in q]): raise SystemExit(f'{name} {job}: a part failed')
+    o=[dict(np.load(f'{f}_{i}.npz')) for i in range(n)];[os.remove(f'{f}_{i}.npz') for i in range(n)]
+    if P is not None: os.remove(f+'.npy')
+    return [np.concatenate([w[k] for w in o]) for k in sorted(o[0])]
+def part(a): # what one of them does
+    import cavelist
+    global H_
+    name,job,i,n,h,f=a;i=int(i);n=int(n);H_=float(h);s=Cave(cavelist.ALL[name]);s.grow();q=lambda F,P:np.concatenate([F(P[j:j+60000]) for j in range(0,len(P),60000)]) if len(P) else np.zeros((0,3),'f4')
+    if job=='nets': np.savez(f'{f}_{i}.npz',**dict(zip('abc',nets(s,(i,n)))));return
+    P=np.load(f+'.npy');P=P[len(P)*i//n:len(P)*(i+1)//n]
+    if job=='open': P,Nn=P[:,:3],P[:,3:];o=np.zeros(len(P),'f4')
+    if job=='open':
+        for d in(.5,1.2,2.8,6.): o+=np.clip(-q(lambda p:s.field(p[:,0],p[:,1],p[:,2])[0],P+Nn*d)/d,0,1)*.25
+        np.savez(f'{f}_{i}.npz',a=o);return
+    A=q(lambda p:np.stack(s.air(p[:,0],p[:,1],p[:,2]),1),P);np.savez(f'{f}_{i}.npz',a=A[:,0],b=A[:,1],c=A[:,2],d=q(lambda p:s.outcrop(p[:,0],p[:,1],p[:,2]),P) if s.heap else np.full(len(P),40.))
+
 # ---------------------------------------------------------------- the surface
-def nets(s):
+def nets(s,only=None):
     lo,hi=s.box();c0=np.floor(lo/(H_*BR)).astype(int);c1=np.ceil(hi/(H_*BR)).astype(int);g=np.stack(np.meshgrid(*[np.arange(a,b) for a,b in zip(c0,c1)],indexing='ij'),-1).reshape(-1,3);mid=(g+.5)*H_*BR;e=H_*BR
     o=s.core(mid[:,0],mid[:,1],mid[:,2])[0];keep=np.abs(o)<e*.87+6.
     sp=np.zeros(len(g),bool)
@@ -156,7 +178,7 @@ def nets(s):
     for F in range(1): sp|=np.zeros(len(g),bool)
     fl=np.zeros(len(g),bool) # floors under high rooms lie far from the smooth wall of the room
     for r in s.rooms+[ (w[0],w[1],w[2],w[3]+2,w[3]+2,w[4],0.) for W in s.ways for w in W]: fl|=(np.hypot((mid[:,0]-r[0])/(r[3]*1.3+e*.7),(mid[:,2]-r[2])/(r[4]*1.3+e*.7))<1)&(mid[:,1]>r[1]-e-8)&(mid[:,1]<r[1]+e+(r[6] if len(r)>6 else 0))
-    g=g[keep|sp|fl];VK=[];VP=[];FK=[];t0=time.time();ax=np.arange(BR+2)
+    g=g[keep|sp|fl];g=g if only is None else g[only[0]::only[1]];VK=[];VP=[];FK=[];t0=time.time();ax=np.arange(BR+2)
     for b in g:
         base=b*BR;X=((base[0]+ax)*H_).astype('f4');Y=((base[1]+ax)*H_).astype('f4');Z=((base[2]+ax)*H_).astype('f4');x,y,z=np.meshgrid(X,Y,Z,indexing='ij');lo_=base*H_;v=s.field(x,y,z,s.near(lo_,lo_+(BR+2)*H_))[0];n=v<0
         if n.all() or not n.any(): continue
@@ -173,8 +195,12 @@ def nets(s):
             a,bb=[(1,2),(2,0),(0,1)][d_];sl0=[slice(1,BR+1)]*3;sl0[d_]=slice(0,BR);sl1=list(sl0);sl1[d_]=slice(1,BR+1);e0=n[tuple(sl0)];e1=n[tuple(sl1)];w=np.argwhere(e0!=e1)
             if len(w)==0: continue
             off=np.array([1,1,1]);off[d_]=0;w=w+off;fw=n[w[:,0],w[:,1],w[:,2]];A_=np.zeros(3,int);A_[a]=1;B_=np.zeros(3,int);B_[bb]=1;q=[key(w-A_-B_),key(w-B_),key(w),key(w-A_)];q=np.stack(q,1);q[fw]=q[fw][:,::-1];FK.append(q)
-    K=np.concatenate(VK);P=np.concatenate(VP);Q=np.concatenate(FK);K,i=np.unique(K,return_index=True);P=P[i];q=np.searchsorted(K,Q);ok=(K[np.minimum(q,len(K)-1)]==Q).all(1);q=q[ok]
-    print('  carved %d blocks, %d corners, %.0f s'%(len(g),len(P),time.time()-t0),flush=True)
+    K=np.concatenate(VK);P=np.concatenate(VP);Q=np.concatenate(FK);
+    if only is not None: return K,P,Q
+    return sew(K,P,Q,t0)
+def sew(K,P,Q,t0):
+    K,i=np.unique(K,return_index=True);P=P[i];q=np.searchsorted(K,Q);ok=(K[np.minimum(q,len(K)-1)]==Q).all(1);q=q[ok]
+    print('  carved, %d corners, %.0f s'%(len(P),time.time()-t0),flush=True)
     return P,np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]])
 def normals(P,T):
     n=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);o=np.zeros_like(P);[np.add.at(o,T[:,i],n) for i in range(3)];return o/(np.linalg.norm(o,axis=1,keepdims=True)+1e-9)
@@ -190,7 +216,7 @@ def holes(s):
     o=[]
     spots=[(m[0]+np.sin(np.radians(m[3]))*5,m[2]+np.cos(np.radians(m[3]))*5,18+m[4]*2) for m in s.C.get('mouths',[])]+[(r[0],r[1],r[2]*1.6+4) for r in s.shafts]
     for x,z,R in spots:
-        g=np.arange(-R,R+.1,.75);X,Z=np.meshgrid(x+g,z+g,indexing='ij');h=ground(s.C,X,Z);a=np.minimum.reduce([s.air(X,h+e,Z)[0] for e in(-1.1,-.4,.2)]);m=(a<.45)&(np.hypot(X-x,Z-z)<R)
+        g=np.arange(-R,R+.1,.75);X,Z=np.meshgrid(x+g,z+g,indexing='ij');hs=np.stack([ground(s.C,X+i,Z+j) for i,j in((0,0),(1,0),(-1,0),(0,1),(0,-1))]);h0,h1=hs.min(0),hs.max(0);a=np.minimum.reduce([s.air(X,h0-1.1+(h1-h0+1.3)*k,Z)[0] for k in(0.,.2,.4,.6,.8,1.)]);m=(a<.45)&(np.hypot(X-x,Z-z)<R)
         if not m.any(): print('  no way out at',x,z);continue
         p=np.stack([X[m],Z[m]],1);c=p.mean(0);u,sv,vt=np.linalg.svd(p-c,full_matrices=False);t=(p-c)@vt[0];w=np.abs((p-c)@vt[1]).max();L=t.max()-t.min();n=max(1,min(4,int(np.ceil(L/max(w*1.6,3.)))))
         for i in range(n):
@@ -213,30 +239,35 @@ def light(s,P): # how much of the day finds its way to each corner: outward from
     for ax in range(3):
         for d in(1,-1): D2=np.minimum(D2,np.roll(D,d,ax)+st*.5)
     s.day=lambda p:np.exp(-np.minimum(D2[tuple(np.clip(np.round((p-lo)/st).astype(int),0,n-1).T)],200)/s.C.get('dusk',13.));return s.day(P)
-def openness(s,P,Nn): # how much room there is in front of a corner
-    o=np.zeros(len(P),'f4')
-    for d in(.5,1.2,2.8,6.): q=P+Nn*d;v=np.concatenate([s.field(q[i:i+60000,0],q[i:i+60000,1],q[i:i+60000,2])[0] for i in range(0,len(q),60000)]);o+=np.clip(-v/d,0,1)*.25
-    return np.clip(.10+1.15*o,0,1)
+def openness(s,P,Nn): return np.clip(.10+1.15*hands(s.name,'open',np.concatenate([P,Nn],1))[0],0,1) # how much room there is in front of a corner
 
 def build(name,C):
-    t0=time.time();s=Cave(C);print(name,flush=True);s.grow();HO=holes(s);P,T=nets(s);P=P.astype('f8')
+    t0=time.time();s=Cave(C);s.name=name;print(name,flush=True);s.grow();HO=holes(s);P,T=sew(*hands(name,'nets'),t0);P=P.astype('f8')
     h=ground(C,P[:,0],P[:,2]);dh=np.full(len(P),99.)
     for x,z,r in HO: dh=np.minimum(dh,np.hypot(P[:,0]-x,P[:,2]-z)-r)
-    ev=lambda f:np.concatenate([f(P[i:i+60000]) for i in range(0,len(P),60000)])
-    ao_=ev(lambda p:s.air(p[:,0],p[:,1],p[:,2])[0]);oc=ev(lambda p:s.outcrop(p[:,0],p[:,1],p[:,2])) if s.heap else np.full(len(P),40.)
+    ao_,_,_,oc=hands(name,'air',P)
     land=(np.abs(P[:,1]-h)<.35)&(oc>.25)&(ao_>.3);keep=~(land&(dh>5.));keep&=~((P[:,1]>h+.35)&(oc>1.2)&(ao_>1.));T=T[keep[T].all(1)];
     P[:,1]-=np.where(land,-.22*ss(-1.,1.,dh)+1.0*ss(2.7,4.9,dh+.8*vn(P[:,0]*.5,1.,P[:,2]*.5)),0) # a lip over the edge of the gap, which is as ragged as the land is coarse, and then under it
     P,T=tidy(P,T);n0=len(T);k=C.get('thin',.45);P,T=thin(P,T,k) if k<1 else (P,T);Nn=normals(P,T)
-    a=ev(lambda p:np.stack(s.air(p[:,0],p[:,1],p[:,2])[1:],1));fl=ss(.9,.25,P[:,1]-a[:,1])*ss(.45,.8,Nn[:,1]);h=ground(C,P[:,0],P[:,2]);out=ss(-1.5,.3,P[:,1]-h)
+    a=np.stack(hands(name,'air',P)[1:3],1);fl=ss(.9,.25,P[:,1]-a[:,1])*ss(.45,.8,Nn[:,1]);h=ground(C,P[:,0],P[:,2]);out=ss(-1.5,.3,P[:,1]-h)
     day=np.maximum(light(s,P),out);col=np.stack([day,np.maximum(fl,out*ss(.6,.85,Nn[:,1])),s.C['glow'](s,P,Nn,day) if 'glow' in C else np.zeros(len(P)),openness(s,P,Nn)],1)
     print('  %d triangles (%d before), %d spikes, holes %s'%(len(T),n0,len(s.spikes),HO),flush=True)
     o=P.min(0)//CH;cen=P[T].mean(1);ck=np.floor(cen/CH).astype(int);key=ck[:,0]*1000000+ck[:,1]*1000+ck[:,2];blob=b'';L=[];org=np.round(s.box()[0]).astype(int).tolist()
     for k in np.unique(key):
         t=T[key==k];u,inv=np.unique(t,return_inverse=True);p=np.round((P[u]-org)*128)/128;q=[p.astype('<f4').tobytes(),(np.round(Nn[u]*96)/96).astype('<f4').tobytes(),(np.clip(np.round(col[u]*100)/100,0,1)).astype('<f4').tobytes(),inv.reshape(-1,3)[:,::-1].astype('<i4').tobytes()];L.append([len(u),len(t)*3]+[round(float(v),1) for v in np.r_[p.min(0),p.max(0)]]);blob+=b''.join(q)
     z=zlib.compress(blob,9);open(f'{OUT}/{name}.bin','wb').write(z);lo,hi=P.min(0),P.max(0);info=dict(id=name,name=C['name'],sub=C['sub'],size=len(blob),org=org,chunks=L,lo=[round(float(v),1) for v in lo],hi=[round(float(v),1) for v in hi],holes=HO,look=C['look'],style=C.get('style',name),
-        ways=[[[round(float(v),1) for v in q[:5]]+[round(float(d),2)] for q,d in zip(w[::2] if len(w)%2 else np.r_[w[::2],w[-1:]],s.day((w[::2] if len(w)%2 else np.r_[w[::2],w[-1:]])[:,:3]+[0,1.5,0]))] for w in s.ways],rooms=[[float(v) for v in r]+[round(float(s.day(np.array([[r[0],r[1]+2,r[2]]]))[0]),2)] for r in s.rooms],pools=[[float(v) for v in p] for p in s.pools],shafts=[[float(v) for v in p] for p in s.shafts],mouths=[[float(v) for v in m] for m in C.get('mouths',[])],lamps=C.get('lamps',[]),put=C.get('put',[]))
-    if C.get('dress'): C['dress'](s,info)
+        ways=[[[round(float(v),1) for v in q[:5]]+[round(float(d),2)] for q,d in zip(w[::2] if len(w)%2 else np.r_[w[::2],w[-1:]],s.day((w[::2] if len(w)%2 else np.r_[w[::2],w[-1:]])[:,:3]+[0,1.5,0]))] for w in s.ways],rooms=[[float(v) for v in r]+[round(float(s.day(np.array([[r[0],r[1]+2,r[2]]]))[0]),2)] for r in s.rooms],pools=[[float(v) for v in p] for p in s.pools],shafts=[[float(v) for v in p] for p in s.shafts],mouths=[[float(v) for v in m] for m in C.get('mouths',[])],lamps=C.get('lamps',[]),put=[])
     print('  %s: %.1f MB, %d chunks, %.0f s'%(name,len(z)/1e6,len(L),time.time()-t0),flush=True);return info
+_so={}
+def solid(n): # points all over the solid shape of a model
+    if n in _so: return _so[n]
+    _so[n]=None;b=open(f'{GAME}/models/{n}.glb','rb').read();l=struct.unpack_from('<I',b,12)[0];J=json.loads(b[20:20+l]);B=b[28+l:]
+    for o in J['nodes']:
+        if o.get('name','').split('-')[0].split('.')[0]!='col' or 'mesh' not in o: continue
+        def acc(i,ty,w): a=J['accessors'][i];v=J['bufferViews'][a['bufferView']];return np.frombuffer(B,ty,a['count']*w,v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,w)
+        r=J['meshes'][o['mesh']]['primitives'][0];P=acc(r['attributes']['POSITION'],'<f4',3);T=P[acc(r['indices'],{5123:'<u2',5125:'<u4',5121:'u1'}[J['accessors'][r['indices']]['componentType']],1).reshape(-1,3)];k=8;uv=np.array([(i/k,j/k) for i in range(k+1) for j in range(k+1-i)]);P=(T[:,None,0]+uv[None,:,:1]*(T[:,None,1]-T[:,None,0])+uv[None,:,1:]*(T[:,None,2]-T[:,None,0])).reshape(-1,3)
+        _so[n]=np.unique((P*2).round()/2,axis=0)
+    return _so[n]
 def spot(s,x,z,y0,up=40.,down=12.): # the floor at a place, looked for downward from y0+up
     ys=np.arange(y0-down,y0+up,.1);a=s.air(np.full(ys.shape,x),ys,np.full(ys.shape,z))[0];v=a<0
     for i in range(1,len(ys)):
@@ -245,18 +276,28 @@ def spot(s,x,z,y0,up=40.,down=12.): # the floor at a place, looked for downward 
 
 def main():
     import cavelist
+    if '--part' in sys.argv: part(sys.argv[sys.argv.index('--part')+1:]);return
     A=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:];R=os.path.join(CACHE,'caves');os.makedirs(R,exist_ok=True)
     global H_
     if '--quick' in A: H_=1.;A.remove('--quick')
     for n,C in ([] if 'join' in A else cavelist.all_(A)): json.dump(build(n,C),open(f'{R}/{n}.json','w',encoding='utf8'),ensure_ascii=False,separators=(',',':')) # several may be carved side by side; `join` puts the list together
     if 'join' in A: # with the rows of instances.bin that stand in a hole or against the rock of a mouth
-        I=np.frombuffer(zlib.decompress(open(f'{GAME}/world/instances.bin','rb').read()),'<f4').reshape(-1,8);g=np.zeros(len(I),bool)
+        I=np.frombuffer(zlib.decompress(open(f'{GAME}/world/instances.bin','rb').read()),'<f4').reshape(-1,8);W=json.load(open(f'{GAME}/world/world.json',encoding='utf8'));aid=np.zeros(len(I),int)
+        for a,o,c in W['groups']: aid[o:o+c]=a
         for n,C in cavelist.all_([]):
             f=f'{R}/{n}.json'
             if 'isle' not in C or not os.path.exists(f): continue
             q=json.load(open(f,encoding='utf8'));m=np.zeros(len(I),bool)
             for x,z,r in q['holes']: m|=np.hypot(I[:,0]-x,I[:,2]-z)<r+2.5
             for x,y,z,a,w,h,e in q['mouths']: s,c=np.sin(np.radians(a)),np.cos(np.radians(a));u=(I[:,0]-x)*c-(I[:,2]-z)*s;v=(I[:,0]-x)*s+(I[:,2]-z)*c;m|=(np.abs(u)<w+5*e)&(v>-11)&(v<7*e)&(np.abs(I[:,1]-y)<h+14*e)
-            q['gone']=np.nonzero(m)[0].tolist();json.dump(q,open(f,'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));print(n,'takes away',m.sum())
+            s=Cave(C);lo,hi=np.array(q['lo'])-25,np.array(q['hi'])+25
+            for k in np.nonzero((I[:,0]>lo[0])&(I[:,0]<hi[0])&(I[:,2]>lo[2])&(I[:,2]<hi[2])&~m)[0]: # big pieces that would stand in the way, looked at corner by corner
+                a=W['assets'][aid[k]]
+                if a['col']!='mesh': continue
+                v=solid(a['name'])
+                if v is None: continue
+                x,y,z,w=I[k,3:7];Q=np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]]);p=(v*I[k,7])@Q.T+I[k,:3];p=p[(p>lo).all(1)&(p<hi).all(1)]
+                if len(p) and ((s.core(p[:,0],p[:,1],p[:,2])[0]<-.7)&(p[:,1]<ground(C,p[:,0],p[:,2])+14)).any(): m[k]=True;print('   ',a['name'],'reaches into it at',I[k,:3].round().tolist())
+            s.grow();__import__('cavedress').dress(s,q);q['gone']=np.nonzero(m)[0].tolist();json.dump(q,open(f,'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'));print(n,'takes away',m.sum())
     if 'join' in A: json.dump([json.load(open(f'{R}/{n}.json',encoding='utf8')) for n,_ in cavelist.all_([]) if os.path.exists(f'{R}/{n}.json')],open(f'{GAME}/world/caves.json','w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
 if __name__=='__main__': main()

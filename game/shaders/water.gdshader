@@ -32,7 +32,7 @@ void fragment(){
  // wind writes on water in lanes and patches: ruffled where a gust touches down, glassy in between, still under the banks
  vec2 wd=normalize(wind.xz+vec2(1e-4,0.));vec2 pl=vec2(dot(p,wd),dot(p,vec2(-wd.y,wd.x)));float down=max(wp.y-gh(p),0.);float lee=mix(smoothstep(.2,3.5,down),1.,sea);
  vec2 ls=vec2(.0017,.0098);/* one scale everywhere: blending it by depth curls the lanes */float lane=texture(noise_tex,pl*ls-vec2(t*.0030,0.)).r*.42+texture(noise_tex,pl*ls*vec2(2.3,3.7)-vec2(t*.008,0.)+.4).r*.34+texture(noise_tex,pl*ls*vec2(5.1,9.7)-vec2(t*.016,0.)+.7).r*.24;float ruf=mix(.5,smoothstep(.31,.69,lane+.10*(length(wind)-.8)),mix(.70,.90,sea))*lee;ch*=mix(mix(.30,.72,sea),1.18,ruf);
- vec2 n=(texture(noise_tex,p*.021+wind.xz*t*.010).ba-.5)+(texture(noise_tex,p*.063-wind.zx*t*.017+.3).ba-.5)*.8+(texture(noise_tex,p*.23+vec2(-.03,.04)*t).ba-.5)*.6*exp(-vd*.02);
+ vec2 n=(texture(noise_tex,p*.021+gale.xy*.010).ba-.5)+(texture(noise_tex,p*.063-gale.yx*.017+.3).ba-.5)*.8+(texture(noise_tex,p*.23+vec2(-.03,.04)*t).ba-.5)*.6*exp(-vd*.02);
  vec3 gm=cross(dFdy(wp),dFdx(wp));float gl=length(gm);gm=gl>1e-9&&gl<1e9?gm/gl:vec3(0.,1.,0.);if(gm.y<0.)gm=-gm;n*=ch*.62*mix(1.,.42,smoothstep(60.,900.,vd));n+=ripples(p*1.3,t)*raining*.22*exp(-vd*.04);
  vec3 wn=normalize(gm+vec3(n.x,0.,n.y));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
  float me=-VERTEX.z;float bed=ld(SCREEN_UV,INV_PROJECTION_MATRIX);vec2 off=(VIEW_MATRIX*vec4(wn,0.)).xy*.06*clamp(bed-me,0.,3.)/(1.+me*.06);vec2 ru=clamp(SCREEN_UV+off,.002,.998);float rb=ld(ru,INV_PROJECTION_MATRIX);if(rb<me){ru=SCREEN_UV;rb=bed;}
@@ -48,7 +48,7 @@ void fragment(){
  float keep=mix(1.,.45,ruf*smoothstep(80.,500.,vd));if(hit<.98&&FRONT_FACING&&ssr>.5&&worth>.0){vec3 cn=normalize(mix(wn,vec3(0.,1.,0.),.35+.45*smoothstep(20.,260.,vd)));vec3 rw=reflect(normalize(wp-CAMERA_POSITION_WORLD),cn);rw.y=max(rw.y,.012);vec4 sh=shore(wp+vec3(0.,.3,0.),normalize(rw),8.+vd*.015,CAMERA_POSITION_WORLD);float add=sh.a*(1.-hit);rc=(rc*hit+sh.rgb*add)/max(hit+add,.001);hit+=add;}hit*=keep*worth;
  // foam: shoreline swash, breaking crests, storm streaks
  // lace, not dots: threads where two slow noises cross their middle, torn by a finer one
- float cell;{vec2 q=p+(texture(noise_tex,p*.021+t*.004).ba-.5)*9.;float a1=texture(noise_tex,q*.034+wind.xz*t*.012).r,a2=texture(noise_tex,q*.113-t*.009).r,a3=texture(noise_tex,p*.47+t*.011).r;float th=max(1.-abs(a1-.5)*7.5,(1.-abs(a2-.5)*6.)*.86);cell=clamp(th*.80+(a3-.5)*.95+.06,0.,1.);cell=mix(cell,.30+(a1-.5)*.8,smoothstep(120.,500.,vd));}
+ float cell;{vec2 q=p+(texture(noise_tex,p*.021+t*.004).ba-.5)*9.;float a1=texture(noise_tex,q*.034+gale.xy*.012).r,a2=texture(noise_tex,q*.113-t*.009).r,a3=texture(noise_tex,p*.47+t*.011).r;float th=max(1.-abs(a1-.5)*7.5,(1.-abs(a2-.5)*6.)*.86);cell=clamp(th*.80+(a3-.5)*.95+.06,0.,1.);cell=mix(cell,.30+(a1-.5)*.8,smoothstep(120.,500.,vd));}
  float sw=down+sin(t*.8+texture(noise_tex,p*.01).r*14.)*.16;float foam=smoothstep(1.15,.0,sw)*smoothstep(.15,.75,cell+.45*smoothstep(.4,0.,sw));foam+=smoothstep(.12,.40,crest)*sea*smoothstep(.40,.86,cell)*.92;foam+=smoothstep(.45,.05,rb-me)*.5*smoothstep(.3,.7,cell);float calm=(1.-sea)*(1.-.45*warm);foam*=mix(1.,mix(.16,.07,smoothstep(30.,160.,vd)),calm);foam=clamp(foam,0.,1.)*smoothstep(900.,250.,vd);if(wade>.5)foam=clamp(foam+(churn(p,leg0,cell)+churn(p,leg1,cell))*smoothstep(3600.,1400.,vd),0.,1.);
  // from above, ruffled water shows the sky from thousands of small tilted faces and glassy water shows its own depth: that is what draws the lanes
  float hi_=clamp(dot(normalize(CAMERA_POSITION_WORLD-wp),vec3(0.,1.,0.)),0.,1.);vec3 sheen=(far_amb.rgb*.085+far_col.rgb*.010*max(far_sun_.y,0.))*ruf*smoothstep(25.,220.,vd)*smoothstep(.02,.22,hi_)*(1.-tr.g*.6);
@@ -56,7 +56,7 @@ void fragment(){
  ALBEDO=mix(vec3(0.),vec3(.82,.88,.9),foam);EMISSION=mix(body,vec3(0.),foam*.85)+rc*hit*fr*(1.-foam);ROUGHNESS=mix(mix(.045,mix(.13,.34,ruf),smoothstep(25.,700.,vd)),.8,foam);SPECULAR=.5*(1.-hit*.95)*(1.-foam*.6);METALLIC=0.;
  // the sun's road is made of glints, not poured: most of the water in it faces a little away
  vec3 sr=normalize(wp-CAMERA_POSITION_WORLD);sr.y=-sr.y;float road=smoothstep(.90,.985,dot(sr,far_sun_.xyz))*smoothstep(30.,250.,vd);
- if(road>.0){float g1=texture(noise_tex,p*vec2(.23,.11)+wind.xz*t*.03).b,g2=texture(noise_tex,p*vec2(.021,.047)-vec2(t*.006,t*.003)).a;float gli=smoothstep(.47,.64,mix(g1,g2,.3+.7*smoothstep(60.,380.,vd)));SPECULAR*=mix(1.,.24+.7*gli,road);}
+ if(road>.0){float g1=texture(noise_tex,p*vec2(.23,.11)+gale.xy*.03).b,g2=texture(noise_tex,p*vec2(.021,.047)-vec2(t*.006,t*.003)).a;float gli=smoothstep(.47,.64,mix(g1,g2,.3+.7*smoothstep(60.,380.,vd)));SPECULAR*=mix(1.,.24+.7*gli,road);}
  // the last kilometres of sea dissolve into the air above them
  float gone=1.-exp(-vd*far_amb.a*1.6);EMISSION=mix(EMISSION,far_fog.rgb*1.5,gone);SPECULAR*=1.-gone;EMISSION=min(max(EMISSION,vec3(0.)),vec3(12.));
  ROUGHNESS=ROUGHNESS>.04?max(ROUGHNESS,mix(.045,.13,smoothstep(25.,700.,vd))):.5;} // shaded coarsely, a pixel at the foot of a far cliff can come out as not a number, and bloom makes a sun of it

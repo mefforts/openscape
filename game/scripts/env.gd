@@ -40,11 +40,12 @@ func _fall(k: float, ct_: float) -> void:
 	elif q.size() and Color(q[0]) != fallen.a: want = 0. # the last country's settles before this one's begins
 	fallen.n = lerpf(fallen.n, want, k); leafp.visible = fallen.n > .015 and quality > 0 and under < .5
 	if not leafp.visible: return
-	var mt: ShaderMaterial = leafp.multimesh.mesh.material; var br := lerpf(1., .62, night) * lerpf(1., .62, cur[1]); for x in [["amount", fallen.n], ["inside", indoor], ["clock", ct_ * .5], ["tint", Color(fallen.a.r * br, fallen.a.g * br, fallen.a.b * br, 1.)], ["tint2", Color(fallen.b.r * br, fallen.b.g * br, fallen.b.b * br, 1.)], ["wide", fallen.w], ["big", fallen.s]]: mt.set_shader_parameter(x[0], x[1])
+	var mt: ShaderMaterial = leafp.multimesh.mesh.material; var br := lerpf(1., .62, night) * lerpf(1., .62, cur[1]); for x in [["amount", fallen.n], ["inside", indoor], ["clock", ct_ * .5], ["pace", .5], ["tint", Color(fallen.a.r * br, fallen.a.g * br, fallen.a.b * br, 1.)], ["tint2", Color(fallen.b.r * br, fallen.b.g * br, fallen.b.b * br, 1.)], ["wide", fallen.w], ["big", fallen.s]]: mt.set_shader_parameter(x[0], x[1])
 var region := ""
 var lock := false # benchmark is holding effects at fixed settings
 var warm := 8 # reflections run for the first frames, behind the loading screen, so that their shaders are not built at the first doorway
 var air := {low = Vector4.ZERO, high = Vector3.ZERO, sun = Color.WHITE, drift = Vector4.ZERO} # the sky of the country we are in (tools/zones.py SKY)
+func gust() -> Vector3: return Vector3(.86, 0, .5) * cur[6] * (1. + .25 * sin(ct * .11))
 func _air(k: float) -> void:
 	var lo := Vector4(air.low.x, air.low.y, air.low.z, 0.); var hi: Vector3 = air.high; var su := Color.WHITE; var dr := Vector4(air.drift.x, air.drift.y, air.drift.z, 0.)
 	if world.land and beyond.is_empty(): for z in world.land.zones: if z.name == region and z.hue.size():
@@ -56,9 +57,11 @@ var mood := {fog = Color(.6, .7, .8), dens = .0, sat = 1.05, con = 1.04, bri = 1
 var players := {}
 var music := {}
 var ct := 0.0
+var gale := Vector4.ZERO # the wind added up: x and z by the second, and again by the sky's clock (ct)
 var quality := 2
 var night := 0.0
 var indoor := 0.0
+var eye_in := 2.1 # how far the eye opens there
 var gloom := 0. # how deep in a cave the eye is (caves.gd)
 var beyond := {} # behind one of the lone doors (elsewhere.gd): its name, key light and fill
 var city := 0.0
@@ -90,19 +93,19 @@ func _grade() -> GradientTexture1D: # split toning: teal in the shadows, straw i
 func _precip(kind: String, n: int, sz: Vector2) -> MultiMeshInstance3D:
 	var q := QuadMesh.new(); q.size = sz; var sh := Shader.new()
 	sh.code = """shader_type spatial;render_mode unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled,blend_%s;
-global uniform vec3 wind;uniform float amount=0.;uniform vec4 tint:source_color=vec4(1.);uniform float inside=0.;uniform float clock=0.;uniform vec4 tint2:source_color=vec4(1.);uniform float wide=1.;uniform float big=1.;varying float f;varying float g;varying float e;
+global uniform vec3 wind;global uniform vec4 gale;uniform float pace=.55;uniform float amount=0.;uniform vec4 tint:source_color=vec4(1.);uniform float inside=0.;uniform float clock=0.;uniform vec4 tint2:source_color=vec4(1.);uniform float wide=1.;uniform float big=1.;varying float f;varying float g;varying float e;
 float h(float n){return fract(sin(n)*43758.5453);}
-void vertex(){float id=float(INSTANCE_ID);vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h(id*3.71+7.));vec3 B=vec3(%s);vec3 v=vec3(wind.x*%s,-%s*(.8+.4*r.x),wind.z*%s);vec3 p=r*B+v*clock%s;vec3 c=CAMERA_POSITION_WORLD;p=mod(p-c,B)-B*.5;
+void vertex(){float id=float(INSTANCE_ID);vec3 r=vec3(h(id*1.31),h(id*2.17+3.),h(id*3.71+7.));vec3 B=vec3(%s);vec3 v=vec3(wind.x*%s,-%s*(.8+.4*r.x),wind.z*%s);vec3 p=r*B+vec3(gale.z*%s*pace,v.y*clock,gale.w*%s*pace)%s;vec3 c=CAMERA_POSITION_WORLD;p=mod(p-c,B)-B*.5;
  vec3 up=%s;vec3 vd=normalize(p);vec3 sd=normalize(cross(up,vd));e=r.y;g=%s;vec3 w=c+p+(sd*VERTEX.x+up*VERTEX.y)*big*(.7+.6*r.z);f=step(h(id*5.3),amount)*smoothstep(B.x*.5,B.x*.3,length(p))*smoothstep(1.1,3.2,length(p))*(1.-inside);if(f<.01)w=vec3(0.,-9999.,0.);VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;}
 float leaf_(vec2 q,float id){ // broad and notched like a petal, or long and pointed like a leaf, by how wide the country wants them; seen edge on it is narrow
  float t=q.y+.5;float petal=smoothstep(.56,.62,wide);float w=mix(pow(max(sin(3.14159*pow(clamp(t,0.,1.),.78)),0.),1.25)*.62,pow(max(sin(3.14159*pow(clamp(t,0.,1.),1.35)),0.),.62)*.56,petal)*wide;
  float x=abs(q.x+.10*(id-.5)*sin(t*3.14));float n=petal*(1.-smoothstep(0.,.10,x))*.10;w=max(w*g,.015);return smoothstep(w,w*.86,x)*step(0.,t)*smoothstep(1.-n,.985-n,t);}
 void fragment(){vec2 q=UV-.5;float a=%s;ALBEDO=mix(tint.rgb,tint2.rgb,%s);if(wide<.99){float t=UV.y;float x=q.x/max(wide*g,.05);ALBEDO*=(.66+.44*g)*(1.-.30*smoothstep(.075,.0,abs(x))*(1.-t*.6))*(1.+.28*clamp(x*1.6,-1.,1.)*sin(e*40.))*mix(.80,1.08,t);}ALPHA=a*f*tint.a;}""" % ({
-	"rain": ["mix", "34.,22.,34.", "3.2", "17.", "3.2", "", "normalize(v)", "1.", "smoothstep(.5,.1,abs(q.x))*smoothstep(.5,.2,abs(q.y))", "0."],
-	"snow": ["mix", "26.,16.,26.", "3.4", "1.7", "3.4", "+vec3(sin(clock*1.3+r.x*40.),0.,cos(clock*1.1+r.z*40.))*.45", "normalize(cross(vd_(p),vec3(1.,0.,.2)))", "1.", "smoothstep(.5,.15,length(q))", "0."],
-	"leaf": ["mix", "38.,18.,38.", "3.", ".85", "3.", "+vec3(sin(clock*1.7+r.x*40.),.5*sin(clock*2.3+r.y*30.),cos(clock*1.4+r.z*40.))*.8", "normalize(vec3(sin(clock*2.1+r.x*50.),.35+cos(clock*1.6+r.y*50.),sin(clock*1.8+r.z*50.)))", ".22+.78*abs(sin(clock*(2.2+r.x*2.)+r.z*40.))", "leaf_(q,e)", "clamp(e+(g-.6)*.5,0.,1.)"],
-	"ember": ["add", "44.,20.,44.", "1.5", "(-1.5)", "1.5", "+vec3(sin(clock*1.9+r.x*40.),0.,cos(clock*1.6+r.z*40.))*.9", "normalize(cross(vd_(p),vec3(1.,0.,.2)))", "length(p)", "(exp(-dot(q,q)*90.)+.30*smoothstep(.5,.0,length(q))*smoothstep(.5,.0,length(q)))*(.62+.38*sin(clock*9.+e*50.))*smoothstep(2.5,8.,g)", "0."],
-	"dust": ["mix", "46.,14.,46.", "9.", ".2", "9.", "+vec3(0.,sin(clock+r.x*30.)*.6,0.)", "normalize(cross(vd_(p),normalize(vec3(wind.x,0.,wind.z)+1e-3)))", "1.", "smoothstep(.5,.0,abs(q.x))*smoothstep(.5,.0,abs(q.y))", "0."]}[kind] as Array)
+	"rain": ["mix", "34.,22.,34.", "3.2", "17.", "3.2", "3.2", "3.2", "", "normalize(v)", "1.", "smoothstep(.5,.1,abs(q.x))*smoothstep(.5,.2,abs(q.y))", "0."],
+	"snow": ["mix", "26.,16.,26.", "3.4", "1.7", "3.4", "3.4", "3.4", "+vec3(sin(clock*1.3+r.x*40.),0.,cos(clock*1.1+r.z*40.))*.45", "normalize(cross(vd_(p),vec3(1.,0.,.2)))", "1.", "smoothstep(.5,.15,length(q))", "0."],
+	"leaf": ["mix", "38.,18.,38.", "3.", ".85", "3.", "3.", "3.", "+vec3(sin(clock*1.7+r.x*40.),.5*sin(clock*2.3+r.y*30.),cos(clock*1.4+r.z*40.))*.8", "normalize(vec3(sin(clock*2.1+r.x*50.),.35+cos(clock*1.6+r.y*50.),sin(clock*1.8+r.z*50.)))", ".22+.78*abs(sin(clock*(2.2+r.x*2.)+r.z*40.))", "leaf_(q,e)", "clamp(e+(g-.6)*.5,0.,1.)"],
+	"ember": ["add", "44.,20.,44.", "1.5", "(-1.5)", "1.5", "1.5", "1.5", "+vec3(sin(clock*1.9+r.x*40.),0.,cos(clock*1.6+r.z*40.))*.9", "normalize(cross(vd_(p),vec3(1.,0.,.2)))", "length(p)", "(exp(-dot(q,q)*90.)+.30*smoothstep(.5,.0,length(q))*smoothstep(.5,.0,length(q)))*(.62+.38*sin(clock*9.+e*50.))*smoothstep(2.5,8.,g)", "0."],
+	"dust": ["mix", "46.,14.,46.", "9.", ".2", "9.", "9.", "9.", "+vec3(0.,sin(clock+r.x*30.)*.6,0.)", "normalize(cross(vd_(p),normalize(vec3(wind.x,0.,wind.z)+1e-3)))", "1.", "smoothstep(.5,.0,abs(q.x))*smoothstep(.5,.0,abs(q.y))", "0."]}[kind] as Array)
 	sh.code = sh.code.replace("float h(float n)", "vec3 vd_(vec3 p){return normalize(p);}\nfloat h(float n)")
 	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("tint", {"rain": Color(.72, .80, .90, .34), "snow": Color(1, 1, 1, .9), "dust": Color(.86, .62, .38, .22), "ember": Color(1., .4, .1, 1.), "leaf": Color.WHITE}[kind]); q.material = m
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = q; mm.instance_count = n; for i in n: mm.set_instance_transform(i, Transform3D())
@@ -167,7 +170,7 @@ const MOOD := { # fog colour, fog density, saturation, contrast, brightness, vol
 	"The Forsworn Span": [Color(.66, .66, .60), .00042, .98, 1.10, 1.0, .016], "The Vilemarch": [Color(.24, .31, .19), .00044, 1.10, 1.20, 1.0, .010], "The Everkiln": [Color(.44, .22, .15), .00048, 1.12, 1.20, 1.0, .010]}
 
 func update(delta: float, cam: Camera3D, p: Vector3) -> void:
-	hour = fposmod(hour + delta * speed, 24.); ct += delta * (1. + cur[6]); var k := 1. - exp(-delta * .45)
+	hour = fposmod(hour + delta * speed, 24.); ct += delta * (1. + cur[6]); var wd := gust(); gale += Vector4(wd.x, wd.z, wd.x * (1. + cur[6]), wd.z * (1. + cur[6])) * delta; var k := 1. - exp(-delta * .45)
 	region = region_at(p)
 	if auto_weather:
 		next_w -= delta
@@ -211,23 +214,23 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 		var clear: float = (1. - night) * (1. - cur[1]) * (1. - cur[4]); sun.light_energy *= 1. + .20 * clear * (1. - .4 * gold); env.ambient_light_energy *= 1. - .22 * clear * (1. - gold) * (1. - vl); env.fog_density *= 1. - .22 * clear
 		env.adjustment_saturation *= 1.12; env.adjustment_contrast += .055 * (1. - night * .6) - .09 * vl; env.ambient_light_energy *= 1. + .9 * fi + 1.1 * fe
 	if gloom > .002: # under the land the sky lights nothing; the eye opens up, and the air is still
-		env.ambient_light_energy *= lerpf(1., .10, gloom); env.fog_density *= 1. - .85 * gloom; env.fog_height_density *= 1. - gloom; env.tonemap_exposure = lerpf(eye, 2.1, gloom); env.volumetric_fog_density = lerpf(env.volumetric_fog_density, .012, gloom); env.fog_light_energy *= 1. - .8 * gloom
+		env.ambient_light_energy *= lerpf(1., .10, gloom); env.fog_density *= 1. - .85 * gloom; env.fog_height_density *= 1. - gloom; env.tonemap_exposure = lerpf(eye, eye_in, gloom); env.volumetric_fog_density = lerpf(env.volumetric_fog_density, .012, gloom); env.fog_light_energy *= 1. - .8 * gloom
 	env.adjustment_contrast -= .09 * dim # more contrast than this cuts the shade off at black
 	wet = move_toward(wet, 1. if cur[2] > .2 else 0., delta * (.05 if cur[2] > .2 else .015)); snow = move_toward(snow, cur[3], delta * .035)
 	if not lock: # mirror-like surfaces only exist on wet ground, in the city and under a roof; dry countryside does not pay for a full-screen reflection pass
 		warm = maxi(warm - 1, 0); env.ssr_enabled = quality >= 2 and under < .5 and (warm > 0 or wet > .12 or indoor > .3 or region in ["The Frostspine", "Saltglass Flats", "Frostmarch"]) and (region != "Vantage City" or indoor > .3 or warm > 0) # the city has a mirror of its own
 		if not wetroad: _streets()
 		wetroad.visible = quality >= 1 and world.land.org == Vector2.ZERO and maxf(night, wet) > .03 and snow < .5 and Vector2(cam.global_position.x - 1180., cam.global_position.z - 330.).length() < 940. and cam.global_position.y > 6.6
-	var wd: Vector3 = Vector3(.86, 0, .5) * cur[6] * (1. + .25 * sin(ct * .11)); var sp := RenderingServer
-	sp.global_shader_parameter_set("wetness", wet); sp.global_shader_parameter_set("raining", cur[2]); sp.global_shader_parameter_set("snowfall", snow); sp.global_shader_parameter_set("night", night); sp.global_shader_parameter_set("wind", wd); sp.global_shader_parameter_set("player_pos", p)
+	var sp := RenderingServer; var wd := gust()
+	sp.global_shader_parameter_set("wetness", wet); sp.global_shader_parameter_set("raining", cur[2]); sp.global_shader_parameter_set("snowfall", snow); sp.global_shader_parameter_set("night", night); sp.global_shader_parameter_set("wind", wd); sp.global_shader_parameter_set("gale", gale); sp.global_shader_parameter_set("player_pos", p)
 	for q in [["sun", sd], ["moon", md], ["cover", maxf(cur[0], .60 * vl)], ["storm", cur[1]], ["nightf", night], ["flash", flash], ["ct", ct], ["dust", cur[5]]]: sky_mat.set_shader_parameter(q[0], q[1])
 	for q in [[rain, cur[2]], [snowp, cur[3]], [dustp, cur[5]]]:
 		q[0].visible = q[1] > .02
 		if q[0].visible: var mt: ShaderMaterial = q[0].multimesh.mesh.material; mt.set_shader_parameter("amount", q[1]); mt.set_shader_parameter("inside", indoor); mt.set_shader_parameter("clock", ct * .55); var c0: Color = mt.get_shader_parameter("tint"); var br := lerpf(1., .30, night); mt.set_shader_parameter("tint", Color({rain: Color(.72, .80, .90), snowp: Color(1, 1, 1), dustp: Color(.86, .62, .38)}[q[0]] * br, c0.a))
 	_fall(k if delta > .001 else 1., ct)
 	emberp.visible = vl > .05 or air.drift.w > .02
-	if emberp.visible and vl <= .05: var em: ShaderMaterial = emberp.multimesh.mesh.material; em.set_shader_parameter("amount", air.drift.w); em.set_shader_parameter("inside", indoor); em.set_shader_parameter("clock", ct * .30); var dc := Vector3(air.drift.x, air.drift.y, air.drift.z) * lerpf(2.2, 3.4, night); em.set_shader_parameter("tint", Color(dc.x, dc.y, dc.z))
-	elif emberp.visible: var em: ShaderMaterial = emberp.multimesh.mesh.material; em.set_shader_parameter("amount", vl * lerpf(.40, .85, fi)); em.set_shader_parameter("inside", indoor); em.set_shader_parameter("clock", ct * .55); em.set_shader_parameter("tint", Color(1.6, 3.4, .5).lerp(Color(5., 1.7, .35), fi / maxf(vl, .01)))
+	if emberp.visible and vl <= .05: var em: ShaderMaterial = emberp.multimesh.mesh.material; em.set_shader_parameter("amount", air.drift.w); em.set_shader_parameter("inside", indoor); em.set_shader_parameter("clock", ct * .30); em.set_shader_parameter("pace", .30); var dc := Vector3(air.drift.x, air.drift.y, air.drift.z) * lerpf(2.2, 3.4, night); em.set_shader_parameter("tint", Color(dc.x, dc.y, dc.z))
+	elif emberp.visible: var em: ShaderMaterial = emberp.multimesh.mesh.material; em.set_shader_parameter("amount", vl * lerpf(.40, .85, fi)); em.set_shader_parameter("inside", indoor); em.set_shader_parameter("clock", ct * .55); em.set_shader_parameter("pace", .55); em.set_shader_parameter("tint", Color(1.6, 3.4, .5).lerp(Color(5., 1.7, .35), fi / maxf(vl, .01)))
 	# below the surface: thick teal water, light that dies with depth, a slow lens wobble and muffled sound
 	var cp := cam.global_position; under = 1. if cp.y < -.10 and cp.y > world.height(cp.x, cp.z) else 0.; lens.visible = under > 0.; AudioServer.set_bus_effect_enabled(0, 0, under > 0.)
 	if under > 0.:

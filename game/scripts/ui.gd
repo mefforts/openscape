@@ -27,6 +27,7 @@ var hint: Label
 var paces := {}
 var title_tw: Tween
 static var LAND := [ # places that announce themselves once, and are inked on the map from then on: name, line, x, z, reach
+	["The Way Under", "they say the stars went in one winter to get warm", -86, -826, -1], ["The Long Throat", "the rock remembers being water", 1092, -749, -1], ["The Green Well", "the forest fell in, and carried on", -1236, 852, -1], ["The Cold Chimney", "the fire came down this way, and may again", -7060, -26, -1], ["The Gullet", "something went through here, and left the inside of itself behind", -6060, -606, -1], # the caves: named from inside (caves.gd), so no reach of their own
 	["The Kneeling King", "he put the crown down himself", -420, -148, 46], ["Chapel of the Last Lantern", "someone still trims the wick", -42, 232, 30], ["The Lantern Oak", "older than the ring, and in better health", 330, -190, 42],
 	["The Sleeper of Mirrormere", "the water rose to his lip, and thought better of it", -95, -385, 95], ["The Drowned Arcade", "the lake took the other half", -84, -232, 28], ["The Planted Sword", "nobody has asked for it back", -506, 262, 24], ["Fountain of the Drowned Kings", "four of them pour, and it never fills", -480, -752, 15],
 	["Tomb of the Last King", "he would not lie down", 1040, -878, 44], ["Temple of Four Faces", "it sleeps with its eyes closed in every direction", -1140, 380, 48], ["Veilfall", "you hear it before you believe it", -1180, 556, 52],

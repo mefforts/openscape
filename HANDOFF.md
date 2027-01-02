@@ -339,6 +339,11 @@ Other things made in the same night: every country's own rock (`tools/outcrops.p
 - A new `class_name` is unknown to other scripts until the project has been imported once.
 - Comments in `env.gd` one-liners swallow the rest of the line.
 
+## The evening of 2027-01-01
+- **Caves.** `tools/cavelist.py` says where each one runs (ways as points with a width and a height, rooms, shafts, pools, mouths); `tools/caves.py` carves them as a distance field (surface nets, half-metre cells, eight processes) into `world/caves/NAME.bin`; `caves.py join` takes seconds and writes `world/caves.json`: which instances of the island stand in the way (row numbers of `instances.bin`, so **join again after the islands are rebuilt**), and what stands inside (`tools/cavedress.py`, models `tools/cavekit.py`). In the game: `caves.gd`, `cave.gdshader`, `cavewater.gdshader`. The land is cut by two 4x4 globals, `hole_a` and `hole_b` (`hol()` in `ground.gdshaderinc`), so at most eight openings are cut at once, and `World._ground_of` is NAN over them. `env.gloom` is how far from daylight one is. A new piece with a solid shape keeps its own width away from the path (`wide()` in `cavedress.py`).
+- **Zoom.** `reach()` in `player.gd` says how far back the eye may go: 45 m on foot, 70 on the griffin, 140 aboard a ship, 220 on a sky-whale. Past 20 m aboard, the ship no longer stops the eye and `_clear_of()` keeps it outside her.
+- **Wind.** Nothing may be moved by `wind*TIME`. The wind changes, so the product leaps, and further the longer one has played: after half an hour the gusts over the grass ran some fifty times too fast. Use the global `gale`, which is the wind added up (`x`, `y` by the second; `z`, `w` by the sky's clock). The first check of `--selftest --east` looks for it.
+
 ## Engine question
 Staying on Godot is the decision for this laptop (6 GB of video memory, 16 GB of RAM). Before any move to Unreal, rebuild one small area there (lake and castle approach) on a stronger PC and compare the two side by side on the same card. This needs the owner's go-ahead.
 - Quixel Megascans under the Fab Standard License can apparently be used in any engine, but raw files may not be redistributed, so they must not be committed to this public repository. Check the current licence.

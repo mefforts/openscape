@@ -4,11 +4,11 @@ class_name Caves extends Node3D
 const SEEN := 900. # how far off its mouth is drawn
 const LOAD := 1100.
 const LOOK := { # walls, floor, second stone, what grows; colours of wall, of every other bed, of floor; what light is left; [beds a metre, how strong, blocks, wet]; the water
-	0: [Vector4i(61, 51, 8, 49), "8f9298", "6d747e", "d8d2cc", "33485a", [.40, .55, .8, .55], "04141c"],
-	1: [Vector4i(61, 4, 8, 49), "d08a62", "b8644a", "f0c0a0", "5e2c1c", [1.3, .5, .0, 0.], "04141c"],
-	2: [Vector4i(9, 5, 61, 49), "d8d8c4", "b8c0ac", "c8c0a0", "2a3a2c", [.30, .8, .5, .45], "062018"],
-	3: [Vector4i(61, 71, 42, 49), "8c7268", "5e4c48", "86746a", "8a4a2a", [.9, .5, .35, .0], "200400"],
-	4: [Vector4i(61, 71, 44, 49), "a8705e", "7a5450", "7c7a64", "46603a", [.5, .4, .10, .5], "08200a"]}
+	0: [Vector4i(61, 51, 8, 49), "8f9298", "6d747e", "d8d2cc", "33485a", [.40, .55, .8, .55], "04141c", "a09a90", 2.1],
+	1: [Vector4i(61, 4, 8, 49), "d08a62", "b8644a", "f0c0a0", "5e2c1c", [1.3, .5, .0, 0.], "04141c", "d08a62", 1.5],
+	2: [Vector4i(9, 5, 61, 49), "d8d8c4", "b8c0ac", "c8c0a0", "2a3a2c", [.30, .8, .5, .45], "08201c", "7c7a62", 2.1],
+	3: [Vector4i(61, 71, 42, 49), "86807c", "5c5654", "7c7672", "5c4438", [.9, .5, .35, .0], "200400", "5a4c46", 1.5],
+	4: [Vector4i(61, 71, 44, 49), "a8705e", "7a5450", "7c7a64", "5a7048", [.5, .4, .10, .5], "08200a", "4c5648", 1.35]}
 static var D: Array = []
 static var cells := {} # 64 m squares -> the holes that reach into them, true metres
 static func load_() -> Array:
@@ -70,10 +70,12 @@ func update(d: float) -> void:
 		RenderingServer.global_shader_parameter_set("hole_a", M[0]); RenderingServer.global_shader_parameter_set("hole_b", M[1])
 		for i in up: if up[i].chunks.size(): _show(i, tc, tp)
 	at = inside(p); var g := smoothstep(.72, .12, day(c)); gloom = g if d <= 0. else lerpf(gloom, g, 1. - exp(-d * 2.2)); main.env.gloom = gloom
+	if near.size(): main.env.eye_in = LOOK[int(D[at if at >= 0 else near[0]].look)][8]
 	lamp.visible = gloom > .25; lamp.light_energy = smoothstep(.25, .9, gloom) * (2.2 + .12 * sin(Time.get_ticks_msec() * .011) + .08 * sin(Time.get_ticks_msec() * .027)); lamp.global_position = c + pl.cam.global_basis * Vector3(.6, -.5, -1.5) if pl.cam_free else pl.global_position + Vector3(0, 1.7, 0) - pl.cam.global_basis.z * .6
 	for i in up: _more(i, tp, pl.cam_free)
-	if at < 0: if said >= 0 and not box[said].grow(30.).has_point(tp): said = -1
-	elif at != said and not pl.cam_free and day(p) < .55: said = at; seen[D[at].id] = true; main.ui.announce(D[at].name, D[at].sub, 58); main.ui.look_t = 7.; main.ui.seen = D[at].name
+	if at < 0:
+		if said >= 0 and not box[said].grow(30.).has_point(tp): said = -1
+	elif at != said and not pl.cam_free and day(p) < .55: said = at; seen[D[at].id] = true; _found(D[at].name); main.ui.announce(D[at].name, D[at].sub, 58); main.ui.look_t = 7.; main.ui.seen = D[at].name
 	if at >= 0 and not pl.cam_free and p.y < box[at].position.y - 12.: var m: Array = D[at].mouths[0]; pl.warp(Vector3(m[0] - org.x, m[1] + .5, m[2] - org.y)) # through the floor after all
 func _show(i: int, tc: Vector3, tp: Vector3) -> void: # from the open only what lies near a mouth; from within, what is near
 	var U: Dictionary = up[i]; var in_ := inside(tc - Vector3(org.x, 0, org.y)) == i or inside(tp - Vector3(org.x, 0, org.y)) == i; var q: Dictionary = D[i]; var m := 1e9
@@ -89,7 +91,17 @@ func _up(i: int) -> void:
 	for l: Array in q.pools:
 		var mi := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(l[3], l[4]) * 2.7; mi.mesh = pm; var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/cavewater.gdshader"); mt.set_shader_parameter("look", int(q.look)); mt.set_shader_parameter("deep", Color(L[6])); mt.set_shader_parameter("roof", float(q.rooms[0][5]) * .8 if q.rooms.size() else 12.)
 		mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.position = Vector3(l[0] - q.org[0], l[1] - q.org[1], l[2] - q.org[2]); wa.add_child(mi)
+	for f: Array in q.get("falls", []): _fall(f, wa, q)
+	_hot(q)
 	for r: Array in q.put: if not w.lib.has(r[0]): ResourceLoader.load_threaded_request("res://models/%s.glb" % r[0])
+func _fall(f: Array, to: Node3D, q: Dictionary) -> void: # water that comes in through the roof: x, top, z, which way, half width, how much wider below, how far down, how far out
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 22; var C := 6; var hw := float(f[4])
+	for i in n: for c in C: for e in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+		var v := float(i + e[1]) / n; var u := float(c + e[0]) / C; st.set_uv(Vector2(u, v)); st.set_uv2(Vector2(hw, .37)); st.set_normal(Vector3((u - .5) * .9, .35, 1).normalized()); st.add_vertex(Vector3((u * 2. - 1.) * (hw + float(f[5]) * v), -float(f[6]) * v * v, float(f[7]) * v + sin(u * PI) * hw * .3))
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/falls.gdshader"); mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; to.add_child(mi); mi.transform = Transform3D(Basis(Vector3.UP, float(f[3])), Vector3(f[0] - q.org[0], f[1] - q.org[1], f[2] - q.org[2]))
+	var foot := mi.transform * Vector3(0, -float(f[6]), float(f[7])); var bx := AABB(Vector3(-20, -5, -20), Vector3(40, 30, 40))
+	Fx.burst(to, foot + Vector3(0, .6, 0), {n = 60, col = Color(.85, .95, 1, .10), size = 5., speed = 3., spread = 75., grav = Vector3(0, -.4, 0), life = 4., loop = true, box = Vector3(3, .5, 2), grow = 1.6}).visibility_aabb = bx
+func _hot(q: Dictionary) -> void: if int(q.look) == 3 and q.pools.size(): var p: Array = q.pools[0]; _look(q).set_shader_parameter("pool", Vector4(p[0] - org.x, p[1], p[2] - org.y, p[3]))
 static func _read(q: Dictionary, got: Array) -> void: # on a thread of its own
 	var b := FileAccess.get_file_as_bytes("res://world/caves/%s.bin" % q.id).decompress(int(q.size), FileAccess.COMPRESSION_DEFLATE); var o := 0
 	for c: Array in q.chunks:
@@ -99,7 +111,7 @@ static func _read(q: Dictionary, got: Array) -> void: # on a thread of its own
 func _look(q: Dictionary) -> ShaderMaterial:
 	var k := "cave%d" % int(q.look); if w.mats.has(k): return w.mats[k]
 	var L: Array = LOOK[int(q.look)]; var m := ShaderMaterial.new(); m.shader = load("res://shaders/cave.gdshader"); w.mats[k] = m
-	m.set_shader_parameter("lay", L[0]); m.set_shader_parameter("tw", Color(L[1])); m.set_shader_parameter("tw2", Color(L[2])); m.set_shader_parameter("tf", Color(L[3])); m.set_shader_parameter("fill", Color(L[4])); m.set_shader_parameter("beds", Vector4(L[5][0], L[5][1], L[5][2], L[5][3])); m.set_shader_parameter("look", int(q.look)); return m
+	m.set_shader_parameter("lay", L[0]); m.set_shader_parameter("tw", Color(L[1])); m.set_shader_parameter("tw2", Color(L[2])); m.set_shader_parameter("tf", Color(L[3])); m.set_shader_parameter("fill", Color(L[4])); m.set_shader_parameter("beds", Vector4(L[5][0], L[5][1], L[5][2], L[5][3])); m.set_shader_parameter("look", int(q.look)); m.set_shader_parameter("tout", Color(L[7])); return m
 func _more(i: int, tp: Vector3, hurry := false) -> void: # a chunk a frame; all of them at once for whoever is standing in front of it
 	var U: Dictionary = up[i]; var q: Dictionary = D[i]
 	if U.task >= 0:
@@ -113,9 +125,9 @@ func _more(i: int, tp: Vector3, hurry := false) -> void: # a chunk a frame; all 
 		for h: Array in q.holes: mo = minf(mo, maxf(0., Vector2(h[0] - q.org[0] - mid.x, h[1] - q.org[2] - mid.z).length() - h[2]))
 		b.position += Vector3(q.org[0], 0, q.org[2]) + Vector3(0, q.org[1], 0); U.chunks.append({mi = mi, box = b, mouth = mo}); g.clear(); t = 0.
 		if Time.get_ticks_usec() - t0 > (1500 if not hurry and (tp - tp.clamp(box[i].position, box[i].end)).length() > 60. else 1000000): return
-	if U.put.size():
+	while U.put.size():
 		var r: Array = U.put[0]; var f := "res://models/%s.glb" % r[0]
-		if not w.lib.has(r[0]):
+		if not w.lib.has(r[0]) and not hurry:
 			if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: U.put.push_back(U.put.pop_front()); return
 			if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_LOADED: ResourceLoader.load_threaded_get(f)
 		U.put.pop_front(); var e := Greats.model(w, r[0]); var h := Node3D.new(); U.node.add_child(h); h.transform = Transform3D(Basis.from_euler(Vector3(r[6] if r.size() > 6 else 0., r[4], 0.)).scaled(Vector3.ONE * r[5]), Vector3(r[1] - q.org[0], r[2] - q.org[1], r[3] - q.org[2])); var L := []
@@ -123,6 +135,10 @@ func _more(i: int, tp: Vector3, hurry := false) -> void: # a chunk a frame; all 
 		for s in e.shapes: var cs := CollisionShape3D.new(); cs.shape = s; cs.transform = h.transform; U.body.add_child(cs)
 		for a in e.anchors: if World.LK.has(a[0]): L.append([U.node.transform * h.transform * a[1], a[0]])
 		_lit(L, true); U.lamps.append_array(L)
+		if not hurry: break
+func _found(n: String) -> void: # a cave counts as a place found, and is inked on the map at its door
+	if main.ui.found.has(n) or not main.ui.LAND.any(func(q): return q[0] == n): return
+	main.ui.found[n] = true; main.ui._ink(n); main.ui._save(); Skills.gain("find", 60.); Fx.sound(main.ui, "discover", -4.)
 func _lamps(i: int, on: bool) -> void:
 	var L := []; if on: for l: Array in D[i].lamps: L.append([Vector3(l[0] - org.x, l[1], l[2] - org.y), l[3]])
 	_lit(L if on else up[i].lamps, on); up[i].lamps = L

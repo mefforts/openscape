@@ -48,6 +48,7 @@ func run(main) -> void:
 	if "--reap" in OS.get_cmdline_user_args(): await reap(P, W); await deal(P, W); await learn(P, W); await shelf(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--rides" in OS.get_cmdline_user_args(): await rides(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--west" in OS.get_cmdline_user_args(): await west(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	await breeze()
 	P.warp(Vector3(700, 30, 330)); P.global_position.y = W.height(700, 330) + .1; P.yaw = -PI / 2; await secs(.5); P.auto_in = Vector2(0, 1); await secs(1.); var wk: float = await speed_of(1.); check("walk speed", absf(wk - 6.) < .35, "%.2f m/s" % wk)
 	P.auto_in = Vector2.ZERO; P.warp(Vector3(700, W.height(700, 330) + .1, 330), -PI / 2); P.set_mount("horse"); await secs(.4); P.auto_in = Vector2(0, 1); await secs(1.2); var h: float = await speed_of(1.); check("horse is 1.8x", absf(h / 6. - 1.8) < .1, "%.2fx" % (h / 6.))
 	P.auto_in = Vector2.ZERO; P.set_mount("griffin"); P.warp(Vector3(0, 220, 300), 0.); P.auto_in = Vector2(0, 1); await secs(2.); var g: float = await speed_of(1.); check("griffin is 2.8x", absf(g / 6. - 2.8) < .1, "%.2fx" % (g / 6.))
@@ -213,6 +214,13 @@ func west(P: Player, W: World) -> void:
 			nr = minf(nr, Vector2(P.global_position.x - q[1].x, P.global_position.z - q[1].z).length())
 			if nr < 21.: break
 		P.auto_in = Vector2.ZERO; check("walk into " + q[0], nr < 21. and P.global_position.y > (q[4] if q[4] > 9. else W.height(q[1].x, q[1].z) + q[4]), "%.1f m from the middle, %.1f m up, from %.1v" % [nr, P.global_position.y - W.height(q[1].x, q[1].z), from])
+func breeze() -> void: # the wind once ran faster the longer one played, because a changing wind was multiplied by the time
+	var wrong := []; var odd := RegEx.create_from_string("(wind(\\.\\w+)?\\s*\\*\\s*(TIME|t|clock)\\b)|((TIME|clock)\\s*\\*\\s*wind)")
+	for f in DirAccess.get_files_at("res://shaders"): if f.ends_with(".gdshader") and odd.search(FileAccess.get_file_as_string("res://shaders/" + f)): wrong.append(f)
+	for f in ["env.gd", "life.gd"]: if odd.search(FileAccess.get_file_as_string("res://scripts/" + f)): wrong.append(f)
+	var was: float = m.env.ct; m.env.ct += 20000.; await frames(3); var gone := 0.; var time := 0.
+	for i in 90: var g0: Vector4 = m.env.gale; await m.get_tree().process_frame; gone += Vector2(m.env.gale.x - g0.x, m.env.gale.y - g0.y).length() / maxf(m.env.cur[6], .01); time += m.get_process_delta_time()
+	m.env.ct = was; check("the wind keeps its own pace, however long one plays", wrong.is_empty() and gone < 1.4 * time and gone > .6 * time, "%.2f of it %s" % [gone / time, wrong])
 func ui_prompt(m_) -> String: return m_.ui.prompt.text
 func bridge(P: Player, _W: World) -> void: # from end to end on a horse at its fastest, down one strand of the coil and up the other
 	var L: Array = JSON.parse_string(FileAccess.get_file_as_string("res://world/span.json"))
@@ -539,7 +547,9 @@ func along(P: Player, tf: Transform3D, L: Array) -> String: # walk through these
 		var g: Vector3 = tf * Vector3(L[i][0], L[i][1], L[i][2]); var t := 0.; var from := P.global_position; var lim := 3. + from.distance_to(g) / 3.
 		while Vector2(g.x - P.global_position.x, g.z - P.global_position.z).length() > .9:
 			P.yaw = atan2(-(g.x - P.global_position.x), -(g.z - P.global_position.z)); P.cyaw = P.yaw; P.cpitch = -.12; P.auto_in = Vector2(0, 1); await m.get_tree().process_frame; t += minf(m.get_process_delta_time(), .05)
-			if t > lim: P.auto_in = Vector2.ZERO; return "stuck at %s on the way to %s" % [(tf.affine_inverse() * P.global_position).snapped(Vector3.ONE * .1), Vector3(L[i][0], L[i][1], L[i][2]).snapped(Vector3.ONE * .1)]
+			if t > lim:
+				var on := []; for k in P.get_slide_collision_count(): var c := P.get_slide_collision(k); on.append("%s %s at %s facing %s" % [c.get_collider(), c.get_collider_rid().get_id(), (tf.affine_inverse() * c.get_position()).snapped(Vector3.ONE * .1), c.get_normal().snapped(Vector3.ONE * .1)])
+				P.auto_in = Vector2.ZERO; return "stuck at %s on the way to %s; against %s" % [(tf.affine_inverse() * P.global_position).snapped(Vector3.ONE * .1), Vector3(L[i][0], L[i][1], L[i][2]).snapped(Vector3.ONE * .1), on]
 		if absf(P.global_position.y - g.y) > 2.2: P.auto_in = Vector2.ZERO; return "at %.1f high instead of %.1f by %s" % [(tf.affine_inverse() * P.global_position).y, L[i][1], Vector3(L[i][0], L[i][1], L[i][2]).snapped(Vector3.ONE * .1)]
 	P.auto_in = Vector2.ZERO; return ""
 func stronghold(P: Player, W: World) -> void: # the Stillwatch: walked from the causeway to the crown, both levers, the lift, then everybody in it
@@ -954,6 +964,9 @@ func sails(P: Player, W: World) -> void: # boats and skyships carry people: ever
 	await secs(.3); check("and is lifted to the rail", P.deck == no + 1 and P.on_g and P.global_position.y > g + 30., "%.1f m up" % (P.global_position.y - g)); await pic("sail_rail")
 	to = (f[1][0] as Node3D).transform * Vector3(0, 6, -11.) - P.global_position; P.yaw = atan2(-to.x, -to.z); P.auto_in = Vector2(0, 1); await secs(.9); P.auto_in = Vector2.ZERO; await secs(.8)
 	var l: Vector3 = S.carrier(no).affine_inverse() * P.global_position; check("and steps over onto the deck", P.deck == no and P.on_g and l.y > 5. and l.y < 6.5, "%.1f, %.1f, %.1f as the ship sees it" % [l.x, l.y, l.z])
+	P.zoom_t = 20.; var fw := InputEventMouseButton.new(); fw.button_index = MOUSE_BUTTON_WHEEL_DOWN; fw.pressed = true; for i in 40: P._unhandled_input(fw)
+	P.cpitch = -.25; await secs(3.); var hull: AABB = S.by_no[no][0].get_child(0).mesh.get_aabb(); var eye_: Vector3 = (S.by_no[no][0] as Node3D).global_transform.affine_inverse() * P.cam.global_position; await pic("sail_far"); check("the whole ship can be seen from her own deck", P.cdist > 120. and not hull.has_point(eye_), "%.0f m out" % P.cdist)
+	P.zoom_t = 24.; await secs(2.); eye_ = (S.by_no[no][0] as Node3D).global_transform.affine_inverse() * P.cam.global_position; check("and the eye never rests inside her", not hull.has_point(eye_), "%.0f m out" % P.cdist); await pic("sail_mid")
 	P.zoom_t = 9.; await secs(6.); await pic("sail_deck"); var r: Array = await _still(P, no, 20.); check("the ferry carries one off", r[2] and r[0] < .25 and r[1] > 80., "slid %.2f m while going %.0f m, always on deck: %s" % r)
 	to = (f[1][0] as Node3D).transform.basis.z; P.yaw = atan2(-to.x, -to.z); var y0 := P.global_position.y; var v0: Vector3 = S.carrier(no).affine_inverse() * P.global_position; P.velocity.y = 8.2; P.on_g = false; await secs(1.2); var v1: Vector3 = S.carrier(no).affine_inverse() * P.global_position; check("a jump comes down where it went up", P.on_g and P.deck == no and v0.distance_to(v1) < .4, "%.2f m off" % v0.distance_to(v1))
 	to = (f[1][0] as Node3D).transform * Vector3(2.9, 6, -10.) - P.global_position; P.yaw = atan2(-to.x, -to.z); P.auto_in = Vector2(0, 1); await secs(to.length() / 6. - .05); to = (f[1][0] as Node3D).transform.basis.z; P.yaw = atan2(-to.x, -to.z); await secs(3.2); P.auto_in = Vector2.ZERO; await secs(.3); l = S.carrier(no).affine_inverse() * P.global_position; check("one can walk about on it", P.deck == no and P.on_g and l.z > v1.z + 8., "%.1f, %.1f, %.1f" % [l.x, l.y, l.z])

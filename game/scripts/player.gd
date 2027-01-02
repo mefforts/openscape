@@ -85,7 +85,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			if rmb: yaw = cyaw
 		if e.pressed and e.button_index == MOUSE_BUTTON_MIDDLE and not ui_open and not busy: auto_run = not auto_run; msg.emit("Auto-run on" if auto_run else "Auto-run off")
 		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: zoom_t = maxf(zoom_t * .87, 1.6)
-		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom_t = minf(zoom_t * 1.15, 26.)
+		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom_t = minf(zoom_t * 1.15, reach())
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if (lmb or rmb) and not ui_open else Input.MOUSE_MODE_VISIBLE
 	elif e is InputEventMouseMotion and (lmb or rmb) and not ui_open:
 		cyaw -= e.relative.x * .0042; cpitch = clampf(cpitch - e.relative.y * .0036, -1.35, 1.15)
@@ -330,11 +330,22 @@ func _footfall(gy: float) -> void:
 	elif mount == "horse": Fx.burst(get_parent(), global_position + Vector3.UP * .1, {n = 5, col = Color(.60, .52, .40, .30), size = .8, speed = 1., spread = 80., grav = Vector3(0, .4, 0), life = .9, grow = 1.7})
 
 func mv_free() -> bool: return tuck <= 0.
+func reach() -> float: return (220. if deck < 100 else 140.) if deck >= 0 else (70. if mount == "griffin" else 45.) # how far back the eye may go: far enough to see all of what carries us
+func _clear_of(back: Vector3) -> float: # how far back from here the eye is out of the ship we stand on
+	var u: Array = get_parent().ships.by_no[deck & ~1]; var n: Node3D = u[0]; var b: AABB = (n.get_child(0) as MeshInstance3D).mesh.get_aabb().grow(1.5); var tf := n.global_transform.affine_inverse(); var o := tf * eye; var v := tf.basis * back
+	if not b.has_point(o): return 0.
+	var far_ := 1e9; for i in 3: if absf(v[i]) > 1e-4: far_ = minf(far_, ((b.end[i] if v[i] > 0. else b.position[i]) - o[i]) / v[i])
+	return far_
 func _camera(d: float) -> void:
+	if zoom_t > reach(): zoom_t = lerpf(zoom_t, reach(), 1. - exp(-d * 1.2)) # stepped off: come closer again, without a jerk
 	loom = lerpf(loom, loom_t, 1. - exp(-d * 1.6)); zoom = lerpf(zoom, zoom_t + loom * 5.5, 1. - exp(-d * 9.)); var hgt: float = {"": 1.62, "horse": 2.5, "griffin": 2.6}[mount] + loom * 1.1; var piv := global_position + Vector3.UP * hgt
 	eye.x = piv.x; eye.z = piv.z; eye.y = lerpf(eye.y, piv.y, 1. - exp(-d * 16.)) if absf(eye.y - piv.y) < 3 else piv.y
-	var bs := Basis.from_euler(Vector3(cpitch, cyaw, 0)); var back := bs.z; var sph := SphereShape3D.new(); sph.radius = .22; var q := PhysicsShapeQueryParameters3D.new(); q.shape = sph; q.transform = Transform3D(Basis(), eye); q.motion = back * zoom; q.exclude = [get_rid()]; q.collision_mask = 1
-	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := zoom * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); var cv: Caves = get_parent().caves
+	var bs := Basis.from_euler(Vector3(cpitch, cyaw, 0)); var back := bs.z; var sph := SphereShape3D.new(); sph.radius = .22; var q := PhysicsShapeQueryParameters3D.new(); q.shape = sph; q.transform = Transform3D(Basis(), eye); var out_ := zoom; var skip: Array[RID] = [get_rid()]
+	if deck >= 100 and zoom_t > 20. and get_parent().ships.carries(deck): # looked at from outside: nothing of the ship itself is in the way
+		var u: Array = get_parent().ships.by_no[deck & ~1]; skip.append((u[4] as StaticBody3D).get_rid()); if u[5].size(): skip.append((u[5][1] as StaticBody3D).get_rid())
+		out_ = maxf(zoom, _clear_of(back))
+	q.motion = back * out_; q.exclude = skip; q.collision_mask = 1
+	var r := get_world_3d().direct_space_state.cast_motion(q); var dd := out_ * r[0]; cdist = dd if dd < cdist else lerpf(cdist, dd, 1. - exp(-d * 6.)); var p := eye + back * cdist + bs.x * (.35 if mount == "" else 0.) * clampf(cdist / 4., 0, 1); var cv: Caves = get_parent().caves
 	if cv == null or cv.at < 0 and not cv.open_(p, 2.): p.y = maxf(p.y, world.height(p.x, p.z) + .28)
 	var hm: Home = get_parent().home; if hm and hm.at != "" and hm.room: p = hm.keep(p)
 	if deck >= 0 and deck < 100: var dq: Array = get_parent().motion.deck(p); if dq.size(): p.y = maxf(p.y, dq[1] + .5)
