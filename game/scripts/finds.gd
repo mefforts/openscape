@@ -73,6 +73,7 @@ static func setup() -> void:
 	Greats.first = all.size(); all.append_array(Greats.load_()); great_n = all.size()
 	if FileAccess.file_exists("res://world/patchwork.json"): all.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://world/patchwork.json")).finds) # the Patchwork's own, after everything
 	for q: Dictionary in Caves.load_(): if q.has("wide"): var m: Array = q.mouths[0]; all.append(["cave", int(q.wide), m[0], m[2], deg_to_rad(m[3] + 180.), m[1]]) # the newest, so after all of them
+	for i in Realms.load_().size(): var q: Dictionary = Realms.at[i]; all.append(["realm", i, q.x, q.z, q.yaw, q.y, q.room])
 	for i in all.size(): (by.get_or_add(Vector2i(floori(all[i][2] / 16384.), floori(all[i][3] / 16384.)), []) as Array).append(i)
 static func near(x: float, z: float, r: float) -> Array:
 	var out := []; var c := Vector2i(floori(x / 16384.), floori(z / 16384.)); var k := ceili(r / 16384.)
@@ -83,12 +84,13 @@ static func title(i: int) -> String:
 	if all[i][0] == "harbour": var k := int(all[i][1]) * 37 % 160; return "%s %s" % [QUAY[0][k % 20], QUAY[1][k / 20]]
 	if all[i][0] == "mark": return MARK[int(all[i][1])][0]
 	if great(i): return Greats.OF[all[i][0]][0][int(all[i][1])]
+	if all[i][0] == "realm": return Realms.at[int(all[i][1])].name
 	var n: Array = OF[all[i][0]][0]; return n[int(all[i][1]) % n.size()]
-static func room(i: int) -> float: return all[i][6] if all[i][0] == "mark" or great(i) else 22. # how far its level ground goes
+static func room(i: int) -> float: return all[i][6] if all[i][0] in ["mark", "realm"] or great(i) else 22. # how far its level ground goes
 static func great(i: int) -> bool: return Greats.first >= 0 and i >= Greats.first and i < great_n
-static func lore(i: int) -> String: return OF.cave[2][int(all[i][1])] if all[i][0] == "cave" else Greats.OF[all[i][0]][2][int(all[i][1]) % 2] if great(i) else MARK[int(all[i][1])][2] if all[i][0] == "mark" else OF[all[i][0]][2][i % 2]
-static func hint(i: int) -> String: return MARK[int(all[i][1])][1] if all[i][0] == "mark" else Greats.OF[all[i][0]][1] if great(i) else OF[all[i][0]][1] # what it looks like from a long way off
+static func lore(i: int) -> String: return Realms.at[int(all[i][1])].sub if all[i][0] == "realm" else OF.cave[2][int(all[i][1])] if all[i][0] == "cave" else Greats.OF[all[i][0]][2][int(all[i][1]) % 2] if great(i) else MARK[int(all[i][1])][2] if all[i][0] == "mark" else OF[all[i][0]][2][i % 2]
+static func hint(i: int) -> String: return Realms.at[int(all[i][1])].hint if all[i][0] == "realm" else MARK[int(all[i][1])][1] if all[i][0] == "mark" else Greats.OF[all[i][0]][1] if great(i) else OF[all[i][0]][1] # what it looks like from a long way off
 static func rumour(x: float, z: float) -> Array: # the nearest nobody has shown you: [what it looks like, where, how far]
 	var best := -1; var bd := 60000.
 	for i in near(x, z, 60000.): var l := Vector2(all[i][2] - x, all[i][3] - z).length(); if l < bd and not seen.has(i): bd = l; best = i
-	return [] if best < 0 else [MARK[int(all[best][1])][1] if all[best][0] == "mark" else Greats.OF[all[best][0]][1] if great(best) else OF[all[best][0]][1], Vector2(all[best][2], all[best][3]), bd]
+	return [] if best < 0 else [MARK[int(all[best][1])][1] if all[best][0] == "mark" else Realms.at[int(all[best][1])].hint if all[best][0] == "realm" else Greats.OF[all[best][0]][1] if great(best) else OF[all[best][0]][1], Vector2(all[best][2], all[best][3]), bd]

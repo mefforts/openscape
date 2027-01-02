@@ -1,6 +1,6 @@
 shader_type spatial;
 // slow lights going up in a spiral round something old: the Elder, the ward of ice. Quads that face the eye, drawn out along their way
-render_mode unshaded,cull_disabled,blend_add,depth_draw_never,shadows_disabled;
+render_mode unshaded,cull_disabled,blend_add,depth_draw_never,shadows_disabled,fog_disabled;
 global uniform float night;uniform float clock=0.;uniform vec4 shape=vec4(4.,14.,30.,2.);// radius below, radius above, height, turns
 uniform vec3 tint=vec3(1.,.7,.3);uniform float size=.12;uniform float life=16.;uniform float reach=260.;uniform float day=.45;varying float e;varying vec2 k_;
 float h(float n){return fract(sin(n)*43758.5453);}

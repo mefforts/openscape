@@ -39,14 +39,14 @@ func within(x: float, z: float, r: float) -> PackedFloat32Array: # what shaders/
 	for q: Array in doors: if absf(q[1] - x) < r + 320. and absf(q[2] - z) < r + 320.: out.append_array([q[1] + sin(q[4]) * 3., q[3], q[2] + cos(q[4]) * 3., (1000. if r < 1000. else 3000.) + 11.]) # level ground before every door, and no tree in the way
 	if r < 1000.: for i in range(12, 16): var L: Vector2 = Fray.OLD[i][0]; if absf(L.x - x) < r + 60. and absf(L.y - z) < r + 60.: out.append_array([L.x, 0., L.y, 1036.]) # room to fight in, round the lamps of the lords
 	if r < 1000.: for i: int in Finds.near(x, z, r + 560.):
-		if Finds.all[i][0] == "cave": continue
+		if Finds.all[i][0] in ["cave", "realm"]: continue
 		if Finds.great(i): var g: Array = Finds.all[i]; for q in Greats.FOOT[g[0]]: out.append_array([g[2] + cos(g[4]) * q[0] + sin(g[4]) * q[1], 0., g[3] - sin(g[4]) * q[0] + cos(g[4]) * q[1], 1000. + q[2]]) # along its own outline
 		elif Surrounds.at.has(i): # close up to its foot, but not in front of it, nor on the path
 			var q: Array = Finds.all[i]; var s: Dictionary = Surrounds.at[i]; var f: float = s.foot; out.append_array([q[2], 0., q[3], 1003. + f]); for e in [[f + 8., 13.], [f + 24., 11.], [f + 42., 11.]]: out.append_array([q[2] + sin(q[4]) * e[0], 0., q[3] + cos(q[4]) * e[0], 1000. + e[1]])
 			for e: Array in s.put: if absf(e[1] - x) < r + 20. and absf(e[2] - z) < r + 20.: out.append_array([e[1], 0., e[2], 1001.5])
 			out.append_array(s.track)
 		else: out.append_array([Finds.all[i][2], 0., Finds.all[i][3], 1018. + Finds.room(i)])
-	else: for i: int in Finds.near(x, z, r * 1.5 + 480.): var q: Array = Finds.all[i]; if q[0] != "cave":
+	else: for i: int in Finds.near(x, z, r * 1.5 + 480.): var q: Array = Finds.all[i]; if not q[0] in ["cave", "realm"]:
 		out.append_array([q[2], q[5], q[3], 3000. + Finds.room(i)]) # level ground, and nothing said about it
 		if Surrounds.at.has(i) and r < 4300.: out.append_array(Surrounds.at[i].swell); out.append_array(Surrounds.at[i].track)
 	Surrounds.about(x, z, r, out)

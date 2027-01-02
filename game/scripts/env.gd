@@ -2,6 +2,8 @@ class_name Env extends Node3D
 ## Sky, sun, day cycle, blended weather, regional mood, lightning, ambience.
 var world: World
 var hour := 17.2
+var realm := 0. # how far into one of the realms we are, and its air (scripts/realms.gd)
+var realm_m := {}
 var speed := .02        # game hours per real second
 var sky_mat := ShaderMaterial.new()
 var env := Environment.new()
@@ -184,7 +186,8 @@ func snap(cam: Camera3D, p: Vector3) -> void:
 	wet = 1. if cur[2] > .3 else cur[2] * 1.5; snow = cur[3]; region = region_at(p); apply(.0001, cam, p, 1.)
 
 func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
-	var a := (hour - 6.) / 24. * TAU; var sd := Vector3(cos(a) * .86, sin(a), .32 + .22 * cos(a)).normalized(); var md := Vector3(-cos(a) * .8, -sin(a) * .8 + .12, .55).normalized()
+	var hr := hour; if realm > 0. and realm_m.has("hour"): hr += wrapf(realm_m.hour - hour, -12., 12.) * smoothstep(0., 1., realm) # there are places that keep to an hour of their own
+	var a := (hr - 6.) / 24. * TAU; var sd := Vector3(cos(a) * .86, sin(a), .32 + .22 * cos(a)).normalized(); var md := Vector3(-cos(a) * .8, -sin(a) * .8 + .12, .55).normalized()
 	night = sm(.10, -.12, sd.y); world.night = night; world.indoor = 1. if beyond.size() else maxf(indoor, under); var gold := sm(.36, .03, absf(sd.y - .02)); var occ: float = 1. - cur[0] * .30 - cur[1] * .52 - cur[5] * .3
 	if sd.y > -.09: sun.look_at_from_position(sd * 10., Vector3.ZERO)
 	if md.y > -.05: moonl.look_at_from_position(md * 10., Vector3.ZERO)
@@ -198,7 +201,10 @@ func apply(delta: float, cam: Camera3D, p: Vector3, k: float) -> void:
 	city = lerpf(city, 1. if region == "Vantage City" else 0., k if delta > .001 else 1.); var blue := sm(.17, .0, sd.y) * lerpf(1., .35, sm(-.10, -.30, sd.y)); env.ambient_light_energy = lerpf(1.18 + gold * .45, 2.9 + city * .3, night) + blue * 2.6 * (1. - vl) + 1.1 * vl; env.ambient_light_sky_contribution = lerpf(lerpf(1., .66, maxf(night, blue * .9)), .45, vl); env.ambient_light_color = Color(.24, .33, .52).lerp(Color(.40, .36, .52), blue * .6).lerp(Color(.42, .30, .62), city).lerp(Color(.30, .34, .40), fe).lerp(Color(.40, .32, .36), fi)
 	# on dark soil under a low sun next to nothing is thrown back up, and a wood in the morning was black: the eye opens up to the sky between the trunks
 	var dim := sm(.17, .05, soil.r * .3 + soil.g * .55 + soil.b * .15) * sm(.80, .35, sd.y) * (1. - night) * (1. - indoor) * (1. - vl); env.ambient_light_energy *= 1. + 2.6 * dim
-	var m: Array = mood_of(region); var fk := k if delta > .001 else 1.; _air(fk); sun.light_color = sun.light_color * air.sun
+	var m: Array = mood_of(region)
+	if realm > 0.:
+		m = [m[0].lerp(realm_m.fog, realm), lerpf(m[1], realm_m.dens, realm), lerpf(m[2], realm_m.sat, realm), lerpf(m[3], realm_m.con, realm), m[4], lerpf(m[5], realm_m.vol, realm)]; var dk_: float = realm * maxf(night, blue * .8); env.ambient_light_energy *= 1. + realm_m.boost * dk_; env.ambient_light_color = env.ambient_light_color.lerp(realm_m.amb, dk_ * .7); env.ambient_light_sky_contribution = lerpf(env.ambient_light_sky_contribution, .48, dk_)
+	var fk := k if delta > .001 else 1.; _air(fk); sun.light_color = sun.light_color * air.sun
 	mood.fog = mood.fog.lerp(m[0], fk); mood.dens = lerpf(mood.dens, m[1], fk); mood.sat = lerpf(mood.sat, m[2], fk); mood.con = lerpf(mood.con, m[3], fk); mood.bri = lerpf(mood.bri, m[4], fk); mood.vol = lerpf(mood.vol, m[5], fk)
 	# with the sun high the air is thinner and bluer, so far things keep their shape
 	var day: float = (1. - gold) * (1. - night) * (1. - cur[1]); var fc: Color = mood.fog.lerp(Color(.55, .66, .80), .42 * day * (1. - vl)) * lerpf(1., .055 + .10 * vl, night); fc = fc.lerp(Color(1., .70, .50) * .78, gold * .30 * (1. - night) * (1. - vl)); fc = fc.lerp(Color(.80, .52, .28) * lerpf(1., .15, night), cur[5] * .85); fc = fc * lerpf(1., .55, cur[1])

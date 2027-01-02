@@ -42,9 +42,9 @@ func setup(world: World) -> void:
 		mats.append(ms); mms.append(mm)
 
 # ---- people of the wide world's towns: rows of their own for the paths, and a fixed stretch of folk for each town
-const GROW := 44 # paths a town may have
+const GROW := 80 # paths a town may have
 const GMAX := 440 # and people
-const GS := 5 # as many towns at once as towns.gd keeps up, and one place of quarters.gd
+const GS := 6 # as many towns at once as towns.gd keeps up, and one place of quarters.gd
 const GW := 128 # points to a path
 var g_img: Image; var g_tex: ImageTexture; var g_way := PackedFloat32Array(); var g_at := -1
 func guests(slot: int, rows: Array, who: Array, at: Vector3, wide := 150.) -> void: # rows: PackedFloat32Array of GW points (x y z room); who: rows of STRIDE numbers, path numbers counted from this town's first. Nobody = the town has gone

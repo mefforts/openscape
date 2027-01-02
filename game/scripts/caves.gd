@@ -156,7 +156,7 @@ func _more(i: int, tp: Vector3, hurry := false) -> void: # a chunk a frame; all 
 		for k in [["mesh", 150.], ["det", 40.]]: if e[k[0]]:
 			var mi := MeshInstance3D.new(); mi.mesh = e[k[0]]; mi.visibility_range_end = k[1]; h.add_child(mi)
 			if r[0].begins_with("uc_"): mi.visibility_range_end = 0.; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; h.visible = false
-		if r[0].begins_with("uc_"): U.rooms.append([h, Vector3(r[1], r[2], r[3]), r[0] == "uc_mouth"]); t = 0.
+		if r[0].begins_with("uc_"): U.rooms.append([h, Vector3(r[1], r[2], r[3]), r[0].begins_with("uc_mouth")]); t = 0.
 		if r[0] == "uc_dome": # what comes in at the eye of it, and where it falls
 			var sp := SpotLight3D.new(); h.add_child(sp); sp.position = Vector3(0, 46.5, 30); sp.rotation.x = -PI / 2.; sp.spot_range = 62.; sp.spot_angle = 17.; sp.spot_angle_attenuation = .7; sp.spot_attenuation = .35; sp.light_color = Color(.86, .93, 1.); sp.light_energy = 15.; sp.shadow_enabled = true; sp.light_volumetric_fog_energy = 9.; sp.distance_fade_enabled = true; sp.distance_fade_begin = 120.; sp.distance_fade_length = 40.
 		for s in e.shapes: _solid(U.node, s, h.transform)

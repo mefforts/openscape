@@ -160,7 +160,7 @@ func _process(d: float) -> void:
 	var cv: Caves = get_parent().caves; var under_: bool = cv != null and cv.inside(global_position) >= 0
 	if under_:
 		wy = cv.water(global_position); gy = -9. if wy > -1e5 else global_position.y - .2; if wy < -1e5: wy = minf(0., global_position.y - 40.) # below the land the land is no floor, and the water has a level of its own
-	else: wy = maxf(world.tarn(global_position.x, global_position.z), 0.)
+	else: wy = maxf(maxf(world.tarn(global_position.x, global_position.z), 0.), get_parent().realms.water(global_position.x, global_position.z) if get_parent().realms else 0.)
 	_carry(); swim = gy < wy - 1.0 and global_position.y < wy - .75 and mount != "griffin"
 	if swim and mount == "horse" and steed == "lanternback": swim = false; gy = -.75; wy = 0. # it swims, and does not see what the fuss is about
 	if swim and mount == "horse": set_mount("")

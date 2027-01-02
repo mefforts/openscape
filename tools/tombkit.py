@@ -56,13 +56,84 @@ def sleeper(x,y,z,k,a,n): # one of the kings
         slab(0,0,0,16,2.4,15,ash,L,True,.94);slab(0,2.4,0,14.4,.9,13.6,ore,M);slab(0,3.3,0,14.8,2.3,14,pale,L,True,.95)
         with at((0,5.6,-.4)): effigy(b,('crown','hood','helm')[n%3],n,2 if k>.5 else 1)
 # ---------------------------------------------------------------- the pieces. Each gives its doors [x, y, z, which way one goes out of it], its room [x0 x1 y0 y1 z0 z1] and ways through it
-def mouth(): # the house over the stair
-    for k in range(5):
-        hw=17-2.4*k;y=2.3+2.35*k;z0=-1.+1.5*k;z1=33-2.3*k
-        for u in pm: slab(u*(3.9+(hw-3.9)/2),-6,(z0+z1)/2,hw-3.9,y+6,z1-z0,[slate,dust,stone,stone,ash][k],S,k<4)
-        slab(0,-6 if k<1 else 2.3+2.35*(k-1)-.1,(max(z0,17.5)+z1)/2,7.9,2.4 if k else 8.3,z1-max(z0,17.5),stone,S,True)
-        for u in pm: slab(u*(3.9+(hw-3.9)/2),y,(z0+z1)/2,hw-3.9+.5,.35,z1-z0+.5,pale,L)
-    slab(0,8.6,9,7.9,4.,17,stone,S,True) # over the way in
+def core_(w=3.2): # what every house has: stone about the way down
+    for u in pm: slab(u*(3.9+w/2),-6,8.5,w,15.,19,stone,S,True)
+    slab(0,8.6,8.5,7.8+2*w,1.6,19,stone,S,True);slab(0,-6 if False else 2.,18.6,7.8+2*w,8.2,2.2,stone,S,True)
+def shell_(t):
+    if t in 'ae':
+        for k in range(5):
+            hw=17-2.4*k;y=2.3+2.35*k;z0=-1.+1.5*k;z1=33-2.3*k
+            for u in pm: slab(u*(3.9+(hw-3.9)/2),-6,(z0+z1)/2,hw-3.9,y+6,z1-z0,[slate,dust,stone,stone,ash][k],S,k<4)
+            slab(0,-6 if k<1 else 2.3+2.35*(k-1)-.1,(max(z0,17.5)+z1)/2,7.9,2.4 if k else 8.3,z1-max(z0,17.5),stone,S,True)
+            for u in pm: slab(u*(3.9+(hw-3.9)/2),y,(z0+z1)/2,hw-3.9+.5,.35,z1-z0+.5,pale,L)
+        slab(0,8.6,9,7.9,4.,17,stone,S,True) # over the way in
+        if t=='e':
+            with at((0,7.,25.5),(0,180,0),(.92,.92,.92)): effigy(b,'crown',5,2)
+            col((0,20,25.5),(11,27,8));slab(0,6.2,25.5,15,1.2,11,ash,L,True,.95)
+        return
+    core_()
+    if t=='b':
+        R_=(21.,20.);hh=lambda x,z: 13.4*max(0.,1-(x/R_[0])**2-((z-14)/R_[1])**2)**.5+.35*sin(x*.9+z*.4)+.3*sin(z*1.1-x*.3)
+        n=30;V_={}
+        for i in range(n+1):
+            for j in range(n+1):
+                x=-R_[0]+2*R_[0]*i/n;z=.9+(33.4-.9)*j/n;V_[i,j]=(x,hh(x,z)-1.2,z)
+        T=[t_ for i in range(n) for j in range(n) for t_ in ([V_[i,j],V_[i,j+1],V_[i+1,j+1]],[V_[i,j],V_[i+1,j+1],V_[i+1,j]])];b.tri(T,None,None,'lightmoss',hexc('8a9468'))
+        for k in range(4): # the hill, and room left in it for the stair
+            w,d=(36,32,26,17)[k],(30,27,23,16)[k]
+            if k<3: [col((u*(3.8+(w/2-3.8)/2),1.2+k*2.6,15.5),(w/2-3.8,2.7,d)) for u in pm]
+            else: col((0,9.9,15.5),(w,2.4,d))
+        x=-19.
+        while x<19.: # the face of it: great stones on end
+            w=rng.uniform(1.9,2.9)
+            if abs(x+w/2)>7.6: h=max(hh(x+w/2,1.2)+rng.uniform(-.2,1.4),1.6);b.rock((x+w/2,h*.42,.4),(w*.56,h*.66,1.25),R,hexc([stone,dust,ash][int(x*7)%3])*.95,2,rough=.18);col((x+w/2,h/2,.3),(w,h,2.2))
+            x+=w*.94
+        for u in pm: b.rock((u*5.9,4.,-1.1),(1.75,6.2,1.7),R,hexc(ash),2,rough=.14);col((u*5.9,4,-1.1),(3,11,3))
+        b.rock((0,11.2,-1.1),(9.6,1.9,2.5),R,hexc(stone)*.98,2,rough=.12);col((0,11,-1),(18,3,4.4))
+        for k in range(11): # and the ring about it
+            a_=.62+(2*pi-1.24)*(k+.5)/11+pi;x,z=25*sin(a_),13+25*cos(a_);h=rng.uniform(5.,9.5);
+            with at((x,0,z),(rng.uniform(-7,7),deg(a_)+rng.uniform(-12,12),rng.uniform(-6,6))): b.rock((0,h*.42,0),(rng.uniform(1.2,1.9),h*.6,.95),R,hexc([ash,dust,stone][k%3])*.95,2,rough=.16);b.colbox((0,h*.45,0),(2.6,h,1.5))
+    if t=='c':
+        n=28
+        for i in range(n):
+            a_=360*i/n
+            with at((0,0,14),(0,a_,0)):
+                if min(a_%360,360-a_%360)>180-15 : slab(0,8.9,15.,3.5,3.2,1.5,stone,S,True);continue
+                slab(0,-3,15.,3.5,15.1,1.5,[stone,dust][i%2],S,True);slab(0,-3,15.3,3.7,4.4,1.9,slate,L)
+                if i%2==0: slab(0,1.4,15.9,1.1,9.4,.8,pale,L);slab(0,10.8,15.95,1.6,.7,1.1,pale,L)
+                else: lancet(0,5.4,15.85,1.,2.,.28,.4,pale,m=5);slab(0,3.2,15.6,2.,3.,.5,soot,L)
+        sculpt([(0,11.9,14,16.9),(0,12.5,14,17.5),(0,13.2,14,17.5),(0,13.2,14,15.2),(0,15.4,14,15.),(0,15.9,14,15.6),(0,16.3,14,15.6)],pale,S,28);col((0,13.9,14),(26,4.6,26))
+        sculpt([(0,16.3+13.5*sin(u),14,14.4*cos(u)**.9+.05) for u in np.linspace(0,1.5,9)],green,M,28,flute=.03);col((0,21,14),(18,9,18))
+        for i in range(14): a_=2*pi*i/14;b.cyl((14.5*sin(a_),16.4,14+14.5*cos(a_)),(1.2*sin(a_),29.6,14+1.2*cos(a_)),.01,.01,M,gold,4,False) if False else None
+        sculpt([(0,29.4,14,1.9),(0,30.4,14,1.1),(0,31.6,14,1.6),(0,32.8,14,.9),(0,36,14,.06)],gold,G,12)
+    if t=='d':
+        for k,(w,y0,y1,c_) in enumerate(((16.6,-4,3.2,slate),(15.6,3.2,10.4,stone))): slab(0,y0,10.5,w,y1-y0,21,c_,S) if y0>8 else [slab(u*(3.9+(w/2-3.9)/2),y0,10.,w/2-3.9,y1-y0,20,c_,S,True) for u in pm]
+        poly([(-8.8,10.2),(8.8,10.2),(0,24.5)],9.5,20.6,slate,SH if 'SH' in globals() else L);col((0,13,9.5),(12,5.6,20));col((0,18,9.5),(5,5,20))
+        for j in range(4):
+            for u in pm:
+                z=2.5+j*5.4;slab(u*9.3,-3,z,2.,12.,1.7,stone,S,True);slab(u*9.3,9,z,2.5,.6,2.2,pale,L);pin(u*9.3,9.6,z,.95,7.5,ash);beam((u*9.,8.4,z),(u*5.6,14.6,z),.7,.9,pale,L)
+                lancet(u*8.,5.4,z+2.7,.01,.01,.01,.01,pale) if False else None
+        rod((0,24.2,-.8),(0,25.,19.6),.35,pale,L,None,6);[pin(0,24.6,z,.5,2.6,pale) for z in np.arange(1.5,19,2.9)]
+def front_(t):
+    if t in 'ae':
+        rib(-1.6,DW+.1,DS,DH+.1,1.6);rib(-2.2,DW+.9,DS+.3,DH+1.,1.,ash)
+        poly([(-7.4,9.4),(7.4,9.4),(0,15.6)],-.6,2.6,dust,S);beam((-8,9.4,-1.6),(0,16.2,-1.6),1.,1.2,pale,L);beam((8,9.4,-1.6),(0,16.2,-1.6),1.,1.2,pale,L);slab(0,8.7,-1.,16,.9,3.4,pale,L);slab(0,6.4,.5,7.4,2.4,.6,stone,S) if False else None
+        loop(0,11.8,-2.1,1.5,1.5,.45,.5,gold,G,16);rod((0,11.8,-2.),(0,11.8,-1.7),.8,ore,M,.8,12)
+        return
+    rib(-1.6,DW+.1,DS,DH+.1,1.6)
+    if t=='b': return
+    rib(-2.2,DW+.9,DS+.3,DH+1.,1.,ash)
+    if t=='c':
+        poly([(-8.4,10.),(8.4,10.),(0,14.6)],-3.6,4.6,dust,S);beam((-9,10.,-6.1),(0,15.,-6.1),.9,1.,pale,L);beam((9,10.,-6.1),(0,15.,-6.1),.9,1.,pale,L);slab(0,9.1,-3.6,17.6,1.,5.2,pale,L,True);loop(0,11.6,-6.3,1.1,1.1,.3,.4,gold,G,14)
+        for u in pm: pillar(u*7.4,-5.2,9.1,.95,pale)
+    if t=='d':
+        poly([(-8.4,8.9),(8.4,8.9),(0,27.)],-.9,2.4,stone,S);beam((-9.2,9.,-1.9),(0,28.,-1.9),1.,1.3,pale,L);beam((9.2,9.,-1.9),(0,28.,-1.9),1.,1.3,pale,L);slab(0,8.7,-1.2,17.4,.8,3.,pale,L)
+        loop(0,15.2,-2.3,3.,3.,.5,.6,pale,L,20);b.cyl((0,15.2,-2.05),(0,15.2,-1.9),2.7,2.7,'paint',hexc('9fd8ff'),20,True,emit=.62)
+        for k in range(6): a_=pi*k/6;beam((-2.8*cos(a_),15.2-2.8*sin(a_),-2.3),(2.8*cos(a_),15.2+2.8*sin(a_),-2.3),.22,.3,pale,L)
+        pin(0,27.6,-1.7,1.1,6.5,ash)
+        for u in pm: slab(u*9.4,-2,-1.6,3.2,16,3.4,stone,S,True,.94);slab(u*9.4,14,-1.6,3.5,.7,3.7,pale,L);pin(u*9.4,14.7,-1.6,1.7,11,ash);[pin(u*9.4+e*1.35,14.7,-1.6+f*1.35,.45,4.,ash) for e in pm for f in pm]
+def mouth(style='a'): # the house over the stair. a: steps and a gable, b: a barrow among standing stones, c: round, under a dome, d: a tall front with pinnacles, e: as a, and the king himself behind it
+    shell_(style)
     with falling(2,-.6),at((0,0,2)):
         ln=30;vault(-1.4,ln+.05,m=6)
         for u in pm: slab(u*(DW+.5),-1.5,ln/2-.5,1.,DS+1.5,ln+1.,stone,S,True)
@@ -73,10 +144,7 @@ def mouth(): # the house over the stair
         vault(31.2,36.2);[slab(u*(DW+.5),-1,33.8,1.,DS+1,5.2,stone,S,True) for u in pm]
     for k,(w,y) in enumerate(((11,.10),(9.5,-.15),(8,.10))[:1]): slab(0,-3,-3.6,14,3.1,11.6,pale,L,True)
     for k in range(3): slab(0,-3-.34*k,-10-.55*k,14+1.2*k,3.1-.0*k-.0,1.2,ash,L,k==0)
-    # the front
-    rib(-1.6,DW+.1,DS,DH+.1,1.6);rib(-2.2,DW+.9,DS+.3,DH+1.,1.,ash)
-    poly([(-7.4,9.4),(7.4,9.4),(0,15.6)],-.6,2.6,dust,S);beam((-8,9.4,-1.6),(0,16.2,-1.6),1.,1.2,pale,L);beam((8,9.4,-1.6),(0,16.2,-1.6),1.,1.2,pale,L);slab(0,8.7,-1.,16,.9,3.4,pale,L);slab(0,6.4,.5,7.4,2.4,.6,stone,S) if False else None
-    loop(0,11.8,-2.1,1.5,1.5,.45,.5,gold,G,16);rod((0,11.8,-2.),(0,11.8,-1.7),.8,ore,M,.8,12)
+    front_(style)
     for u in pm:
         slab(u*6.,-1,-1.4,2.4,10,2.4,stone,S,True);slab(u*6,-.1,-1.5,3.,1.2,3.,slate,L);slab(u*6.,8.1,-1.4,3.1,.9,3.1,pale,L)
         with at((u*9.6,0,-3.)):
@@ -295,11 +363,11 @@ def shrine(): # a small round room, and one thing in it
 def plug(): # a door that was walled up, and somebody set before it
     slab(0,-.6,.9,2*DW+.6,DS+DH+.8,1.2,dust,S,True);lancet(0,DS-.6,.2,DW-.9,DH-.4,.4,.5,pale,m=6);slab(0,0,-.1,2.6,1.1,1.8,ash,L,True)
     sleeper(0,1.1,-.1,.15,180,4);return [],[-3,3,-1,9,0,1.5],[]
-KIT=dict(mouth=mouth,**{'pass':pass_},steps=steps_,cross=cross_,nave=nave,well=well,gulf=gulf,dome=dome,ossuary=ossuary,shrine=shrine,plug=plug)
+KIT=dict(mouth=mouth,**{'mouth_'+t:(lambda t=t: mouth(t)) for t in 'bcde'},**{'pass':pass_},steps=steps_,cross=cross_,nave=nave,well=well,gulf=gulf,dome=dome,ossuary=ossuary,shrine=shrine,plug=plug)
 site='choir';walk=[];cameras={};F_=os.path.join(HERE,'.tombkit')
 os.makedirs(F_,exist_ok=True)
 for i,(n_,fn) in enumerate(KIT.items()):
     if ONLY and n_ not in ONLY: continue
-    b=B(911+i);far=False;rng=random.Random(i+70);o,r,w=fn();b.crisp()
+    b=B(911+i+(200 if '_' in n_ else -4 if i>4 else 0));far=False;rng=random.Random(i+70-(4 if i>4 else 0));o,r,w=fn();b.crisp()
     for d in b.k['s']: d['c'][...,:3]=d['c'][...,:3]*.86+.05
     V=np.concatenate([d['p'] for d in b.k['s']]).reshape(-1,3);print('OUT',n_,count(b.k),len(b.col),V.min(0).round(1),V.max(0).round(1),len(b.anchor),flush=True);json.dump(dict(doors=o,room=r,ways=w),open(f'{F_}/{n_}.json','w'));b.save('uc_'+n_,2.6,14,ground=False)

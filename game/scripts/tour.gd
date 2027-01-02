@@ -82,6 +82,16 @@ const QUIET := [
 	{id = "u_song", title = "The Hall That Froze Mid-Song", sub = "it is one note, and it has been going on for four hundred years", hour = 20., weather = "Clear", drift = 0., secs = 17, path = [], under = 3},
 	{id = "u_hours", title = "The Court of Buried Hours", sub = "it is always a quarter to noon in here", hour = 20., weather = "Clear", drift = 0., secs = 17, path = [], under = 4},
 	{id = "u_garden", title = "The Greenhouse That Kept Going", sub = "it sank in a night, and the plants never noticed", hour = 20., weather = "Clear", drift = 0., secs = 17, path = [], under = 5}]
+## places with weather of their own (realms.gd), a street in one of the cities and a hall under a great ruin
+const REALMS := [
+	{id = "r_bough", title = "The Evening Bough", sub = "the sun has been just about to set since anybody started counting", hour = 18.55, weather = "Clear", drift = .01, secs = 20, path = [], site = ["realm", "bough"], keys = [[900, 20, 6, 0, 0, 150], [700, -30, 26, 0, 0, 190], [560, -330, 130, 0, 0, 215], [300, -660, 260, 0, 0, 225], [-60, -760, 330, 0, 0, 220]]},
+	{id = "r_crown", title = "The Cold Crown", sub = "everyone who ever lost a war here is still on duty", hour = 20.6, weather = "Clear", drift = .01, secs = 20, path = [], site = ["realm", "crown"], keys = [[1500, 60, 30, 0, 0, 190], [1050, -20, 70, 0, 0, 200], [680, -300, 190, 0, 0, 210], [260, -640, 330, 0, 0, 200]]},
+	{id = "r_acres", title = "The Unmoored Acres", sub = "the land let go, one field at a time, and nobody had the heart to tell the farmers", hour = 17.2, weather = "Clear", drift = .01, secs = 20, path = [], site = ["realm", "acres"], keys = [[460, 40, 12, 0, 0, 110], [330, -90, 80, 0, 0, 190], [210, -300, 210, 0, 0, 270], [-120, -430, 350, 0, 0, 300]]},
+	{id = "r_muster", title = "The Red Muster", sub = "they camped here for one night, ninety years ago", hour = 17.5, weather = "Clear", drift = .01, secs = 20, path = [], site = ["realm", "muster"], keys = [[880, 43, 7, 520, 20, 40], [690, 34, 7, 300, 8, 45], [480, 22, 12, 0, 0, 48], [300, -40, 40, 0, 0, 52], [120, -230, 95, 0, 0, 50]]},
+	{id = "r_tide", title = "The Gilded Tide", sub = "nobody has gone to bed since it was founded", hour = 17.45, weather = "Clear", drift = .01, secs = 26, path = [], site = ["realm", "tide"], keys = [[244.2, 30.0, 1.0, 217.2, 115.5, 4], [224.7, 100.1, 0.9, 167.8, 179.9, 5], [185.7, 161.4, 0.9, 100.1, 224.7, 5], [130.4, 208.6, 1.3, 25.7, 244.7, 8], [76.0, 234.0, 16, 60, 120, 40], [150, 300, 70, 0, 20, 80], [330, 230, 130, 0, 0, 90]]},
+	{id = "r_sun", title = "The Sunken Sun", sub = "they built it a house so that it would stay", hour = 17.35, weather = "Clear", drift = .01, secs = 20, path = [], site = ["realm", "sun"], keys = [[860, 5, 5, 0, 0, 90], [560, 0, 6, 0, 0, 110], [330, 0, 10, 0, 0, 125], [270, -210, 110, 0, 0, 120], [60, -400, 215, 0, 0, 130]]},
+	{id = "r_street", title = "Octobermarket", sub = "thirty-two towns were asked if they would like to be cities, and nobody thought it over", hour = 16.9, weather = "Clear", drift = .015, secs = 16, path = [], site = ["spot", 118876.8, NAN, -86495.2, 1.087], keys = [[0, 0, 2.2, 60, 0, 5], [18, 0, 2.3, 80, 0, 7], [36, 0, 3.4, 100, 0, 9], [52, 0, 20, 160, 0, 10], [64, -4, 52, 220, 0, 8]]},
+	{id = "r_dome", title = "Under the Great Ruins", sub = "there are thirty-two of them, and every one left the door open", hour = 12., weather = "Clear", drift = .0, secs = 16, path = [], site = ["spot", 19736.4, -79.4, -232332.7, 2.466], cave = true, keys = [[54, 3, 0, 27, 0, 13], [50, 8, 3, 26, 0, 14], [43, 15, 9, 26, 0, 14], [30, 19, 15, 26, 0, 12]]}]
 var one: Foe # whose portrait this is
 func _sit(c: Dictionary) -> void: # somebody great, and the hero in front of them, to show how great
 	var k: int = c.stand; var key := Fray.old(k); var R: Fray = m.fray; var L: Array = Fray.OLD[k]; var o: Vector2 = m.world.land.org; if R.camps.has(key): R.strike_camp(key)
@@ -152,6 +162,7 @@ func _site(c: Dictionary) -> void:
 	if q[0] == "spot": ground = func(_s: float) -> Array: return [q[1], q[2], q[3], q[4]]
 	elif q[0] == "door": # one of the doors of the Patchwork, or the other side of it
 		var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/patchwork.json")); var g: Array = (J.there if q[2] else J.here).filter(func(o): return int(o[0]) == q[1])[0]; ground = func(_s: float) -> Array: return [g[1], g[3], g[2], g[4]]
+	elif q[0] == "realm": var g: Dictionary = Realms.at.filter(func(o): return o.id == q[1])[0]; ground = func(_s: float) -> Array: return [g.x, g.y, g.z, g.yaw]
 	elif q[0] == "town":
 		var t: Dictionary = land.ways.towns.filter(func(o): return o.n == q[1])[0]; ground = func(_s: float) -> Array: return [t.x, t.y, t.q, t.a]
 	elif q[0] == "giant":
@@ -172,7 +183,7 @@ func _keyed(c: Dictionary) -> Array:
 		var u := float(i) / n * (K.size() - 1); var k := mini(int(u), K.size() - 2); u -= k; var v := []
 		for j in 6: v.append(cubic_interpolate(K[k][j], K[k + 1][j], K[maxi(k - 1, 0)][j], K[mini(k + 2, K.size() - 1)][j], u))
 		var g: Array = ground.call(i / 20.); var f := Vector3(sin(g[3]), 0, cos(g[3])); var x := Vector3(f.z, 0, -f.x); var at := Vector3(g[0] - o.x, 0, g[2] - o.y); var h: float = m.world.height(at.x, at.z) if is_nan(g[1]) else g[1]; gy = h if is_nan(gy) else lerpf(gy, h, .03); at.y = gy
-		var p: Vector3 = at + f * v[0] + x * v[1] + Vector3.UP * v[2]; low = maxf(lerpf(low, m.world.height(p.x, p.z) + 1.7, .12), m.world.height(p.x, p.z) + 1.5) if i else m.world.height(p.x, p.z) + 1.7; p.y = maxf(p.y, low); var l: Vector3 = (at + f * v[3] + x * v[4] + Vector3.UP * v[5] - p).normalized()
+		var p: Vector3 = at + f * v[0] + x * v[1] + Vector3.UP * v[2]; low = maxf(lerpf(low, m.world.height(p.x, p.z) + 1.7, .12), m.world.height(p.x, p.z) + 1.5) if i else m.world.height(p.x, p.z) + 1.7; p.y = p.y if c.has("cave") else maxf(p.y, low); var l: Vector3 = (at + f * v[3] + x * v[4] + Vector3.UP * v[5] - p).normalized()
 		var yaw := atan2(-l.x, -l.z); yaw = last + wrapf(yaw - last, -PI, PI) if i else yaw; out.append([p.x, p.y, p.z, yaw, asin(l.y), clampf((yaw - last) * -3., -.08, .08) if i else 0.]); last = yaw
 	if c.site[0] == "giant": m.beasts.clock = 300.
 	return out
@@ -197,7 +208,7 @@ func _ready() -> void:
 		q[0].set_anchors_preset(Control.PRESET_FULL_RECT); q[0].anchor_top = q[2]; q[0].anchor_bottom = q[2]; add_child(q[0])
 	sub.add_theme_color_override("font_color", Color(.86, .82, .72)); note.add_theme_color_override("font_color", Color(1, 1, 1, .35)); note.text = "Space: next     Esc: leave the tour"
 	data.insert(data.find_custom(func(c): return c.id == "frost") + 1, {id = "pod", title = "The Pod", sub = "they were here before it broke", hour = 16.2, weather = "Clear", drift = .012, secs = 27, path = []})
-	for c in WIDE + NEAR + FILM + ([] if Play.game else QUIET):
+	for c in WIDE + NEAR + FILM + ([] if Play.game else QUIET) + REALMS:
 		if Play.game: data.insert(data.size() - 1, c.duplicate())
 		elif c.get("live", "keeper") == "keeper" and not c.has("rise"): data.insert(data.size() - 1, c.duplicate())
 	data.insert(data.find_custom(func(c): return c.id == "vale") + 1, {id = "n_two", title = "The Two at Home", sub = "they have nowhere to be, and all day to get there", hour = 18.35, weather = "Clear", drift = .008, secs = 24, path = [], wide = [Drakes.HOME.x / 1000., Drakes.HOME.z / 1000.], two = true})
@@ -406,7 +417,7 @@ func costs(only: PackedStringArray) -> void: ## -- --costs=vale,mere : at three 
 				_fx(w, false); var v := await _gpu(24); var tr := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6; _fx(w, true); await _gpu(1); o.append([b - v, w, tr])
 			o.sort_custom(func(x, y): return x[0] > y[0]); print("costs %-8s %.1f  whole %.2f  tris %.2fM  draws %d   " % [c.id, s, b, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)], "  ".join(o.slice(0, 20).map(func(q): return "%s %.2f (%.1fM)" % [q[1], q[0], q[2]])))
 	get_tree().quit()
-func _raced(c: Dictionary) -> bool: return not (c.id[1] == "_" and c.id[0] in ["x", "m", "z", "p", "g", "u", "n"]) # what was added after the first benchmarks is left out, so that they can be compared
+func _raced(c: Dictionary) -> bool: return not (c.id[1] == "_" and c.id[0] in ["x", "m", "z", "p", "g", "u", "n", "r"]) # what was added after the first benchmarks is left out, so that they can be compared
 func bench_mins() -> int: # how long the benchmark takes: every stop at double speed, a little loading before each, and then the effects one at a time
 	var s := 45.
 	for c in data: if _raced(c): s += c.secs * .5 + 1.5

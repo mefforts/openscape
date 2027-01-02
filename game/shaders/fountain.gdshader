@@ -1,6 +1,6 @@
 shader_type spatial;
 // molten rock thrown out of the crater: each quad is one clot on a ballistic arc, drawn out along the way it flies
-render_mode unshaded,cull_disabled,blend_add,depth_draw_never,shadows_disabled;
+render_mode unshaded,cull_disabled,blend_add,depth_draw_never,shadows_disabled,fog_disabled;
 uniform float clock=0.;varying float hot;
 float h(float n){return fract(sin(n)*43758.5453);}
 float blast(float t){float c=floor(t/40.);float p=t-c*40.;return smoothstep(0.,.7,p)*exp(-p*.17)*(.65+.35*h(c*7.1));}

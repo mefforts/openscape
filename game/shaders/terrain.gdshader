@@ -64,7 +64,13 @@ void fragment(){
   vec2 lt=llit(p);vec3 wn=normalize(vec3(g.x+nx.x*g.y*.85,g.y,g.z-nx.y*g.y*.85)+brk*(1.-sw));NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
   {float a_=max(alb.r,max(alb.g,alb.b)),b_=min(alb.r,min(alb.g,alb.b));alb=mix(alb,vec3(dot(alb,vec3(.4,.45,.15))),.34*smoothstep(.70,.96,(a_-b_)/max(a_,.001)));} // earth is never as red as paint
   {float mx=max(alb.r,max(alb.g,alb.b))*(1.+em);if(mx>.36)alb*=(.36+.16*(1.-exp(-(mx-.36)/.16)))/mx;}
-  ALBEDO=alb*(1.+em);EMISSION=alb*em*.4;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8)*mix(1.,lt.g,smoothstep(20.,90.,dist));AO_LIGHT_AFFECT=.2;SPECULAR=.4;fsh=mix(1.,far_shadow(p,0.),far_mix(dist));
+  vec3 rem=vec3(0.);if(realm_v.w>1.5){float rz_=realm_w(wp.xz);if(rz_>.004){float lu=dot(alb,vec3(.3,.55,.15));vec4 q1=texture(noise_tex,wp.xz*.0173),q2=texture(noise_tex,wp.xz*.071);float nf=exp(-dist*.0045);
+   if(realm_v.w<2.5){float ve_=smoothstep(.030,.0,abs(q1.r+.25*(q2.r-.5)-.5))*smoothstep(.42,.60,q1.g);alb=mix(alb,lu*mix(vec3(.50,.78,1.05),vec3(.78,.60,1.25),smoothstep(.40,.60,q1.g)),rz_*.80);rem=vec3(.05,.42,.60)*ve_*rz_*(.12+.88*night)*(.5+.5*sin(q2.g*19.+TIME*.9))*(.25+.75*nf);}
+   else if(realm_v.w<3.5){float e1=abs(q1.r+.10*(q2.r-.5)-.5);float cr=smoothstep(.022,.0,e1)*smoothstep(.36,.50,q1.b);float bed=smoothstep(.10,.0,e1)*smoothstep(.36,.50,q1.b);alb=mix(alb,lu*vec3(1.02,.78,1.22),rz_*.75);alb*=1.-.62*bed*rz_;rem=mix(vec3(.50,.10,.95),vec3(.25,.55,1.),smoothstep(.4,.6,q1.a))*(cr*1.5+bed*.14)*rz_*(.30+.70*night)*(.75+.25*sin(TIME*1.1+q1.g*30.))*(.35+.65*nf);}
+   else if(realm_v.w<4.5)alb=mix(alb,lu*vec3(1.42,.64,.38)*(.66+.5*q1.r),rz_*.92);
+   else if(realm_v.w<5.5){alb=mix(alb,lu*mix(vec3(1.05,1.06,.62),vec3(1.40,1.10,.62),smoothstep(.42,.6,q1.g)),rz_*.7);if(realm_v.w>4.6&&realm_v.w<5.5&&realm_paved(wp.xz)){vec3 fl_=texture(atlas_alb,vec3(wp.xz/3.4,57.)).rgb;float rg_=length(wp.xz-realm_v.xy);float bd_=smoothstep(.5,.3,abs(fract(rg_/12.)-.5)*12.);alb=fl_*mix(vec3(.80,.74,.80),vec3(.95,.72,.38),bd_*.8)*(.72+.4*q1.r);rough=.5;}}
+   else alb=mix(alb,mix(lu,.30,.45)*vec3(1.30,1.06,.74)*(.82+.36*q2.r),rz_*.85);}}
+  ALBEDO=alb*(1.+em);EMISSION=alb*em*.4+rem;ROUGHNESS=rough;METALLIC=0.;AO=mix(1.,N.a,.8)*mix(1.,lt.g,smoothstep(20.,90.,dist));AO_LIGHT_AFFECT=.2;SPECULAR=.4;fsh=mix(1.,far_shadow(p,0.),far_mix(dist));
  }else
  if(wp.x<-3072.){ // the second island. A = ash, fel rock, sinew, basalt ; B = fel, path, paving, lava. Liquids are ground lying at its own level: this makes them move
   vec2 uvm=muv(wp.xz);vec4 ca=texture(cover_a,uvm);vec4 cb=texture(cover_b,uvm);float dist=length(wp-CAMERA_POSITION_WORLD);float FAR=smoothstep(24.,110.,dist);vec4 fl=texture(far_tex,vec3(uvm,4.));vec4 gl=vglow(wp.xz);float kn=gl.a;

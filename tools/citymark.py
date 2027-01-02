@@ -56,11 +56,15 @@ def banner(x,y,z,w,h,c,e='',trim=gold): # hangs from its top edge
     for f in (1,-1): T=[[V[0],V[3],V[1]],[V[1],V[3],V[2]],[V[0],V[4],V[3]]];b.tri(T if f>0 else [[a,d,e_] for a,e_,d in T],None,None,F,c)
     if not far: box((x,y-h*.34,z+.42),(w*.34,w*.34,.08),trim,G);box((x,y-.35,z+.33),(w*.98,.4,.08),trim,G)
 def steps(w,y0,y1,z0,z1,c=ash,l=L,cheek=True): # up from z0 (front, low) to z1
-    n=N(max(int((y1-y0)/.34),3),4)
-    for i in range(n): f=(i+1)/n;z=z0+(z1-z0)*i/n;slab(0,y0-3,(z+z1)/2,w,(y1-y0)*f+3,abs(z-z1)+.02,c if i%2 else pale,l)
+    n=N(max(int((y1-y0)/.34),3),4);near_='%02x%02x%02x'%tuple(int(int(c[k:k+2],16)*.86+int(pale[k:k+2],16)*.14) for k in(0,2,4)) # every other one a breath lighter
+    for i in range(n): f=(i+1)/n;z=z0+(z1-z0)*i/n;slab(0,y0-3,(z+z1)/2,w,(y1-y0)*f+3,abs(z-z1)+.02,c if i%2 else near_,l)
     m=6
     for i in range(m):
-        if not far: b.colbox((0,y0+(y1-y0)*(i+.5)/m-1,z0+(z1-z0)*(i+.5)/m),(w,(y1-y0)/m+2,abs(z1-z0)/m+.1))
+        if not far: b.colbox((0,y0+(y1-y0)*i/m-1.3,z0+(z1-z0)*(i+.5)/m),(w,2,abs(z1-z0)/m+.1))
+    if not far: # a slope along the edges of the steps is what the feet are on
+        v=A((0,y1-y0-.1,z1-z0),float);l_=float(np.linalg.norm(v));dy=1./(abs(v[2])/l_);t_=abs(v[1]/v[2]);u=v/l_*t_/2 # leaned back, its upper edge falls short by the tangent
+        with at((0,(y0+y1)/2+.06-dy+u[1],(z0+z1)/2+u[2]),(-deg(atan2(v[1],abs(v[2]))),0 if v[2]>0 else 180,0)): b.colbox((0,0,0),(w,2,l_+t_))
+        e_=1 if z0>z1 else -1;b.colbox((0,y1-.56,z1-e_*.55),(w,1.1,1.5)) # and a landing, so that no crack is left at the top
     if cheek:
         for s in pm: beam((s*(w/2+.9),y0-1.2,z0+.8),(s*(w/2+.9),y1-.1,z1),1.8,3.2,stone,S,True);slab(s*(w/2+.9),y0-3,z0+1.2,2.6,5.4,2.6,pale,S)
 def skirt(n,r0,r1,y0,y1,lift,c,l=SH,ph=0.,th=.5,rib='3a3436',m=4,k=3): # a roof in n fields from r0 above to r1 at the eaves, its corners turned up. Radii to the corners

@@ -37,6 +37,7 @@ func run(main) -> void:
 	if "--lords" in OS.get_cmdline_user_args(): await lords(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--errands" in OS.get_cmdline_user_args(): await errands(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--citysit" in OS.get_cmdline_user_args(): await citysit(P, W); m.get_tree().quit(); return
+	if "--realms" in OS.get_cmdline_user_args(): await realms(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--cities" in OS.get_cmdline_user_args(): await cities(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--homes" in OS.get_cmdline_user_args(): await homes(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--shops" in OS.get_cmdline_user_args(): await shops(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -169,7 +170,7 @@ func run(main) -> void:
 	_shapes(W)
 	if not "--east" in OS.get_cmdline_user_args(): await west(P, W)
 	# finding a landmark names it and inks the map
-	m.ui.found.clear(); m.ui.look_t = 0.; P.warp(Vector3(-42, W.height(-42, 250) + .5, 250)); await secs(5.2); check("landmarks announce themselves", m.ui.found.has("Chapel of the Last Lantern") and m.ui.region.text == "Chapel of the Last Lantern", str(m.ui.found.keys()))
+	m.ui.found.clear(); m.ui.look_t = 0.; P.warp(Vector3(-42, W.height(-42, 250) + .5, 250)); await secs(5.2); check("landmarks announce themselves", m.ui.found.has("Chapel of the Last Lantern") and m.ui.region.text == "Chapel of the Last Lantern", str(m.ui.found.keys()) + " shown: " + m.ui.region.text)
 	# mouse: right turns camera and character, left turns camera only
 	P.warp(Vector3(700, W.height(700, 330) + .1, 330), 0.); await secs(.3); var mb := func(b: int, on: bool): var e := InputEventMouseButton.new(); e.button_index = b; e.pressed = on; e.position = Vector2(600, 300); m.get_viewport().push_input(e)
 	var mv := func(x: float, y: float): var e := InputEventMouseMotion.new(); e.relative = Vector2(x, y); e.position = Vector2(600, 300); m.get_viewport().push_input(e)
@@ -552,6 +553,43 @@ func cities(P: Player, W: World) -> void: # the quarters round the old towns: ev
 		if parts < 3: lost.append("%s: only %d parts stand" % [t.n, parts])
 		if hang.size() > houses.size() * .04 + 3: lost.append("%s: %d houses hang in the air" % [t.n, hang.size()])
 	check("the great towns stand, are lived in and open their doors", lost.is_empty() and inside >= 2 * seen.size(), "%d doors in %d towns%s" % [inside, seen.size(), "" if lost.is_empty() else "; " + str(lost)])
+func _tread(P: Player, W: World, pts: Array, name_: String) -> String: # on foot from point to point (true metres); what stopped us, if anything
+	var L: Land = W.land; var far_ := 0
+	for i in pts.size():
+		var v := Vector3(pts[i][0] - L.org.x, pts[i][1], pts[i][2] - L.org.y); var s := 0.; var side := 0.; var was := P.global_position; var from := was.y; var stuck := 0.
+		while Vector2(P.global_position.x - v.x, P.global_position.z - v.z).length() > 1.2:
+			var to := v - P.global_position; P.yaw = atan2(-to.x, -to.z) + side; P.auto_in = Vector2(0, 1); await m.get_tree().physics_frame; var d := 1. / Engine.physics_ticks_per_second; s += d; stuck += d
+			if stuck > 1.: side = 0. if P.global_position.distance_to(was) > 1.5 else (.9 if side <= 0. else -.9); was = P.global_position; stuck = 0.
+			if P.global_position.y < minf(v.y, from) - 6. or s > 30.: 
+				P.auto_in = Vector2.ZERO; var hits := ""
+				for k in P.get_slide_collision_count(): var c := P.get_slide_collision(k); hits += " against %.1v at %.1v;" % [c.get_normal(), c.get_position() - P.global_position]
+				return "%s: at point %d of %d %s (%.1v from it)%s" % [name_, i, pts.size(), "fell" if s <= 30. else "got stuck", P.global_position - v, hits]
+		far_ = i
+	P.auto_in = Vector2.ZERO; return ""
+func realms(P: Player, W: World) -> void: # the realms: all of each stands soon after we come, it is known by name, and the ways up can be walked
+	var L: Land = W.land; var R: Realms = m.realms; var lost := []; Letters.quiet = true; m.ui.open(""); var n := 0
+	for i in Realms.at.size():
+		var q: Dictionary = Realms.at[i]; if Array(OS.get_cmdline_user_args()).any(func(a_): return a_.begins_with("--only=") and a_ != "--only=" + q.id): continue
+		n += 1; m.journey(q.x + sin(q.yaw) * (q.room + 60.), q.z + cos(q.yaw) * (q.room + 60.), q.yaw); var s := 0.
+		while s < 40. and (R.R.is_empty() or R.R[i] == null or L.wilds.towns.todo.size() or W.stream_q.size() > 4): await m.get_tree().process_frame; s += m.get_process_delta_time()
+		await secs(4.); var near := 0; var body := 0; for p: Array in R.R[i].put: near += int(p[1] != null)
+		for p: Dictionary in q.parts: body += p.put.size()
+		if near == 0: lost.append(q.id + ": nothing near")
+		if not range(Finds.all.size()).any(func(k): return Finds.all[k][0] == "realm" and int(Finds.all[k][1]) == i and Finds.seen.has(k)): lost.append(q.id + ": not told where we are")
+		var way: Array = q.walk
+		var why := ""
+		if way.size():
+			P.set_mount(""); P.warp(Vector3(way[0][0] - L.org.x, way[0][1] + 1.2, way[0][2] - L.org.y)); await secs(1.); why = await _tread(P, W, way, q.id); if why != "": lost.append(why); pic("realm_" + q.id); await secs(.4)
+		if not q.get("rings", []).is_empty(): # and its boats carry whoever steps aboard
+			var S: Ships = m.ships; var a0: Vector2 = Vector2(sin(q.yaw), cos(q.yaw)) * (q.rings[0][0] + 20.); P.warp(Vector3(q.x + a0.x - L.org.x, q.y + 1.5, q.z + a0.y - L.org.y)); await secs(5.); var b := []
+			for k: String in S.up: if k.begins_with("g") and S.up[k][0].visible: var d_: float = (S.up[k][0] as Node3D).position.distance_to(P.global_position); if b.is_empty() or d_ < b[0]: b = [d_, S.up[k]]
+			if b.is_empty(): lost.append(q.id + ": no boats")
+			else:
+				P.warp((b[1][0] as Node3D).transform * Vector3(0, .8, -.3)); await secs(1.); var c := P.global_position; await secs(5.); pic("realm_boat"); await secs(.4)
+				var rel: Vector3 = (b[1][0] as Node3D).transform.affine_inverse() * P.global_position; if P.deck != b[1][3] or c.distance_to(P.global_position) < 6.: lost.append("%s: put down by its boat (%.1f m, %.1v)" % [q.id, c.distance_to(P.global_position), rel])
+				P.warp(Vector3(q.x + a0.x / (q.rings[0][0] + 20.) * (q.rings[0][0] + 1.) + cos(q.yaw) * 30. - L.org.x, q.y - .5, q.z + a0.y / (q.rings[0][0] + 20.) * q.rings[0][0] - sin(q.yaw) * 30. - L.org.y)); await secs(2.); if not P.swim: lost.append("%s: no swimming in the canal (%.2f below the quay)" % [q.id, q.y - P.global_position.y])
+		print("realm %s: stands after %.1f s, %d great pieces near, %d on the ground, %d points walked%s" % [q.id, s, near, body, way.size(), "" if why == "" else " NOT TO THE END: " + why])
+	check("the realms stand, and the ways up in them can be walked", lost.is_empty() and n > 0, str(lost) if lost.size() else "%d realms" % n)
 func homes(P: Player, W: World) -> void: # in at a door in one town of each way of building, and out again
 	var L: Land = W.land; var H: Home = m.home; var seen := {}; var inside := 0; var lost := []; Letters.quiet = true; m.ui.open("")
 	for t: Dictionary in L.ways.towns:

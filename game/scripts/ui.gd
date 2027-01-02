@@ -163,7 +163,7 @@ func _wide() -> void: # the chart of everything
 		fo.text = "%s,  %s" % [pl_[0], pl_[1]] if pl_.size() else "Not seen yet:  " + Finds.hint(said) if said >= 0 else Finds.title(won) if won >= 0 else wide_line() if best == null else "%s,  %s" % [best.n, Talk.greeting(best, world.land.zones[int(best.z)])]
 		if not atlas.travelled(e): return
 		if pl_.size(): get_parent().journey(pl_[2] + sin(pl_[4]) * pl_[5], pl_[3] + cos(pl_[4]) * pl_[5], pl_[4]); return
-		if won >= 0: var w: Array = Finds.all[won]; var off := (26. + Finds.room(won) if w[0] == "mark" or Finds.great(won) else 48.) if w[0] != "harbour" else -34.; get_parent().journey(w[2] + sin(w[4]) * off, w[3] + cos(w[4]) * off, w[4])
+		if won >= 0: var w: Array = Finds.all[won]; var off := (26. + Finds.room(won) if w[0] in ["mark", "realm"] or Finds.great(won) else 48.) if w[0] != "harbour" else -34.; get_parent().journey(w[2] + sin(w[4]) * off, w[3] + cos(w[4]) * off, w[4])
 		elif best != null: var s: float = (best.r + 26.) * (1. if int(best.ends) & 1 else -1.); get_parent().journey(best.x + sin(best.a) * s, best.q + cos(best.a) * s, best.a + (0. if s > 0. else PI))
 		else: var p: Vector2 = e.position / MS * 2. * Land.HALF - Vector2.ONE * Land.HALF; get_parent().journey(p.x, p.y))
 	atlas.add_leaf("wide", t, ov, at, 16., fo)
@@ -311,7 +311,8 @@ func update(d: float) -> void:
 	_post(d); _far(d)
 	hush = maxf(hush - d, 0.); talk.visible = hush > 0.; talk.modulate.a = minf(hush * 2., 1.)
 	wait_ = wait_ + d if env.region != seen else 0.
-	if wait_ > .35: # not for a border grazed, nor while the world is being moved
+	if wait_ > .35 and look_t > 4.: seen = env.region # something has just said its own name here, and the country keeps quiet about it
+	elif wait_ > .35: # not for a border grazed, nor while the world is being moved
 		seen = env.region; var lo: Vector2 = world.land.org if world.land else Vector2.ZERO; var sq: bool = world.land != null and world.land.away(get_parent().pl.global_position.x, get_parent().pl.global_position.z) and world.land.zone_i >= 0 and Land.sewn(get_parent().pl.global_position.x + lo.x, get_parent().pl.global_position.z + lo.y) < .2
 		if sq: announce("A Square of " + seen, "a kilometre of it, sewn in with the rest", 58)
 		else: announce(seen, SUBT.get(seen, _sub(seen))); look_t = 4.
@@ -322,7 +323,7 @@ func update(d: float) -> void:
 	if look_t <= 0. and not pl.cam_free:
 		look_t = .5; var p := pl.global_position
 		if world.land.away(p.x, p.z): for i: int in Finds.near(p.x + world.land.org.x, p.z + world.land.org.y, 460.):
-			if Finds.seen.has(i) or Finds.all[i][0] == "cave" or Vector2(Finds.all[i][2] - p.x - world.land.org.x, Finds.all[i][3] - p.z - world.land.org.y).length() > 40. + Finds.room(i) + 4. * Skills.up("find") or p.y > world.height(p.x, p.z) + 60.: continue
+			if Finds.seen.has(i) or Finds.all[i][0] in ["cave", "realm"] or Vector2(Finds.all[i][2] - p.x - world.land.org.x, Finds.all[i][3] - p.z - world.land.org.y).length() > 40. + Finds.room(i) + 4. * Skills.up("find") or p.y > world.height(p.x, p.z) + 60.: continue
 			Finds.seen[i] = true; _save(); announce(Finds.title(i), Finds.lore(i), 60); Skills.gain("find", 120. if Finds.all[i][0] != "harbour" else 40.); look_t = 8.; Fx.sound(self, "discover", -4.); if chart_o: chart_o.queue_redraw()
 		for q in LAND:
 			if not found.has(q[0]) and Vector2(p.x - q[2], p.z - q[3]).length() < q[4] and (p.y < world.height(p.x, p.z) + 45. or env.region == "The Forsworn Span"): found[q[0]] = true; _ink(q[0]); _save(); announce(q[0], q[1], 60); Skills.gain("find", 60.); look_t = 7.; break

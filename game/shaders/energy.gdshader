@@ -1,6 +1,6 @@
 shader_type spatial;
 // running light: gold on the hallowed side, green past the middle of the span, orange in the burning country. UV.y runs along the flow, COLOR tints, UV2.y is strength
-render_mode unshaded,cull_disabled,blend_add,depth_draw_never,shadows_disabled;
+render_mode unshaded,cull_disabled,blend_add,depth_draw_never,shadows_disabled,fog_disabled;
 global uniform sampler2D noise_tex:repeat_enable,filter_linear_mipmap;global uniform float night;global uniform vec4 land_f;global uniform float war; // the clock of the quarrel on the Forsworn Span (scripts/quarrel.gd)
 #include "res://shaders/drift.gdshaderinc"
 uniform float drift=0.;varying vec3 wp;varying float st;varying float dd;

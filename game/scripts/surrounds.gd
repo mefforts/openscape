@@ -22,7 +22,7 @@ static func load_() -> void:
 		for v: Array in q.level: l.append_array([v[0], v[1], v[2], 3000. + v[3]])
 		wide.append({x = float(q.x), z = float(q.z), r = 420. if q.mark else 1500., track = t, swell = s, broad = b, level = l, parts = q.parts})
 		for v: Array in q.grow: (grow.get_or_add(Vector2i(floori(v[1] / 128.), floori(v[2] / 128.)), []) as Array).append(v)
-	under(); cities()
+	under(); cities(); realms()
 ## The quarters round the old middle of the chief towns (world/cities.json and .bin, tools/cities.py): streets, squares, houses, walls
 static var city := {} # number of a town -> its entry in `wide`
 static func cities() -> void:
@@ -37,6 +37,16 @@ static func cities() -> void:
 		for v: Array in q.parts: P.append({x = float(v[0]), z = float(v[1]), put = B.slice(int(v[2]) * 9, int(v[2] + v[3]) * 9)})
 		var e := {x = float(q.x), z = float(q.z), r = float(q.r), track = t, swell = s, broad = PackedFloat32Array(), level = l, clear = c, parts = P, names = js.names, walks = q.walks, squares = q.disc, nof = q.nof, paint = float(q.paint), city = int(q.i)}
 		wide.append(e); city[int(q.i)] = e
+		for v: Array in q.grow: (grow.get_or_add(Vector2i(floori(v[1] / 128.), floori(v[2] / 128.)), []) as Array).append(v)
+static func realms() -> void: # the land of somebody else's countries (world/realms.json, tools/realms.py)
+	for q: Dictionary in Realms.load_():
+		var t := PackedFloat32Array(); var s := PackedFloat32Array(); var b := PackedFloat32Array(); var l := PackedFloat32Array()
+		for o: Array in q.track: for v: Array in o: t.append_array([v[0], v[1], v[2], v[3]])
+		for v: Array in q.swell:
+			s.append_array([v[0], v[1], v[2], 4000. + v[3]]); if v[3] > 45.: b.append_array([v[0], v[1], v[2], 4000. + v[3]])
+		for v: Array in q.level: l.append_array([v[0], v[1], v[2], 3000. + v[3]])
+		for v: Array in q.get("pits", []): l.append_array([v[0], v[1], v[2], 5000. + v[3]])
+		wide.append({x = float(q.x), z = float(q.z), r = 1500., track = t, swell = s, broad = b, level = l, parts = q.parts, clear = PackedFloat32Array([q.x, 0., q.z, 1000. + float(q.get("open", q.room * .9))]), realm = true})
 		for v: Array in q.grow: (grow.get_or_add(Vector2i(floori(v[1] / 128.), floori(v[2] / 128.)), []) as Array).append(v)
 static func under() -> void: # the ground before the doors of the halls below (world/tombs.json)
 	if not FileAccess.file_exists("res://world/tombs.json"): return

@@ -8,8 +8,10 @@ int lk(vec2 p){vec2 a=abs(p-land_f.zw);return clamp(int(ceil(log2(max(max(a.x,a.
 vec3 luv(vec2 p,int k){vec2 q=k>2?p+land_f.xy:p;return vec3((q/float(2<<k)+.5)/1024.,float(k));}
 float lh(vec2 p){return textureLod(land_h,luv(p,lk(p)),0.).r;}
 global uniform vec4 roof_v; // the great hall near by: middle, turned, how high its ceiling is (0 = none). No weather in there
+global uniform vec4 realm_v; // the nearest realm (scripts/realms.gd): middle, how far its own ground goes, and what ground: 1 snow, 2 lit moss, 3 cracked and shining, 4 red dust, 5 gilded meadow, 6 pale sand
 global uniform vec4 city_v; // the quarters round it: middle, radius of the old town, and how far the houses go (0 = none)
 global uniform vec4 land_v; // the town round about: middle, the way its street runs, radius (0 = none)
+float urban(vec2 p){float l=length(p-(city_v.w>0.?city_v.xy:land_v.xy));return city_v.w>0.?1.-smoothstep(city_v.w*.94,city_v.w*1.10,l):land_v.w>0.?1.-smoothstep(land_v.w*.9,land_v.w*1.1,l):0.;} // where people walk about all day, and nothing wild comes up
 // roads of the wide world: x = metres to the middle of the nearest (nought all over a town), y = the same with a side to it, z = how coarse the answer is
 vec3 lway(vec2 p){int k=lk(p);vec2 q=textureLod(land_l,luv(p,k),0.).ba;float c=float(2<<k),R=max(16.,c*1.5);return vec3((1.-q.y)*R,(q.x-.5)*2.*R,c);}
 vec2 llit(vec2 p){return textureLod(land_l,luv(p,lk(p)),0.).rg;}
@@ -28,7 +30,9 @@ bool lod_card(float f,float ph){return f<1.?ph>f*2.:f>1.&&f<2.?ph>(f-1.)*2.:fals
 bool lod_cut(float f,vec2 px){if(f>=2.||f==1.)return false;float n=fract(52.9829189*fract(dot(floor(px),vec2(.06711056,.00583715))));return f<1.?n>=f:n<2.-f;}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-float snowline(vec3 w){if(away(w.xz)){float l=textureLod(land_c,vec3((w.xz+land_f.xy+262144.)/524288.,2.),0.).a*3000.;return l>2900.?0.:smoothstep(l-70.,l+150.,w.y);}return step(-3072.,w.x)*smoothstep(95.,190.,w.y+w.z*-.045-20.)*smoothstep(-560.,-900.,w.z)*(1.-smoothstep(560.,760.,w.x))*(1.-smoothstep(170.,130.,length(w.xz-vec2(-480.,-800.)))*smoothstep(132.,114.,w.y));} // the ward itself is swept
+bool realm_paved(vec2 p){float r=fract(realm_v.w)*1e4;return r>1.&&length(p-realm_v.xy)<r;} // the fraction of the fourth number: how far its streets go, in ten kilometres
+float realm_w(vec2 p){float l=length(p-realm_v.xy);return l>realm_v.z*1.2?0.:smoothstep(realm_v.z,realm_v.z*.66,l+(textureLod(noise_tex,p*.0011,0.).r-.5)*realm_v.z*.55);}
+float snowline(vec3 w){if(away(w.xz)){float rs=realm_v.w==1.?realm_w(w.xz):0.;if(rs>.99)return 1.;float l=textureLod(land_c,vec3((w.xz+land_f.xy+262144.)/524288.,2.),0.).a*3000.;return max(rs,l>2900.?0.:smoothstep(l-70.,l+150.,w.y));}return step(-3072.,w.x)*smoothstep(95.,190.,w.y+w.z*-.045-20.)*smoothstep(-560.,-900.,w.z)*(1.-smoothstep(560.,760.,w.x))*(1.-smoothstep(170.,130.,length(w.xz-vec2(-480.,-800.)))*smoothstep(132.,114.,w.y));} // the ward itself is swept
 // neon and window light bouncing around the city at night: a cheap stand-in for thousands of real lamps
 global uniform sampler2D glow_tex : filter_linear,repeat_disable; // second island only: light thrown up by liquid fire (rgb, square-rooted); a = how far into the burning country
 global uniform sampler2D glow_h : filter_linear,repeat_disable; // the height map under another name, for shaders that do not include ground.gdshaderinc

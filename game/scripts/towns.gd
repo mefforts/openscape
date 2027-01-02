@@ -1,8 +1,9 @@
 class_name Towns extends Node3D
 ## Puts up the towns of the wide world (places: ways.gd) when somebody comes near, always the same way for the same town, and what stands beside the roads and over the rivers.
 ## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_*, hs_<way>_* and tk_gate_<way> (tools/town_<way>.py), tk_* (tools/streetware.py), fa_* (tools/farm.py); by the road br_* (tools/bridges3.py) and wy_* (tools/wayside2.py).
+const GIANTS := ["rl_elf_tree", "rl_ice_crown", "rl_ice_necro", "rl_void_ship", "rl_void_shard_a", "rl_void_shard_b", "rl_void_bridge", "rl_war_hall", "rl_gild_palace", "rl_sun_pyramid"] # these come up with realms.gd
 const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay", "ow_paving"]
-const POOL := [[3, 800, 112], [30, 140, 14], [5, 110, 34], [26, 64, 26], [72, 300, 44]] # towns, stretches of road, wonders, the land of the great ruins by the square: how many at once, things in one, kinds in one
+const POOL := [[3, 800, 112], [30, 140, 14], [5, 110, 34], [78, 100, 26], [72, 300, 44]] # towns, stretches of road, wonders, the land of the great ruins by the square: how many at once, things in one, kinds in one
 const TOWN_R := 3600.
 const ROAD_R := 2300.
 var w: World; var land: Land; var wl: Wilds
@@ -20,13 +21,14 @@ func setup(world: World, l: Land, wilds: Wilds) -> void:
 	world.load_asset("sh_crane_wheel")
 	w = world; land = l; wl = wilds
 	for f in DirAccess.get_files_at("res://models"):
-		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("sc_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n.begins_with("rm_") or n.begins_with("lo_") or n.begins_with("ow_") or n.begins_with("cy_") or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
+		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("sc_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n.begins_with("rm_") or n.begins_with("lo_") or n.begins_with("ow_") or n.begins_with("cy_") or n.begins_with("rl_") and not n in GIANTS or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
 		names.append(n)
 	names.sort()
 	for n: String in names:
 		var e := w.load_asset(n); var b: AABB = e.mesh.get_aabb(); size[n] = b; var big := maxf(b.size.x, maxf(b.size.y, b.size.z)); var field: bool = n.substr(3) in ["wheat", "cabbage", "corn", "pumpkin", "lavender", "vines"]
 		idx[n] = w.assets.size(); w.assets.append({name = n, cell = 128, view = 900. if field else clampf(big * 260., 420., 3600.), far = clampf(big * 7., 34., 110.) if not field else 40., imp = 0, r = 0, col = "mesh" if e.shapes.size() else "", g = "", shadow = 0 if field else 1})
 	for n in names: if n.begins_with("cy_") and not n.ends_with("a") and not n.ends_with("tb"): w.assets[idx[n]].far = 420. if n.ends_with("_mark") else 60. if n.ends_with("_wall") else 150.
+	for n in names: if n.begins_with("rl_"): w.assets[idx[n]].far = clampf(size[n].size.length() * 4.2, 60., 340.)
 	for n in names: if n.begins_with("rm_"): var a: Dictionary = w.assets[idx[n]]; a.view = 75. if n != "rm_chandelier" else 130.; a.far = 22.; a.shadow = 0 # indoors
 	if FileAccess.file_exists("res://world/halls.json"): halls = JSON.parse_string(FileAccess.get_file_as_string("res://world/halls.json"))
 	for i in w.assets.size(): if not idx.has(w.assets[i].name): idx[w.assets[i].name] = i
@@ -344,7 +346,7 @@ func update(tx: float, tz: float, all := false) -> void:
 					for e in range(0, F.size(), 9): var n: String = q.names[int(F[e])] if F[e] >= 0. else ""; if idx.has(n): I.append([n, F[e + 1], F[e + 2], F[e + 3], F[e + 4], F[e + 5], F[e + 8] if F[e + 8] > -9000. else NAN, F[e + 6]])
 					_start(key, 4, I, {x = s.x, z = s.z, far = 3250., quarter = q.city, items = I}); continue
 				if up.has(key) or Vector2(s.x - tx, s.z - tz).length() > 3100. or not land.reads(s.x, s.z, 300.): continue
-				_start(key, 3, s.put.filter(func(e): return idx.has(e[0])).map(func(e): return [e[0], e[1], e[2], e[3], e[4], e[5], NAN, e[6]]), {x = s.x, z = s.z, far = 3500.})
+				_start(key, 3, s.put.filter(func(e): return idx.has(e[0])).map(func(e): return [e[0], e[1], e[2], e[3], e[4], e[5], e[8] if e.size() > 8 else NAN, e[6]]), {x = s.x, z = s.z, far = 3500.})
 		var fresh := 0
 		for p: int in land.ways.pieces(tx, tz, ROAD_R):
 			if fresh > 3 and not all: break # the rest a moment later

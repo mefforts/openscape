@@ -42,6 +42,8 @@ def plan(r,main): # one try: pieces end to end, then what can still be hung on t
     return P,B,used
 CHAIN=dict(gate='cross steps pass well nave cross gulf dome',oath='steps cross well gulf cross nave pass dome',trunk='cross steps well gulf pass dome',stair='steps steps steps cross well nave steps dome',choir='cross steps well nave cross nave pass dome',warden='steps pass steps cross nave well gulf dome',obelisk='steps cross well pass well cross dome',breach='steps cross steps gulf cross nave well dome') # what follows what; deep enough before anything high
 DRESS={4:'ice',5:'ice',3:'salt',25:'glow',22:'glow',26:'root',8:'root',20:'root',19:'root',1:'root',23:'hot',24:'hot',18:'gold',11:'gold',16:'gold'}
+def front(z,k): # which house stands over the stair, by the country it is in
+    return {'ice':'_d','salt':'_c','root':'_b','glow':'_b','hot':'_c','gold':'_c'}.get(DRESS.get(z),('','_e','_d')[k%3]) if k%5!=4 else '_e'
 def bake():
     W=lambda n: json.load(open(f'{GAME}/world/{n}.json'));G=W('greats')['at'];PR=[q for q in W('precincts') if not q['mark']];L=W('land');raw=zlib.decompress(open(GAME+'/world/land.bin','rb').read());own=np.frombuffer(raw[512*512*32:],'u1').reshape(512,512)
     f=open(GAME+'/world/ways.bin','rb').read();b=zlib.decompress(f[4:]);n=int(np.frombuffer(b,'<i4',1)[0]);R=np.frombuffer(b,'<f4',n*4,16).reshape(-1,4).astype(float);names={os.path.basename(p)[:-4] for p in __import__('glob').glob(GAME+'/models/*.glb')}
@@ -84,7 +86,7 @@ def bake():
         put=[];ways=[];chests=[]
         kind=DRESS.get(z,'bone');q0=lambda n,x,yy,zz,t,sz=1.: n in names and put.append([n,*[rn(v) for v in(T(x,zz)[0],y+yy,T(x,zz)[1])],rn(t+th,3),sz])
         for n,x,yy,zz,q in P:
-            q0('uc_'+n,x,yy,zz,q*pi/2);loc=lambda u,v: (x+turn(u,v,q)[0],zz+turn(u,v,q)[1])
+            q0('uc_'+n+(front(z,k) if n=='mouth' else ''),x,yy,zz,q*pi/2);loc=lambda u,v: (x+turn(u,v,q)[0],zz+turn(u,v,q)[1])
             def add(m,u,dy,v,t,sz=1.): e=loc(u,v);q0(m,e[0],yy+dy,e[1],q*pi/2+t,sz)
             if n=='shrine': add(*[('rm_chest_open',0,1.05,9,pi,1.3),('wy_bench',0,1.05,9,pi,1.),('rm_globe',0,1.05,9,0,1.2),('rm_lectern',0,1.05,9,pi,1.2)][int(r.integers(4))])
             if n=='dome':
