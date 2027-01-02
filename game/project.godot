@@ -61,6 +61,7 @@ land_c={"type":"sampler2DArray","value":""}
 land_f={"type":"vec4","value":Vector4(0,0,0,0)}
 
 land_v={"type":"vec4","value":Vector4(0,0,0,0)}
+city_v={"type":"vec4","value":Vector4(0,0,0,0)}
 roof_v={"type":"vec4","value":Vector4(0,0,0,0)}
 bounce_c={"type":"vec3","value":Vector3(0,0,0)}
 far_fog={"type":"vec4","value":Vector4(0.7,0.7,0.65,1)}

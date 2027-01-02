@@ -8,6 +8,7 @@ int lk(vec2 p){vec2 a=abs(p-land_f.zw);return clamp(int(ceil(log2(max(max(a.x,a.
 vec3 luv(vec2 p,int k){vec2 q=k>2?p+land_f.xy:p;return vec3((q/float(2<<k)+.5)/1024.,float(k));}
 float lh(vec2 p){return textureLod(land_h,luv(p,lk(p)),0.).r;}
 global uniform vec4 roof_v; // the great hall near by: middle, turned, how high its ceiling is (0 = none). No weather in there
+global uniform vec4 city_v; // the quarters round it: middle, radius of the old town, and how far the houses go (0 = none)
 global uniform vec4 land_v; // the town round about: middle, the way its street runs, radius (0 = none)
 // roads of the wide world: x = metres to the middle of the nearest (nought all over a town), y = the same with a side to it, z = how coarse the answer is
 vec3 lway(vec2 p){int k=lk(p);vec2 q=textureLod(land_l,luv(p,k),0.).ba;float c=float(2<<k),R=max(16.,c*1.5);return vec3((1.-q.y)*R,(q.x-.5)*2.*R,c);}

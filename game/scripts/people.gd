@@ -42,24 +42,27 @@ func setup(world: World) -> void:
 		mats.append(ms); mms.append(mm)
 
 # ---- people of the wide world's towns: rows of their own for the paths, and a fixed stretch of folk for each town
-const GROW := 12 # paths a town may have
-const GMAX := 70 # and people
+const GROW := 44 # paths a town may have
+const GMAX := 440 # and people
 const GS := 5 # as many towns at once as towns.gd keeps up, and one place of quarters.gd
 const GW := 128 # points to a path
 var g_img: Image; var g_tex: ImageTexture; var g_way := PackedFloat32Array(); var g_at := -1
-func guests(slot: int, rows: Array, who: Array, at: Vector3) -> void: # rows: PackedFloat32Array of GW points (x y z room); who: rows of STRIDE numbers, path numbers counted from this town's first. Nobody = the town has gone
+func guests(slot: int, rows: Array, who: Array, at: Vector3, wide := 150.) -> void: # rows: PackedFloat32Array of GW points (x y z room); who: rows of STRIDE numbers, path numbers counted from this town's first. Nobody = the town has gone
 	if g_at < 0:
 		if blocks.is_empty(): _sort()
 		g_at = folk.size(); folk.resize(g_at + GS * GMAX * STRIDE); g_img = Image.create_empty(GW, GS * GROW, false, Image.FORMAT_RGBAF); g_way.resize(GW * GS * GROW * 4); g_tex = ImageTexture.create_from_image(g_img)
 		for i in GS: blocks.append([0., 0., -1e9, []])
 		for m in mats: for mt in m: mt.set_shader_parameter("guests", g_tex)
-	for r in mini(rows.size(), GROW): var o := (slot * GROW + r) * GW * 4; for i in GW * 4: g_way[o + i] = rows[r][i]
+	if rows.size(): # whole stretches at once: number by number this took several thousandths of a second
+		var A := PackedFloat32Array(); for r in mini(rows.size(), GROW): A.append_array(rows[r])
+		var o := slot * GROW * GW * 4; var W_ := g_way.slice(0, o); W_.append_array(A); W_.append_array(g_way.slice(o + A.size())); g_way = W_
 	g_img.set_data(GW, GS * GROW, false, Image.FORMAT_RGBAF, g_way.to_byte_array()); g_tex.update(g_img); var ids := []; var n := mini(who.size(), GMAX)
-	for i in n:
-		var o := g_at + (slot * GMAX + i) * STRIDE; ids.append(o)
-		for k in STRIDE: folk[o + k] = who[i][k]
-		if who[i][4] >= 0.: folk[o + 4] = 100000. + slot * GROW + who[i][4]
-	blocks[blocks.size() - GS + slot] = [at.x, at.z, 150. if n else -1e9, ids]; last = Vector3(INF, 0, 0); _stand("g%d" % slot, ids)
+	if n:
+		var F := PackedFloat32Array()
+		for i in n: F.append_array(PackedFloat32Array(who[i])); ids.append(g_at + (slot * GMAX + i) * STRIDE)
+		for i in n: if F[i * STRIDE + 4] >= 0.: F[i * STRIDE + 4] += 100000. + slot * GROW
+		var o := g_at + slot * GMAX * STRIDE; var W_ := folk.slice(0, o); W_.append_array(F); W_.append_array(folk.slice(o + F.size())); folk = W_
+	blocks[blocks.size() - GS + slot] = [at.x, at.z, wide if n else -1e9, ids]; last = Vector3(INF, 0, 0); _stand("g%d" % slot, ids)
 func moved(by: Vector3) -> void: # the world has been moved under everyone by this much: the towns' people go with it, and nobody is sent away
 	last = Vector3(INF, 0, 0); if g_at < 0: return
 	for i in range(0, g_way.size(), 4): if g_way[i + 3] != 0. or g_way[i] != 0. or g_way[i + 2] != 0.: g_way[i] -= by.x; g_way[i + 2] -= by.z

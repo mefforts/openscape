@@ -36,6 +36,8 @@ func run(main) -> void:
 	if "--seats" in OS.get_cmdline_user_args(): await perch_all(P, W); m.get_tree().quit(); return
 	if "--lords" in OS.get_cmdline_user_args(): await lords(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--errands" in OS.get_cmdline_user_args(): await errands(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
+	if "--citysit" in OS.get_cmdline_user_args(): await citysit(P, W); m.get_tree().quit(); return
+	if "--cities" in OS.get_cmdline_user_args(): await cities(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--homes" in OS.get_cmdline_user_args(): await homes(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--shops" in OS.get_cmdline_user_args(): await shops(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
 	if "--hold" in OS.get_cmdline_user_args(): await stronghold(P, W); print("\n%d passed, %d failed" % [ok, bad]); m.get_tree().quit(0 if bad == 0 else 1); return
@@ -496,6 +498,60 @@ func dawn(P: Player) -> void: # everything in the book is done: go and look at t
 	await secs(1.); check("the First Lamp has risen and burns", m.lamp.up >= 1. and m.lamp.fire >= 1. and m.lamp.visible and top > .9 and not m.pl.cam_free and not m.pl.busy, "a film of %.0f s" % t)
 	var a := deg_to_rad(200.); P.warp(Vector3(FirstLamp.AT.x + 92. * sin(a), 66., FirstLamp.AT.y + 92. * cos(a))); await secs(3.); var y := P.global_position.y; check("one can stand on its gallery", absf(y - 62.) < 1.5 and P.on_g, "y %.1f" % y)
 	P.yaw = a + PI / 2.; P.cyaw = P.yaw; var p0 := P.global_position; P.auto_in = Vector2(0, 1); await secs(2.); P.auto_in = Vector2.ZERO; check("and walk about on it", P.global_position.distance_to(p0) > 3. and P.global_position.y > 60., "%.1f m" % P.global_position.distance_to(p0)); FirstLamp.risen = false; m.book.over = false
+func citysit(_p: Player, W: World) -> void: # not a test: works out how high everything in the great towns stands, on the finest land there is, and writes it into world/cities.bin. A house has its door level with the street, and its footing reaches down the slope
+	var L: Land = W.land; var T: Towns = L.wilds.towns; var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/cities.json")); var B := FileAccess.get_file_as_bytes("res://world/cities.bin").to_float32_array(); var gone := 0; var set_ := 0; var low := 0
+	for c: Dictionary in js.towns:
+		m.journey(c.x, c.z); await secs(1.); var s := 0.; var R: float = c.r + 40.
+		while s < 30. and (not L.got.has(0) or [Vector2(R, R), Vector2(-R, R), Vector2(R, -R), Vector2(-R, -R)].any(func(v): return is_nan(Land.hat({0: L.got[0]}, c.x + v.x, c.z + v.y)))): await m.get_tree().process_frame; s += m.get_process_delta_time()
+		await secs(1.5); var g := {0: L.got[0]}; var n := 0
+		for p: Array in c.parts:
+			for i in int(p[3]):
+				var o := (int(p[2]) + i) * 9; var k := int(B[o]); if k < 0: continue
+				var nm: String = js.names[k]; if B[o + 8] > -9000. and nm.ends_with("_mark") or nm in Towns.LEANS: continue
+				var b: AABB = T.size[nm]; var x := B[o + 1]; var z := B[o + 2]; var a := B[o + 3]; var q := B[o + 4]; var lo := 1e9; var hi := -1e9; var at := func(u: float, v: float) -> float: return Land.hat(g, x + cos(a) * u * q + sin(a) * v * q, z - sin(a) * u * q + cos(a) * v * q)
+				for u in 5: for v in 5:
+					if u % 4 and v % 4 and u != 2: continue
+					var y: float = at.call(lerpf(b.position.x, b.end.x, .06 + .22 * u), lerpf(b.position.z, b.end.z, .06 + .22 * v)); lo = minf(lo, y); hi = maxf(hi, y)
+				var h := lo - B[o + 5]
+				if Home.lived(nm):
+					var front: float = at.call(b.get_center().x, b.end.z + .9); var deep := -b.position.y * q - .15; h = minf(front + .02, lo + deep)
+					if h < front - .7 or hi > h + 4.6: B[o] = -1.; gone += 1; continue
+					if h < front - .2: low += 1
+				if is_nan(h): continue
+				B[o + 8] = h; B[o + 5] = 0.; set_ += 1; n += 1
+		print("sat %s: %d of them in %.0f s" % [L.ways.towns[int(c.i)].n, n, s])
+	var f := FileAccess.open("res://world/cities.bin", FileAccess.WRITE); f.store_buffer(B.to_byte_array()); f.close(); print("sat all: %d pieces, %d taken away where it is too steep, %d doorsteps a little low" % [set_, gone, low])
+func cities(P: Player, W: World) -> void: # the quarters round the old towns: everything stands, on the ground, with people in the streets, a way through and doors that open
+	var L: Land = W.land; var H: Home = m.home; var T: Towns = L.wilds.towns; var seen := {}; var lost := []; var inside := 0; var told := []; Letters.quiet = true; m.ui.open("")
+	for t: Dictionary in L.ways.towns:
+		if not Surrounds.city.has(int(t.i)) or seen.has(t.way) or Array(OS.get_cmdline_user_args()).any(func(a_): return a_.begins_with("--way=") and a_ != "--way=" + t.way): continue
+		seen[t.way] = true; var C: Dictionary = Surrounds.city[int(t.i)]; m.journey(t.x + C.r * .5, t.q); var s := 0.; await secs(.5)
+		while s < 40. and (T.todo.size() or W.stream_q.size() > 4): await m.get_tree().process_frame; s += m.get_process_delta_time()
+		await secs(2.); var parts := 0; var near := 0; var hang := []; var houses := []
+		for k: String in T.up:
+			var u: Dictionary = T.up[k]; if not u.has("quarter") or u.quarter != int(t.i): continue
+			parts += 1
+			for q: Array in u.items: if Home.lived(q[0]): houses.append(q)
+			for id in range(u.at, u.at + u.n):
+				var nm: String = W.assets[W.inst_asset[id]].name; if not Home.lived(nm): continue
+				var o := id * 8; var x0 := W.inst[o]; var z0 := W.inst[o + 2]; var k_ := W.inst[o + 7]; if Vector2(x0 - P.global_position.x, z0 - P.global_position.z).length() > 560.: continue
+				var b: AABB = T.size[nm]; var tf := W.xform(id); var lo := 1e9; near += 1
+				for c in 4: var v: Vector3 = tf * Vector3(b.position.x if c & 1 else b.end.x, 0, b.position.z if c & 2 else b.end.z); lo = minf(lo, W.height(v.x, v.z))
+				var foot: float = W.inst[o + 1] + b.position.y * k_; if foot > lo + .12: hang.append([snappedf(foot - lo, .1), nm, roundi(x0 + L.org.x), roundi(z0 + L.org.y)])
+		hang.sort_custom(func(x, y): return x[0] > y[0]); var who := 0
+		for b_: Array in m.people.blocks.slice(m.people.blocks.size() - People.GS): for i: int in b_[3]: if Vector2(m.people.spot(i).x - P.global_position.x, m.people.spot(i).z - P.global_position.z).length() < 160.: who += 1
+		houses.sort_custom(func(x, y): return Vector2(x[1] - t.x - C.r * .5, x[2] - t.q).length() < Vector2(y[1] - t.x - C.r * .5, y[2] - t.q).length()); var tried := {}
+		for q: Array in houses.slice(0, 120):
+			if tried.has(q[0]) or tried.size() > 3: continue
+			tried[q[0]] = true; var a: float = q[3]; var e: float = T.size[q[0]].end.z * q[4] + 1.3; var p := Vector3(float(q[1]) + sin(a) * e - L.org.x, 0, float(q[2]) + cos(a) * e - L.org.y); p.y = W.height(p.x, p.z) + 1.; P.set_mount(""); P.warp(p, a); await secs(.8)
+			if not H.seek(P.global_position).begins_with("Go in"): lost.append("%s: no way in (%.1v off)" % [q[0], P.global_position - p]); continue
+			H.act(); await secs(2.); if H.at == "" or absf(P.global_position.y - Home.HIGH) > 1.: lost.append("%s: not inside" % q[0])
+			else: inside += 1
+			if H.at != "": H.leave(true); await secs(.5)
+		told.append("%s: %d parts in %.0f s, %d houses, %d of the %d nearer ones hang %s, %d people" % [t.n, parts, s, houses.size(), hang.size(), near, str(hang.slice(0, 4)), who]); print("city ", told[-1]); if who < (20 if houses.size() > 1000 else 5): lost.append("%s: only %d people" % [t.n, who])
+		if parts < 3: lost.append("%s: only %d parts stand" % [t.n, parts])
+		if hang.size() > houses.size() * .04 + 3: lost.append("%s: %d houses hang in the air" % [t.n, hang.size()])
+	check("the great towns stand, are lived in and open their doors", lost.is_empty() and inside >= 2 * seen.size(), "%d doors in %d towns%s" % [inside, seen.size(), "" if lost.is_empty() else "; " + str(lost)])
 func homes(P: Player, W: World) -> void: # in at a door in one town of each way of building, and out again
 	var L: Land = W.land; var H: Home = m.home; var seen := {}; var inside := 0; var lost := []; Letters.quiet = true; m.ui.open("")
 	for t: Dictionary in L.ways.towns:
@@ -1008,7 +1064,8 @@ func sails(P: Player, W: World) -> void: # boats and skyships carry people: ever
 func swift(P: Player, W: World) -> void: # the griffin at its fastest, climbing and diving: which frames take too long, and what was done in them
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); m.env.speed = 0.; m.env.hour = 15.
 	var dr := [0, 0.]; RenderingServer.frame_pre_draw.connect(func(): dr[0] = Time.get_ticks_usec()); RenderingServer.frame_post_draw.connect(func(): dr[1] = (Time.get_ticks_usec() - dr[0]) / 1000.)
-	for leg in [["island", 700., 330., -PI * .5], ["city", 1500., 900., .6], ["second", -7200., 300., 1.2], ["wide", -48000., -52000., .8], ["woods", 60000., 30000., 2.2], ["woods2", 61000., 27500., 2.2], ["coast", 20000., -60000., 4.]]:
+	for leg in [["island", 700., 330., -PI * .5], ["city", 1500., 900., .6], ["second", -7200., 300., 1.2], ["wide", -48000., -52000., .8], ["woods", 60000., 30000., 2.2], ["woods2", 61000., 27500., 2.2], ["coast", 20000., -60000., 4.], ["chief", 180900., -43440., PI * .5], ["sands", -137824., 13300., 0.]]:
+		if Array(OS.get_cmdline_user_args()).any(func(a_): return a_.begins_with("--leg=") and not leg[0] in a_.substr(6).split(",")): continue
 		if absf(leg[1]) > 10000.: m.journey(leg[1], leg[2])
 		else:
 			if W.land.org != Vector2.ZERO: m.journey(0., 0.)
@@ -1020,7 +1077,7 @@ func swift(P: Player, W: World) -> void: # the griffin at its fastest, climbing 
 			W.slow_log.clear(); var pp: int = m.tour._pipes(); await m.get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000.; last = now; t += d * .001; ms.append(d)
 			L.append([d, t, climb, P.global_position.y, Performance.get_monitor(Performance.TIME_PROCESS) * 1000., Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000., RenderingServer.viewport_get_measured_render_time_gpu(m.get_viewport().get_viewport_rid()), jobs.call(), m.tour._pipes() - pp, dr[1], str(W.slow_log.duplicate())])
 		P.auto_in = Vector2.ZERO; var s := ms.duplicate(); s.sort(); var mid: float = s[s.size() / 2]; var slow := 0; for d in ms: if d > mid * 2. and d > 20.: slow += 1
-		print("swift %-7s middle %.1f ms   99%% %.1f   worst %.1f   frames over twice the middle and 20 ms: %d in 30 s" % [leg[0], mid, s[int(s.size() * .99)], s[-1], slow])
+		print("swift %-7s middle %.1f ms   99%% %.1f   worst %.1f   frames over twice the middle and 20 ms: %d in 30 s, video memory %.2f GB" % [leg[0], mid, s[int(s.size() * .99)], s[-1], slow, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1073741824.])
 		L.sort_custom(func(x, y): return x[0] > y[0]); for q in L.slice(0, 12): print("swift    %6.1f ms at %4.1f s  climbing %s  height %4.0f   scripts %5.1f  physics %5.1f  gpu %5.1f  waiting %d  shaders %d  handing over %.1f  %s" % q)
 	W.slow_log = null
 func _mouse(at: Vector2, b := 0, down := false, twice := false, by := Vector2.ZERO) -> void: # as if by hand, in the measure of the interface

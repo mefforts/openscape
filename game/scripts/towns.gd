@@ -2,12 +2,12 @@ class_name Towns extends Node3D
 ## Puts up the towns of the wide world (places: ways.gd) when somebody comes near, always the same way for the same town, and what stands beside the roads and over the rivers.
 ## A town is a street through a square. `s` runs along the street, `c` across it. Pieces: hm_<way>_*, hs_<way>_* and tk_gate_<way> (tools/town_<way>.py), tk_* (tools/streetware.py), fa_* (tools/farm.py); by the road br_* (tools/bridges3.py) and wy_* (tools/wayside2.py).
 const LEANS := ["wy_wagon", "wy_bench", "wy_broken", "fa_fence", "fa_wall", "fa_gate", "fa_bales", "fa_trough", "fa_hay", "ow_paving"]
-const POOL := [[3, 800, 112], [30, 140, 14], [5, 110, 34], [26, 64, 26]] # towns, stretches of road, wonders, the land of the great ruins by the square: how many at once, things in one, kinds in one
+const POOL := [[3, 800, 112], [30, 140, 14], [5, 110, 34], [26, 64, 26], [72, 300, 44]] # towns, stretches of road, wonders, the land of the great ruins by the square: how many at once, things in one, kinds in one
 const TOWN_R := 3600.
 const ROAD_R := 2300.
 var w: World; var land: Land; var wl: Wilds
 var base := [] # per pool: first instance, first group
-var free_ := [[], [], [], []]
+var free_ := [[], [], [], [], []]
 var up := {} # "t12" or "r3401" -> what has been put up
 var todo := [] # what is being put up, a little each frame
 var idx := {}
@@ -20,12 +20,13 @@ func setup(world: World, l: Land, wilds: Wilds) -> void:
 	world.load_asset("sh_crane_wheel")
 	w = world; land = l; wl = wilds
 	for f in DirAccess.get_files_at("res://models"):
-		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("sc_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n.begins_with("rm_") or n.begins_with("lo_") or n.begins_with("ow_") or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
+		var n := f.get_slice(".", 0); if not (n.begins_with("hm_") or n.begins_with("tk_") or n.begins_with("fa_") or n.begins_with("br_") or n.begins_with("wy_") or n.begins_with("sc_") or n.begins_with("hs_") or n.begins_with("wo_") or n.begins_with("gt_") or n.begins_with("rm_") or n.begins_with("lo_") or n.begins_with("ow_") or n.begins_with("cy_") or n in ["sh_pier", "sh_pier_end", "sh_crane", "sh_lighthouse_small", "sh_barge", "sh_skiff"]) or names.has(n): continue
 		names.append(n)
 	names.sort()
 	for n: String in names:
 		var e := w.load_asset(n); var b: AABB = e.mesh.get_aabb(); size[n] = b; var big := maxf(b.size.x, maxf(b.size.y, b.size.z)); var field: bool = n.substr(3) in ["wheat", "cabbage", "corn", "pumpkin", "lavender", "vines"]
 		idx[n] = w.assets.size(); w.assets.append({name = n, cell = 128, view = 900. if field else clampf(big * 260., 420., 3600.), far = clampf(big * 7., 34., 110.) if not field else 40., imp = 0, r = 0, col = "mesh" if e.shapes.size() else "", g = "", shadow = 0 if field else 1})
+	for n in names: if n.begins_with("cy_") and not n.ends_with("a") and not n.ends_with("tb"): w.assets[idx[n]].far = 420. if n.ends_with("_mark") else 60. if n.ends_with("_wall") else 150.
 	for n in names: if n.begins_with("rm_"): var a: Dictionary = w.assets[idx[n]]; a.view = 75. if n != "rm_chandelier" else 130.; a.far = 22.; a.shadow = 0 # indoors
 	if FileAccess.file_exists("res://world/halls.json"): halls = JSON.parse_string(FileAccess.get_file_as_string("res://world/halls.json"))
 	for i in w.assets.size(): if not idx.has(w.assets[i].name): idx[w.assets[i].name] = i
@@ -137,6 +138,17 @@ func souls(t: Dictionary, P: Array) -> Array: # [paths, people]; a harbour is a 
 	walk.call(0, 22 if big else 9 if not pier else 6, .55 if not pier else .25); walk.call(1, 6 if big else 3, .5)
 	if pier: stand.call(20. + pier * 8., 1.2, Vector2(.3, 1.), 2.); stand.call(28., -1.3, Vector2(0., -1.), 1.); stand.call(15., 5.4 * t.m, Vector2(1., .3), 5.)
 	if big: walk.call(2, 5, .4); walk.call(3, 5, .4)
+	if Surrounds.city.has(int(t.i)) and not pier: # and through the quarters: up one side of a street and down the other
+		var C: Dictionary = Surrounds.city[int(t.i)]; var own := func(x: float, z: float) -> Vector2: var v := Vector2(x - t.x, z - t.q); return Vector2(v.x * sin(t.a) + v.y * cos(t.a), v.x * cos(t.a) - v.y * sin(t.a))
+		for p: Array in C.walks:
+			if rows.size() >= People.GROW: break
+			var A := PackedVector2Array(); var B := PackedVector2Array()
+			for i in p.size():
+				var q: Vector2 = own.call(p[i][0], p[i][1]); var n: Vector2 = (own.call(p[mini(i + 1, p.size() - 1)][0], p[mini(i + 1, p.size() - 1)][1]) - own.call(p[maxi(i - 1, 0)][0], p[maxi(i - 1, 0)][1])).normalized().orthogonal(); A.append(q + n * 1.3); B.append(q - n * 1.3)
+			B.reverse(); A.append_array(B); lay.call(A); walk.call(rows.size() - 1, clampi(int(len_[-1] / 46.), 4, 14), .8)
+		for q: Array in C.squares: # talking on the squares
+			var m: Vector2 = own.call(q[0], q[2])
+			for i in (9 if q[3] > 15. else 5): var an := r.randf() * TAU; var at: Vector2 = m + Vector2(cos(an), sin(an)) * q[3] * r.randf_range(.45, .62); var to := Vector2(-sin(an), cos(an)); stand.call(at.x, at.y, to, 1.); stand.call(at.x + to.x * 1.3, at.y + to.y * 1.3, -to, 1. if r.randf() < .6 else 2.)
 	for q in P:
 		var f := Vector2(cos(q[3]), sin(q[3])) # its front looks this way, in s and c
 		if q[0].begins_with("hm_") and q[0].ends_with("4"):
@@ -301,6 +313,7 @@ func _unsolid(id: int) -> void: # take one thing out of its square and leave the
 		w.col_live.erase(cc); w.last_cell = Vector2i(99999, 9)
 
 var tick := 0
+var asked := {} # towns whose people are being worked out: [the task, what comes of it, where the world stood]
 func update(tx: float, tz: float, all := false) -> void:
 	tick += 1; var z := Time.get_ticks_usec()
 	if tick % 13 == 0 or all:
@@ -324,7 +337,13 @@ func update(tx: float, tz: float, all := false) -> void:
 		for a in Surrounds.wide.size():
 			var q := Surrounds.wide[a]; if absf(q.x - tx) > 5000. or absf(q.z - tz) > 5000.: continue
 			for b: int in q.parts.size():
-				var s: Dictionary = q.parts[b]; var key := "p%d_%d" % [a, b]; if up.has(key) or Vector2(s.x - tx, s.z - tz).length() > 3100. or not land.reads(s.x, s.z, 300.): continue
+				var s: Dictionary = q.parts[b]; var key := "p%d_%d" % [a, b]
+				if q.has("city"): # a quarter of one of the great towns
+					if up.has(key) or Vector2(s.x - tx, s.z - tz).length() > 2900. or not land.reads(s.x, s.z, 130.): continue
+					var I := []; var F: PackedFloat32Array = s.put
+					for e in range(0, F.size(), 9): var n: String = q.names[int(F[e])] if F[e] >= 0. else ""; if idx.has(n): I.append([n, F[e + 1], F[e + 2], F[e + 3], F[e + 4], F[e + 5], F[e + 8] if F[e + 8] > -9000. else NAN, F[e + 6]])
+					_start(key, 4, I, {x = s.x, z = s.z, far = 3250., quarter = q.city, items = I}); continue
+				if up.has(key) or Vector2(s.x - tx, s.z - tz).length() > 3100. or not land.reads(s.x, s.z, 300.): continue
 				_start(key, 3, s.put.filter(func(e): return idx.has(e[0])).map(func(e): return [e[0], e[1], e[2], e[3], e[4], e[5], NAN, e[6]]), {x = s.x, z = s.z, far = 3500.})
 		var fresh := 0
 		for p: int in land.ways.pieces(tx, tz, ROAD_R):
@@ -337,8 +356,14 @@ func update(tx: float, tz: float, all := false) -> void:
 		for key: String in up: # the nearest towns are peopled; three at most
 			var u: Dictionary = up[key]; if not u.has("town") or not u.done or not w.folk or lodged and u.has("desk"): continue
 			var d := Vector2(u.x - tx, u.z - tz).length()
-			if d < 520. and u.people < 0 and (not u.has("desk") or not up.values().any(func(v): return v.has("desk") and v.people >= 0)): var S := souls(u.town, u.plan); u.people = u.get("desk", u.slot); w.folk.guests(u.people, S[0], S[1], Vector3(u.x - land.org.x, 0, u.z - land.org.y))
-			elif d > 700. and u.people >= 0: w.folk.guests(u.people, [], [], Vector3.ZERO); u.people = -1
+			var near_: float = u.town.get("sprawl", 430.) + 90.; if d < near_ and u.people < 0 and (not u.has("desk") or not up.values().any(func(v): return v.has("desk") and v.people >= 0)): 
+				if all: var S := souls(u.town, u.plan); u.people = u.get("desk", u.slot); w.folk.guests(u.people, S[0], S[1], Vector3(u.x - land.org.x, 0, u.z - land.org.y), maxf(150., near_ - 130.))
+				elif not asked.has(key): var out := [null]; asked[key] = [WorkerThreadPool.add_task(func(): out[0] = souls(u.town, u.plan)), out, land.org] # who is out, where and along which streets: worked out to one side
+				elif WorkerThreadPool.is_task_completed(asked[key][0]):
+					var A: Array = asked[key]; WorkerThreadPool.wait_for_task_completion(A[0]); asked.erase(key)
+					if A[2] == land.org and A[1][0] != null: var S: Array = A[1][0]; u.people = u.get("desk", u.slot); w.folk.guests(u.people, S[0], S[1], Vector3(u.x - land.org.x, 0, u.z - land.org.y), maxf(150., near_ - 130.))
+			elif d > near_ + 180. and u.people >= 0: w.folk.guests(u.people, [], [], Vector3.ZERO); u.people = -1
+		for key: String in asked.keys(): if not up.has(key) and WorkerThreadPool.is_task_completed(asked[key][0]): WorkerThreadPool.wait_for_task_completion(asked[key][0]); asked.erase(key)
 		_roof(tx, tz)
 	var t0 := w.slow(z, "town people")
 	while todo.size() and (all or Time.get_ticks_usec() - t0 < 600): if _step(todo[0]): todo.pop_front()

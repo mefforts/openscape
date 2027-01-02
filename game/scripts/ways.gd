@@ -19,6 +19,10 @@ func setup() -> void:
 	var js: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/ways.json")); towns = js.towns; styles = js.ways; span = js.get("span", [-1, 0])
 	var f := FileAccess.get_file_as_bytes("res://world/ways.bin"); var b := f.slice(4).decompress(f.decode_s32(0), FileAccess.COMPRESSION_DEFLATE); var n := b.decode_s32(0); var c := b.decode_s32(4); var o := 16
 	pts = b.slice(o, o + n * 16).to_float32_array(); o += n * 16; piece = b.slice(o, o + c * 8).to_int32_array(); o += c * 8; box = b.slice(o, o + c * 16).to_float32_array(); o += c * 16; off = b.slice(o, o + 4097 * 4).to_int32_array(); ids = b.slice(o + 4097 * 4).to_int32_array()
+	Surrounds.load_()
+	for i: int in Surrounds.city: # the fields its houses now stand on are gone
+		var C: Dictionary = Surrounds.city[i]; towns[i].sprawl = C.r; var F := []; for k in towns[i].f.size(): if not C.nof.has(float(k)): F.append(towns[i].f[k])
+		towns[i].f = F
 	if FileAccess.file_exists("res://world/patchwork.json"): var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/patchwork.json")); doors = J.here + J.there + J.get("more", [])
 	for i in towns.size(): towns[i].i = i; towns[i].ends = int(towns[i].ends); near_towns.get_or_add(Vector2i(floori(towns[i].x / 16384.), floori(towns[i].q / 16384.)), []).append(towns[i])
 func pieces(x: float, z: float, r: float) -> Dictionary: # those whose box comes within r of a place
@@ -87,7 +91,7 @@ func spots(p: int) -> Array:
 		if i < 1 or i >= n - 1: return
 		var o := (a + i) * 4; if pts[o + 3] <= 0. or pts[o - 1] < 0.: return
 		var d := Vector2(pts[o + 4] - pts[o - 4], pts[o + 6] - pts[o - 2]).normalized(); var c := Vector2(d.y, -d.x) * side; var at := Vector2(pts[o], pts[o + 2]) + c * off
-		var t = town_at(at.x, at.y, 400.); if t != null and Vector2(t.x - at.x, t.q - at.y).length() < t.r + 34.: return
+		var t = town_at(at.x, at.y, 760.); if t != null and Vector2(t.x - at.x, t.q - at.y).length() < maxf(t.r, t.get("sprawl", 0.)) + 34.: return
 		if Corners.in_way(at.x, at.y): return
 		out.append([nm, at.x, at.y, atan2(-c.x, -c.y), pts[o + 1], 13. if nm.begins_with("sc_") else ROOM.get(nm, 3.)])
 	if a > 0 and pts[a * 4 - 1] == 0. and h & 1: put.call("wy_sign", 1, 1., 5.2) # where a road begins, others meet it

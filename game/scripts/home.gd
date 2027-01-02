@@ -32,12 +32,20 @@ func save_() -> void:
 	var c := ConfigFile.new(); c.set_value("h", "looked", looked); c.save("user://homes.cfg")
 
 # ---- the doors
-static func lived(n: String) -> bool: return n.begins_with("hs_") or n.begins_with("hm_") and (n.ends_with("00") or n.ends_with("01"))
+static func lived(n: String) -> bool: return n.begins_with("hs_") or n.ends_with("_ta") or n.ends_with("_tb") or n.begins_with("hm_") and (n.ends_with("00") or n.ends_with("01"))
 func _find(p: Vector3) -> Dictionary: # the house whose front we are standing at
 	var T: Towns = w.land.wilds.towns if w.land.wilds else null; if T == null: return {}
 	var best := {}; var bd := 1e9
 	for k: String in T.up:
-		var u: Dictionary = T.up[k]; if not u.has("town") or not u.done or u.has("desk"): continue
+		var u: Dictionary = T.up[k]
+		if u.has("quarter") and u.done: # one of the many round the old town
+			var me := Vector2(p.x + w.land.org.x, p.z + w.land.org.y); if absf(u.x - me.x) > 110. or absf(u.z - me.y) > 110.: continue
+			for q: Array in u.items:
+				var c := Vector2(q[1], q[2]); if c.distance_squared_to(me) > 200. or not lived(q[0]): continue
+				var v := me - c; var s: float = q[4]; var lx := v.x * cos(q[3]) - v.y * sin(q[3]); var lz := v.x * sin(q[3]) + v.y * cos(q[3]); var b: AABB = T.size[q[0]]; var e := lz - b.end.z * s
+				if absf(lx - b.get_center().x * s) < b.size.x * s * .36 and e > -2.6 and e < 2.2 and v.length() < bd: bd = v.length(); best = {id = "c%d_%d" % [roundi(c.x), roundi(c.y)], way = String(q[0]).get_slice("_", 1), x = c.x, z = c.y, yaw = q[3], seed = absi(roundi(c.x) * 131 + roundi(c.y) * 7919), shop = false}
+			continue
+		if not u.has("town") or not u.done or u.has("desk"): continue
 		var t: Dictionary = u.town; var me := Vector2(p.x + w.land.org.x, p.z + w.land.org.y); if Vector2(u.x, u.z).distance_to(me) > t.r + 60.: continue
 		for i in u.plan.size():
 			var q: Array = u.plan[i]; if not lived(q[0]): continue
