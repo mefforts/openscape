@@ -76,9 +76,13 @@ func lowered(q: Array, no: int) -> float: # the cradle: 1 on the ground, 0 up at
 	if int(q[0]) == 4: t = ferry(q[1])[2]; return 0. if t < 0. else smoothstep(0., 12., t) - smoothstep(50., 62., t)
 	t = fposmod(clock + no * 7., 48.); return smoothstep(0., 12., t) - smoothstep(24., 36., t)
 # ---- standing on them: player.gd asks who carries a person here, where that is now, and how fast it goes
-func deck(p: Vector3) -> int:
+const ROUND := 11. # metres about a ship in which whoever is flying goes along with it
+func deck(p: Vector3, griffin := false, ground := false, now := -1) -> int: # on the griffin: anywhere about it, under a wing, over the mast, behind the stern. now: what carries us already, which lets go a little later than it takes hold
 	for k in up:
 		var u: Array = up[k]; var n: Node3D = u[0]; if not n.visible or n.position.distance_squared_to(p) > 9000.: continue
+		if griffin and not (ground and u[2] < 2) or now == u[3] and u[2] == 2: # not from a beach, as a boat goes by
+			var all: AABB = (n.get_child(0) as MeshInstance3D).mesh.get_aabb(); var q := n.transform.affine_inverse() * p; if q.distance_to(q.clamp(all.position, all.end)) < (ROUND + (4. if now == u[3] else 0.) if griffin else 1.5): return u[3]
+			continue
 		if u[5].size() and u[5][0].visible: var c: Vector3 = (u[5][0] as Node3D).transform.affine_inverse() * p; if absf(c.x) < 2. and absf(c.z) < 1.9 and c.y > -.3 and c.y < 3.2: return u[3] + 1
 		var h: Array = HULL[u[2]]; var l := n.transform.affine_inverse() * p; if absf(l.x) < h[0] + .2 and absf(l.z) < h[1] + .2 and l.y > h[2] - .6 and l.y < h[2] + 9.: return u[3]
 	return -1

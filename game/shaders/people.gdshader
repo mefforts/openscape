@@ -4,8 +4,8 @@ shader_type spatial;
 // INSTANCE_CUSTOM = main cloth, second cloth, hair, skin, each colour packed into one number. CUSTOM0 = joint, joint, weight of the first, which of the four dyes
 render_mode skip_vertex_transform,cull_back,diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
-uniform sampler2D paths:filter_nearest,repeat_disable;uniform sampler2D guests:filter_nearest,repeat_disable;uniform float clock=0.;uniform vec2 near_far=vec2(0.,1e4);uniform vec2 arms=vec2(1.,1.);
-varying flat float layer;varying vec3 wp;varying vec3 wn;varying vec3 col;varying flat float skin_;varying flat float edge;
+uniform sampler2D paths:filter_nearest,repeat_disable;uniform sampler2D guests:filter_nearest,repeat_disable;uniform float clock=0.;uniform vec4 band=vec4(-2.,-1.,1e4,1.1e4);/* metres: comes in from x to y, goes out from z to w */uniform float share=1.;/* how many are out: whoever's seed is higher has gone home */uniform bool always=false;uniform vec2 arms=vec2(1.,1.);
+varying flat float layer;varying vec3 wp;varying vec3 wn;varying vec3 col;varying flat float skin_;varying flat float edge;varying flat vec2 show_;
 const float METAL[48]={0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,.0,.92,.12,0.,.95,0.,0.,0.,0.,.15,.6,0.,0.,0.,0.,0.,0.,0.,.35,0.,0.,0.,0.,0.,0.,.70,0.,0.};
 const vec3 PIV[13]={vec3(0.,.98,0.),vec3(0.,1.12,0.),vec3(0.,1.46,-.005),vec3(-.18,1.40,0.),vec3(-.225,1.155,0.),vec3(.18,1.40,0.),vec3(.225,1.155,0.),vec3(-.092,.94,0.),vec3(-.098,.51,0.),vec3(-.10,.085,.01),vec3(.092,.94,0.),vec3(.098,.51,0.),vec3(.10,.085,.01)};
 const int UP[13]={-1,0,1,1,3,1,5,0,7,8,0,10,11};
@@ -23,7 +23,9 @@ void vertex(){
  if(walks){float side=dot(to.xz,rt);pos.xz-=rt*(side/(abs(side)+.12))*.85*smoothstep(1.9,.55,d)*same;} // give way
  else if(pose!=3&&pose!=6)pos.xz-=to.xz/max(d,.05)*.55*smoothstep(1.1,.2,d)*same;
  float ed=distance(pos,eye);
- if(ed<near_far.x||ed>=near_far.y){VERTEX=vec3(0.,0.,1e6);NORMAL=vec3(0.,0.,1.);}
+ bool dark=IN_SHADOW_PASS;float from=dark?-2.:band.x; // the simple figure throws the shadow for the full one as well
+ show_=vec2(dark?1.:smoothstep(band.x,band.y,ed),1.-smoothstep(band.z,band.w,ed));if(!always&&pose!=6)show_.y=min(show_.y,1.-smoothstep(share,share+.05,seed));
+ if(ed<from||ed>=band.w||show_.y<=0.){VERTEX=vec3(0.,0.,1e6);NORMAL=vec3(0.,0.,1.);}
  else{
   float t=clock+seed*31.;vec3 J[13];for(int i=0;i<13;i++)J[i]=vec3(0.);vec3 lift=vec3(0.);float br=sin(t*1.6);
   float ph=went*4.19/sz*(b1.x<0.?-1.:1.)+seed*6.28;float a=sin(ph),c=cos(ph);
@@ -45,13 +47,15 @@ void vertex(){
   int ja=int(CUSTOM0.x+.5),jb=int(CUSTOM0.y+.5);vec3 v0=VERTEX,n0=NORMAL,v1=v0,n1=n0;
   for(int q=0;q<6&&ja>=0;q++){mat3 R=rot(J[ja]);v0=R*(v0-PIV[ja])+PIV[ja];n0=R*n0;ja=UP[ja];}
   if(CUSTOM0.z<.999){for(int q=0;q<6&&jb>=0;q++){mat3 R=rot(J[jb]);v1=R*(v1-PIV[jb])+PIV[jb];n1=R*n1;jb=UP[jb];}v0=mix(v1,v0,CUSTOM0.z);n0=mix(n1,n0,CUSTOM0.z);}
-  v0=(v0+lift)*sz*smoothstep(near_far.y,near_far.y*.93,ed);
+  if(dark)v0-=n0*.022;v0=(v0+lift)*sz;
   wp=pos+vec3(rt.x*v0.x-f.x*v0.z,v0.y,rt.y*v0.x-f.y*v0.z);wn=normalize(vec3(rt.x*n0.x-f.x*n0.z,n0.y,rt.y*n0.x-f.y*n0.z));
   VERTEX=(VIEW_MATRIX*vec4(wp,1.)).xyz;NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
  }
  layer=floor(UV2.x+.5);edge=step(.12,UV2.x-layer);int dye=int(CUSTOM0.w+.5);col=COLOR.rgb;if(dye>0)col=COLOR.r*1.25*unpack(dye==1?INSTANCE_CUSTOM.x:dye==2?INSTANCE_CUSTOM.y:dye==3?INSTANCE_CUSTOM.z:INSTANCE_CUSTOM.w);skin_=dye==4?1.:0.;
 }
-void fragment(){vec2 uv=UV*(skin_>.5||layer==23.?1.:2.1);vec4 a=texture(atlas_alb,vec3(uv,layer));vec4 n=texture(atlas_nra,vec3(uv,layer)); // a closer weave than walls have
+void fragment(){ // one level of detail dissolves while the next condenses in the gaps it leaves
+ if(show_.x<.999||show_.y<.999){float g=fract(52.9829189*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));if(g<1.-show_.x||g>=show_.y)discard;}
+ vec2 uv=UV*(skin_>.5||layer==23.?1.:2.1);vec4 a=texture(atlas_alb,vec3(uv,layer));vec4 n=texture(atlas_nra,vec3(uv,layer)); // a closer weave than walls have
  if(layer==23.)n.ba=mix(n.ba,textureLod(atlas_nra,vec3(UV,layer),7.).ba,.8);a.rgb=mix(a.rgb,textureLod(atlas_alb,vec3(UV,layer),7.).rgb,skin_>.5?.9:layer==23.?1.:.42);
  vec3 alb=a.rgb*col;float ao=COLOR.a;vec2 nx=(n.xy*2.-1.)*(skin_>.5?.15:layer==23.?.10:.60);float rough=mix(n.b,.52,skin_);float metal=METAL[int(layer)];weather(wp,wn,.6*smoothstep(.12,.45,ao),a.a,alb,rough,metal,nx,TIME);
  if(edge>.5)alb=mix(alb,alb*1.5+.02,.55*smoothstep(.30,.62,texture(noise_tex,UV*.83).r));

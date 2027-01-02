@@ -950,6 +950,14 @@ func _still(P: Player, no: int, t: float) -> Array: # does it keep one where one
 	while s < t: await m.get_tree().process_frame; s += minf(m.get_process_delta_time(), .05); feet = feet and P.on_g and P.deck == no
 	if not S.carries(no): return [999., 0., false]
 	return [l0.distance_to(S.carrier(no).affine_inverse() * P.global_position), a.distance_to(P.global_position + Vector3(W_().x, 0, W_().y)), feet]
+func _beside(P: Player, no: int) -> void: # on the wing anywhere about a ship under way: does one go along with it?
+	var n: Node3D = m.ships.by_no[no][0]; var b: AABB = n.get_child(0).mesh.get_aabb(); var mid := b.get_center(); var bad_ := []; P.auto_in = Vector2.ZERO
+	for q in [["under a wing", Vector3(b.end.x * .7, b.position.y - 5., mid.z)], ["over the mast", Vector3(mid.x, b.end.y + 5., mid.z)], ["behind the stern", Vector3(mid.x, mid.y, b.end.z + 6.)], ["before the bow", Vector3(mid.x, mid.y, b.position.z - 6.)], ["off to the side", Vector3(b.position.x - 7., mid.y, mid.z)]]:
+		P.set_mount("griffin"); P.warp(n.global_transform * q[1], n.global_rotation.y); P.velocity = Vector3.ZERO; await secs(.5); var l0 := n.global_transform.affine_inverse() * P.global_position; var g0 := P.global_position; await secs(5.)
+		if not m.ships.carries(no): bad_.append("the ship has gone"); break
+		var l1 := n.global_transform.affine_inverse() * P.global_position; if P.deck != no or l0.distance_to(l1) > 1.2 or g0.distance_to(P.global_position) < 4.: bad_.append("%s: slid %.1f m, went %.0f m, held by %d" % [q[0], l0.distance_to(l1), g0.distance_to(P.global_position), P.deck])
+	await pic("sail_wing"); check("on the griffin one is carried along anywhere about her", bad_.is_empty(), str(bad_))
+	P.warp(n.global_transform * Vector3(mid.x, b.end.y + 40., mid.z), 0.); await secs(.4); check("and let go further off", P.deck < 0, "%d" % P.deck); P.set_mount("")
 func W_() -> Vector2: return m.world.land.org
 func sails(P: Player, W: World) -> void: # boats and skyships carry people: every way aboard, and every sort of deck
 	var S: Ships = m.ships; P.set_mount(""); m.env.speed = 0.; var all: float = TAU * Ships.HOME[0][2] / Ships.STOP[4] + Ships.STOP[3] + Ships.STOP[2]
@@ -983,6 +991,7 @@ func sails(P: Player, W: World) -> void: # boats and skyships carry people: ever
 	m.journey(at0[0], at0[2]); await secs(1.); at0 = S.at([2, A, 0]); P.warp(Vector3(at0[0] - W_().x, at0[1] + 12., at0[2] - W_().y)); P.set_mount("griffin"); var t1 := 0.
 	while t1 < 6. and not (P.on_g and P.deck >= 100): await m.get_tree().process_frame; t1 += minf(m.get_process_delta_time(), .05); at0 = S.at([2, A, 0]); P.velocity = Vector3(at0[3], 0, at0[4]) * (0. if P.deck >= 100 else 17.) + Vector3.DOWN * 5.
 	P.velocity = Vector3.ZERO; P.set_mount(""); await secs(1.); no = P.deck; check("a griffin can land on one under way", no >= 100 and P.on_g, "deck %d" % no); if no >= 100: r = await _still(P, no, 12.); await pic("sail_way"); check("and it carries one on", r[2] and r[0] < .3 and r[1] > 150., "slid %.2f m while going %.0f m, always on deck: %s" % r)
+	if no >= 100: await _beside(P, no)
 	# at sea
 	for kind in [1, 0]:
 		var q: Array = []; for v in S.sea.values(): for s in v: if int(s[3]) == kind and q.is_empty(): q = s

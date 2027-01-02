@@ -308,9 +308,10 @@ func _roof(tx: float, tz: float) -> void: # it neither rains nor snows in the gr
 	if roofed or v != Vector4.ZERO: RenderingServer.global_shader_parameter_set("roof_v", v)
 	roofed = v != Vector4.ZERO
 func moved(by: Vector3) -> void: # after land.org has changed; w.col_live has been emptied by then
+	if w.folk: w.folk.moved(by)
 	_roof(0. + w.focus.x + land.org.x, w.focus.z + land.org.y)
 	for k in up:
-		var u: Dictionary = up[k]; if u.get("people", -1) >= 0: w.folk.guests(u.people, [], [], Vector3.ZERO); u.people = -1 # they come back where they were, a moment later
+		var u: Dictionary = up[k]
 		if u.done: wl._lamps(u.lamps, false)
 		for q in u.lamps: q[0] -= by
 		if u.done: wl._lamps(u.lamps, true)

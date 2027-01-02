@@ -6,7 +6,7 @@ A world to walk about in: three islands in the middle of a continent the size of
 
 **The bridge and the west.** From the castle's west gate the Forsworn Span climbs two kilometres out over the open sea in white stone and gold, winds down round itself to a stone barely above the waves, and there meets the other half of the bridge, which is made of something else. It comes down in the Vilemarch, a demon country under a hole in the sky. West of that the ground turns to basalt and lava: the Everkiln.
 
-**Ships that carry you.** Every boat and airship can be stood on and walked about on while it moves. Beside a boat, or swimming, press **E** to climb aboard. An airship lying over a town lets down a cradle on a rope now and then: step on, and step over the rail at the top. The Round Ferry stops on the grassy rise west of Vantage City and goes all the way round it. Or land on one under way, on the griffin.
+**Ships that carry you.** Every boat and airship can be stood on and walked about on while it moves. Beside a boat, or swimming, press **E** to climb aboard. On the griffin, stop anywhere close to one and it carries you along, under a wing or over the mast. An airship lying over a town lets down a cradle on a rope now and then: step on, and step over the rail at the top. The Round Ferry stops on the grassy rise west of Vantage City and goes all the way round it. Or land on one under way, on the griffin.
 
 **The trails.** Away from the roads, both islands are crossed by some sixteen kilometres of trodden path, and thirty-three small places lie along them: a drive-in with the last picture still on the screen, a tournament nobody finished, a museum with every label wrong. They are drawn on the map in dashes.
 

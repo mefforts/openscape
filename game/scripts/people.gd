@@ -1,9 +1,9 @@
 class_name People extends Node3D
 ## The townsfolk. tools/people.py makes the figures, tools/crowd.py decides who is where and lays the footpaths, shaders/people.gdshader does the walking.
 ## All this has to do is hand the graphics card everyone who could be in view, and only when the player has moved on a little.
-const NEAR := 17. # metres: nearer than this, the full figure
-const SHADE := 42. # and beyond this, nobody could make out a shadow
-const FAR := 170.
+const BAND := [Vector4(-2., -1., 25., 27.5), Vector4(25., 27.5, 38., 45.), Vector4(38., 45., 97., 103.), Vector4(97., 103., 400., 470.)] # the full figure, the simple one with a shadow, the same without, the plainest: metres between which each comes and goes. They dissolve into one another (people.gdshader)
+const FAR := 106. # as far as people are handed over one by one. Beyond it stand the plainest, by squares, and the card itself leaves out whom one cannot see
+const SQUARE := 256.
 const STRIDE := 25 # numbers per person in crowd.bin
 const CAP := [48, 96, 160]
 var w: World
@@ -19,6 +19,8 @@ var last := Vector3(INF, 0, 0)
 var wet := 0. # set by main: how hard it is raining
 var share := 1. # how much of the town is out: fewer by night and in the rain
 var when := 0.
+var had := 1. # the share when they were last handed over
+var at_home := true # the islands' own people are on the islands, and nowhere else
 var count := 0 # how many are in reach just now
 var close := PackedInt32Array() # those near enough to matter to the ear and to talk to, as places in folk
 var din := 0. # how full of voices the air is, 0 to 1
@@ -30,10 +32,12 @@ func setup(world: World) -> void:
 		var g := FileAccess.get_file_as_bytes("res://world/crowd.bin").decompress_dynamic(64000000, FileAccess.COMPRESSION_DEFLATE); var pw := g.decode_u32(0); var ph := g.decode_u32(4); var e := 12 + pw * ph * 16; way = g.slice(12, e).to_float32_array(); wide = pw; paths = ImageTexture.create_from_image(Image.create_from_data(pw, ph, false, Image.FORMAT_RGBAF, g.slice(12, e))); folk = g.slice(e, e + g.decode_u32(8) * STRIDE * 4).to_float32_array()
 	for i in range(0, head.size(), 2):
 		names.append(head[i][0]); var ms := []; var mm := []
-		for k in 3: # the full figure, the simple one with a shadow, the simple one without
-			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/people.gdshader"); mt.set_shader_parameter("near_far", [Vector2(0, NEAR), Vector2(NEAR, SHADE), Vector2(SHADE, FAR)][k]); mt.set_shader_parameter("arms", {guard = Vector2(0, 0), suit = Vector2(1, .35), goodwife = Vector2(.12, 1)}.get(head[i][0], Vector2.ONE)); mt.set_shader_parameter("paths", paths)
+		plain.append(_plainer(b, head[i + 1]))
+		for k in 4:
+			var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/people.gdshader"); mt.set_shader_parameter("band", BAND[k]); mt.set_shader_parameter("always", head[i][0] == "guard"); mt.set_shader_parameter("arms", {guard = Vector2(0, 0), suit = Vector2(1, .35), goodwife = Vector2(.12, 1)}.get(head[i][0], Vector2.ONE)); mt.set_shader_parameter("paths", paths)
+			if k == 3: ms.append(mt); continue
 			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = _mesh(b, head[i + mini(k, 1)]); m.instance_count = CAP[k]; m.visible_instance_count = 0
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.custom_aabb = AABB(Vector3(-FAR, -60, -FAR), Vector3(FAR * 2, 160, FAR * 2)); mi.top_level = true; mi.visible = false; if k == 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.custom_aabb = AABB(Vector3(-FAR, -60, -FAR), Vector3(FAR * 2, 160, FAR * 2)); mi.top_level = true; mi.visible = false; if k != 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi); ms.append(mt); mm.append(mi)
 		mats.append(ms); mms.append(mm)
 
@@ -55,7 +59,37 @@ func guests(slot: int, rows: Array, who: Array, at: Vector3) -> void: # rows: Pa
 		var o := g_at + (slot * GMAX + i) * STRIDE; ids.append(o)
 		for k in STRIDE: folk[o + k] = who[i][k]
 		if who[i][4] >= 0.: folk[o + 4] = 100000. + slot * GROW + who[i][4]
-	blocks[blocks.size() - GS + slot] = [at.x, at.z, 150. if n else -1e9, ids]; last = Vector3(INF, 0, 0)
+	blocks[blocks.size() - GS + slot] = [at.x, at.z, 150. if n else -1e9, ids]; last = Vector3(INF, 0, 0); _stand("g%d" % slot, ids)
+func moved(by: Vector3) -> void: # the world has been moved under everyone by this much: the towns' people go with it, and nobody is sent away
+	last = Vector3(INF, 0, 0); if g_at < 0: return
+	for i in range(0, g_way.size(), 4): if g_way[i + 3] != 0. or g_way[i] != 0. or g_way[i + 2] != 0.: g_way[i] -= by.x; g_way[i + 2] -= by.z
+	g_img.set_data(GW, GS * GROW, false, Image.FORMAT_RGBAF, g_way.to_byte_array()); g_tex.update(g_img)
+	for s in GS:
+		var b: Array = blocks[blocks.size() - GS + s]; if b[3].is_empty(): continue
+		b[0] -= by.x; b[1] -= by.z
+		for o: int in b[3]: folk[o + 1] -= by.x; folk[o + 2] -= by.z; folk[o + 7] -= by.x; folk[o + 15] -= by.z
+		_stand("g%d" % s, b[3])
+# ---- from afar: everyone at once, a square at a time, never touched again
+var plain := [] # the plainest mesh of each figure
+var far_mm := {} # square or "gN" -> [instances]
+func _plainer(b: PackedByteArray, h: Array) -> ArrayMesh: # the simple figure again, with a seventh of its triangles
+	var full := _mesh(b, h); var A := full.surface_get_arrays(0); var im := ImporterMesh.new(); var q := []; q.resize(Mesh.ARRAY_MAX); for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]: q[k] = A[k]
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, q); im.generate_lods(60., 25., []); var best: PackedInt32Array = A[Mesh.ARRAY_INDEX]
+	for k in im.get_surface_lod_count(0): var ix := im.get_surface_lod_indices(0, k); if ix.size() >= 360 and ix.size() < best.size(): best = ix
+	A[Mesh.ARRAY_INDEX] = best; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return m
+func _stand(key, ids: Array) -> void:
+	for mi: Node in far_mm.get(key, []): mi.queue_free()
+	far_mm.erase(key); if ids.is_empty(): return
+	var by := {}; var lo := Vector3(1e9, 1e9, 1e9); var hi := -lo
+	for i: int in ids:
+		var k := int(folk[i]); if not by.has(k): by[k] = PackedFloat32Array()
+		by[k].append_array(folk.slice(i + 4, i + 20)); var r := folk[i + 3] + 2.; var y := folk[i + 11]; if folk[i + 4] > -.5: y = _way(int(folk[i + 4]), 0).y
+		lo = lo.min(Vector3(folk[i + 1] - r, y - 40., folk[i + 2] - r)); hi = hi.max(Vector3(folk[i + 1] + r, y + 40., folk[i + 2] + r))
+	var L := []
+	for k: int in by:
+		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = plain[k]; m.instance_count = by[k].size() / 16; m.buffer = by[k]
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mats[k][3]; mi.custom_aabb = AABB(lo, hi - lo); mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(mi); L.append(mi)
+	far_mm[key] = L
 func _way(row: int, i: int) -> Vector3:
 	if row >= 100000: var a := ((row - 100000) * GW + i % GW) * 4; return Vector3(g_way[a], g_way[a + 1], g_way[a + 2])
 	var o := (row * wide + i % wide) * 4; return Vector3(way[o], way[o + 1], way[o + 2])
@@ -73,34 +107,41 @@ func _mesh(b: PackedByteArray, h: Array) -> ArrayMesh: # position 3, normal 3, u
 func update(d: float, eye: Vector3) -> void:
 	clock += d
 	for m in mats:
-		for mt in m: mt.set_shader_parameter("clock", clock)
+		for mt in m: mt.set_shader_parameter("clock", clock); mt.set_shader_parameter("share", share)
 	var town := 1. - smoothstep(420., 640., Vector2(eye.x - 1180., eye.z - 330.).length()); var s := clampf(lerpf(1., lerpf(.38, .86, town), w.night) - .3 * wet, .2, 1.) # the city never learned to sleep
-	if (eye.distance_to(last) < 7. and absf(s - share) < .04 and absf(clock - when) < 2.) or folk.is_empty(): return
-	last = eye; share = s; when = clock; _gather(eye)
+	share = s if d <= 0. or last.x == INF or eye.distance_to(last) > 300. else move_toward(share, s, d * .02) # they go home one by one
+	if folk.is_empty(): return
+	var home_: bool = w.land == null or w.land.org == Vector2.ZERO
+	if home_ != at_home: at_home = home_; last = Vector3(INF, 0, 0); for k in far_mm: if k is Vector2i: for mi: Node3D in far_mm[k]: mi.visible = home_
+	if eye.distance_to(last) < 7. and absf(had - share) < .02 and absf(clock - when) < 2.: return
+	last = eye; when = clock; had = share; _gather(eye)
 
 func _sort() -> void: # by squares of 128 m, so that a step in the castle does not ask after everyone in the city: middle, how far its people may be from it, who
 	var d := {}
 	for i in range(0, folk.size(), STRIDE): var k := Vector2i(floori(folk[i + 1] / 128.), floori(folk[i + 2] / 128.)); if not d.has(k): d[k] = [k.x * 128. + 64., k.y * 128. + 64., 0., []]
 	for i in range(0, folk.size(), STRIDE): var q: Array = d[Vector2i(floori(folk[i + 1] / 128.), floori(folk[i + 2] / 128.))]; q[2] = maxf(q[2], Vector2(folk[i + 1] - q[0], folk[i + 2] - q[1]).length() + folk[i + 3]); q[3].append(i)
-	blocks = d.values()
+	blocks = d.values(); var S := {}
+	for k: Vector2i in d: (S.get_or_add(Vector2i(floori(k.x * 128. / SQUARE), floori(k.y * 128. / SQUARE)), []) as Array).append_array(d[k][3])
+	for k in S: _stand(k, S[k])
 func _gather(eye: Vector3) -> void:
 	var bufs := []; var n := []; count = 0; close.clear(); var hum := 0.
 	for i in names.size(): bufs.append([PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]); n.append([0, 0, 0])
 	if blocks.is_empty(): _sort()
-	for b in blocks:
+	for bi in blocks.size():
+		var b: Array = blocks[bi]; if not at_home and (g_at < 0 or bi < blocks.size() - GS): continue
 		if Vector2(b[0] - eye.x, b[1] - eye.z).length() > FAR + 10. + b[2]: continue
 		for i: int in b[3]:
 			var far_ := Vector2(folk[i + 1] - eye.x, folk[i + 2] - eye.z).length() - folk[i + 3]
 			if far_ > FAR + 10.: continue
-			if folk[i + 14] > share and folk[i + 10] != 6. and folk[i] != 12.: continue # gone home
+			if folk[i + 14] > share + .07 and folk[i + 10] != 6. and folk[i] != 12.: continue # gone home
 			if folk[i + 4] > -.5: # a walker: where along the path are they now?
 				var u := fposmod(folk[i + 12] + folk[i + 5] * clock, folk[i + 8]) / folk[i + 8]; var row := int(folk[i + 4]); var wn := GW if row >= 100000 else wide; var o := _way(row, mini(int(u * wn), wn - 1)); far_ = Vector2(o.x - eye.x, o.z - eye.z).length()
 				if far_ > FAR + 10.: continue
-			if far_ < 42.: close.append(i); hum += 1. - far_ / 42.
+			if far_ < 42. and (folk[i + 14] <= share or folk[i + 10] == 6. or folk[i] == 12.): close.append(i); hum += 1. - far_ / 42.
 			var k := int(folk[i]); count += 1; var row := folk.slice(i + 4, i + 20)
-			if far_ > SHADE - 10. and n[k][2] < CAP[2]: bufs[k][2].append_array(row); n[k][2] += 1
-			if far_ < SHADE + 10. and n[k][1] < CAP[1]: bufs[k][1].append_array(row); n[k][1] += 1
-			if far_ < NEAR + 10. and n[k][0] < CAP[0]: bufs[k][0].append_array(row); n[k][0] += 1
+			if far_ > 28. and n[k][2] < CAP[2]: bufs[k][2].append_array(row); n[k][2] += 1
+			if far_ < 55. and n[k][1] < CAP[1]: bufs[k][1].append_array(row); n[k][1] += 1
+			if far_ < 37. and n[k][0] < CAP[0]: bufs[k][0].append_array(row); n[k][0] += 1
 	din = clampf(hum / 16., 0., 1.)
 	for k in names.size(): for q in 3:
 		var mi: MultiMeshInstance3D = mms[k][q]; mi.visible = n[k][q] > 0
@@ -122,6 +163,7 @@ func beside(p: Vector3, yaw: float) -> int:
 static func pack(c: String) -> float: return float(c.hex_to_int())
 ## for pictures: one of each, side by side
 func parade(at: Vector3, pose: int, from := 0, to := 99) -> void:
-	var p0 := w.height(at.x, at.z) + .16 if at.y < -900. else at.y; folk = PackedFloat32Array(); blocks.clear(); g_at = -1; var dy := [["c23b3b", "2c3444", "3a2418", "e0ac86"], ["e8a33c", "3c5a78", "14100e", "8a5a3c"], ["b08a5c", "8a3040", "7a3a1c", "f0c8a8"], ["3f8f8a", "2c3a5a", "c89858", "f2cdb0"], ["2f3a52", "262e40", "241a16", "c98f68"], ["e0c048", "4a6a8a", "1a1210", "6e4630"], ["2e78c8", "30343e", "4a2c1c", "dca47c"], ["6a5a48", "7a4a3a", "c8c4bc", "e4b896"], ["7a5a9a", "384058", "a85a2c", "f0c4a4"], ["7a6a4c", "8a3a28", "5a3220", "c48a62"], ["d8cbb0", "4a6a7a", "6a3c20", "ecbc98"], ["6a2436", "c8a050", "3a3634", "d8a27c"], ["a8303c", "3a3a42", "2a1c14", "b87c56"], ["6e5a44", "8a7a5c", "3a2a20", "dca888"], ["4c7a5c", "e0d4b8", "8a4a24", "f0c8a8"]]
+	var p0 := w.height(at.x, at.z) + .16 if at.y < -900. else at.y; folk = PackedFloat32Array(); blocks.clear(); g_at = -1; for k in far_mm.keys(): _stand(k, [])
+	var dy := [["c23b3b", "2c3444", "3a2418", "e0ac86"], ["e8a33c", "3c5a78", "14100e", "8a5a3c"], ["b08a5c", "8a3040", "7a3a1c", "f0c8a8"], ["3f8f8a", "2c3a5a", "c89858", "f2cdb0"], ["2f3a52", "262e40", "241a16", "c98f68"], ["e0c048", "4a6a8a", "1a1210", "6e4630"], ["2e78c8", "30343e", "4a2c1c", "dca47c"], ["6a5a48", "7a4a3a", "c8c4bc", "e4b896"], ["7a5a9a", "384058", "a85a2c", "f0c4a4"], ["7a6a4c", "8a3a28", "5a3220", "c48a62"], ["d8cbb0", "4a6a7a", "6a3c20", "ecbc98"], ["6a2436", "c8a050", "3a3634", "d8a27c"], ["a8303c", "3a3a42", "2a1c14", "b87c56"], ["6e5a44", "8a7a5c", "3a2a20", "dca888"], ["4c7a5c", "e0d4b8", "8a4a24", "f0c8a8"]]
 	var ks := range(from, mini(to, names.size())); for q in ks.size(): var k: int = ks[q]; var d_: Array = dy[k % dy.size()]; var x := at.x + (q - (ks.size() - 1) * .5) * .95; var p := Vector3(x, p0, at.z); folk.append_array(PackedFloat32Array([k, x, at.z, 1., -1, 0, pose, p.x, 1., 0, PI + .15 * sin(q * 2.), p.y, 0, 1., q * .137, p.z, pack(d_[0]), pack(d_[1]), pack(d_[2]), pack(d_[3]), 0, 0, 0, 0, 0]))
-	_gather(Vector3(at.x, p0, at.z))
+	_gather(get_viewport().get_camera_3d().global_position)

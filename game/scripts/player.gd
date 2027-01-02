@@ -212,7 +212,7 @@ func _process(d: float) -> void:
 	else: on_g = is_on_floor() if mount != "griffin" else is_on_floor() and velocity.y < .6
 	on_deck = false
 	if deck >= 100:
-		if on_g and not rode and not deck & 1 and get_parent().ships.carries(deck): rode = true; var nm: Array = get_parent().ships.called(deck); get_parent().ui.announce(nm[0], nm[1], 58); get_parent().ui.look_t = 7.
+		if (on_g or mount == "griffin" and velocity.length() < 7.) and not rode and not deck & 1 and get_parent().ships.carries(deck): rode = true; var nm: Array = get_parent().ships.called(deck); get_parent().ui.announce(nm[0], nm[1], 58); get_parent().ui.look_t = 7.
 	elif deck >= 0:
 		var q: Array = get_parent().motion.deck(global_position)
 		if q.size() and velocity.y < .6 and (global_position.y < q[1] + .03 or was and global_position.y < q[1] + 1.):
@@ -273,7 +273,7 @@ func _carry() -> void: # standing on a sky-whale or a ship, or just above one: g
 		if by.length() < 12.: var a := wrapf(now.basis.get_euler().y - deck_tf.basis.get_euler().y, -PI, PI); global_position = to; eye += by; yaw += a; cyaw += a
 		deck_tf = now
 	if haul.size(): return
-	var q := mo.deck(global_position); var k: int = q[0] if q.size() else sh.deck(global_position)
+	var q := mo.deck(global_position); var k: int = q[0] if q.size() else sh.deck(global_position, mount == "griffin", on_g, deck)
 	if k == deck: return
 	if deck >= 0: velocity += mo.drift(deck) if deck < 100 else sh.drift(deck)
 	if k >= 0: velocity -= mo.drift(k) if k < 100 else sh.drift(k); deck_tf = mo.carrier(k) if k < 100 else sh.carrier(k)
